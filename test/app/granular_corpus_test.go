@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"go/scanner"
 	"go/token"
+	"maps"
 	"os/exec"
 	"slices"
 	"sort"
@@ -56,6 +57,37 @@ var corpusModule = map[string]string{
 
 	"shape/shape.go":      "package shape\n\ntype Shape interface{ Area() int }\n\ntype Sq struct{ N int }\n\nfunc (s Sq) Area() int { return s.N * s.N }\n\ntype Rect struct{ W, H int }\n\nfunc (r Rect) Area() int { return r.W * r.H }\n\nfunc Total(shapes ...Shape) int {\n\tsum := 0\n\tfor _, s := range shapes {\n\t\tsum += s.Area()\n\t}\n\treturn sum\n}\n\nfunc Double(n int) int { return n * 2 }\n",
 	"shape/shape_test.go": "package shape\n\nimport \"testing\"\n\nfunc TestSq(t *testing.T) {\n\tif Total(Sq{3}) != 9 {\n\t\tt.Fatal(\"sq\")\n\t}\n}\n\nfunc TestRect(t *testing.T) {\n\tif Total(Rect{2, 3}) != 6 {\n\t\tt.Fatal(\"rect\")\n\t}\n}\n\nfunc TestDouble(t *testing.T) {\n\tif Double(4) != 8 {\n\t\tt.Fatal(\"double\")\n\t}\n}\n",
+	"once/once.go":        "package once\n\nimport \"sync\"\n\nvar o sync.Once\n\nvar v int\n\nfunc Get() int {\n\to.Do(func() { v = 7 })\n\treturn v\n}\n\nfunc Free() int { return 3 }\n",
+	"once/once_test.go":   "package once\n\nimport \"testing\"\n\nfunc TestGet(t *testing.T) {\n\tif Get() != 7 {\n\t\tt.Fatal(\"get\")\n\t}\n}\n\nfunc TestGetAgain(t *testing.T) {\n\tif Get()+1 != 8 {\n\t\tt.Fatal(\"again\")\n\t}\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 3 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+
+	"fvar/fvar.go":      "package fvar\n\nvar Hook = func() int { return 1 }\n\nfunc Run() int { return Hook() * 1 }\n\nfunc Free() int { return 6 }\n",
+	"fvar/fvar_test.go": "package fvar\n\nimport \"testing\"\n\nfunc TestDefault(t *testing.T) {\n\tif Run() != 1 {\n\t\tt.Fatal(\"default\")\n\t}\n}\n\nfunc TestReassigned(t *testing.T) {\n\told := Hook\n\tHook = func() int { return 5 }\n\tdefer func() { Hook = old }()\n\tif Run() != 5 {\n\t\tt.Fatal(\"reassigned\")\n\t}\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 6 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+
+	"fuzz/fuzz.go":      "package fuzz\n\nfunc Add(a, b int) int { return a + b }\n\nfunc Free() int { return 4 }\n",
+	"fuzz/fuzz_test.go": "package fuzz\n\nimport \"testing\"\n\nfunc FuzzAdd(f *testing.F) {\n\tf.Add(1, 2)\n\tf.Fuzz(func(t *testing.T, a, b int) {\n\t\tif Add(a, b) != a+b {\n\t\t\tt.Fatal(\"add\")\n\t\t}\n\t})\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 4 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+
+	"exm/exm.go":      "package exm\n\nfunc Value() int { return 42 }\n\nfunc Free() int { return 9 }\n",
+	"exm/exm_test.go": "package exm\n\nimport (\n\t\"fmt\"\n\t\"testing\"\n)\n\nfunc ExampleValue() {\n\tfmt.Println(Value())\n\t// Output: 42\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 9 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+
+	"bench/bench.go":      "package bench\n\nfunc Work(n int) int { return n * 3 }\n\nfunc Free() int { return 2 }\n",
+	"bench/bench_test.go": "package bench\n\nimport \"testing\"\n\nfunc BenchmarkWork(b *testing.B) {\n\tfor i := 0; i < b.N; i++ {\n\t\tif Work(2) != 6 {\n\t\t\tb.Fatal(\"work\")\n\t\t}\n\t}\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 2 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+
+	"mval/mval.go":      "package mval\n\ntype T struct{ n int }\n\nfunc (t T) Get() int { return t.n + 1 }\n\nfunc Apply(f func() int) int { return f() }\n\nfunc Free() int { return 8 }\n",
+	"mval/mval_test.go": "package mval\n\nimport \"testing\"\n\nfunc TestValue(t *testing.T) {\n\tf := T{4}.Get\n\tif Apply(f) != 5 {\n\t\tt.Fatal(\"value\")\n\t}\n}\n\nfunc TestExpression(t *testing.T) {\n\tf := T.Get\n\tif f(T{1}) != 2 {\n\t\tt.Fatal(\"expression\")\n\t}\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 8 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n"}
+
+var cgoFiles = map[string]string{
+	"cg/cg.go":      "package cg\n\n/*\nstatic int twice(int a) { return a * 2; }\n*/\nimport \"C\"\n\nfunc Twice(a int) int { return int(C.twice(C.int(a))) + 0 }\n\nfunc Plus(a int) int { return a + 1 }\n\nfunc Free() int { return 5 }\n",
+	"cg/cg_test.go": "package cg\n\nimport \"testing\"\n\nfunc TestTwice(t *testing.T) {\n\tif Twice(4) != 8 {\n\t\tt.Fatal(\"twice\")\n\t}\n}\n\nfunc TestPlus(t *testing.T) {\n\tif Plus(1) != 2 {\n\t\tt.Fatal(\"plus\")\n\t}\n}\n\nfunc TestFree(t *testing.T) {\n\tif Free() != 5 {\n\t\tt.Fatal(\"free\")\n\t}\n}\n",
+}
+
+var classFlags = map[string][]string{"bench": {"-bench=.", "-benchtime=1x"}}
+
+func corpusFiles() map[string]string {
+	out := maps.Clone(corpusModule)
+	if _, err := exec.LookPath("gcc"); err == nil {
+		maps.Copy(out, cgoFiles)
+	}
+	return out
 }
 
 type corpusFault struct {
@@ -71,9 +103,17 @@ type corpusEvent struct {
 }
 
 func corpusFaults() []corpusFault {
+	out := tokenFaults(corpusFiles(), func(name string) string { return strings.SplitN(name, "/", 2)[0] })
+	out = append(out,
+		corpusFault{file: "data/note.txt", from: "hello", to: "hellooo", class: "data", at: 0},
+		corpusFault{file: "data/testdata/in.txt", from: "12", to: "13", class: "data", at: 0})
+	return out
+}
+
+func tokenFaults(files map[string]string, class func(string) string) []corpusFault {
 	var out []corpusFault
-	names := make([]string, 0, len(corpusModule))
-	for name := range corpusModule {
+	names := make([]string, 0, len(files))
+	for name := range files {
 		names = append(names, name)
 	}
 	sort.Strings(names)
@@ -81,7 +121,7 @@ func corpusFaults() []corpusFault {
 		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		src := corpusModule[name]
+		src := files[name]
 		fset := token.NewFileSet()
 		file := fset.AddFile(name, fset.Base(), len(src))
 		var s scanner.Scanner
@@ -92,7 +132,7 @@ func corpusFaults() []corpusFault {
 				break
 			}
 			off := file.Offset(pos)
-			class := strings.SplitN(name, "/", 2)[0]
+			class := class(name)
 			switch tok {
 			case token.INT:
 				n, err := strconv.ParseInt(lit, 0, 64)
@@ -112,21 +152,18 @@ func corpusFaults() []corpusFault {
 			}
 		}
 	}
-	out = append(out,
-		corpusFault{file: "data/note.txt", from: "hello", to: "hellooo", class: "data", at: 0},
-		corpusFault{file: "data/testdata/in.txt", from: "12", to: "13", class: "data", at: 0})
 	return out
 }
 
-func corpusRun(t *testing.T, dir string, args []string, oracle bool) (ran, failed map[string]bool, buildFailed bool) {
+func corpusRun(t *testing.T, dir string, args []string, oracle bool, flags ...string) (ran, failed map[string]bool, buildFailed bool) {
 	t.Helper()
 	var out []byte
 	if oracle {
-		cmd := exec.CommandContext(t.Context(), "go", append([]string{"test", "-json", "-count=1"}, args...)...)
+		cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test", "-json", "-count=1"}, flags, args)...)
 		cmd.Dir = dir
 		out, _ = cmd.Output()
 	} else {
-		_, got, _ := run(t, dir, append(append([]string{"-since", "HEAD", "-granularity", "test", "-no-cache"}, args...), "--", "-json", "-count=1")...)
+		_, got, _ := run(t, dir, slices.Concat([]string{"-since", "HEAD", "-granularity", "test", "-no-cache"}, args, []string{"--", "-json", "-count=1"}, flags)...)
 		out = []byte(got)
 	}
 	ran, failed = map[string]bool{}, map[string]bool{}
@@ -153,7 +190,8 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 		t.Skip("a corpus of generated faults, a go test and a vxtest run each")
 	}
 	dir := repo(t)
-	write(t, dir, corpusModule)
+	files := corpusFiles()
+	write(t, dir, files)
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "corpus")
 	faults := corpusFaults()
@@ -161,23 +199,23 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 		t.Fatalf("the corpus has %d faults, want at least 100", len(faults))
 	}
 	var total, applied, skipped, missed, detected, suite, ranTotal int
-	classes := map[string][4]int{}
+	classes := map[string][5]int{}
 	var pkgSuite int
 	for _, f := range faults {
-		src := corpusModule[f.file]
+		src := files[f.file]
 		if src[f.at:f.at+len(f.from)] != f.from {
 			t.Fatalf("fault offset %d of %s is %q, not %q", f.at, f.file, src[f.at:f.at+len(f.from)], f.from)
 		}
 		write(t, dir, map[string]string{f.file: src[:f.at] + f.to + src[f.at+len(f.from):]})
 		total++
-		wantRan, wantFailed, broken := corpusRun(t, dir, []string{"./..."}, true)
+		wantRan, wantFailed, broken := corpusRun(t, dir, []string{"./..."}, true, classFlags[f.class]...)
 		if broken {
 			skipped++
 			git(t, dir, "checkout", "-q", "--", ".")
 			continue
 		}
 		applied++
-		gotRan, gotFailed, _ := corpusRun(t, dir, []string{"./..."}, false)
+		gotRan, gotFailed, _ := corpusRun(t, dir, []string{"./..."}, false, classFlags[f.class]...)
 		c := classes[f.class]
 		c[0]++
 		suite += len(wantRan)
@@ -196,6 +234,7 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 				continue
 			}
 			detected++
+			c[4]++
 			if !gotFailed[k] {
 				missed++
 				c[2]++
@@ -211,7 +250,10 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 	}
 	slices.Sort(names)
 	for _, c := range names {
-		t.Logf("class %-8s faults %3d tests run %4d of %4d in the package, false negatives %d", c, classes[c][0], classes[c][1], classes[c][3], classes[c][2])
+		t.Logf("class %-8s faults %3d tests run %4d of %4d in the package, failing tests detected %d, false negatives %d", c, classes[c][0], classes[c][1], classes[c][3], classes[c][4], classes[c][2])
+		if classes[c][4] == 0 {
+			t.Errorf("class %s: go test detected no failing test over %d faults, so the oracle proves nothing for it", c, classes[c][0])
+		}
 	}
 	rate := 0.0
 	if suite > 0 {
