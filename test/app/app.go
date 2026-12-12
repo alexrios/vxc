@@ -394,7 +394,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
 	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
-	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
+	fs.StringVar(&o.granularity, "granularity", "test", "what selection keeps: test (only the tests that reach a changed declaration) or package (every test of a selected package, as go test)")
 	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line")

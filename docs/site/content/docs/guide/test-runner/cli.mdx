@@ -33,7 +33,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-no-tui` | Never draw the [live view](/docs/guide/test-runner/coding-agents#live-view) |
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
-| `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
+| `-granularity package\|test` | Tests that reach a change (`test`, the default) or every test of a selected package (`package`) ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
 | `-build go\|native` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c` (default `go`) |
 | `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
 | `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |

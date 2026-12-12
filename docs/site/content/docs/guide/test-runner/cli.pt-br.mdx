@@ -39,7 +39,7 @@ As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go tes
 | `-no-tui` | Nunca desenha a [visão ao vivo](/docs/guide/test-runner/coding-agents#visão-ao-vivo) |
 | `-ignore glob` | Arquivos alterados que não selecionam nada; repetível |
 | `-outside none\|all` | O que um arquivo fora de todo pacote seleciona (`none`) |
-| `-granularity package\|test` | Reduz aos testes que alcançam a mudança ([Seleção](/docs/guide/test-runner/selection#granularidade-de-teste)) |
+| `-granularity package\|test` | Testes que alcançam a mudança (`test`, o padrão) ou todos os testes de um pacote selecionado (`package`) ([Seleção](/docs/guide/test-runner/selection#granularidade-de-teste)) |
 | `-build go\|native` | `native` compila cada binário de teste por conta própria (main de teste, `go tool compile`, `go tool link`) em vez de `go test -c`; um pacote que ele ainda não sabe compilar (`-race`, `-tags`, `GOFLAGS`, uma dependência que importa o pacote testado) é compilado pelo `go test -c` (padrão `go`) |
 | `-cache dir`, `-no-cache` | Move o cache de resultados, ou roda o `go test` puro |
 | `-remote url` | Cache remoto: `http(s)://host/path` or `s3://bucket/prefix` |

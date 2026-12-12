@@ -53,7 +53,7 @@ example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.
 
 ## Granularidade de teste
 
-`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada, e os roda com um `-run` ancorado. O padrão, `package`, roda todos os testes de um pacote selecionado.
+Um pacote selecionado é reduzido aos testes cujo grafo de chamadas alcança uma declaração alterada, que rodam com um `-run` ancorado. Este é o padrão (`--granularity test`); `--granularity package` roda todos os testes de um pacote selecionado, como o `go test`.
 
 O vxtest calcula o hash de cada declaração de nível superior dos arquivos alterados na base e no head, faz a checagem de tipos do repositório e monta um grafo de chamadas. Um teste roda quando alcança uma declaração alterada, ou quando um inicializador ou o `TestMain` do seu binário a alcança. Um pacote cujos testes todos não alcançam é só compilado com seus testes e verificado pelo vet (`go test -run '^()$'`), então uma quebra ainda falha.
 
