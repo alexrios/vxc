@@ -64,3 +64,27 @@ func TestATracerPanicKillsTheTreeAndReturnsAPanicErrorAtOnce(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 }
+
+func TestAPanickedTracerStillKeepsItsThreadUntilTheRunIsWaitedFor(t *testing.T) {
+	dir := fixture(t)
+	defer disabled.Store(false)
+	for range 20 {
+		disabled.Store(false)
+		afterAttach = func() { panic("boom") }
+		cmd := exec.Command("sh", "-c", "cat a.txt >/dev/null")
+		cmd.Dir = dir
+		_, err := Run(cmd, []string{dir})
+		afterAttach = nil
+		var pe *PanicError
+		if !errors.As(err, &pe) {
+			t.Fatalf("err %v, want a PanicError", err)
+		}
+	}
+	disabled.Store(false)
+	cmd := exec.Command("sh", "-c", "cat a.txt >/dev/null")
+	cmd.Dir = dir
+	tr, err := Run(cmd, []string{dir})
+	if err != nil || !tr.Complete {
+		t.Fatalf("a run after the panics: err %v complete %v", err, tr.Complete)
+	}
+}

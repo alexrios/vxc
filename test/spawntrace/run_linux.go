@@ -171,11 +171,13 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 		return abort()
 	}
 	done := make(chan result, 1)
+	reaped := make(chan struct{})
+	defer close(reaped)
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
 	startTracer(func() {
-		trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, done, func() { _ = proc.Kill(cmd) })
+		trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, reaped, done, func() { _ = proc.Kill(cmd) })
 	})
 	if err := <-attached; err != nil {
 		if res := <-done; res.panicked != nil {
@@ -324,7 +326,7 @@ type tracer struct {
 	privileged bool
 }
 
-func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, done chan<- result, kill func()) {
+func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, reaped <-chan struct{}, done chan<- result, kill func()) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	attachedSent, rootClosed, doneSent := false, false, false
@@ -347,6 +349,7 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 		if !doneSent {
 			done <- result{panicked: &p}
 		}
+		<-reaped
 	}()
 	opts := uintptr(ptraceOpts)
 	if exact {
@@ -374,6 +377,7 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 	t.reap()
 	doneSent = true
 	done <- t.result()
+	<-reaped
 }
 
 func (t *tracer) serve(pid, tid int, cancelled <-chan struct{}) {
