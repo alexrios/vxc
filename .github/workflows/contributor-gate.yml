@@ -73,8 +73,10 @@ jobs:
         run: GOBIN="$RUNNER_TEMP/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - if: steps.scope.outputs.touched == 'true'
         shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          "$RUNNER_TEMP/bin/actionlint" -color
+          PATH="$RUNNER_TEMP/bin:$PATH" tools/actionlint-new.sh "$BASE"
       - if: steps.scope.outputs.touched == 'true'
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

@@ -42,17 +42,75 @@ Durante o trabalho, rode um pacote só, por exemplo `cd lint && go test ./rules/
 
 Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): resumo`, no imperativo, com no máximo 72 caracteres, sendo `type` um de `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `chore`, `ci`, `build`. Um assunto por commit, e todo commit compila.
 
-{/* i18n-section:425a36bec7b0 */}
+{/* i18n-section:cf10713dcaef */}
 
 ## Pull requests
 
-Abra o pull request contra a `main`. Ele é mergeado com um merge commit quando o CI está verde e um mantenedor aprovou.
+Abra o pull request contra `main`; ele é mesclado com um merge commit e carrega no máximo dois commits. Um pull
+request fecha exatamente uma issue (`Closes #N`).
+
+Os mantenedores listados em [CODEOWNERS](https://github.com/versatile-sh/vxc/blob/main/.github/CODEOWNERS) mesclam os próprios pull requests quando o CI está verde e a
+tese está provada; eles não revisam uns aos outros. Todas as demais pessoas seguem as regras de contribuição externa abaixo. Um pull
+request de mantenedor usa o [modelo](https://github.com/versatile-sh/vxc/blob/main/.github/PULL_REQUEST_TEMPLATE.md) curto.
+
+Checklist de todo pull request:
 
 - [ ] `mise run check` passa localmente.
 - [ ] Uma correção traz o teste que falha sem ela.
-- [ ] Uma mudança que promete ganho de velocidade traz os números de antes e depois, medidos como descreve [docs/benchmarks/methodology.md](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/methodology.md).
-- [ ] Mudanças visíveis ao usuário adicionam um fragmento em `changes/`; a documentação acompanha o comportamento.
+- [ ] Uma mudança que afirma ganho de velocidade traz números de antes e depois medidos como
+      [docs/benchmarks/methodology.md](/docs/learn/benchmark-methodology) descreve.
+- [ ] Mudanças visíveis ao usuário adicionam um fragmento em `changes/` (abaixo); a documentação acompanha o comportamento.
 - [ ] Nenhum segredo, caminho pessoal ou nome de host no diff.
+
+{/* i18n-section:35dbaac6c6db */}
+
+### Contribuições externas
+
+1. **Issue primeiro.** Abra uma issue ([afirmação de desempenho](https://github.com/versatile-sh/vxc/blob/main/.github/ISSUE_TEMPLATE/perf-claim.yml), bug ou funcionalidade) e espere
+   até que um mantenedor a marque como `status: ready`. Um pull request para uma issue que não está `status: ready` é fechado
+   com um aviso apontando para a issue. Correções de typo e só de documentação são isentas.
+2. **Abra o pull request** com o [modelo externo](https://github.com/versatile-sh/vxc/blob/main/.github/PULL_REQUEST_TEMPLATE/outside.md): acrescente
+   `?template=outside.md` à URL de comparação. Uma verificação lê o corpo e falha quando falta a linha `Closes #N`, uma seção
+   ou a declaração de uso de IA.
+3. **Evidência.** O pull request informa:
+   - a intenção: o problema, para quem, e o que a mudança garante;
+   - como a mudança foi encontrada: onde você procurou, por que procurou ali, a decisão e as alternativas que você
+     descartou, com os números que as descartaram;
+   - a prova: um teste que falha antes e passa depois, saída idêntica à anterior exceto onde intencional e, para uma
+     afirmação de desempenho, os números de antes e depois (comando, máquina, ao menos 10 execuções dos dois lados, CPU e pico de
+     memória) medidos como a metodologia descreve, além dos pares comparados quando a afirmação é contra outra ferramenta.
+     Um ganho de velocidade que aumenta a memória não é aceito, a menos que a issue diga o contrário;
+   - uma revisão independente feita antes de abrir, com seus achados.
+4. **Revisão.** Um mantenedor revisa antes do merge, e todo comentário é atendido ou respondido. Um pull request sem
+   prova, ou sem resposta por 14 dias depois que um mantenedor pediu uma, é fechado; pode ser reaberto quando a
+   prova estiver lá.
+
+{/* i18n-section:8e7226dfb8a6 */}
+
+### O que você pode mudar e o que precisa de uma issue aceita antes
+
+Tudo fora da tabela abaixo muda por um pull request normal que segue as regras acima. Estas áreas
+mudam apenas quando uma issue aceita (`status: ready`) as cita e diz por quê:
+
+| Área | Por que é protegida |
+| --- | --- |
+| `kit/peers/peers.toml` | As versões dos pares contra as quais toda comparação roda |
+| `tools/licence-exceptions.json` | O portão de licenças permissivas |
+| `docs/benchmarks/methodology.md` e `docs/benchmarks/scenarios.json` | O que uma medição significa e quais cenários existem |
+| `build.Format` em `test/build/format.go` | Entra no sal de todo resultado de build em cache; um aumento invalida todos os caches |
+| `.github/` | Workflows, modelos e donos |
+
+`docs/benchmarks/history.jsonl` só recebe acréscimos: adicione linhas, nunca edite nem remova uma.
+
+{/* i18n-section:d545fdbb269d */}
+
+### Assistência de IA
+
+Declare qualquer assistência de IA no pull request: a ferramenta, quais partes e que você verificou cada linha. Você é
+responsável por tudo o que envia. As seções Intention e How this was found são escritas por você, não por um
+modelo; texto de IA em qualquer outro lugar vai em bloco de citação. Um pull request que parece saída de IA autônoma ou não revisada
+é fechado, e casos repetidos perdem o direito de contribuir. As respostas dos mantenedores seguem
+[.github/SAVED_REPLIES.md](https://github.com/versatile-sh/vxc/blob/main/.github/SAVED_REPLIES.md).
 
 {/* i18n-section:0ad69e5585a8 */}
 
