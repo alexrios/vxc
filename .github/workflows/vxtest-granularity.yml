@@ -1,0 +1,74 @@
+name: vxtest-granularity
+
+on:
+  push:
+    branches: [chore/325-meas-run2]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: vxc ref that builds vxtest
+        required: true
+        default: main
+      repos:
+        description: JSON array of owner/name@sha, one job each
+        required: true
+        default: '["spf13/cobra@adbc8813","labstack/echo@59aacddc","spf13/viper@528f7416","go-playground/validator@5e29d8d3","go-chi/chi@7a71d409","gorilla/mux@db9d1d00","spf13/pflag@f046c9c1"]'
+      commits:
+        description: Recent source commits measured per repository
+        default: "8"
+      runs:
+        description: Runs per commit and granularity
+        default: "3"
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        spec: ${{ fromJSON(inputs.repos || '["spf13/cobra@adbc8813","labstack/echo@59aacddc","spf13/viper@528f7416","go-playground/validator@5e29d8d3","go-chi/chi@7a71d409","gorilla/mux@db9d1d00","spf13/pflag@f046c9c1","robfig/cron@bc59245f"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: vxtest-granularity
+      - name: build vxtest
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          mise exec -- go build -o "$RUNNER_TEMP/bin/vxtest" ./test/cmd/vxtest
+      - name: measure
+        env:
+          SPEC: ${{ matrix.spec }}
+          COMMITS: ${{ inputs.commits || '8' }}
+          RUNS: ${{ inputs.runs || '3' }}
+        shell: bash
+        run: |
+          if ! [[ $SPEC =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[0-9a-f]{7,40}$ ]]; then
+            echo "bad repository spec: $SPEC" >&2
+            exit 2
+          fi
+          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out"
+          mise exec -- tools/vxtest-granularity.sh "${SPEC%%@*}" "${SPEC#*@}" "$COMMITS" "$RUNS"
+          python3 tools/vxtest-granularity-summary.py "$OUT" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$OUT/parity.txt"
+          if grep -q DIFF "$OUT/parity.txt"; then
+            echo "failing sets differ between granularities" >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vxtest-granularity-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/out

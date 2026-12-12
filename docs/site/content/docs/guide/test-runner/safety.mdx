@@ -28,7 +28,7 @@ vxtest --all -- -count=1
 - A `.go` file read as data through a path built at run time, by a package with no recorded run.
 - A file read through a computed path during package initialization.
 - A subprocess started with `os.StartProcess` or `syscall`.
-- With `--granularity test`: reflection by name in third-party libraries, state another module keeps, tests that assert on source line numbers.
+- With `--granularity auto` (the default) or `test`; `--granularity package` opts out: reflection by name in third-party libraries, state another module keeps, tests that assert on source line numbers.
 - `--ignore` and `--vet auto` skip safeguards by request.
 
 The audit, the conformance scenarios, and the measured results on etcd and prometheus are in the [benchmark results](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md) and [`test/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md).

@@ -38,7 +38,7 @@ vxtest --all -- -count=1
 - Um arquivo `.go` lido como dado por um caminho montado em tempo de execução, por um pacote sem execução registrada.
 - Um arquivo lido por um caminho calculado durante a inicialização do pacote.
 - Um subprocesso iniciado com `os.StartProcess` ou `syscall`.
-- Com `--granularity test`: reflexão por nome em bibliotecas de terceiros, estado que outro módulo mantém, testes que afirmam sobre números de linha do código.
+- Com `--granularity auto` (o padrão) ou `test`; `--granularity package` desativa: reflexão por nome em bibliotecas de terceiros, estado que outro módulo mantém, testes que afirmam sobre números de linha do código.
 - `--ignore` e `--vet auto` pulam salvaguardas por pedido.
 
 A auditoria, os cenários de conformidade e os resultados medidos em etcd e prometheus estão nos [resultados dos benchmarks](https://github.com/versatile-sh/vxc/blob/main/docs/benchmarks/results.md) e em [`test/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/test/DIVERGENCES.md).

@@ -71,7 +71,7 @@ Uma exportação que falha imprime um aviso e nunca muda o código de saída. No
 
 ## GitHub Actions
 
-`versatile-sh/vxc/test/action` substitui `go test ./...` em um único passo. Ela instala o Go, instala o vxtest, restaura e salva os caches dele, roda os testes que a mudança pode afetar e escreve a seleção e as falhas no resumo do job. Pull requests selecionam contra o commit base; os outros eventos rodam todos os pacotes.
+`versatile-sh/vxc/test/action` substitui `go test ./...` em um único passo. Ela instala o Go, instala o vxtest, restaura e salva os caches dele, roda os testes que a mudança pode afetar e escreve a seleção e as falhas no resumo do job. Pull requests selecionam contra o commit base; os outros eventos rodam todos os pacotes, e uma execução agendada é a rede de segurança: `go test -count=1` puro sobre todos os pacotes, sem cache de resultado e sem seleção por teste.
 
 ```yaml title=".github/workflows/test.yml"
 on:

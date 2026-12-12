@@ -2,6 +2,8 @@ package reach
 
 import (
 	"go/build"
+	"os/exec"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -76,5 +78,68 @@ func TestSignatureChangeCompilesDependents(t *testing.T) {
 	p := run(t, head, libA)
 	if len(p.Tests["x/b"]) == 0 && !slices.Contains(p.Build, "x/b") {
 		t.Fatalf("x/b neither built nor tested: %+v", p)
+	}
+}
+
+type memFacts map[string]Fact
+
+func (m memFacts) Load(key string) (Fact, bool) { f, ok := m[key]; return f, ok }
+
+func (m memFacts) Store(key string, f Fact) { m[key] = f }
+
+func exportOf(t *testing.T, paths ...string) func(string) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", append([]string{"list", "-export", "-deps", "-f", "{{.ImportPath}}\t{{.Export}}"}, paths...)...).Output()
+	if err != nil {
+		t.Fatalf("go list -export: %v", err)
+	}
+	files := map[string]string{}
+	for _, line := range strings.Split(string(out), "\n") {
+		if p, f, ok := strings.Cut(line, "\t"); ok && f != "" {
+			files[p] = f
+		}
+	}
+	return func(p string) string { return files[p] }
+}
+
+func TestExportDataGivesTheSamePlanAsSource(t *testing.T) {
+	export := exportOf(t, "testing")
+	cases := map[string]string{
+		"body":      strings.Replace(libA, "return 1", "return 11", 1),
+		"init":      libA + "func init() { println(1) }\n",
+		"signature": strings.Replace(libA, "func Cold() int", "func Cold() int64", 1),
+		"comment":   strings.Replace(libA, "func H()", "// H doc.\nfunc  H()", 1),
+	}
+	for name, head := range cases {
+		in := func(useExport bool) Plan {
+			input := Input{
+				Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(testB)}}}},
+				Ext:      std,
+				Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(libA), Head: []byte(head)}},
+				Universe: []string{"x/a", "x/b"},
+			}
+			if useExport {
+				input.Export = export
+				input.Facts = memFacts{}
+			}
+			return Analyze(input)
+		}
+		if got, want := in(true), in(false); !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: export data gave %+v, source gave %+v", name, got, want)
+		}
+	}
+}
+
+func TestExportDataWithoutAFileFallsBackToSource(t *testing.T) {
+	head := strings.Replace(libA, "return 1", "return 11", 1)
+	p := Analyze(Input{
+		Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(testB)}}}},
+		Ext:      std,
+		Export:   func(string) string { return "" },
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(libA), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+	})
+	if want := []string{"TestF", "TestI"}; !slices.Equal(p.Tests["x/b"], want) {
+		t.Fatalf("got %v want %v", p.Tests["x/b"], want)
 	}
 }
