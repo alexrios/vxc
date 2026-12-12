@@ -10,6 +10,7 @@ import (
 func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) {
 	env(t)
 	t.Setenv("VXTEST_VET_CACHE", "")
+	t.Setenv("VXTEST_OBJECT_CACHE", "")
 	goCache := t.TempDir()
 	t.Setenv("GOCACHE", goCache)
 	dir := coverRepo(t, map[string]string{

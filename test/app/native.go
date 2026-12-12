@@ -13,11 +13,22 @@ import (
 )
 
 func (o options) vetCache() string {
-	if d := o.env.get("VXTEST_VET_CACHE"); d != "" {
+	return o.sharedCache("VXTEST_VET_CACHE", "vet")
+}
+
+func (o options) objects() *build.Objects {
+	if o.cache == "" {
+		return nil
+	}
+	return build.NewObjects(o.sharedCache("VXTEST_OBJECT_CACHE", "obj"), time.Now)
+}
+
+func (o options) sharedCache(override, name string) string {
+	if d := o.env.get(override); d != "" {
 		return d
 	}
 	if o.cache != "" && o.goCache != "" && o.goCache != "off" {
-		d := filepath.Join(o.goCache, "vxtest", "vet")
+		d := filepath.Join(o.goCache, "vxtest", name)
 		if os.MkdirAll(d, 0o750) == nil {
 			return d
 		}
@@ -25,14 +36,7 @@ func (o options) vetCache() string {
 	if o.cache == "" {
 		return ""
 	}
-	return filepath.Join(o.cache, "vet")
-}
-
-func (o options) objects() *build.Objects {
-	if o.cache == "" {
-		return nil
-	}
-	return build.NewObjects(filepath.Join(o.cache, "obj"), time.Now)
+	return filepath.Join(o.cache, name)
 }
 
 func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) []*load.Package {
