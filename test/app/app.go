@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -415,7 +416,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.IntVar(&o.res.nice, "nice", 0, "scheduling niceness of the run (Linux)")
 	fs.Var((*splitFlag)(&o.split), "split", "run the tests of a package slower than a second, by its recorded costs, in up to this many processes of its one binary; a package with a TestMain, or whose split run fails, runs whole; auto picks the packages whose last run waited more than it computed (default 0: off)")
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
-	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go)")
+	fs.StringVar(&o.build, "build", cmp.Or(o.env.get("VXTEST_BUILD"), "native"), "how test binaries are built: native (vxtest compiles and links them itself; a package it cannot build yet uses go test -c, see the fallbacks in the docs) or go (go test -c); VXTEST_BUILD sets the default")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)

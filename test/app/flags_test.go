@@ -21,6 +21,7 @@ func helpText(t *testing.T) string {
 	t.Helper()
 	env(t)
 	t.Setenv("VXTEST_CACHE", "/cache")
+	t.Setenv("VXTEST_BUILD", "")
 	var out, errOut bytes.Buffer
 	if code := app.Test(t.Context(), t.TempDir(), []string{"-h"}, &out, &errOut); code != 0 {
 		t.Fatalf("-h exited %d: %s", code, errOut.String())

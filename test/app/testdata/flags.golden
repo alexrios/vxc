@@ -4,7 +4,7 @@ usage: vxtest [flags and go test flags] [packages]
   -base string
     	compare with the merge base of this ref and HEAD (default "origin/main")
   -build string
-    	how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go) (default "go")
+    	how test binaries are built: native (vxtest compiles and links them itself; a package it cannot build yet uses go test -c, see the fallbacks in the docs) or go (go test -c); VXTEST_BUILD sets the default (default "native")
   -cache string
     	directory of the content-addressed result cache, shareable across machines (default "/cache")
   -config string

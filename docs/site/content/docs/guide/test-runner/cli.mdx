@@ -34,7 +34,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
 | `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
-| `-build go\|native` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c` (default `go`) |
+| `-build native\|go` | `native` (the default) builds each test binary itself (test main, `go tool compile`, `go tool link`, and the vet of `go test`) and spawns no `go test`; a package it cannot build yet is built by `go test -c`: a build flag outside `-tags`, `-race`, `-trimpath`, `-vet`, `-gcflags`, `-asmflags`, `-ldflags`, `-pgo` (for example `-mod`, `-modfile`, `-overlay`, `-toolexec`, `-buildmode`, `-cover`), a package outside a module, cgo with C++, pkg-config or assembly, a vendored dependency, a dependency that imports the tested package, a failed build (go prints the failure). `go` always builds with `go test -c`; `VXTEST_BUILD` sets the default |
 | `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
 | `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |
 | `-procs n`, `-threads n`, `-cpus n` | Binaries at once, `GOMAXPROCS` each, cores overall |
