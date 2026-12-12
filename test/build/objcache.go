@@ -44,7 +44,7 @@ func (o *Objects) compilerID(ctx context.Context, tools string, env []string) (s
 	if id, ok := o.ids.Load(tools); ok {
 		return id.(string), nil
 	}
-	out, err := toolOutput(ctx, filepath.Join(tools, "compile"), env, "-V=full")
+	out, err := cachedToolID(ctx, filepath.Join(filepath.Dir(o.dir), "toolid"), filepath.Join(tools, "compile"), env)
 	if err != nil {
 		return "", err
 	}

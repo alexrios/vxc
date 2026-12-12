@@ -89,6 +89,7 @@ func TestKeptBinariesTrimToByteCap(t *testing.T) {
 	if !taken(t, b, recent) || !taken(t, b, newest) {
 		t.Fatal("trimming must stop once the store fits the cap")
 	}
+	age(t, b, recent, 2*time.Hour)
 	b.trim(0)
 	if n := len(versions(b.dir(binPkg), "")); n != 1 {
 		t.Fatalf("a zero cap must leave the most recently used version of the package, %d left", n)
@@ -280,5 +281,32 @@ func TestOverCapObjectsAndVetFactsAreEvictedOldestFirst(t *testing.T) {
 		if e.Name()[0] == '.' {
 			t.Errorf("an eviction left %s behind", e.Name())
 		}
+	}
+}
+
+func TestNothingUsedWithinTheLastHourIsEvictedEvenOverTheCap(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "vxtest")
+	b := binaries(filepath.Join(root, "bin"))
+	first, second := cache.Key{1}, cache.Key{2}
+	linkFake(t, b, first, "0123456789")
+	age(t, b, first, 30*time.Minute)
+	linkFake(t, b, second, "0123456789")
+	vet := filepath.Join(root, "vet", "fact.vetx")
+	if err := os.MkdirAll(filepath.Dir(vet), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(vet, []byte("0123456789"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().Add(-59 * time.Minute)
+	if err := os.Chtimes(vet, at, at); err != nil {
+		t.Fatal(err)
+	}
+	b.trim(0)
+	if !taken(t, b, first) || !taken(t, b, second) {
+		t.Fatal("a binary used within the hour must survive a cap of zero")
+	}
+	if _, err := os.Stat(vet); err != nil {
+		t.Fatal("a vet fact used within the hour must survive a cap of zero")
 	}
 }
