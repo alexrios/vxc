@@ -109,7 +109,7 @@ type corpusEvent struct {
 }
 
 func corpusFaults(files map[string]string) []corpusFault {
-	out := tokenFaults(files,func(name string) string { return strings.SplitN(name, "/", 2)[0] })
+	out := tokenFaults(files, func(name string) string { return strings.SplitN(name, "/", 2)[0] })
 	out = append(out,
 		corpusFault{file: "data/note.txt", from: "hello", to: "hellooo", class: "data", at: 0},
 		corpusFault{file: "data/testdata/in.txt", from: "12", to: "13", class: "data", at: 0})

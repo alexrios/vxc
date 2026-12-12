@@ -1,3 +1,5 @@
+//go:build realcorpus
+
 package app_test
 
 import (
@@ -47,7 +49,7 @@ func realSources(t *testing.T, dir string) map[string]string {
 func TestTestGranularityHasNoFalseNegativeOnRealRepositories(t *testing.T) {
 	dirs := os.Getenv("VXTEST_REAL_REPOS")
 	if dirs == "" {
-		t.Skip("set VXTEST_REAL_REPOS to a colon-separated list of clean git checkouts with their modules downloaded")
+		t.Fatal("set VXTEST_REAL_REPOS to a colon-separated list of clean git checkouts with their modules downloaded")
 	}
 	want := 20
 	if v, err := strconv.Atoi(os.Getenv("VXTEST_REAL_FAULTS")); err == nil {

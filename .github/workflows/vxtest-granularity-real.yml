@@ -8,9 +8,9 @@ on:
         required: true
         default: main
       repos:
-        description: Space-separated owner/name@sha, each cloned and fault-injected
+        description: JSON array of owner/name@sha, each cloned and fault-injected in its own job
         required: true
-        default: spf13/cobra@adbc8813 labstack/echo@59aacddc gin-gonic/gin@0f09c3a9 spf13/viper@528f7416 go-playground/validator@5e29d8d3
+        default: '["spf13/cobra@adbc8813","labstack/echo@59aacddc","spf13/viper@528f7416","go-playground/validator@5e29d8d3","go-chi/chi@7a71d409","gorilla/mux@db9d1d00","spf13/pflag@f046c9c1"]'
       faults:
         description: Faults detected by go test per repository
         default: "20"
@@ -26,6 +26,10 @@ jobs:
   real:
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        spec: ${{ fromJSON(inputs.repos) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,33 +40,30 @@ jobs:
           cache-key: vxtest-granularity-real
       - name: clone
         env:
-          REPOS: ${{ inputs.repos }}
+          SPEC: ${{ matrix.spec }}
         run: |
-          read -r -a specs <<<"$REPOS"
-          dirs=
-          for spec in "${specs[@]}"; do
-            if ! [[ $spec =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[0-9a-f]{7,40}$ ]]; then
-              echo "bad repository spec: $spec" >&2
-              exit 2
-            fi
-            repo=${spec%%@*}
-            sha=${spec#*@}
-            dir="$RUNNER_TEMP/real/${repo#*/}"
-            git clone --quiet "https://github.com/$repo" "$dir"
-            git -C "$dir" checkout --quiet "$sha"
-            (cd "$dir" && mise exec -- go mod download)
-            dirs="${dirs:+$dirs:}$dir"
-          done
-          echo "VXTEST_REAL_REPOS=$dirs" >>"$GITHUB_ENV"
+          if ! [[ $SPEC =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[0-9a-f]{7,40}$ ]]; then
+            echo "bad repository spec: $SPEC" >&2
+            exit 2
+          fi
+          repo=${SPEC%%@*}
+          sha=${SPEC#*@}
+          dir="$RUNNER_TEMP/real/${repo#*/}"
+          git clone --quiet "https://github.com/$repo" "$dir"
+          git -C "$dir" checkout --quiet "$sha"
+          (cd "$dir" && mise exec -- go mod download)
+          echo "VXTEST_REAL_REPOS=$dir" >>"$GITHUB_ENV"
       - name: fault injection
         env:
           VXTEST_REAL_FAULTS: ${{ inputs.faults }}
+          GOMAXPROCS: "2"
+        shell: bash
         run: |
           cd test
-          mise exec -- go test ./app -run TestTestGranularityHasNoFalseNegativeOnRealRepositories -count=1 -v -timeout 330m 2>&1 | tee "$RUNNER_TEMP/real.log"
+          mise exec -- go test -tags realcorpus ./app -run TestTestGranularityHasNoFalseNegativeOnRealRepositories -count=1 -v -timeout 330m 2>&1 | tee "$RUNNER_TEMP/real.log"
           grep -E 'faults detected by go test' "$RUNNER_TEMP/real.log" >>"$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: vxtest-granularity-real
+          name: vxtest-granularity-real-${{ strategy.job-index }}
           path: ${{ runner.temp }}/real.log
