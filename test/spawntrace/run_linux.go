@@ -100,16 +100,21 @@ func Run(cmd *exec.Cmd, roots []string) (Trace, error) {
 
 // RunObserved is Run that calls exited with the command's pid once it has exited and before it is waited for.
 func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
-	return runObserved(cmd, roots, exited, false)
+	return runObserved(cmd, roots, nil, exited, false)
 }
 
 // RunExact is RunObserved with no seccomp filter and so no no_new_privs: a setuid helper keeps its privilege, as under go
 // test, at the price of its process being detached (the trace is not Complete, Privileged is set).
 func RunExact(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
-	return runObserved(cmd, roots, exited, true)
+	return runObserved(cmd, roots, nil, exited, true)
 }
 
-func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool) (Trace, error) {
+// RunStarted is RunObserved, or RunExact when exact is set, that also calls started with the command's pid once it has started.
+func RunStarted(cmd *exec.Cmd, roots []string, exact bool, started, exited func(pid int)) (Trace, error) {
+	return runObserved(cmd, roots, started, exited, exact)
+}
+
+func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), exact bool) (Trace, error) {
 	self, err := os.Executable()
 	if err != nil || !armed.Load() || disabled.Load() {
 		return Trace{}, ErrUnsupported
@@ -159,6 +164,9 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	defer release()
 	defer ackR.Close()
 	pid := cmd.Process.Pid
+	if started != nil {
+		started(pid)
+	}
 	abort := func() (Trace, error) {
 		goW.Close()
 		_ = cmd.Process.Kill()

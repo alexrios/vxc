@@ -741,6 +741,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 			args = append(args, "-test.run="+only)
 		}
 		cmd, stop := guarded(ctx, rf.timeout(), &quit, bin, args)
+		grouped(ctx, cmd)
 		stopsMu.Lock()
 		stops = append(stops, stop)
 		stopsMu.Unlock()
@@ -762,11 +763,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	run := plain
 	if canTrace {
 		run = func(c *exec.Cmd) error {
-			trace := spawntrace.RunObserved
-			if exactTrace {
-				trace = spawntrace.RunExact
-			}
-			t, err := trace(c, sp.roots, func(pid int) {
+			t, err := spawntrace.RunStarted(c, sp.roots, exactTrace, func(int) { started(c) }, func(pid int) {
 				if n, ok := waitedChildren(pid); ok {
 					quiet = n == 0
 				}
@@ -904,6 +901,7 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 		if err != nil {
 			return err
 		}
+		started(cmd)
 		if n, ok := waitedChildren(cmd.Process.Pid); ok && quiet != nil {
 			*quiet = n == 0
 		}
