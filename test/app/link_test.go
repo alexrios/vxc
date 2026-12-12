@@ -45,7 +45,7 @@ func TestTestBinariesAreLinkedAsGoTestLinksThem(t *testing.T) {
 	if code, out, errOut := run(t, dir, "-all", "-cache", cache, "--", "-count=1"); code != 1 {
 		t.Fatalf("code %d out %q err %q", code, out, errOut)
 	}
-	kept, _ := filepath.Glob(filepath.Join(cache, "bin", "*", "*"))
+	kept, _ := filepath.Glob(filepath.Join(os.Getenv("VXTEST_BINARY_CACHE"), "*", "*"))
 	if len(kept) != 1 {
 		t.Fatalf("one kept binary expected: %q", kept)
 	}

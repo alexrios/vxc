@@ -18,6 +18,7 @@ func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) 
 		"a/a.go":      "package a\n\nfunc A() int { return 1 }\n",
 		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\tif A() != 1 {\n\t\tt.Fatal()\n\t}\n}\n",
 	})
+	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	firstCache, secondCache := t.TempDir(), t.TempDir()
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", firstCache, "./..."); code != 0 {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
@@ -35,6 +36,7 @@ func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) 
 			t.Fatal(err)
 		}
 	}
+	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", secondCache, "./..."); code != 0 {
 		t.Fatalf("second run: code %d out %q err %q", code, out, errOut)
 	}

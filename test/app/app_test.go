@@ -31,6 +31,7 @@ func env(t *testing.T) {
 	t.Setenv("GOFLAGS", "")
 	t.Setenv("VXTEST_CACHE", t.TempDir())
 	t.Setenv("VXTEST_OBJECT_CACHE", t.TempDir())
+	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_AUTHOR_NAME", "t")

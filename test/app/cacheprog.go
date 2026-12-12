@@ -86,9 +86,10 @@ func (o options) resultStore() cache.Store {
 	return cache.Layered{Fast: local, Slow: cache.NewTolerant(rs)}
 }
 
-func (o options) binaries() binaries {
+func (o options) binaries(goCache string) binaries {
 	if o.cache == "" {
 		return ""
 	}
-	return binaries(filepath.Join(o.cache, "bin"))
+	o.goCache = goCache
+	return binaries(o.sharedCache("VXTEST_BINARY_CACHE", "bin"))
 }
