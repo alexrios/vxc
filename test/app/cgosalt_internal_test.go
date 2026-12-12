@@ -5,11 +5,17 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/resultcache"
 )
 
 func cgoKey(t *testing.T, env map[string]string, dir string) string {
+	t.Helper()
+	return cgoCacheKey(t, env, dir).String()
+}
+
+func cgoCacheKey(t *testing.T, env map[string]string, dir string) cache.Key {
 	t.Helper()
 	mc := filepath.Join(dir, "mod")
 	lib := filepath.Join(mc, "x")
@@ -31,7 +37,7 @@ func cgoKey(t *testing.T, env map[string]string, dir string) string {
 	if !ok {
 		t.Fatal("a module-cache cgo package linking only libc must be keyed")
 	}
-	return k.String()
+	return k
 }
 
 func writeCompiler(t *testing.T, path, body string) {
