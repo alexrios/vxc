@@ -4,8 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"maps"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,22 +17,37 @@ import (
 
 const formatRecord = "testdata/format"
 
+const filesOfTheClosure = `{{if .Module}}{{if .Module.Main}}{{range .GoFiles}}{{$.ImportPath}}/{{.}}{{"\t"}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .CgoFiles}}{{$.ImportPath}}/{{.}}{{"\t"}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{range .SFiles}}{{$.ImportPath}}/{{.}}{{"\t"}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{end}}{{end}}`
+
+var linkArgCode = []string{"../app/native.go", "../app/nativeflags.go"}
+
+func goOutput(t *testing.T, args ...string) string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", args...).Output()
+	if err != nil {
+		t.Fatalf("go %s: %v", strings.Join(args, " "), err)
+	}
+	return string(out)
+}
+
 func buildSources(t *testing.T) string {
 	t.Helper()
-	names, err := filepath.Glob("*.go")
-	if err != nil {
-		t.Fatal(err)
+	files := map[string]string{}
+	for line := range strings.SplitSeq(goOutput(t, "list", "-deps", "-f", filesOfTheClosure, "."), "\n") {
+		if name, path, ok := strings.Cut(line, "\t"); ok && filepath.Base(name) != "format.go" {
+			files[name] = path
+		}
+	}
+	for _, f := range linkArgCode {
+		files["link-args/"+filepath.Base(f)] = f
 	}
 	h := sha256.New()
-	for _, n := range names {
-		if strings.HasSuffix(n, "_test.go") || n == "format.go" {
-			continue
-		}
-		b, err := os.ReadFile(n)
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		b, err := os.ReadFile(files[name])
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(h, "%s\x00%s\x00", n, strings.ReplaceAll(string(b), "\r\n", "\n"))
+		fmt.Fprintf(h, "%s\x00%s\x00", name, strings.ReplaceAll(string(b), "\r\n", "\n"))
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }
