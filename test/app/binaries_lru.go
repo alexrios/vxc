@@ -15,6 +15,7 @@ import (
 const (
 	keptVersions = 4
 	keptBytes    = 4 << 30
+	recentFor    = time.Hour
 )
 
 func (b binaries) trim(limit int64) {
@@ -59,7 +60,7 @@ func (b binaries) trim(limit int64) {
 	}
 	slices.SortFunc(all, func(x, y evictee) int { return x.used.Compare(y.used) })
 	for _, e := range all {
-		if total <= limit {
+		if total <= limit || time.Since(e.used) < recentFor {
 			return
 		}
 		e.evict()
