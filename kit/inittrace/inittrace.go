@@ -22,8 +22,11 @@ type Work struct {
 	Bytes  int64
 }
 
-// Samples is how many times Measure starts the binary: a few package inits, go/types among them, allocate a different amount from run to run.
-const Samples = 5
+// Samples is how many times Measure starts the binary: a few package inits allocate one or two more than their least on some runs, and the least of Samples runs is the same on every call.
+const Samples = 15
+
+// Seeded lists the package inits whose allocations depend on the random hash seed of the process, not on the binary: Parse leaves them out.
+var Seeded = []string{"internal/godebug"}
 
 // Margin is the allocations a budget keeps above the smallest count of Samples runs.
 const Margin = 6
@@ -55,13 +58,16 @@ func measureOnce(ctx context.Context, exe string, environ []string) (Work, error
 	return Parse(errOut.Bytes())
 }
 
-// Parse sums the bytes and allocations of every "init" line of a GODEBUG=inittrace=1 trace.
+// Parse sums the bytes and allocations of every "init" line of a GODEBUG=inittrace=1 trace, except those of Seeded.
 func Parse(trace []byte) (Work, error) {
 	var w Work
 	sc := bufio.NewScanner(bytes.NewReader(trace))
 	for sc.Scan() {
 		f := strings.Fields(sc.Text())
 		if len(f) != 11 || f[0] != "init" || f[8] != "bytes," || f[10] != "allocs" {
+			continue
+		}
+		if slices.Contains(Seeded, f[1]) {
 			continue
 		}
 		b, errB := strconv.ParseInt(f[7], 10, 64)

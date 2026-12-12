@@ -10,6 +10,7 @@ import (
 func TestParseSumsEveryInitLine(t *testing.T) {
 	trace := "init internal/bytealg @0.008 ms, 0 ms clock, 0 bytes, 0 allocs\n" +
 		"init example.com/a @1.5 ms, 0.25 ms clock, 45056 bytes, 1536 allocs\n" +
+		"init internal/godebug @0.2 ms, 0.01 ms clock, 7000 bytes, 117 allocs\n" +
 		"some other output\n" +
 		"init example.com/b @1.7 ms, 0.01 ms clock, 64 bytes, 2 allocs\n"
 	got, err := Parse([]byte(trace))
@@ -62,13 +63,13 @@ func TestMeasureIsStableAcrossRepeatedCalls(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for range 3 {
+	for range 20 {
 		w, err := Measure(t.Context(), exe, os.Environ())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if w.Allocs > first.Allocs+1 || w.Allocs < first.Allocs-1 {
-			t.Fatalf("Measure moved from %d to %d allocations between calls", first.Allocs, w.Allocs)
+		if w != first {
+			t.Fatalf("Measure moved from %+v to %+v between calls", first, w)
 		}
 	}
 }
