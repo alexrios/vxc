@@ -5,13 +5,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -19,11 +17,10 @@ import (
 
 // Objects is a content-keyed cache of the test-variant archives the native build compiles, shared across runs.
 type Objects struct {
-	dir     string
-	now     func() time.Time
-	exports sync.Map
-	ids     sync.Map
-	trim    sync.Once
+	dir  string
+	now  func() time.Time
+	ids  sync.Map
+	trim sync.Once
 }
 
 // NewObjects opens the cache in dir, renewing and trimming entries by now; a nil *Objects compiles every time.
@@ -95,59 +92,7 @@ func (o *Objects) exportSum(archive, work string) (string, error) {
 	if strings.HasPrefix(archive, work+string(filepath.Separator)) {
 		return exportData(archive)
 	}
-	if s, ok := o.exports.Load(archive); ok {
-		return s.(string), nil
-	}
-	s, err := exportData(archive)
-	if err != nil {
-		return "", err
-	}
-	o.exports.Store(archive, s)
-	return s, nil
-}
-
-var errNoExport = errors.New("no export data")
-
-func exportData(archive string) (string, error) {
-	f, err := openFile(archive, os.O_RDONLY)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	head := make([]byte, 8+60)
-	if _, err := io.ReadFull(f, head); err != nil {
-		return "", err
-	}
-	if string(head[:8]) != "!<arch>\n" || strings.TrimRight(string(head[8:24]), " /") != "__.PKGDEF" {
-		return "", fmt.Errorf("%s: %w", archive, errNoExport)
-	}
-	size, err := strconv.ParseInt(strings.TrimSpace(string(head[8+48:8+58])), 10, 64)
-	if err != nil {
-		return "", err
-	}
-	data := make([]byte, size)
-	if _, err := io.ReadFull(f, data); err != nil {
-		return "", err
-	}
-	i := bytes.Index(data, []byte("\n$$B\n"))
-	if i < 0 {
-		return "", fmt.Errorf("%s: %w", archive, errNoExport)
-	}
-	sum := sha256.Sum256(data[i:])
-	return hex.EncodeToString(sum[:]), nil
-}
-
-func fileSum(path string) (string, error) {
-	f, err := openFile(path, os.O_RDONLY)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return sharedExportSum(archive)
 }
 
 func (o *Objects) slot(test, pkg string) string {

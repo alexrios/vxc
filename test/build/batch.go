@@ -74,6 +74,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		b.tests = func() (map[string]listed, error) { return b.deps, nil }
 		done, err := finish()
 		if err == nil {
+			done.prefetchSums(ctx)
 			done.prefetchVet(ctx, in, env, pkgs)
 		}
 		return done, err
@@ -106,6 +107,16 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		b.deps[d.ImportPath] = d
 	}
 	return b, nil
+}
+
+func (b *Batch) prefetchSums(ctx context.Context) {
+	archives := make([]string, 0, len(b.deps))
+	for _, l := range b.deps {
+		if l.Export != "" {
+			archives = append(archives, l.Export)
+		}
+	}
+	recovery.Go(ctx, func() { prefetchExportSums(ctx, archives) })
 }
 
 func rootsOf(p Package, in Instrument) ([]string, error) {
