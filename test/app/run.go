@@ -177,6 +177,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		buildsDone()
 	}
 	if len(missed) > 0 {
+		o.goCache = ld.env["GOCACHE"]
 		rf.conv = pickConverter(ctx, o.cacheRoot(), ld.env)
 		done := func(p *load.Package, r outcome) { pr.done(at[p], r) }
 		buildFailed, err := runMissed(ctx, dir, o, ld, store, o.costBook(), keys, recordKeys(rf, ld, missed), links, spawners, spawns, sp, missed, rf, stripped(ld.env["GOFLAGS"]), done, buildsDone, pr, stderr)

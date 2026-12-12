@@ -16,6 +16,12 @@ func (o options) vetCache() string {
 	if d := o.env.get("VXTEST_VET_CACHE"); d != "" {
 		return d
 	}
+	if o.cache != "" && o.goCache != "" && o.goCache != "off" {
+		d := filepath.Join(o.goCache, "vxtest", "vet")
+		if os.MkdirAll(d, 0o750) == nil {
+			return d
+		}
+	}
 	if o.cache == "" {
 		return ""
 	}

@@ -44,6 +44,7 @@ type options struct {
 	env                                                                                                                       environment
 	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
 	tr                                                                                                                        *trace.Trace
+	goCache                                                                                                                   string
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources
