@@ -100,7 +100,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	return out, g
 }
 
-func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.Input, res selection.Result, pending <-chan map[string]string) (reach.Input, bool) {
+func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.Input, res selection.Result, pending *pendingExports) (reach.Input, bool) {
 	var ri reach.Input
 	owner := map[string]*load.Package{}
 	for _, p := range ld.res.Packages {
@@ -164,7 +164,7 @@ func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.
 		}
 		return &reach.Source{Dir: p.Dir, Files: append(slices.Clone(p.GoFiles), p.CgoFiles...)}
 	}
-	if exports := <-pending; len(exports) > 0 {
+	if exports := pending.wait(); len(exports) > 0 {
 		ri.Export = func(path string) string { return exports[path] }
 		ri.Facts = factStore{dir: filepath.Join(ld.cacheDir, "reach-facts")}
 	}

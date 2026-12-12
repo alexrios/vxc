@@ -10,12 +10,23 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/versatile-sh/vxc/kit/safe"
 	"github.com/versatile-sh/vxc/test/reach"
 	"github.com/versatile-sh/vxc/test/selection"
 )
 
-func startExports(ctx context.Context, o options, ld loaded, in selection.Input) <-chan map[string]string {
-	out := make(chan map[string]string, 1)
+type pendingExports struct {
+	group safe.Group
+	files map[string]string
+}
+
+func (p *pendingExports) wait() map[string]string {
+	p.group.Wait()
+	return p.files
+}
+
+func startExports(ctx context.Context, o options, ld loaded, in selection.Input) *pendingExports {
+	pending := &pendingExports{}
 	var outside []string
 	for _, p := range ld.res.Packages {
 		if p.ForTest != "" || strings.HasSuffix(p.ImportPath, ".test") || p.Dir == "" {
@@ -26,8 +37,8 @@ func startExports(ctx context.Context, o options, ld loaded, in selection.Input)
 		}
 	}
 	slices.Sort(outside)
-	go func() { out <- exportFiles(ctx, in.Root, o, ld, outside) }()
-	return out
+	pending.group.Spawn(func() { pending.files = exportFiles(ctx, in.Root, o, ld, outside) })
+	return pending
 }
 
 func exportFiles(ctx context.Context, dir string, o options, ld loaded, paths []string) map[string]string {
