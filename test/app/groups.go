@@ -22,6 +22,8 @@ func grouped(ctx context.Context, cmd *exec.Cmd) {
 	}
 }
 
+func forget(cmd *exec.Cmd) { groupReports.Delete(cmd) }
+
 func started(cmd *exec.Cmd) {
 	if report, ok := groupReports.LoadAndDelete(cmd); ok && cmd.Process != nil {
 		report.(func(int))(cmd.Process.Pid)

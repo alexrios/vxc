@@ -768,6 +768,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 					quiet = n == 0
 				}
 			})
+			forget(c)
 			var tracerPanic *spawntrace.PanicError
 			if errors.As(err, &tracerPanic) {
 				recovery.Record(ctx, tracerPanic.Panic)
@@ -899,6 +900,7 @@ func observe(quiet *bool) func(*exec.Cmd) error {
 	return func(cmd *exec.Cmd) error {
 		release, err := proc.Start(cmd)
 		if err != nil {
+			forget(cmd)
 			return err
 		}
 		started(cmd)
