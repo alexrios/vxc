@@ -55,6 +55,7 @@ type call struct {
 	path  int
 	dirfd int
 	flags int
+	lossy bool
 }
 
 type regs [64]uint64
@@ -645,7 +646,12 @@ func (t *tracer) syscall(pid int) bool {
 	nr, a := decode(&r)
 	c, ok := calls[nr]
 	if !ok {
-		t.complete = t.complete && t.exact
+		_, known := benign()[nr]
+		t.complete = t.complete && t.exact && known
+		return false
+	}
+	if c.lossy {
+		t.complete = false
 		return false
 	}
 	if (nr == unix.SYS_EXECVE || nr == unix.SYS_EXECVEAT) && t.privilegedExec(pid, nr, a, c) {
@@ -655,16 +661,41 @@ func (t *tracer) syscall(pid int) bool {
 		return false
 	}
 	p, ok := t.readString(pid, uintptr(a[c.path]))
-	if !ok || p == "" {
+	if !ok {
 		return false
 	}
 	dirfd := atFDCWD
 	if c.dirfd != noDir {
 		dirfd = int(int32(a[c.dirfd]))
 	}
+	if p == "" {
+		return t.readThroughDescriptor(pid, dirfd, c)
+	}
 	abs, err := resolve(pid, dirfd, p)
 	if err != nil {
 		t.complete = t.complete && dirfd != atFDCWD && errors.Is(err, fs.ErrNotExist)
+		return false
+	}
+	for _, root := range t.roots {
+		if abs == root || strings.HasPrefix(abs, root+"/") {
+			t.reads[Read{Op: c.op, Path: abs}] = struct{}{}
+			return false
+		}
+	}
+	return false
+}
+
+func (t *tracer) readThroughDescriptor(pid, dirfd int, c call) bool {
+	link := "/proc/" + strconv.Itoa(pid) + "/cwd"
+	if dirfd != atFDCWD {
+		link = "/proc/" + strconv.Itoa(pid) + "/fd/" + strconv.Itoa(dirfd)
+	}
+	abs, err := readlink(link)
+	if err != nil {
+		t.complete = t.complete && errors.Is(err, fs.ErrNotExist)
+		return false
+	}
+	if !strings.HasPrefix(abs, "/") {
 		return false
 	}
 	for _, root := range t.roots {

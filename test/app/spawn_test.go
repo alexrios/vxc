@@ -411,3 +411,36 @@ func TestSpawnerWhoseTraceLostAReadIsNeverAnsweredFromTheCache(t *testing.T) {
 		t.Fatal("a spawner whose trace is complete must stay cached")
 	}
 }
+
+func TestTestBinaryDoingASyscallTheTracerCannotFollowIsNeverCachedByContent(t *testing.T) {
+	env(t)
+	if _, err := spawntrace.Run(exec.Command("true"), nil); testing.Short() || errors.Is(err, spawntrace.ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/s\n\ngo 1.22\n",
+		"u/u.go":      "package u\n",
+		"u/u_test.go": "package u\n\nimport (\n\t\"os/exec\"\n\t\"syscall\"\n\t\"testing\"\n)\n\nfunc TestU(t *testing.T) {\n\t_ = exec.Command(\"cat\", \"u.go\").Run()\n\t_, _, _ = syscall.Syscall(425, 0, 0, 0)\n}\n",
+		"q/q.go":      "package q\n",
+		"q/q_test.go": "package q\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestQ(t *testing.T) {\n\t_ = exec.Command(\"cat\", \"q.go\").Run()\n}\n",
+		"docs/n.txt":  "n\n",
+	})
+	args := []string{"-all", "-cache", t.TempDir()}
+	rerun := func() (uran, qran bool) {
+		code, out, errOut := run(t, dir, args...)
+		if code != 0 {
+			t.Fatalf("code %d out %q err %q", code, out, errOut)
+		}
+		return !strings.Contains(out, "ok  \texample.com/s/u\t(cached)"), !strings.Contains(out, "ok  \texample.com/s/q\t(cached)")
+	}
+	rerun()
+	write(t, dir, map[string]string{"docs/n.txt": "changed\n"})
+	uran, qran := rerun()
+	if !uran {
+		t.Fatal("a test binary whose trace lost a call must not be answered from the cache by content after an unrelated change")
+	}
+	if qran {
+		t.Fatal("a test binary with a complete trace must stay cached after the same change")
+	}
+}
