@@ -24,6 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/gitdiff"
+	"github.com/versatile-sh/vxc/test/recovery"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/selection"
 	"github.com/versatile-sh/vxc/test/telemetry"
@@ -107,8 +108,31 @@ type Cost struct {
 
 var testRun = debug.NewSpan("test.run")
 
-// Test runs vxtest in dir with args and returns the exit code: go test's, or 2 for a usage or setup error.
+// PanicExit is the exit code of a Test call in which a panic was recovered, in the calling or in any goroutine it started.
+const PanicExit = 3
+
+// Test runs vxtest in dir with args and returns the exit code: go test's, 2 for a usage or setup error, or PanicExit
+// with the panic on stderr when any goroutine of the call panicked.
 func Test(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) (exit int) {
+	ctx, sink := recovery.With(ctx)
+	defer func() {
+		if r := recover(); r != nil {
+			sink.Add(r)
+		}
+		if report := sink.Report(); report != "" {
+			fmt.Fprintln(stderr, "vxtest:", report)
+			exit = PanicExit
+		}
+	}()
+	return runTest(ctx, dir, args, stdout, stderr)
+}
+
+var testSeam func(ctx context.Context, args []string)
+
+func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.Writer) (exit int) {
+	if testSeam != nil {
+		testSeam(ctx, args)
+	}
 	defer testRun.Start()()
 	start := time.Now()
 	o, err := parse(ctx, dir, args, stderr)
@@ -409,7 +433,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		plan.Base = o.since
 	}
 	loadOnce := sync.OnceValues(func() (loaded, error) { return loadPackages(ctx, dir, o) })
-	go func() { _, _ = loadOnce() }()
+	recovery.Go(ctx, func() { _, _ = loadOnce() })
 	diff, err := gitdiff.Since(ctx, dir, plan.Base, merge)
 	if err != nil {
 		ld, loadErr := loadOnce()

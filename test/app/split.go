@@ -13,10 +13,10 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -145,15 +145,13 @@ func runPattern(names []string) string {
 
 func splitConverted(conv converter, pkg, logf string, parts [][]string, newCmd func(log, run string) *exec.Cmd, quiet *bool, killNote func(error) string, out *bytes.Buffer) (*exec.Cmd, error) {
 	outs, cmds, errs, quiets := make([]bytes.Buffer, len(parts)), make([]*exec.Cmd, len(parts)), make([]error, len(parts)), make([]bool, len(parts))
-	var wg sync.WaitGroup
+	var wg recovery.Group
 	for i := range parts {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Spawn(func() {
 			mk := func() *exec.Cmd { return newCmd(logf+"."+strconv.Itoa(i), runPattern(parts[i])) }
 			plain := observe(&quiets[i])
 			cmds[i], errs[i] = converted(conv, mk, pkg, &outs[i], plain, plain, killNote)
-		}()
+		})
 	}
 	wg.Wait()
 	*quiet = !slices.Contains(quiets, false)

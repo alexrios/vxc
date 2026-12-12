@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/test/envx"
+	"github.com/versatile-sh/vxc/test/recovery"
 	"github.com/versatile-sh/vxc/test/selection"
 )
 
@@ -43,7 +44,7 @@ func Since(ctx context.Context, dir, rev string, merge bool) (Diff, error) {
 		out, err := gitWith(ctx, d.Root, env, "ls-files", "--others", "--exclude-standard", "-z")
 		return listing{out, err}
 	})
-	go others()
+	recovery.Go(ctx, func() { others() })
 	defer others()
 	if merge {
 		base, err := git(ctx, d.Root, "merge-base", rev, "HEAD")
@@ -105,7 +106,7 @@ func Snapshot(ctx context.Context, dir string) (Tree, error) {
 		out, err := git(ctx, dir, "ls-tree", "-r", "-z", "--full-tree", "HEAD")
 		return tracked{out, err}
 	})
-	go head()
+	recovery.Go(ctx, func() { head() })
 	defer head()
 	d, err := Since(ctx, dir, "HEAD", false)
 	if err != nil {

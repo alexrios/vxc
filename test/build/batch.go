@@ -2,6 +2,7 @@ package build
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -10,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Batch is what the native builds of one module share: go env's values and go list's view of their dependencies.
@@ -31,9 +34,11 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		err  error
 	}
 	envc := make(chan envResult, 1)
+	result := envResult{err: errors.New("go env panicked")}
 	go func() {
+		defer recovery.Done(ctx, func() { envc <- result })
 		v, err := goEnv(ctx, dir, env, toolEnv...)
-		envc <- envResult{v, err}
+		result = envResult{v, err}
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
 	b := &Batch{deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}

@@ -170,7 +170,7 @@ func TestTraceReturnsItsThreadToTheScheduler(t *testing.T) {
 		err := sleeper.Start()
 		runtime.UnlockOSThread()
 		attached, done := make(chan error, 1), make(chan result, 1)
-		trace(0, 0, nil, false, nil, attached, make(chan struct{}), done)
+		trace(0, 0, nil, false, nil, attached, make(chan struct{}), done, func() {})
 		started <- err
 	}()
 	if err := <-started; err != nil {

@@ -3,7 +3,8 @@ package load
 import (
 	"slices"
 	"strings"
-	"sync"
+
+	"github.com/versatile-sh/vxc/kit/safe"
 )
 
 var testMainDeps = []string{"os", "reflect", "testing", "testing/internal/testdeps", "runtime"}
@@ -11,12 +12,12 @@ var testMainDeps = []string{"os", "reflect", "testing", "testing/internal/testde
 func (l *loader) tests(roots []*Package) []*Package {
 	sets := make([][3]*Package, len(roots))
 	importers := importersOf(l.pkgs)
-	var wg sync.WaitGroup
+	var wg safe.Group
 	for i, p := range roots {
 		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 {
 			continue
 		}
-		wg.Go(func() {
+		wg.Spawn(func() {
 			l.sem <- struct{}{}
 			defer func() { <-l.sem }()
 			pmain, ptest, pxtest := l.testPackages(p, importers)

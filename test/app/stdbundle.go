@@ -19,6 +19,7 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/test/cacheprog"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // StdBundleEnv turns the standard library bundle off ("off") or makes it report what it fetched ("verbose").
@@ -49,7 +50,7 @@ func startStdBundle(ctx context.Context, dir string, o options) *stdBundle {
 	ctx, cancel := context.WithCancel(ctx)
 	b := &stdBundle{cancel: cancel, done: make(chan struct{})}
 	go func() {
-		defer close(b.done)
+		defer recovery.Done(ctx, func() { close(b.done) })
 		b.note = installStdBundle(ctx, dir, o, mode == "verbose")
 	}()
 	return b

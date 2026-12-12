@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Vet is go test's vet setup: the analyzer flags of -vet ("-printf", none for -vet=all), whether -vet named them, the
@@ -229,7 +231,11 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	out := make([]factResult, len(imports))
 	var wg sync.WaitGroup
 	for i, imp := range imports {
-		wg.Go(func() { out[i].vetx, out[i].err = v.factsOf(ctx, imp) })
+		wg.Go(func() {
+			defer recovery.Catch(ctx)
+			out[i].err = errors.New("vet facts panicked")
+			out[i].vetx, out[i].err = v.factsOf(ctx, imp)
+		})
 	}
 	wg.Wait()
 	res := map[string]vetx{}
@@ -439,6 +445,7 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	var wg sync.WaitGroup
 	for i, t := range targets {
 		wg.Go(func() {
+			defer recovery.Catch(ctx)
 			_, _, errs[i] = v.vet(ctx, t, over, false)
 		})
 	}
@@ -452,7 +459,11 @@ func (b *Batch) vetWhile(ctx context.Context, p Package, in Instrument, cfg impo
 	}
 	snapshot := maps.Clone(cfg)
 	vetErr := make(chan error, 1)
-	go func() { vetErr <- b.vetTests(ctx, p, in, snapshot, env) }()
+	recovery.Go(ctx, func() {
+		err := errors.New("vet panicked")
+		defer func() { vetErr <- err }()
+		err = b.vetTests(ctx, p, in, snapshot, env)
+	})
 	buildErr := build()
 	if err := <-vetErr; err != nil {
 		return err
@@ -481,6 +492,7 @@ func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pk
 		return
 	}
 	go func() {
+		defer recovery.Catch(ctx)
 		v, err := b.vetterFor(ctx, *in.Vet, env)
 		if err != nil {
 			return
@@ -495,7 +507,10 @@ func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pk
 				continue
 			}
 			if t := targets[0]; t != p.ImportPath+"_test ["+p.ImportPath+".test]" {
-				wg.Go(func() { _, _, _ = v.vet(ctx, t, nil, false) })
+				wg.Go(func() {
+					defer recovery.Catch(ctx)
+					_, _, _ = v.vet(ctx, t, nil, false)
+				})
 			}
 		}
 		wg.Wait()

@@ -28,6 +28,7 @@ import (
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/cover"
 	"github.com/versatile-sh/vxc/test/gitdiff"
+	"github.com/versatile-sh/vxc/test/recovery"
 	"github.com/versatile-sh/vxc/test/resultcache"
 	"github.com/versatile-sh/vxc/test/spawntrace"
 	"github.com/versatile-sh/vxc/test/telemetry"
@@ -124,11 +125,11 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	slots := make(chan struct{}, runtime.GOMAXPROCS(0))
 	for i, p := range pkgs {
 		if k, ok := keys[p.ImportPath]; ok && !rf.fresh && !spawns[p.ImportPath] && o.runs[p.ImportPath] == "" {
+			slots <- struct{}{}
 			wg.Go(func() {
-				slots <- struct{}{}
+				defer recovery.Done(ctx, func() { <-slots })
 				tk, traced := sp.keys[p.ImportPath]
 				found[i] = traced && hit(store, tk, p, rf, &hits[i]) || hit(store, k, p, rf, &hits[i])
-				<-slots
 			})
 		}
 	}
@@ -146,9 +147,11 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	bareStart := make(chan struct{})
 	buildsDone := sync.OnceFunc(func() { close(bareStart) })
 	defer buildsDone()
+	bareResult := true
 	go func() {
+		defer recovery.Done(ctx, func() { bareFailed <- bareResult })
 		<-bareStart
-		bareFailed <- runBare(ctx, dir, o, bareFlags, pkgs, bare, pr, stderr)
+		bareResult = runBare(ctx, dir, o, bareFlags, pkgs, bare, pr, stderr)
 	}()
 	for i, p := range pkgs {
 		r := hits[i]
@@ -465,13 +468,13 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	})
 	var failed atomic.Bool
 	go func() {
-		defer close(ready)
+		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
 		gate := make(chan struct{}, maxLinkBatches)
 		for n, batch := range batches(link) {
 			gate <- struct{}{}
 			wg.Go(func() {
-				defer func() { <-gate }()
+				defer recovery.Done(ctx, func() { <-gate })
 				dst := filepath.Join(bins, strconv.Itoa(n))
 				var mu sync.Mutex
 				sent := map[int]bool{}
@@ -763,6 +766,10 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 					quiet = n == 0
 				}
 			})
+			var tracerPanic *spawntrace.PanicError
+			if errors.As(err, &tracerPanic) {
+				recovery.Record(ctx, tracerPanic.Panic)
+			}
 			if errors.Is(err, spawntrace.ErrUnsupported) {
 				return errUntraced
 			}
@@ -821,9 +828,11 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		tr.Span(trace.Test, p.ImportPath, start, start.Add(time.Duration(elapsed*float64(time.Second))))
 	}
 	logRead := make(chan logResult, 1)
+	var readOut logResult
 	go func() {
+		defer recovery.Done(ctx, func() { logRead <- readOut })
 		ins, logged := readLog(store, logf, p)
-		logRead <- logResult{ins, logged}
+		readOut = logResult{ins, logged}
 	}()
 	recordTests(book, tr, p.ImportPath, testOutcomes(out.Bytes()))
 	stream := out.Bytes()
