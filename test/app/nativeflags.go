@@ -95,7 +95,10 @@ func applyBuildFlag(in *build.Instrument, name, val string, has bool, dir string
 		in.Ldflags = append(in.Ldflags, val)
 	case "pgo":
 		in.PGO = pgoSetting(val, dir)
-	case "modcacherw", "buildvcs":
+	case "buildvcs":
+		in.VCS = val != "false" && val != "auto"
+		return fromEnv
+	case "modcacherw":
 		return fromEnv
 	default:
 		_, test := goTestFlags()[name]

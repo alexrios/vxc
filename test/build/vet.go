@@ -38,9 +38,9 @@ type listedVet struct {
 }
 
 func listFields(in Instrument) string {
-	fields := "ImportPath,Export,Deps,DefaultGODEBUG,Error"
+	fields := "ImportPath,Export,Deps,DefaultGODEBUG,Error,Module"
 	if in.Vet != nil || in.Cover != nil || in.Fuzz {
-		fields += vetListFields
+		fields += strings.Replace(vetListFields, ",Module", "", 1)
 	}
 	return fields
 }
