@@ -2,15 +2,19 @@
 
 package spawntrace
 
-import "golang.org/x/sys/unix"
+import (
+	"sync"
 
-var benign = func() map[uint64]struct{} {
+	"golang.org/x/sys/unix"
+)
+
+var benign = sync.OnceValue(func() map[uint64]struct{} {
 	m := map[uint64]struct{}{}
 	for _, nr := range append(commonBenign, archBenign...) {
 		m[uint64(nr)] = struct{}{}
 	}
 	return m
-}()
+})
 
 var commonBenign = []int{
 	unix.SYS_READ, unix.SYS_WRITE, unix.SYS_CLOSE, unix.SYS_FSTAT, unix.SYS_LSEEK, unix.SYS_MMAP, unix.SYS_MPROTECT,

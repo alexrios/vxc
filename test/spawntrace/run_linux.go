@@ -602,7 +602,7 @@ func (t *tracer) syscall(pid int) bool {
 	nr, a := decode(&r)
 	c, ok := calls[nr]
 	if !ok {
-		_, known := benign[nr]
+		_, known := benign()[nr]
 		t.complete = t.complete && t.exact && known
 		return false
 	}
