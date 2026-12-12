@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/versatile-sh/vxc/test/cost"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -132,6 +133,7 @@ type tui struct {
 	color bool
 	quit  chan struct{}
 	ended chan struct{}
+	guard recovery.Guard
 }
 
 func useTUI(o options, rf goFlags, stdout, stderr io.Writer, getenv func(string) string, isTTY func(*os.File) bool) bool {
@@ -172,7 +174,7 @@ func startTUI(out *os.File, o options, selected, total int, book *cost.Book, pen
 	t.draw()
 	t.mu.Unlock()
 	go func() {
-		defer close(t.ended)
+		defer t.guard.Done(func() { close(t.ended) })
 		tick := time.NewTicker(redrawEvery)
 		defer tick.Stop()
 		for {
@@ -274,6 +276,7 @@ func (t *tui) stop() {
 	}
 	close(t.quit)
 	<-t.ended
+	t.guard.Rethrow()
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	var b strings.Builder

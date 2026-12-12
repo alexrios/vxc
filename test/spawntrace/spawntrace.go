@@ -2,7 +2,11 @@
 // stat, read as links or execute, which a test log cannot see.
 package spawntrace
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/versatile-sh/vxc/test/recovery"
+)
 
 // Read is one file access of a traced command: Op is "open" for content (open, execute, readlink) or "stat" for
 // existence and metadata, and Path is absolute.
@@ -26,3 +30,9 @@ const (
 	launchArg      = "spawntrace-launch"
 	launchExactArg = "spawntrace-launch-exact"
 )
+
+// PanicError is returned by Run when the tracer panicked; the traced tree was killed and the trace is lost.
+type PanicError struct{ Panic recovery.PanicError }
+
+// Error names the tracer panic and its stack.
+func (e *PanicError) Error() string { return "spawntrace: tracer " + e.Panic.Error() }

@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 // Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
@@ -96,12 +98,14 @@ func newBook(files []file) *Book {
 func Later(open func() *Book) func() *Book {
 	done := make(chan struct{})
 	var b *Book
+	var guard recovery.Guard
 	go func() {
-		defer close(done)
+		defer guard.Done(func() { close(done) })
 		b = open()
 	}()
 	return func() *Book {
 		<-done
+		guard.Rethrow()
 		return b
 	}
 }
@@ -299,10 +303,12 @@ func (b *Book) encode() ([]byte, error) {
 	parts := make([][]byte, (len(keys)+encodeChunk-1)/encodeChunk)
 	errs := make([]error, len(parts)+1)
 	var entries []byte
-	var wg sync.WaitGroup
-	wg.Go(func() { entries, errs[len(parts)] = json.Marshal(b.Entries) })
+	var wg recovery.Group
+	wg.Spawn(func() {
+		entries, errs[len(parts)] = json.Marshal(b.Entries)
+	})
 	for i := range parts {
-		wg.Go(func() {
+		wg.Spawn(func() {
 			slice := keys[i*encodeChunk : min((i+1)*encodeChunk, len(keys))]
 			part := make(map[string]TestEntry, len(slice))
 			for _, k := range slice {
@@ -366,6 +372,7 @@ func (b *Book) Schedule(jobs []string, workers int, budgetKiB int64, run func(i 
 func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB int64, run func(i int)) {
 	var queue []int
 	finished := make(chan int64)
+	var guard recovery.Guard
 	running, used := 0, int64(0)
 	for ready != nil || len(queue) > 0 || running > 0 {
 		for drained := false; ready != nil && !drained; {
@@ -392,7 +399,7 @@ func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB in
 				running++
 				used += e.RSSKiB
 				go func() {
-					defer func() { finished <- e.RSSKiB }()
+					defer guard.Done(func() { finished <- e.RSSKiB })
 					run(i)
 				}()
 				continue
@@ -410,6 +417,7 @@ func (b *Book) Stream(jobs []string, ready <-chan int, workers int, budgetKiB in
 			used -= rss
 		}
 	}
+	guard.Rethrow()
 }
 
 func (b *Book) first(jobs []string, queue []int) int {

@@ -123,8 +123,10 @@ func Reap() {
 		}
 		ch := make(chan os.Signal, 1)
 		signal.Notify(ch, caught...)
+		var sig os.Signal
 		go func() {
-			sig := <-ch
+			defer recoverAndRaise(caught, &sig)
+			sig = <-ch
 			mu.Lock()
 			fns := make([]func(), 0, len(cleanups))
 			for f := range cleanups {
@@ -135,9 +137,13 @@ func Reap() {
 			for _, f := range fns {
 				f()
 			}
-			signal.Reset(caught...)
-			raise(sig)
-			select {}
 		}()
 	})
+}
+
+func recoverAndRaise(caught []os.Signal, sig *os.Signal) {
+	_ = recover()
+	signal.Reset(caught...)
+	raise(*sig)
+	select {}
 }

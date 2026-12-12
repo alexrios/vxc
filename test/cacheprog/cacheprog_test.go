@@ -129,3 +129,20 @@ func TestGoCommandReusesAnotherMachinesBuild(t *testing.T) {
 		t.Fatalf("the second machine must reuse p from the remote:\n%s", second)
 	}
 }
+
+type panickingStore struct{ cache.Store }
+
+func TestAGetThatPanicsIsAMissAndTheServerKeepsServing(t *testing.T) {
+	srv := &cacheprog.Server{Local: cache.Dir(t.TempDir()), Remote: panickingStore{}, Now: time.Now}
+	get := fmt.Sprintf(`{"ID":1,"Command":"get","ActionID":"%s"}`, b64("act"))
+	rs := session(t, srv, get, `{"ID":2,"Command":"nope"}`, `{"ID":3,"Command":"close"}`)
+	var miss, unknown, closed bool
+	for _, r := range rs {
+		miss = miss || r.ID == 1 && r.Miss
+		unknown = unknown || r.ID == 2 && r.Err != ""
+		closed = closed || r.ID == 3
+	}
+	if !miss || !unknown || !closed {
+		t.Fatalf("replies %+v: want a miss for the panicking get, an error for the unknown command and a close", rs)
+	}
+}

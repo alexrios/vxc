@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/kit/safe"
 )
 
 // Config is everything a load reads from outside the files; CacheDir holds one index file, trusted for GOROOT and the
@@ -134,6 +136,7 @@ func Load(cfg Config, patterns ...string) (*Result, error) {
 		}
 	}
 	l.wg.Wait()
+	l.guard.Rethrow()
 	l.idx.flush()
 	roots = slices.DeleteFunc(roots, func(p *Package) bool { return p.noGo && p.root && l.wild[p.ImportPath] })
 	collisions(l.pkgs)
@@ -167,6 +170,7 @@ type loader struct {
 	listings sync.Map
 	gomods   sync.Map
 	idx      *index
+	guard    safe.Guard
 	wg       sync.WaitGroup
 	sem      chan struct{}
 }
@@ -221,16 +225,27 @@ func (l *loader) packageFor(path, dir string, mod *Module, std bool) *Package {
 	if !ok {
 		l.wg.Add(1)
 		go func() {
-			defer l.wg.Done()
-			l.sem <- struct{}{}
-			info := l.read(p)
-			<-l.sem
+			defer l.guard.Done(l.wg.Done)
+			closed := false
+			defer func() {
+				if !closed {
+					close(p.done)
+				}
+			}()
+			info := l.readLimited(p)
 			p.noGo = info.noGo
 			l.resolveAll(p, info)
+			closed = true
 			close(p.done)
 		}()
 	}
 	return p
+}
+
+func (l *loader) readLimited(p *Package) *sourceInfo {
+	l.sem <- struct{}{}
+	defer func() { <-l.sem }()
+	return l.read(p)
 }
 
 func failed(path string, err error) *Package {

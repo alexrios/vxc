@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +26,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 const (
@@ -63,6 +65,7 @@ type remoteIov struct {
 }
 
 type result struct {
+	panicked   *recovery.PanicError
 	reads      []Read
 	complete   bool
 	privileged bool
@@ -71,6 +74,8 @@ type result struct {
 var readlink = os.Readlink
 
 var startTracer = func(f func()) { go f() }
+
+var afterAttach func()
 
 var (
 	armed    atomic.Bool
@@ -168,9 +173,14 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
-	startTracer(func() { trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, done) })
+	startTracer(func() {
+		trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, done, func() { _ = proc.Kill(cmd) })
+	})
 	if err := <-attached; err != nil {
-		<-done
+		if res := <-done; res.panicked != nil {
+			_, _ = abort()
+			return Trace{}, &PanicError{*res.panicked}
+		}
 		return abort()
 	}
 	_, werr := goW.Write([]byte{1})
@@ -178,7 +188,10 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	var ack [1]byte
 	if werr != nil || !readFull(ackR, ack[:]) {
 		_ = cmd.Process.Kill()
-		<-done
+		if res := <-done; res.panicked != nil {
+			_, _ = abort()
+			return Trace{}, &PanicError{*res.panicked}
+		}
 		return abort()
 	}
 	if !await(rootGone, cancelled) {
@@ -191,6 +204,9 @@ func runObserved(cmd *exec.Cmd, roots []string, exited func(pid int), exact bool
 	runErr := cmd.Wait()
 	select {
 	case res := <-done:
+		if res.panicked != nil {
+			return Trace{}, &PanicError{*res.panicked}
+		}
 		return Trace{Reads: res.reads, Complete: res.complete, Privileged: res.privileged}, runErr
 	case <-time.After(grace):
 		return Trace{}, runErr
@@ -307,27 +323,55 @@ type tracer struct {
 	privileged bool
 }
 
-func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, done chan<- result) {
+func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, done chan<- result, kill func()) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	attachedSent, rootClosed, doneSent := false, false, false
+	defer func() {
+		r := recover()
+		if r == nil {
+			return
+		}
+		kill()
+		p := recovery.PanicError{Value: r, Stack: string(debug.Stack())}
+		if rp, ok := r.(recovery.PanicError); ok {
+			p = rp
+		}
+		if !attachedSent {
+			attached <- errors.New("tracer panicked")
+		}
+		if !rootClosed {
+			close(rootGone)
+		}
+		if !doneSent {
+			done <- result{panicked: &p}
+		}
+	}()
 	opts := uintptr(ptraceOpts)
 	if exact {
 		opts = ptraceExactOpts
 	}
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_SEIZE, uintptr(tid), 0, opts, 0, 0); e != 0 {
+		attachedSent, rootClosed, doneSent = true, true, true
 		attached <- e
 		close(rootGone)
 		done <- result{}
 		return
 	}
+	attachedSent = true
 	attached <- nil
+	if afterAttach != nil {
+		afterAttach()
+	}
 	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact}
 	t.serve(pid, tid, cancelled)
 	delete(t.live, pid)
 	delete(t.live, tid)
+	rootClosed = true
 	close(rootGone)
 	t.drain()
 	t.reap()
+	doneSent = true
 	done <- t.result()
 }
 

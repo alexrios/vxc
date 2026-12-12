@@ -33,10 +33,15 @@ func openSpans() string {
 	return strings.Join(open, ", ")
 }
 
+func recoverQuiet(f func()) {
+	defer f()
+	_ = recover()
+}
+
 func startWatchdog(stall time.Duration, w io.Writer, ticks <-chan time.Time, clock func() time.Time) func() {
 	done, finished := make(chan struct{}), make(chan struct{})
 	go func() {
-		defer close(finished)
+		defer recoverQuiet(func() { close(finished) })
 		last, quiet := progress(), clock()
 		for {
 			select {
