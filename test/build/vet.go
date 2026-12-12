@@ -297,14 +297,22 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 
 func (v *vetter) key(l listed, cfg vetConfig, flags []string, vetxOnly bool, facts map[string]vetx) (string, error) {
 	h := sha256.New()
-	fmt.Fprintf(h, "vxtest vet 1\x00%s\x00%s\x00%q\x00%v\x00%s\x00", v.id, cfg.ID, flags, vetxOnly, cfg.GoVersion)
-	files := slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles)
-	sums, err := fileSums(files)
-	if err != nil {
-		return "", err
+	fmt.Fprintf(h, "vxtest vet 2\x00%s\x00%s\x00%q\x00%v\x00%s\x00", v.id, cfg.ID, flags, vetxOnly, cfg.GoVersion)
+	id, byBuild := "", false
+	if vetxOnly {
+		id, byBuild = archiveActionID(l.Export)
 	}
-	for i, f := range files {
-		fmt.Fprintf(h, "file %s %s\x00", f, sums[i])
+	if byBuild {
+		fmt.Fprintf(h, "build %s\x00", id)
+	} else {
+		files := slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles)
+		sums, err := fileSums(files)
+		if err != nil {
+			return "", err
+		}
+		for i, f := range files {
+			fmt.Fprintf(h, "file %s %s\x00", f, sums[i])
+		}
 	}
 	paths := make([]string, 0, len(cfg.ImportMap))
 	for k := range cfg.ImportMap {

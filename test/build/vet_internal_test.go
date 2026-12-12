@@ -121,3 +121,56 @@ func TestAFactsRequestForAnUnlistedPackageIsAnError(t *testing.T) {
 		t.Fatalf("err %v: want ErrUnsupported", err)
 	}
 }
+
+func archiveWithID(t *testing.T, id string) string {
+	t.Helper()
+	path, _ := archive(t, "go object linux amd64 go1.27\nbuild id \""+id+"\"\n", []byte("export"), 0)
+	return path
+}
+
+func TestADependencyFactsKeyFollowsItsBuildIDAndNeverOpensItsSources(t *testing.T) {
+	v, l := vetterWithFailingTool(t)
+	l.GoFiles = []string{"gone.go"}
+	cfg := vetConfig{ID: l.ImportPath, GoFiles: []string{filepath.Join(l.Dir, "gone.go")}}
+	key := func(id string) string {
+		t.Helper()
+		l.Export = archiveWithID(t, id)
+		k, err := v.key(l, cfg, factFlags, true, nil)
+		if err != nil {
+			t.Fatalf("a dependency with a build id was keyed by its sources: %v", err)
+		}
+		return k
+	}
+	if key("one/x") != key("one/y") {
+		t.Error("the key follows the content id, which is not the inputs")
+	}
+	if key("one/x") == key("two/x") {
+		t.Error("the key ignores the action id")
+	}
+}
+
+func TestAPackageUnderVetIsKeyedBySourcesWhateverItsArchiveSays(t *testing.T) {
+	v, l := vetterWithFailingTool(t)
+	l.Export = archiveWithID(t, "one/x")
+	cfg := vetConfig{ID: l.ImportPath, GoFiles: []string{filepath.Join(l.Dir, "a.go")}}
+	before, err := v.key(l, cfg, nil, false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(l.Dir, "a.go"), []byte("package a\n\nvar X = 1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	after, err := v.key(l, cfg, nil, false, nil)
+	if err != nil || before == after {
+		t.Fatalf("an edit of the package under vet did not move its key: %v", err)
+	}
+}
+
+func TestAnArchiveWithoutABuildIDFallsBackToTheSources(t *testing.T) {
+	v, l := vetterWithFailingTool(t)
+	l.Export, _ = archive(t, "go object linux amd64 go1.27\n", []byte("export"), 0)
+	cfg := vetConfig{ID: l.ImportPath, GoFiles: []string{filepath.Join(l.Dir, "gone.go")}}
+	if _, err := v.key(l, cfg, factFlags, true, nil); err == nil {
+		t.Fatal("a dependency without a build id was keyed without reading its sources")
+	}
+}
