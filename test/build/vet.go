@@ -87,7 +87,6 @@ type vetter struct {
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
-	exports   sync.Map
 }
 
 func vetEnv(env []string) []string {
@@ -250,17 +249,7 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	return res, errors.Join(errs...)
 }
 
-func (v *vetter) exportSum(archive string) (string, error) {
-	if s, ok := v.exports.Load(archive); ok {
-		return s.(string), nil
-	}
-	s, err := exportData(archive)
-	if err != nil {
-		return "", err
-	}
-	v.exports.Store(archive, s)
-	return s, nil
-}
+func (v *vetter) exportSum(archive string) (string, error) { return sharedExportSum(archive) }
 
 func plain(path string) string {
 	p, _, _ := strings.Cut(path, " [")
@@ -309,12 +298,13 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 func (v *vetter) key(l listed, cfg vetConfig, flags []string, vetxOnly bool, facts map[string]vetx) (string, error) {
 	h := sha256.New()
 	fmt.Fprintf(h, "vxtest vet 1\x00%s\x00%s\x00%q\x00%v\x00%s\x00", v.id, cfg.ID, flags, vetxOnly, cfg.GoVersion)
-	for _, f := range slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles) {
-		sum, err := fileSum(f)
-		if err != nil {
-			return "", err
-		}
-		fmt.Fprintf(h, "file %s %s\x00", f, sum)
+	files := slices.Concat(cfg.GoFiles, cfg.NonGoFiles, cfg.IgnoredFiles)
+	sums, err := fileSums(files)
+	if err != nil {
+		return "", err
+	}
+	for i, f := range files {
+		fmt.Fprintf(h, "file %s %s\x00", f, sums[i])
 	}
 	paths := make([]string, 0, len(cfg.ImportMap))
 	for k := range cfg.ImportMap {
