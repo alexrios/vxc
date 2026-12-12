@@ -211,6 +211,37 @@ func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild
 	return variant, rebuild, nil
 }
 
+var ownTestMain bool
+
+func (b *Batch) goTestMain(pkg string, in Instrument) (string, importcfg, bool) {
+	if ownTestMain || in.Cover != nil || in.Fuzz || b.tests == nil {
+		return "", nil, false
+	}
+	all, err := b.tests()
+	if err != nil {
+		return "", nil, false
+	}
+	m, ok := all[pkg+".test"]
+	if !ok || m.Error != nil || len(m.GoFiles) != 1 || !filepath.IsAbs(m.GoFiles[0]) {
+		return "", nil, false
+	}
+	cfg := importcfg{}
+	for _, name := range m.Deps {
+		d, ok := all[name]
+		switch {
+		case name == "unsafe":
+			continue
+		case !ok || d.Error != nil || d.Export == "" || strings.Contains(name, "/vendor/"):
+			return "", nil, false
+		}
+		if prev, dup := cfg[plain(name)]; dup && prev != d.Export {
+			return "", nil, false
+		}
+		cfg[plain(name)] = d.Export
+	}
+	return m.GoFiles[0], cfg, true
+}
+
 func (b *Batch) godebug(pkg string) (string, error) {
 	all, err := b.tests()
 	return all[pkg+".test"].DefaultGODEBUG, err
