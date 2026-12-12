@@ -100,3 +100,60 @@ func TestVetFactsOfTheTestAugmentedPackageReachItsImporters(t *testing.T) {
 		}
 	}
 }
+
+func chainModule(extra map[string]string) map[string]string {
+	m := map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"p/p.go":        "package p\n\nfunc Base() int { return 1 }\n\nfunc unused() int { return 0 }\n",
+		"p/p_test.go":   "package p\n\nfunc Helper() int { return 41 }\n",
+		"p/ext_test.go": "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/m/a\"\n\t\"example.com/m/p\"\n)\n\nfunc TestChain(t *testing.T) {\n\tif a.Sum() != 4 || p.Helper() != 41 {\n\t\tt.Fatal(\"chain\")\n\t}\n}\n",
+		"b/b.go":        "package b\n\nimport \"example.com/m/p\"\n\nfunc Val() int { return p.Base() + 1 }\n\nfunc Spare() int { return 5 }\n",
+		"a/a.go":        "package a\n\nimport \"example.com/m/b\"\n\nfunc Sum() int { return b.Val() + 2 }\n\nfunc Spare() int { return 6 }\n",
+		"a/a_test.go":   "package a\n\nimport \"testing\"\n\nfunc TestSum(t *testing.T) {\n\tif Sum() != 4 || Spare() != 6 {\n\t\tt.Fatal(\"a\")\n\t}\n}\n",
+	}
+	for k, v := range extra {
+		m[k] = v
+	}
+	return m
+}
+
+var diamondModule = chainModule(map[string]string{
+	"c/c.go":      "package c\n\nimport \"example.com/m/p\"\n\nfunc Val() int { return p.Base() + 10 }\n",
+	"a/a.go":      "package a\n\nimport (\n\t\"example.com/m/b\"\n\t\"example.com/m/c\"\n)\n\nfunc Sum() int { return b.Val() + c.Val() - 9 }\n\nfunc Spare() int { return 6 }\n",
+	"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestSum(t *testing.T) {\n\tif Sum() != 4 || Spare() != 6 {\n\t\tt.Fatal(\"a\")\n\t}\n}\n",
+})
+
+func TestVariantChainsAndDiamondsBuildWithoutGoTestCAndMatchGoTestCoverage(t *testing.T) {
+	for name, files := range map[string]map[string]string{"chain": chainModule(nil), "diamond": diamondModule} {
+		t.Run(name, func(t *testing.T) {
+			dir := coverRepo(t, files)
+			for _, flags := range [][]string{{"-cover", "-covermode=set"}, {"-coverpkg=./...", "-covermode=set"}} {
+				want := filepath.Join(t.TempDir(), "go.out")
+				gc := exec.Command("go", append([]string{"test", "-count=1", "-coverprofile=" + want}, append(flags, "./...")...)...)
+				gc.Dir = dir
+				goOut, err := gc.CombinedOutput()
+				if err != nil {
+					t.Fatalf("go test: %v\n%s", err, goOut)
+				}
+				shim, logPath := goTestCSpawns(t)
+				t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+				got := filepath.Join(t.TempDir(), "vx.out")
+				code, out, errOut := run(t, dir, append([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./...", "--", "-count=1", "-coverprofile=" + got}, flags...)...)
+				if code != 0 {
+					t.Fatalf("%v: code %d out %q err %q", flags, code, out, errOut)
+				}
+				if raw, err := os.ReadFile(logPath); err == nil {
+					t.Fatalf("%v: go test -c ran %d time(s)", flags, strings.Count(string(raw), "spawn"))
+				}
+				wm, wb := profileParts(t, want)
+				gm, gb := profileParts(t, got)
+				if wm != gm || strings.Join(wb, "\n") != strings.Join(gb, "\n") {
+					t.Fatalf("%v: profiles differ\ngo:\n%s\nvxtest:\n%s", flags, strings.Join(wb, "\n"), strings.Join(gb, "\n"))
+				}
+				if strings.Join(coverLines(string(goOut)), "\n") != strings.Join(coverLines(out), "\n") {
+					t.Fatalf("%v: coverage lines differ: go %v vxtest %v", flags, coverLines(string(goOut)), coverLines(out))
+				}
+			}
+		})
+	}
+}

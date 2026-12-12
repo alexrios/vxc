@@ -56,7 +56,7 @@ type outcome struct {
 }
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
-	"GOEXPERIMENT", "GOFLAGS", "GOFIPS140", "GOTOOLCHAIN", "GODEBUG", "CGO_ENABLED", "CC", "CXX", "AR", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
+	"GOEXPERIMENT", "GOFLAGS", "GOFIPS140", "GOTOOLCHAIN", "GODEBUG", "GO_EXTLINK_ENABLED", "CGO_ENABLED", "CC", "CXX", "AR", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
 
 func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package, ld loaded, stdout, stderr io.Writer) (code int) {
 	rf := flagsFrom(ld.env, o.goFlags)
@@ -327,6 +327,8 @@ func compilerIdentity(cc, dir string, environ []string) string {
 	return strings.Join(out, "; ")
 }
 
+var compilerDebugEnv = []string{"GOCLOBBERDEADHASH", "GOSSAFUNC", "GOSSADIR", "GOCOMPILEDEBUG"}
+
 var cgoToolchainEnv = []string{"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LIBRARY_PATH", "SDKROOT", "PKG_CONFIG", "PKG_CONFIG_PATH", "PKG_CONFIG_LIBDIR"}
 
 func cgoToolchainSalt(env map[string]string, dir string, environ []string) []string {
@@ -348,6 +350,11 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 			v = linkGoFlags(v)
 		}
 		salt = append(salt, k+"="+v)
+	}
+	for _, kv := range ld.environ {
+		if name, _, _ := strings.Cut(kv, "="); slices.Contains(compilerDebugEnv, name) {
+			salt = append(salt, "env:"+kv)
+		}
 	}
 	if w := ld.env["GOWORK"]; w != "" && w != "off" {
 		b, _ := os.ReadFile(w)

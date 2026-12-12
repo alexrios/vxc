@@ -47,7 +47,7 @@ func (b *Batch) variantReady(path string, pending []string, done map[string]bool
 func (b *Batch) buildVariant(ctx context.Context, c compiler, in Instrument, env map[string]string, path string, cfg importcfg, work string) error {
 	l := b.deps[path]
 	switch {
-	case l.Standard || len(l.CgoFiles) > 0 || len(l.CFiles) > 0 || slices.Contains(l.Imports, "embed") || len(l.GoFiles) == 0:
+	case l.Standard || len(l.CgoFiles) > 0 || len(l.CFiles) > 0 || len(l.SysoFiles) > 0 || slices.Contains(l.Imports, "embed") || len(l.GoFiles) == 0:
 		return fmt.Errorf("%w: test variant of %s", ErrUnsupported, path)
 	}
 	for raw, final := range l.ImportMap {

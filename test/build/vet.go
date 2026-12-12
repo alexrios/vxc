@@ -27,14 +27,14 @@ type Vet struct {
 	Now      func() time.Time
 }
 
-const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
+const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
 
 type listedVet struct {
-	Dir                                                                                            string
-	GoFiles, CompiledGoFiles, CgoFiles, SFiles, CFiles, IgnoredGoFiles, IgnoredOtherFiles, Imports []string
-	ImportMap                                                                                      map[string]string
-	Standard, Goroot                                                                               bool
-	Module                                                                                         json.RawMessage
+	Dir                                                                                                       string
+	GoFiles, CompiledGoFiles, CgoFiles, SFiles, SysoFiles, CFiles, IgnoredGoFiles, IgnoredOtherFiles, Imports []string
+	ImportMap                                                                                                 map[string]string
+	Standard, Goroot                                                                                          bool
+	Module                                                                                                    json.RawMessage
 }
 
 func listFields(in Instrument) string {
