@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -25,6 +26,7 @@ type Granular struct {
 	Changed int                 `json:"changed_decls"`
 	Skipped string              `json:"skipped,omitempty"`
 	Why     map[string][]string `json:"why,omitempty"`
+	Auto    map[string]string   `json:"auto,omitempty"`
 }
 
 var narrowBlockers = map[string]bool{"run": true, "skip": true, "bench": true, "fuzz": true, "list": true, "args": true, "fuzztime": true, "benchtime": true}
@@ -43,6 +45,16 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	skip := func(why string) (selection.Result, *Granular) { return res, &Granular{Skipped: why} }
 	if why := blocker(o.goFlags); why != "" {
 		return skip(why)
+	}
+	start := time.Now()
+	if o.granularity == "auto" {
+		names := make([]string, 0, len(res.Selected))
+		for _, s := range res.Selected {
+			names = append(names, s.Package)
+		}
+		if why := o.autoGate(ld, names); why != "" {
+			return skip(why)
+		}
 	}
 	pending := startExports(ctx, o, ld, in)
 	wild := map[string]string{}
@@ -96,6 +108,14 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	}
 	if out.Selected == nil {
 		out.Selected = []selection.Selected{}
+	}
+	if o.granularity == "auto" {
+		writeAnalysisCost(ld.cacheDir, ld.dir, time.Since(start))
+		names := make([]string, 0, len(out.Selected))
+		for _, s := range out.Selected {
+			names = append(names, s.Package)
+		}
+		o.autoApply(g, names)
 	}
 	return out, g
 }
