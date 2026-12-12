@@ -442,7 +442,7 @@ func list(ctx context.Context, dir string, env []string, fields string, args []s
 		head = append(head, "-compiled")
 	}
 	cmd := scopedCommand(ctx, env, "go", slices.Concat(head, args)...)
-	cmd.Dir, cmd.Env = dir, env
+	cmd.Dir, cmd.Env = dir, gentleGC(env)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -538,7 +538,11 @@ func (c compiler) run(ctx context.Context, pkg, tool string, args []string) erro
 }
 
 func (c compiler) runIn(ctx context.Context, dir, pkg, tool string, args []string) error {
-	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, c.env)
+	env := c.env
+	if tool == "compile" || tool == "asm" {
+		env = gentleGC(env)
+	}
+	return c.tool(ctx, dir, pkg, filepath.Join(c.tools, tool), args, env)
 }
 
 func combinedOutput(ctx context.Context, path, dir string, env, args []string) ([]byte, error) {
