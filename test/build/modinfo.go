@@ -134,7 +134,7 @@ func (b *Batch) buildSettings(in Instrument, godebug string, environ []string) (
 	cgo := b.env["CGO_ENABLED"] == "1"
 	add("CGO_ENABLED", map[bool]string{true: "1", false: "0"}[cgo])
 	if cgo && !in.Trimpath {
-		file := readEnvFile(b.env["GOENV"])
+		file := goEnvFile(b.env["GOENV"], b.env["GOROOT"])
 		for _, k := range []string{"CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS"} {
 			add(k, cgoFlag(environ, k, file))
 		}
@@ -176,20 +176,26 @@ func cgoFlag(environ []string, key string, file map[string]string) string {
 	return file[key]
 }
 
-func readEnvFile(path string) map[string]string {
+func goEnvFile(user, goroot string) map[string]string {
 	out := map[string]string{}
-	if path == "" || path == "off" {
-		return out
+	if user != "" && user != "off" {
+		readEnvFile(user, out)
 	}
+	if goroot != "" {
+		readEnvFile(filepath.Join(goroot, "go.env"), out)
+	}
+	return out
+}
+
+func readEnvFile(path string, into map[string]string) {
 	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
-		return out
+		return
 	}
 	for line := range strings.SplitSeq(string(data), "\n") {
 		k, v, ok := strings.Cut(line, "=")
-		if ok && line[0] >= 'A' && line[0] <= 'Z' {
-			out[k] = v
+		if _, set := into[k]; ok && !set && line[0] >= 'A' && line[0] <= 'Z' {
+			into[k] = v
 		}
 	}
-	return out
 }

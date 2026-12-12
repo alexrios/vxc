@@ -25,6 +25,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
+	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/cost"
 	"github.com/versatile-sh/vxc/test/cover"
 	"github.com/versatile-sh/vxc/test/gitdiff"
@@ -55,6 +56,8 @@ type outcome struct {
 	events  []byte
 	exit    string
 }
+
+var buildFormat = build.Format
 
 var saltEnv = []string{"GOVERSION", "GOROOT", "GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM",
 	"GOEXPERIMENT", "GOFLAGS", "GOFIPS140", "GOTOOLCHAIN", "GODEBUG", "GO_EXTLINK_ENABLED", "CGO_ENABLED", "CC", "CXX", "AR", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_FFLAGS", "CGO_LDFLAGS"}
@@ -347,6 +350,7 @@ func cgoToolchainSalt(env map[string]string, dir string, environ []string) []str
 
 func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := append(rf.build(), rf.coverSalt()...)
+	salt = append(salt, "build-format="+buildFormat)
 	for _, k := range saltEnv {
 		v := ld.env[k]
 		if k == "GOFLAGS" {
