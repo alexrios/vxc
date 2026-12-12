@@ -44,6 +44,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	if why := blocker(o.goFlags); why != "" {
 		return skip(why)
 	}
+	pending := startExports(ctx, o, ld, in)
 	wild := map[string]string{}
 	for _, f := range res.Files {
 		switch f.Class {
@@ -64,7 +65,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 			}
 		}
 	}
-	input, ok := reachInput(ctx, diff, ld, in, res)
+	input, ok := reachInput(ctx, diff, ld, in, res, pending)
 	if !ok {
 		return skip("a changed Go file has no readable package")
 	}
@@ -99,7 +100,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	return out, g
 }
 
-func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.Input, res selection.Result) (reach.Input, bool) {
+func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.Input, res selection.Result, pending <-chan map[string]string) (reach.Input, bool) {
 	var ri reach.Input
 	owner := map[string]*load.Package{}
 	for _, p := range ld.res.Packages {
@@ -162,6 +163,10 @@ func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.
 			return nil
 		}
 		return &reach.Source{Dir: p.Dir, Files: append(slices.Clone(p.GoFiles), p.CgoFiles...)}
+	}
+	if exports := <-pending; len(exports) > 0 {
+		ri.Export = func(path string) string { return exports[path] }
+		ri.Facts = factStore{dir: filepath.Join(ld.cacheDir, "reach-facts")}
 	}
 	return ri, true
 }
