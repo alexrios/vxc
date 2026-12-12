@@ -296,7 +296,7 @@
       }
     },
     "test": {
-      "description": "vxtest's configuration: every key is the name of a vxtest flag and takes the flag's value; a flag on the command line beats it, and so do VXTEST_CACHE and VXTEST_REMOTE.",
+      "description": "vxtest's configuration: every key is the name of a vxtest flag and takes the flag's value; a flag on the command line beats it, and so do VXTEST_CACHE, VXTEST_REMOTE and VXTEST_VET_ENGINE.",
       "type": [
         "object",
         "null"
@@ -426,6 +426,13 @@
             "on",
             "off",
             "auto"
+          ]
+        },
+        "vet-engine": {
+          "description": "Which engine runs vet: go (the go toolchain vet, as go test) or vxlint (not available yet, an error). Default: go, else $VXTEST_VET_ENGINE. Configurable; one of go, vxlint.",
+          "enum": [
+            "go",
+            "vxlint"
           ]
         },
         "ignore": {

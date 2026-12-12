@@ -43,13 +43,14 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-shard i/n` | Run shard `i` of `n` |
 | `-split n` | Run a package of slow tests in up to `n` processes; `auto` picks packages by itself, `0` (default) is off ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
+| `-vet-engine go\|vxlint` | Which engine runs vet: `go` (default) is the go toolchain vet, as `go test`; `vxlint` is not available yet and exits with an error. Precedence: flag, then `VXTEST_VET_ENGINE`, then `vet-engine` of the config file |
 | `-trace file` | Write phases per package as JSON |
 | `-otlp url`, `-junit file`, `-report file` | Export the run as OTLP/HTTP, JUnit XML or versioned JSON ([Telemetry](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |
 
 ## Config file
 
-Every flag can be set under its own name in the `test:` section of `vxc.yml`, or in a `.vxtest.yml`: the nearest from the run directory up. Flags, `VXTEST_CACHE` and `VXTEST_REMOTE` beat the file. Unknown keys are errors. Precedence: [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+Every flag can be set under its own name in the `test:` section of `vxc.yml`, or in a `.vxtest.yml`: the nearest from the run directory up. Flags, `VXTEST_CACHE`, `VXTEST_REMOTE` and `VXTEST_VET_ENGINE` beat the file. Unknown keys are errors. Precedence: [One file for the suite](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
 ```yaml title="vxc.yml"
 test:
@@ -61,7 +62,7 @@ test:
 
 ## Environment
 
-`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_GOENV_CACHE` set to `off` runs `go env` on every run instead of reusing its answer. `VXTEST_ACTIONGRAPH=1` fills the compile, link and vet split of the [phase line](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
+`VXTEST_CACHE` (absolute path) moves the result cache. `VXTEST_REMOTE` sets the remote cache. `VXTEST_VET_ENGINE` picks the vet engine (`go`). `VXTEST_GOENV_CACHE` set to `off` runs `go env` on every run instead of reusing its answer. `VXTEST_ACTIONGRAPH=1` fills the compile, link and vet split of the [phase line](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` set to `off` skips the [standard library bundle](/docs/guide/test-runner/result-cache#standard-library-bundle), and to `verbose` reports what it fetched. The standard `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` variables turn on and shape the [OTLP export](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 ## Exit codes
 

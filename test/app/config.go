@@ -15,7 +15,7 @@ import (
 var FileNames = []string{".vxtest.yml", ".vxtest.yaml"}
 
 var (
-	envOf     = map[string]string{"remote": "VXTEST_REMOTE", "cache": "VXTEST_CACHE"}
+	envOf     = map[string]string{"remote": "VXTEST_REMOTE", "cache": "VXTEST_CACHE", "vet-engine": "VXTEST_VET_ENGINE"}
 	notInFile = []string{"config", "no-config", "explain-config"}
 )
 
