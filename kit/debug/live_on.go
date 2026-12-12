@@ -27,6 +27,9 @@ func startLive(addr string) (func(), error) {
 		_ = json.NewEncoder(w).Encode(snapshot())
 	})
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
-	go func() { _ = srv.Serve(ln) }()
+	go func() {
+		defer recoverQuiet(func() {})
+		_ = srv.Serve(ln)
+	}()
 	return func() { _ = srv.Shutdown(context.Background()) }, nil
 }

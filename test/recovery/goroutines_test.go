@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -16,17 +17,26 @@ func engineSources(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cmd := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", `{{if not .Standard}}{{range .GoFiles}}{{$.Dir}}/{{.}}{{"\n"}}{{end}}{{end}}`, "github.com/versatile-sh/vxc/test/app")
+	cmd := exec.CommandContext(t.Context(), "go", "list", "-deps", "-f", `{{if not .Standard}}{{.Dir}}{{"\n"}}{{end}}`, "github.com/versatile-sh/vxc/test/app")
 	cmd.Dir = ".."
 	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("go list -deps of the engine: %v", err)
 	}
 	var files []string
-	for _, f := range strings.Fields(string(out)) {
-		slash := filepath.ToSlash(f)
-		if strings.HasPrefix(f, root+string(filepath.Separator)) && !strings.Contains(slash, "/test/recovery/") {
-			files = append(files, f)
+	for _, dir := range strings.Fields(string(out)) {
+		slash := filepath.ToSlash(dir)
+		if !strings.HasPrefix(dir, root+string(filepath.Separator)) || strings.HasSuffix(slash, "/test/recovery") {
+			continue
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, e := range entries {
+			if name := e.Name(); strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go") {
+				files = append(files, filepath.Join(dir, name))
+			}
 		}
 	}
 	if len(files) < 50 {
@@ -55,7 +65,7 @@ func goroutineBody(n ast.Node) (*ast.BlockStmt, bool, bool) {
 		}
 		lit, ok := n.Args[0].(*ast.FuncLit)
 		if !ok {
-			return nil, false, false
+			return nil, true, false
 		}
 		return lit.Body, true, true
 	}
@@ -137,6 +147,17 @@ func TestEveryGoroutineReachableFromTheEngineRecoversItsPanic(t *testing.T) {
 	}
 }
 
+func TestTheScanParsesEveryGOOSVariantOfAFile(t *testing.T) {
+	var other, tagged bool
+	for _, p := range engineSources(t) {
+		other = other || strings.HasSuffix(p, "_darwin.go")
+		tagged = tagged || strings.HasSuffix(p, "/live_on.go")
+	}
+	if !other || !tagged {
+		t.Fatalf("the scan reads a darwin file %v and a file behind a build tag %v, want both", other, tagged)
+	}
+}
+
 func problemsOf(t *testing.T, src string) []string {
 	t.Helper()
 	fset := token.NewFileSet()
@@ -155,6 +176,7 @@ func TestTheScanRejectsAGoroutineThatDoesNotRecordItsPanicBeforeSignalling(t *te
 		"a defer after Catch":               "func f() { go func() { defer g.Catch(); defer wg.Done(); work() }() }",
 		"a bare wg.Done in a group spawn":   "func f() { wg.Go(func() { defer wg.Done(); work() }) }",
 		"a goroutine that is not a literal": "func f() { go serve() }",
+		"a group spawn of a named func":     "func f() { wg.Go(work) }",
 		"recovery after other work":         "func f() { go func() { work(); defer g.Catch() }() }",
 	}
 	for name, src := range bad {
