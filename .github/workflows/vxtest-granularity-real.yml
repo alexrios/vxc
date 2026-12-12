@@ -1,0 +1,68 @@
+name: vxtest-granularity-real
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: vxc ref that builds vxtest
+        required: true
+        default: main
+      repos:
+        description: Space-separated owner/name@sha, each cloned and fault-injected
+        required: true
+        default: spf13/cobra@adbc8813 labstack/echo@59aacddc gin-gonic/gin@0f09c3a9 spf13/viper@528f7416 go-playground/validator@5e29d8d3
+      faults:
+        description: Faults detected by go test per repository
+        default: "20"
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  real:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: vxtest-granularity-real
+      - name: clone
+        env:
+          REPOS: ${{ inputs.repos }}
+        run: |
+          read -r -a specs <<<"$REPOS"
+          dirs=
+          for spec in "${specs[@]}"; do
+            if ! [[ $spec =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+@[0-9a-f]{7,40}$ ]]; then
+              echo "bad repository spec: $spec" >&2
+              exit 2
+            fi
+            repo=${spec%%@*}
+            sha=${spec#*@}
+            dir="$RUNNER_TEMP/real/${repo#*/}"
+            git clone --quiet "https://github.com/$repo" "$dir"
+            git -C "$dir" checkout --quiet "$sha"
+            (cd "$dir" && mise exec -- go mod download)
+            dirs="${dirs:+$dirs:}$dir"
+          done
+          echo "VXTEST_REAL_REPOS=$dirs" >>"$GITHUB_ENV"
+      - name: fault injection
+        env:
+          VXTEST_REAL_FAULTS: ${{ inputs.faults }}
+        run: |
+          cd test
+          mise exec -- go test ./app -run TestTestGranularityHasNoFalseNegativeOnRealRepositories -count=1 -v -timeout 330m 2>&1 | tee "$RUNNER_TEMP/real.log"
+          grep -E 'faults detected by go test' "$RUNNER_TEMP/real.log" >>"$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vxtest-granularity-real
+          path: ${{ runner.temp }}/real.log

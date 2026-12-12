@@ -6,6 +6,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"maps"
+	"os"
 	"os/exec"
 	"slices"
 	"sort"
@@ -82,10 +83,15 @@ var cgoFiles = map[string]string{
 
 var classFlags = map[string][]string{"bench": {"-bench=.", "-benchtime=1x"}}
 
-func corpusFiles() map[string]string {
+func corpusFiles(t *testing.T) map[string]string {
+	t.Helper()
 	out := maps.Clone(corpusModule)
 	if _, err := exec.LookPath("gcc"); err == nil {
 		maps.Copy(out, cgoFiles)
+	} else if os.Getenv("CI") == "true" {
+		t.Fatal("the cg fault class needs a C compiler and gcc is not on PATH")
+	} else {
+		t.Log("cg fault class skipped: no C compiler on PATH")
 	}
 	return out
 }
@@ -102,8 +108,8 @@ type corpusEvent struct {
 	FailedBuild string
 }
 
-func corpusFaults() []corpusFault {
-	out := tokenFaults(corpusFiles(), func(name string) string { return strings.SplitN(name, "/", 2)[0] })
+func corpusFaults(files map[string]string) []corpusFault {
+	out := tokenFaults(files,func(name string) string { return strings.SplitN(name, "/", 2)[0] })
 	out = append(out,
 		corpusFault{file: "data/note.txt", from: "hello", to: "hellooo", class: "data", at: 0},
 		corpusFault{file: "data/testdata/in.txt", from: "12", to: "13", class: "data", at: 0})
@@ -190,11 +196,11 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 		t.Skip("a corpus of generated faults, a go test and a vxtest run each")
 	}
 	dir := repo(t)
-	files := corpusFiles()
+	files := corpusFiles(t)
 	write(t, dir, files)
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "corpus")
-	faults := corpusFaults()
+	faults := corpusFaults(files)
 	if len(faults) < 100 {
 		t.Fatalf("the corpus has %d faults, want at least 100", len(faults))
 	}
