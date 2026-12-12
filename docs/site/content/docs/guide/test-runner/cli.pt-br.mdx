@@ -19,7 +19,7 @@ vxtest -version
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como rodaria sob o `go test`. O `--` ainda é aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
-{/* i18n-section:bfd453c77385 */}
+{/* i18n-section:6eea0ccd5851 */}
 
 ## Mesmo comando do go test
 
@@ -54,7 +54,7 @@ As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go tes
 | `-otlp url`, `-junit arquivo`, `-report arquivo` | Exporta a execução como OTLP/HTTP, JUnit XML ou JSON versionado ([Telemetria](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
 
-{/* i18n-section:afe54bb91e3f */}
+{/* i18n-section:1c45cd80e9aa */}
 
 ## Arquivo de configuração
 
@@ -68,7 +68,7 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:3f60e538b079 */}
+{/* i18n-section:fa7a62124b3f */}
 
 ## Ambiente
 
