@@ -288,7 +288,11 @@ func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *test
 	if err != nil {
 		return err
 	}
-	return c.link(ctx, cfg, mainA, binary, godebug)
+	modinfo, err := b.modinfo(p, in, cfg, godebug, c.env)
+	if err != nil {
+		return err
+	}
+	return c.link(ctx, cfg, mainA, binary, godebug, modinfo)
 }
 
 var cgoTypeSig = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`\b_C2?(type|func|var|macro)_\B`) })
@@ -412,7 +416,7 @@ func lang(goVersion string) string {
 	return "go" + parts[0] + "." + parts[1]
 }
 
-var toolEnv = []string{"GOVERSION", "GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64"}
+var toolEnv = []string{"GOVERSION", "GOTOOLDIR", "CC", "GOOS", "GOARCH", "GOROOT", "CGO_ENABLED", "GO386", "GOAMD64", "GOARM", "GOARM64", "GOMIPS", "GOMIPS64", "GOPPC64", "GORISCV64", "GOWASM", "GOEXPERIMENT", "GOFIPS140", "GOENV"}
 
 func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[string]string, error) {
 	cmd := scopedCommand(ctx, env, "go", append([]string{"env"}, keys...)...)
@@ -460,7 +464,7 @@ func list(ctx context.Context, dir string, env []string, fields string, args []s
 
 type importcfg map[string]string
 
-func (c importcfg) write(path string) error {
+func (c importcfg) write(path string, extra ...string) error {
 	keys := make([]string, 0, len(c))
 	for k := range c {
 		keys = append(keys, k)
@@ -469,6 +473,9 @@ func (c importcfg) write(path string) error {
 	var b strings.Builder
 	for _, k := range keys {
 		fmt.Fprintf(&b, "packagefile %s=%s\n", k, c[k])
+	}
+	for _, e := range extra {
+		b.WriteString(e)
 	}
 	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
@@ -597,9 +604,9 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 	return out, nil
 }
 
-func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebug string) error {
+func (c compiler) link(ctx context.Context, cfg importcfg, mainA, binary, godebug, modinfo string) error {
 	cf := filepath.Join(c.work, "link.importcfg")
-	if err := cfg.write(cf); err != nil {
+	if err := cfg.write(cf, fmt.Sprintf("modinfo %q\n", modinfo)); err != nil {
 		return err
 	}
 	args := slices.Concat([]string{"-o", binary, "-importcfg", cf, "-buildmode=exe"}, c.flags)

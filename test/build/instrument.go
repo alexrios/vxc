@@ -26,6 +26,7 @@ type Instrument struct {
 	Ldflags   PackageFlags
 	Trimpath  bool
 	PGO       string
+	VCS       bool
 	Cwd       string
 	Cmdline   []string
 	Vet       *Vet
