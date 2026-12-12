@@ -8,6 +8,7 @@ import (
 )
 
 func TestCompiledObjectsLiveInTheGoBuildCacheAndASecondFreshResultCacheCompilesNothing(t *testing.T) {
+	env(t)
 	dir := coverRepo(t, map[string]string{
 		"go.mod":      "module example.com/m\n\ngo 1.24\n",
 		"a/a.go":      "package a\n\nfunc A() int { return 1 }\n",
@@ -17,6 +18,7 @@ func TestCompiledObjectsLiveInTheGoBuildCacheAndASecondFreshResultCacheCompilesN
 	t.Setenv("VXTEST_OBJECT_CACHE", "")
 	goCache := t.TempDir()
 	t.Setenv("GOCACHE", goCache)
+	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	firstCache, secondCache := t.TempDir(), t.TempDir()
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", firstCache, "./..."); code != 0 {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
@@ -34,6 +36,7 @@ func TestCompiledObjectsLiveInTheGoBuildCacheAndASecondFreshResultCacheCompilesN
 			t.Fatal(err)
 		}
 	}
+	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", secondCache, "./..."); code != 0 {
 		t.Fatalf("second run: code %d out %q err %q", code, out, errOut)
 	}

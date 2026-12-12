@@ -173,8 +173,11 @@ func goEnvJSON(ctx context.Context, dir string, environ []string) (map[string]st
 // CacheCmd runs vxtest cache, whose one subcommand, seed-std, builds the standard library and uploads it as the bundle
 // the same machine settings read; it returns the exit code.
 func CacheCmd(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "clean" {
+		return cleanSharedCaches(ctx, stdout, stderr)
+	}
 	if len(args) == 0 || args[0] != "seed-std" {
-		fmt.Fprintln(stderr, "usage: vxtest cache seed-std [-remote url]")
+		fmt.Fprintln(stderr, "usage: vxtest cache seed-std [-remote url] | vxtest cache clean")
 		return 2
 	}
 	fs := flag.NewFlagSet("vxtest cache seed-std", flag.ContinueOnError)
@@ -290,4 +293,25 @@ func importableStd(p string) bool {
 		return false
 	}
 	return !slices.Contains(strings.Split(p, "/"), "internal")
+}
+
+func cleanSharedCaches(ctx context.Context, stdout, stderr io.Writer) int {
+	dir, err := os.Getwd()
+	if err != nil {
+		fmt.Fprintln(stderr, "vxtest cache clean:", err)
+		return 2
+	}
+	out, err := goOutput(ctx, dir, environ(ctx), "env", "GOCACHE")
+	goCache := strings.TrimSpace(out)
+	if err != nil || goCache == "" || goCache == "off" {
+		fmt.Fprintln(stderr, "vxtest cache clean: no go build cache to clean")
+		return 1
+	}
+	shared := filepath.Join(goCache, "vxtest")
+	if err := os.RemoveAll(shared); err != nil {
+		fmt.Fprintln(stderr, "vxtest cache clean:", err)
+		return 1
+	}
+	fmt.Fprintln(stdout, "removed", shared)
+	return 0
 }

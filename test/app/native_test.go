@@ -34,6 +34,7 @@ func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "native")
 	for _, flags := range [][]string{{"-count=1"}, {"-count=1", "-json"}} {
+		t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 		cmd := exec.CommandContext(t.Context(), "go", slices.Concat([]string{"test"}, flags, []string{"./a", "./r"})...)
 		cmd.Dir = dir
 		want, _ := cmd.Output()

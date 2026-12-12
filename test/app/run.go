@@ -112,7 +112,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := map[string]bool{}, tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
 	if !rf.fresh {
-		spawns, sp = treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, spawners, links)))
+		spawns, sp = treeKeyed(ctx, dir, o, keys, ld, without(spawners, inertPackages(o, ld.env["GOCACHE"], spawners, links)))
 	}
 	var ui *tui
 	if useTUI(o, rf, stdout, stderr, o.env.get, fileIsTTY) {
@@ -443,7 +443,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if rf.extra.fuzz != "" {
 		links = nil
 	}
-	kept := o.binaries()
+	kept := o.binaries(ld.env["GOCACHE"])
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
 	})
@@ -1334,8 +1334,8 @@ func positioned(dir string, p *load.Package, err error) string {
 	return text
 }
 
-func inertPackages(o options, spawners map[string]bool, links map[string]cache.Key) map[string]bool {
-	kept := o.binaries()
+func inertPackages(o options, goCache string, spawners map[string]bool, links map[string]cache.Key) map[string]bool {
+	kept := o.binaries(goCache)
 	out := map[string]bool{}
 	for p := range spawners {
 		if k, ok := links[p]; ok && kept.inert(p, k) {

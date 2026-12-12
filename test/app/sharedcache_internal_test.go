@@ -10,6 +10,7 @@ import (
 func TestSharedCachesLiveInTheGoBuildCacheAndFallBackToTheResultCache(t *testing.T) {
 	t.Setenv("VXTEST_VET_CACHE", "")
 	t.Setenv("VXTEST_OBJECT_CACHE", "")
+	t.Setenv("VXTEST_BINARY_CACHE", "")
 	result := t.TempDir()
 	readOnly := t.TempDir()
 	if err := os.Chmod(readOnly, 0o500); err != nil {
@@ -47,6 +48,13 @@ func TestSharedCachesLiveInTheGoBuildCacheAndFallBackToTheResultCache(t *testing
 		t.Run(c.name, func(t *testing.T) {
 			if got := c.o.vetCache(); got != c.vet {
 				t.Fatalf("vet cache = %q, want %q", got, c.vet)
+			}
+			wantBin := binaries(filepath.Join(filepath.Dir(c.vet), "bin"))
+			if c.vet == "" {
+				wantBin = ""
+			}
+			if got := c.o.binaries(c.o.goCache); got != wantBin {
+				t.Fatalf("kept binaries = %q, want %q", got, wantBin)
 			}
 			objs := c.o.objects()
 			switch {

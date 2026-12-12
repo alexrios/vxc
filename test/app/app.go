@@ -469,7 +469,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		rf := flagsFrom(ld.env, o.goFlags)
 		recs = recordKeys(rf, ld, ld.universe)
 		_, links := resultKeys(rf, ld, slices.DeleteFunc(slices.Clone(ld.universe), func(p *load.Package) bool { return !spawns[p.ImportPath] }))
-		in.Inert = inertPackages(o, spawns, links)
+		in.Inert = inertPackages(o, ld.env["GOCACHE"], spawns, links)
 		spawns = without(spawns, in.Inert)
 	}
 	reads, unrecorded := records(store, plan.loaded, recs, spawns)
