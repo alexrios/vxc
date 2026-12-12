@@ -42,6 +42,16 @@ var fixtures = []fixture{
 		testGoFiles: []string{"p_test.go"},
 	},
 	{
+		name:      "frames-of-the-test-main",
+		goVersion: "1.27",
+		files: map[string]string{
+			"p/p.go":      "package p\n",
+			"p/p_test.go": "package p\n\nimport (\n\t\"fmt\"\n\t\"os\"\n\t\"runtime\"\n\t\"testing\"\n)\n\nfunc TestMain(m *testing.M) {\n\tpcs := make([]uintptr, 16)\n\tfr := runtime.CallersFrames(pcs[:runtime.Callers(0, pcs)])\n\tfor {\n\t\tf, more := fr.Next()\n\t\tfmt.Printf(\"frame %s %s:%d\\n\", f.Function, f.File, f.Line)\n\t\tif !more {\n\t\t\tbreak\n\t\t}\n\t}\n\tos.Exit(m.Run())\n}\n\nfunc TestA(t *testing.T) {}\n",
+		},
+		goFiles:     []string{"p.go"},
+		testGoFiles: []string{"p_test.go"},
+	},
+	{
 		name:      "testmain",
 		goVersion: "1.27",
 		files: map[string]string{

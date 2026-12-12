@@ -77,6 +77,15 @@ func Build(ctx context.Context, r Request) error {
 	if err != nil {
 		return err
 	}
+	b := r.Batch
+	if b == nil {
+		b, _ = Resolve(ctx, p.Dir, r.Env, r.Instrument, []Package{p})
+	}
+	if b != nil {
+		if source, cfg, ok := b.goTestMain(p.ImportPath, r.Instrument); ok {
+			return linkGoTestMain(ctx, r, b, user, source, cfg)
+		}
+	}
 	fset := token.NewFileSet()
 	funcs := &testFuncs{}
 	tests, err := loadTests(fset, p.Dir, p.TestGoFiles, func(f *ast.File) error {
@@ -135,7 +144,6 @@ func Build(ctx context.Context, r Request) error {
 	}
 	own := ownArchive(p, in, name)
 	roots := testRoots(p.ImportPath, slices.Concat(vImports, xImports), in, own)
-	b := r.Batch
 	if b == nil {
 		if b, err = Resolve(ctx, p.Dir, r.Env, in, []Package{p}); err != nil {
 			return err
@@ -284,6 +292,46 @@ func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *test
 	if err != nil {
 		return err
 	}
+	return c.linkTest(ctx, b, p, in, cfg, mainA, binary)
+}
+
+func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, source string, cfg importcfg) error {
+	p, in := r.Package, r.Instrument
+	env := b.env
+	if in.Race && env["CGO_ENABLED"] != "1" {
+		return fmt.Errorf("%w: -race without cgo", ErrUnsupported)
+	}
+	if err := os.MkdirAll(r.Work, 0o750); err != nil {
+		return err
+	}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
+	if in.Trimpath {
+		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
+	}
+	if in.objectsUsable(p.Dir) {
+		c.objs = r.Objects
+	}
+	if _, ok := cfg["runtime/cgo"]; ok {
+		c.extld = env["CC"]
+	}
+	return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
+		src, err := readFile(source)
+		if err != nil {
+			return err
+		}
+		file := filepath.Join(r.Work, "_testmain.go")
+		if err := os.WriteFile(file, src, 0o600); err != nil {
+			return err
+		}
+		mainA, err := c.compile(ctx, "main", cfg, []string{file}, true)
+		if err != nil {
+			return err
+		}
+		return c.linkTest(ctx, b, p, in, cfg, mainA, r.Binary)
+	})
+}
+
+func (c compiler) linkTest(ctx context.Context, b *Batch, p Package, in Instrument, cfg importcfg, mainA, binary string) error {
 	godebug, err := b.godebug(p.ImportPath)
 	if err != nil {
 		return err
