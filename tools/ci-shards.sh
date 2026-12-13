@@ -4,7 +4,10 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 spec=${CI_SHARDS_SPEC:-.github/test-shards.txt}
 durations=${CI_SHARD_DURATIONS:-shard-durations.json}
-usage="usage: tools/ci-shards.sh check | matrix | pkgs <shard> | tests <shard> | run <shard> | rest | affected < paths"
+group_secs=${CI_GROUP_SECS:-1500}
+unknown_secs=${CI_UNKNOWN_SECS:-300}
+vxtest=${CI_VXTEST:-$root/.bin/vxtest}
+usage="usage: tools/ci-shards.sh check | matrix | groups | pkgs <shard> | tests <shard> | run <group> | rest | affected < paths | select"
 
 runs() { mise tasks info test --json | jq -r '.run[]'; }
 suites() { runs | grep -E '(^|&& )(\.\./)*\.bin/vxtest --all ' || true; }
@@ -12,6 +15,13 @@ suites() { runs | grep -E '(^|&& )(\.\./)*\.bin/vxtest --all ' || true; }
 suite_dir() { case "$1" in "cd "*" && "*) local d=${1#cd }; echo "${d%% && *}" ;; *) echo . ;; esac; }
 suite_pats() { local s=${1#*vxtest --all }; echo "${s%% -- *}"; }
 suite_flags() { echo "${1#* -- }"; }
+
+run_flags() {
+  local f
+  f=$(sed -E 's/(^| )-count=1( |$)/\1/g' <<<"$1")
+  [ "${CI_RACE:-true}" = true ] || f=$(sed -E 's/(^| )-race( |$)/\1/' <<<"$f")
+  echo "$f"
+}
 
 universe() {
   local line dir
@@ -77,11 +87,6 @@ shard_tests() {
     }' $files)
 }
 
-longest_first() {
-  if [ ! -s "$durations" ]; then cat; return; fi
-  jq -r --slurpfile d "$durations" -R '[., ($d[0][.] // null)] | @tsv' | awk -F'\t' '{ n++; if ($2 == "") print 0, n, $1; else print 1, -$2, n, $1 }' | sort -k1,1n -k2,2n -k3,3n | awk '{ print $NF }'
-}
-
 reached() {
   case "${CI_AFFECTED-all}" in all) cat; return ;; esac
   awk -v list="$CI_AFFECTED" 'BEGIN { n = split(list, a, " "); for (i = 1; i <= n; i++) { if (a[i] ~ /\/\.\.\.$/) pre[substr(a[i], 1, length(a[i]) - 3)] = 1; else want[a[i]] = 1 } }
@@ -108,6 +113,73 @@ affected() {
   echo "${pkgs# }"
 }
 
+items() { awk 'NF { print $1 }' "$spec" | awk '!seen[$0]++' | expand; }
+
+groups() {
+  local table
+  table=$(assign)
+  { if [ -s "$durations" ]; then jq -r 'to_entries[] | "D \(.key) \(.value)"' "$durations"; fi
+    awk '{ t[$3]++ } END { for (s in t) print "C", s, t[s] }' <<<"$table"
+    if [ "${CI_AFFECTED-all}" != all ]; then reached <<<"$table" | awk '{ r[$3]++ } END { for (s in r) print "R", s, r[s] }'; fi
+    items | sed 's/^/I /'; } | awk -v target="$group_secs" -v unk="$unknown_secs" -v secs="${CI_GROUPS_SECS:-0}" -v narrow="$([ "${CI_AFFECTED-all}" != all ] && echo 1 || echo 0)" '
+    $1 == "D" { d[$2] = $3; next }
+    $1 == "C" { c[$2] = $3; next }
+    $1 == "R" { r[$2] = $3; next }
+    {
+      it = $2; base = it; parts = 1
+      if (it ~ /@[0-9]+of[0-9]+$/) { sub(/@.*$/, "", base); parts = it; sub(/^.*of/, "", parts) }
+      frac = 1
+      if (narrow) { if (!(base in r)) next; frac = r[base] / c[base]; if (frac < 0.05) frac = 0.05 }
+      w[it] = ((base in d) ? d[base] / parts : unk) * frac
+      order[++n] = it; total += w[it]
+    }
+    END {
+      if (!n) exit
+      g = int((total + target - 1) / target); if (g < 1) g = 1
+      for (i = 2; i <= n; i++) { v = order[i]; j = i - 1; while (j >= 1 && (w[order[j]] < w[v] || (w[order[j]] == w[v] && order[j] > v))) { order[j + 1] = order[j]; j-- } order[j + 1] = v }
+      for (k = 1; k <= g; k++) load[k] = 0
+      for (i = 1; i <= n; i++) { best = 1; for (k = 2; k <= g; k++) if (load[k] < load[best]) best = k; load[best] += w[order[i]]; if (secs) print "g" best, order[i], int(w[order[i]]); else print "g" best, order[i] }
+    }' | sort -k1.2,1n -k2,2
+}
+
+in_list() {
+  awk -v list="$2" 'BEGIN { n = split(list, a, " "); for (i = 1; i <= n; i++) { if (a[i] ~ /\/\.\.\.$/) pre[substr(a[i], 1, length(a[i]) - 3)] = 1; else want[a[i]] = 1 } }
+  $0 in want { print; next } { for (q in pre) if (index($0 "/", q) == 1) { print; next } }' <<<"$1"
+}
+
+select_pkgs() {
+  local base=${CI_BASE:-} line dir pats flags json mods rows p recorded="" unrecorded="" files aff
+  [ -n "$base" ] && [ -x "$vxtest" ] || return 1
+  mods=$(tools/modules.sh)
+  while IFS= read -r line; do
+    dir=$(suite_dir "$line")
+    pats=$(suite_pats "$line")
+    flags=$(run_flags "$(suite_flags "$line")")
+    json=$(cd "$dir" && "$vxtest" -dry-run -format json -since "$base" $pats -- $flags 2>/dev/null) || return 1
+    jq -e '.schema == "vxtest.plan/v1" and (.result | has("all"))' <<<"$json" >/dev/null || return 1
+    if jq -e '.result.all' <<<"$json" >/dev/null; then
+      for p in $pats; do
+        p=${p#./}
+        case "$dir" in .) recorded="$recorded $p" ;; *) recorded="$recorded $dir/$p" ;; esac
+      done
+      continue
+    fi
+    rows=$(jq -r '.result.selected[] | "\(.trigger.class // "-") \(.package)"' <<<"$json" | awk 'NR == FNR { mp[++n] = $1; md[n] = $2; next }
+      { best = 0; for (i = 1; i <= n; i++) if (($2 == mp[i] || index($2, mp[i] "/") == 1) && (!best || length(mp[i]) > length(mp[best]))) best = i
+        if (!best) { print "? ?"; next }
+        print $1, ($2 == mp[best]) ? md[best] : md[best] "/" substr($2, length(mp[best]) + 2) }' <(printf '%s\n' "$mods") -)
+    case "$rows" in *"?"*) return 1 ;; esac
+    recorded="$recorded $(awk '$1 != "unrecorded" { print $2 }' <<<"$rows" | paste -sd' ')"
+    unrecorded="$unrecorded $(awk '$1 == "unrecorded" { print $2 }' <<<"$rows" | paste -sd' ')"
+  done < <(suites)
+  if [ -n "${unrecorded// /}" ]; then
+    files=${CI_CHANGED-$(git diff --name-only --no-renames "$base" HEAD)}
+    aff=$(affected <<<"$files")
+    if [ "$aff" = all ]; then recorded="$recorded $unrecorded"; else recorded="$recorded $(in_list "$(tr ' ' '\n' <<<"$unrecorded" | grep .)" "$aff" | paste -sd' ')"; fi
+  fi
+  tr ' ' '\n' <<<"$recorded" | grep . | sort -u | paste -sd' ' || true
+}
+
 split_of() {
   case "$1" in
     *@*of*) local base=${1%@*} frac=${1##*@}; echo "$base ${frac%of*} ${frac#*of}" ;;
@@ -115,30 +187,68 @@ split_of() {
   esac
 }
 
+matrix() { groups | awk '{ print $1 }' | uniq | jq -R . | jq -cs .; }
+
+untraced() {
+  local dir=$1 p rel
+  p=${2#./}
+  [ "$p" = . ] && p=""
+  rel=${dir#.}
+  rel=${rel#/}
+  rel=${rel:+$rel/}$p
+  [ -f "$root/.github/test-untraced.txt" ] && grep -qxF -- "${rel%/}" "$root/.github/test-untraced.txt"
+}
+
+vxtest_call() {
+  local dir=$1 flags traced="" bare="" rc=0 p
+  flags=$(run_flags "$2")
+  for p in $3; do
+    if untraced "$dir" "$p"; then bare="$bare $p"; else traced="$traced $p"; fi
+  done
+  if [ -n "$traced" ]; then
+    echo "ci-shards: $dir: vxtest --all $(wc -w <<<"$traced") packages, go test flags: $flags $4" >&2
+    (cd "$dir" && "$vxtest" --all $traced -- $flags $4) || rc=1
+  fi
+  if [ -n "$bare" ]; then
+    flags="$flags -count=1"
+    echo "ci-shards: $dir: vxtest --all$bare, go test flags: $flags $4 (they trace themselves: no result cache, so no tracer around them)" >&2
+    (cd "$dir" && "$vxtest" --all $bare -- $flags $4) || rc=1
+  fi
+  return $rc
+}
+
 run() {
-  local rows dir line flags="" shard part="" parts="" re=""
-  read -r shard part parts <<<"$(split_of "$1")"
-  rows=$(shard_pkgs "$shard")
-  if [ -z "$rows" ]; then
-    [ "${CI_AFFECTED-all}" = all ] || { echo "ci-shards: $1: the change reaches no package of this shard" >&2; exit 0; }
-    echo "ci-shards: no package in shard $1" >&2
+  local its it shard part parts rows dir line flags pkgs names re rc=0 ran=0 d
+  local -A whole=() wflags=()
+  its=$(groups | awk -v g="$1" '$1 == g { print $2 }')
+  [ -n "$its" ] || { echo "ci-shards: no group $1" >&2; exit 1; }
+  while IFS= read -r it; do
+    read -r shard part parts <<<"$(split_of "$it")"
+    rows=$(shard_pkgs "$shard")
+    [ -n "$rows" ] || continue
+    dir=$(head -n1 <<<"$rows" | cut -d' ' -f1)
+    flags=""
+    while IFS= read -r line; do [ "$(suite_dir "$line")" = "$dir" ] && flags=$(suite_flags "$line"); done < <(suites)
+    pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
+    ran=1
+    if [ -n "$part" ]; then
+      [ "$(wc -l <<<"$pkgs")" -eq 1 ] || { echo "ci-shards: $it: a split shard holds exactly one package" >&2; exit 1; }
+      names=$(cd "$dir" && shard_tests "$pkgs" "$part" "$parts" | paste -sd'|')
+      [ -n "$names" ] || { echo "ci-shards: $it: no test falls in part $part of $parts" >&2; exit 1; }
+      re="^($names)\$"
+      vxtest_call "$dir" "$flags" "$pkgs" "-run $re" || rc=1
+    else
+      whole[$dir]="${whole[$dir]-} $(tr '\n' ' ' <<<"$pkgs")"
+      wflags[$dir]=$flags
+    fi
+  done <<<"$its"
+  for d in "${!whole[@]}"; do vxtest_call "$d" "${wflags[$d]}" "${whole[$d]}" "" || rc=1; done
+  if [ "$ran" = 0 ]; then
+    [ "${CI_AFFECTED-all}" = all ] || { echo "ci-shards: $1: the change reaches no package of this group" >&2; exit 0; }
+    echo "ci-shards: no package in group $1" >&2
     exit 1
   fi
-  dir=$(head -n1 <<<"$rows" | cut -d' ' -f1)
-  while IFS= read -r line; do [ "$(suite_dir "$line")" = "$dir" ] && flags=$(suite_flags "$line"); done < <(suites)
-  [ "${CI_RACE:-true}" = true ] || flags=$(sed -E 's/(^| )-race( |$)/\1/' <<<"$flags")
-  local pkgs
-  pkgs=$(cut -d' ' -f2 <<<"$rows" | awk -v d="$dir" 'd == "." { print "./" $0; next } $0 == d { print "."; next } { print "./" substr($0, length(d) + 2) }')
-  if [ -n "$part" ]; then
-    [ "$(wc -l <<<"$pkgs")" -eq 1 ] || { echo "ci-shards: $1: a split shard holds exactly one package" >&2; exit 1; }
-    local names
-    names=$(cd "$dir" && shard_tests "$pkgs" "$part" "$parts" | paste -sd'|')
-    [ -n "$names" ] || { echo "ci-shards: $1: no test falls in part $part of $parts" >&2; exit 1; }
-    re="^($names)\$"
-    flags="$flags -run $re"
-  fi
-  echo "ci-shards: $1: $(wc -l <<<"$pkgs") packages in $dir, go test flags: $flags" >&2
-  cd "$dir" && exec "$root/.bin/vxtest" --all $pkgs -- $flags
+  exit $rc
 }
 
 rest() {
@@ -152,7 +262,9 @@ rest() {
 
 case "${1:-}" in
   check) check ;;
-  matrix) check; if [ "${CI_AFFECTED-all}" = all ]; then awk 'NF { print $1 }' "$spec"; else assign | reached | awk '{ print $3 }'; fi | awk '!seen[$0]++' | expand | longest_first | jq -R . | jq -cs . ;;
+  matrix) check; matrix ;;
+  groups) groups ;;
+  select) select_pkgs ;;
   affected) affected ;;
   tests) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; read -r sh part parts <<<"$(split_of "$2")"; row=$(shard_pkgs "$sh"); [ "$(wc -l <<<"$row")" -eq 1 ] || { echo "ci-shards: $2: tests lists a one-package shard" >&2; exit 1; }; d=${row%% *}; pk=${row#* }; (cd "$d" && shard_tests "./${pk#"$d"/}" "$part" "$parts") ;;
   pkgs) [ -n "${2:-}" ] || { echo "$usage" >&2; exit 2; }; shard_pkgs "$2" | cut -d' ' -f2 ;;

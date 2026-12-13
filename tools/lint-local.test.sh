@@ -44,7 +44,7 @@ out=$("$script" "$tmp" 2>&1) && fail "fixture linted clean"
 for want in "(nilerr)" "(nilnil)" "(errname)" "G304" "QF1001"; do
   printf '%s\n' "$out" | grep -qF -- "$want" || fail "lint-local did not report $want"
 done
-ci=$root/.github/workflows/ci.yml
+ci=$root/tools/ci-lanes.sh
 grep -qF -- 'vxlint -full-parse -config vxc.yml $m' "$ci" || fail "ci vxlint job no longer runs vxlint -full-parse -config vxc.yml"
 grep -qF -- 'golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml' "$ci" || fail "ci vlint job no longer runs the .golangci.yml config"
 grep -qF -- '-config "$root/vxc.yml"' "$script" || fail "lint-local does not read vxc.yml"
