@@ -13,6 +13,7 @@ env:
   COLD_REPO: spf13/cobra
   COLD_SHA: adbc8813901bba65827259daa8e22ff94ec1f30e
   COLD_RUNS: "3"
+  COLD_AA: "1"
   COLD_WALL_LIMIT: "1.10"
   COLD_CPU_LIMIT: "1.15"
 

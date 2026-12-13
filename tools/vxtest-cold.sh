@@ -53,6 +53,9 @@ for i in $(seq 1 "$runs"); do
       measure vx "$i" "$vxtest" --all --no-config ${SPLIT:+--split "$SPLIT"} --trace "$out/$name-trace-$i.json" -- -count=1 -json
     fi
   done
+  if [ -n "${COLD_AA:-}" ]; then
+    measure vx2 "$i" "$vxtest" --all --no-config ${SPLIT:+--split "$SPLIT"} -- -count=1 -json
+  fi
 done
 
 for i in $(seq 1 "$runs"); do

@@ -42,8 +42,15 @@ Each command takes the flags of its tool: vxc lint -h, vxc fmt -h, vxc test -h.
 
 func main() {
 	spawntrace.Serve(os.Args)
+	args, trace := os.Args[1:], ""
+	if len(args) > 0 && (args[0] == "lint" || args[0] == "fmt") {
+		rest, path := vxdebug.TakeTrace(args[1:])
+		args, trace = append([]string{args[0]}, rest...), path
+	}
 	stop := vxdebug.Begin(os.Environ(), os.Stderr)
-	code := run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)
+	stopTrace := vxdebug.Trace(trace, os.Stderr)
+	code := run(args, os.Stdin, os.Stdout, os.Stderr)
+	stopTrace()
 	stop()
 	os.Exit(code)
 }

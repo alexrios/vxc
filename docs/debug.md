@@ -33,3 +33,21 @@ vxc debug replay [-o dir] <bundle>
 ```
 
 `diff` prints the before and after of every cost with the change in percent (totals, counters, spans, and each child process), then every manifest difference that makes the two runs different (input tree, executable, configuration). `replay` runs the recorded command again in its recorded directory and environment, writes a new bundle to `-o` (default `<bundle>-replay`), then prints the diff against the original on standard error. It warns when the Go input tree or the `vxc` executable differ from the recorded run, and refuses an argument the manifest redacted.
+
+## Phase spans and `-trace`
+
+One shape describes a phase everywhere: a span `{name, count, total_s, max_s}` whose name is `<tool>.<phase>[.<sub>]` (dotted, lower case), the `spans` rows of `report.json`. The same names open a `runtime/trace` region, so a `trace.out` and a report agree.
+
+`vxlint`, `vxfmt`, `vxc lint` and `vxc fmt` take `-trace FILE`, which records spans and counters for the run and writes them to `FILE` as a `report.json` document (`vxc.debug.report/1`), without a bundle and without `VXC_DEBUG`. With `VXC_DEBUG` set too, the trace is the same snapshot the bundle holds.
+
+`vxtest -trace` keeps its own versioned document (`vxtest.trace/v1`, [`vxtest.trace.v1.schema.json`](vxtest.trace.v1.schema.json)), which cannot change shape. Its phases are the `test.` spans of the same vocabulary:
+
+| `vxtest.trace/v1` phase | Span name |
+|---|---|
+| `selection` | `test.select` |
+| `compile` | `test.compile` |
+| `link` | `test.link` |
+| `vet` | `test.vet` |
+| `tests` | `test.run` |
+
+A new tool or phase takes its span name from this vocabulary and lists it in `kit/debug/catalog.json`; the `VXC_TELEMETRY` proposal is the same names exported as OTLP, not a second vocabulary.

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/versatile-sh/vxc/main/docs/merge-check.schema.json",
+  "title": "merge-check/1",
+  "description": "The report tools/merge-check.sh writes to <git common dir>/merge-check/<head sha>.json: the checks run on the result of merging a pull request head into its base. Additive changes keep the version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "head", "base", "ok", "checks", "paths"],
+  "properties": {
+    "schema": { "const": "merge-check/1" },
+    "head": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "commit checked" },
+    "base": { "type": "string", "pattern": "^[0-9a-f]{40}$", "description": "commit the head was merged into" },
+    "ok": { "type": "boolean", "description": "false when any check line contains FAIL" },
+    "checks": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z-]+: (ok|FAIL)", "description": "one line per check: name, ok or FAIL, then the first lines of the failure" },
+      "description": "merge, no-binaries, no-decision-docs, changes, build, lint and test, or merge, build, lint and check with --full"
+    },
+    "paths": { "type": "integer", "minimum": 0, "description": "files the pull request changes" },
+    "full": { "const": true, "description": "present when run with --full" }
+  }
+}
