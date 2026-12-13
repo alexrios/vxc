@@ -226,10 +226,14 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 		if res.panicked != nil {
 			return Trace{}, &PanicError{*res.panicked}
 		}
-		return Trace{Reads: res.reads, Complete: res.complete, Privileged: res.privileged}, runErr
+		return Trace{Reads: res.reads, Complete: waitedFor(res.complete, runErr), Privileged: res.privileged}, runErr
 	case <-time.After(grace):
 		return Trace{}, runErr
 	}
+}
+
+func waitedFor(complete bool, err error) bool {
+	return complete && !errors.Is(err, unix.ECHILD)
 }
 
 func await(ch <-chan struct{}, cancelled <-chan struct{}) bool {
@@ -337,6 +341,7 @@ type tracer struct {
 	page       uintptr
 	live       map[int]struct{}
 	root       int
+	tid        int
 	self       int
 	exact      bool
 	rootFree   bool
@@ -387,7 +392,7 @@ func trace(pid, tid int, roots []string, exact, rootFree bool, cancelled <-chan 
 	if afterAttach != nil {
 		afterAttach()
 	}
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact, rootFree: rootFree, group: map[int]bool{pid: true}}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, tid: tid, self: unix.Gettid(), exact: exact, rootFree: rootFree, group: map[int]bool{pid: true}}
 	t.serve(pid, tid, cancelled)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -437,8 +442,7 @@ func (t *tracer) serve(pid, tid int, cancelled <-chan struct{}) {
 			}
 			continue
 		}
-		var ws unix.WaitStatus
-		switch got, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); {
+		switch got, ws, err := t.wait(p); {
 		case errors.Is(err, unix.EINTR):
 		case err != nil:
 			t.fail(pid)
@@ -512,8 +516,7 @@ func (t *tracer) poll(pid, tid int) bool {
 				return true
 			}
 		}
-		var ws unix.WaitStatus
-		if _, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); err == nil {
+		if _, ws, err := t.wait(p); err == nil {
 			t.handle(p, ws)
 		}
 	}
@@ -533,8 +536,7 @@ func (t *tracer) drain() {
 			return
 		}
 		for p := range t.live {
-			var ws unix.WaitStatus
-			switch wpid, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); {
+			switch wpid, ws, err := t.wait(p); {
 			case errors.Is(err, unix.ECHILD):
 				delete(t.live, p)
 			case err == nil && wpid == p:
@@ -552,14 +554,38 @@ func (t *tracer) reap() {
 	for p := range t.live {
 		_ = unix.Kill(p, unix.SIGKILL)
 		for ; budget > 0; budget-- {
-			var ws unix.WaitStatus
-			if got, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil); got == p || (err != nil && !errors.Is(err, unix.EINTR)) {
+			if got, _, err := t.wait(p); got == p || (err != nil && !errors.Is(err, unix.EINTR)) {
 				break
 			}
 			time.Sleep(drainTick)
 		}
 		delete(t.live, p)
 	}
+}
+
+func (t *tracer) wait(p int) (int, unix.WaitStatus, error) {
+	if p == t.root || p == t.tid {
+		return waitStopped(p)
+	}
+	var ws unix.WaitStatus
+	got, err := unix.Wait4(p, &ws, unix.WALL|unix.WNOHANG, nil)
+	return got, ws, err
+}
+
+func waitStopped(p int) (int, unix.WaitStatus, error) {
+	var si [128]byte
+	_, _, e := unix.Syscall6(unix.SYS_WAITID, unix.P_PID, uintptr(p), uintptr(unsafe.Pointer(&si[0])), unix.WSTOPPED|unix.WNOHANG|unix.WALL, 0, 0)
+	if e == unix.ECHILD {
+		return 0, 0, nil
+	}
+	if e != 0 {
+		return 0, 0, e
+	}
+	got := int(int32(binary.LittleEndian.Uint32(si[16:])))
+	if got == 0 {
+		return 0, 0, nil
+	}
+	return got, unix.WaitStatus(binary.LittleEndian.Uint32(si[24:])<<8 | 0x7f), nil
 }
 
 func peek() (pid int, code int32, err error) {
