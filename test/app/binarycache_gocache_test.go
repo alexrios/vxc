@@ -106,3 +106,27 @@ func vetLines(s string) string {
 	}
 	return strings.Join(keep, "\n")
 }
+
+func TestAnExternalTestPackageVetFailureIsPrintedBesideThePackagesOwn(t *testing.T) {
+	dir := coverRepo(t, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a/a.go":        "package a\n\nfunc A(x int) bool { return x == 1 || x == 1 }\n",
+		"a/a_test.go":   "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {\n\t_ = A(1)\n}\n",
+		"a/ext_test.go": "package a_test\n\nfunc ExampleNoSuchIdent() {}\n",
+	})
+	t.Setenv("VXTEST_BINARY_CACHE", "")
+	t.Setenv("GOCACHE", t.TempDir())
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "-run", "XXX", "./...")
+	cmd.Dir = dir
+	want, werr := cmd.CombinedOutput()
+	if werr == nil || !strings.Contains(string(want), "refers to unknown identifier") || !strings.Contains(string(want), "redundant or") {
+		t.Fatalf("go test must print both vet failures: %s", want)
+	}
+	for _, engine := range []string{"go"} {
+		code, out, errOut := run(t, dir, "-all", "-build", "native", "-vet", "on", "-vet-engine", engine, "-cache", t.TempDir(), "./...", "--", "-count=1", "-run", "XXX")
+		got := out + errOut
+		if code != cmd.ProcessState.ExitCode() || !strings.Contains(got, "refers to unknown identifier") || !strings.Contains(got, "redundant or") {
+			t.Fatalf("engine %s: code %d, want %d\nvxtest:\n%s\ngo test:\n%s", engine, code, cmd.ProcessState.ExitCode(), got, want)
+		}
+	}
+}
