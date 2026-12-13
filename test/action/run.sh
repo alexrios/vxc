@@ -7,7 +7,21 @@ notice() {
 read -r -a packages <<<"${VXTEST_PACKAGES:-}"
 read -r -a extra <<<"${VXTEST_ARGS:-}"
 select=(-all)
-if [[ ${VXTEST_EVENT:-} == pull_request ]]; then
+if [[ ${VXTEST_EVENT:-} == schedule ]]; then
+  select=(-all -no-cache)
+  withcount=()
+  seen=0
+  for arg in ${extra[@]+"${extra[@]}"}; do
+    withcount+=("$arg")
+    if [[ $arg == -- && $seen -eq 0 ]]; then
+      seen=1
+      withcount+=(-count=1)
+    fi
+  done
+  ((seen)) || withcount+=(-- -count=1)
+  extra=("${withcount[@]}")
+  notice "scheduled run: every test of every package runs with plain go test, no result cache and no selection"
+elif [[ ${VXTEST_EVENT:-} == pull_request ]]; then
   base=${VXTEST_BASE:-}
   if [[ -z $base ]]; then
     notice "the pull request has no base commit, so every package runs"
