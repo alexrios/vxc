@@ -89,7 +89,7 @@ func vetAnalyzerNames(flags []string) []string {
 func startVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) *vxlintRun {
 	run := &vxlintRun{done: make(chan struct{})}
 	go func() {
-		defer close(run.done)
+		defer recovery.Done(ctx, func() { close(run.done) })
 		run.err = errors.New("vxlint worker panicked")
 		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names)
 	}()
@@ -117,17 +117,21 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 	reaped := make(chan error, 1)
 	replies := make(chan vxlintReply, 4)
 	go func() {
+		defer recovery.Done(ctx, func() { close(replies) })
 		dec := json.NewDecoder(bufio.NewReader(out))
 		for {
 			var r vxlintReply
 			if err := dec.Decode(&r); err != nil {
-				close(replies)
 				return
 			}
 			replies <- r
 		}
 	}()
-	go func() { reaped <- cmd.Wait() }()
+	waitErr := errors.New("vxlint worker wait panicked")
+	go func() {
+		defer recovery.Done(ctx, func() { reaped <- waitErr })
+		waitErr = cmd.Wait()
+	}()
 	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env}
 	if err := json.NewEncoder(in).Encode(req); err != nil {
 		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
