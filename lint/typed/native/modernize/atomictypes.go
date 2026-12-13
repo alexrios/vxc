@@ -30,7 +30,7 @@ import (
 // AtomicTypesAnalyzer is the atomictypes sub-analyzer of the modernize suite.
 var AtomicTypesAnalyzer = &analysis.Analyzer{
 	Name: "atomictypes",
-	Doc:  analyzerutil.MustExtractDoc(doc, "atomictypes"),
+	Doc:  docOf("atomictypes"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

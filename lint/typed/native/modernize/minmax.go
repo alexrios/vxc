@@ -29,7 +29,7 @@ import (
 // MinMaxAnalyzer is the minmax sub-analyzer of the modernize suite.
 var MinMaxAnalyzer = &analysis.Analyzer{
 	Name: "minmax",
-	Doc:  analyzerutil.MustExtractDoc(doc, "minmax"),
+	Doc:  docOf("minmax"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

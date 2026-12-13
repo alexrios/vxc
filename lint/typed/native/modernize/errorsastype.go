@@ -29,7 +29,7 @@ import (
 // ErrorsAsTypeAnalyzer is the errorsastype sub-analyzer of the modernize suite.
 var ErrorsAsTypeAnalyzer = &analysis.Analyzer{
 	Name:     "errorsastype",
-	Doc:      analyzerutil.MustExtractDoc(doc, "errorsastype"),
+	Doc:      docOf("errorsastype"),
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_errorsastype",
 	Requires: []*analysis.Analyzer{typeindexanalyzer.Analyzer},
 	Run:      errorsastype,

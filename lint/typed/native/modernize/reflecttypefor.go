@@ -26,7 +26,7 @@ import (
 // ReflectTypeForAnalyzer is the reflecttypefor sub-analyzer of the modernize suite.
 var ReflectTypeForAnalyzer = &analysis.Analyzer{
 	Name: "reflecttypefor",
-	Doc:  analyzerutil.MustExtractDoc(doc, "reflecttypefor"),
+	Doc:  docOf("reflecttypefor"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

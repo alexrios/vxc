@@ -14,7 +14,6 @@ import (
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
@@ -28,7 +27,7 @@ import (
 // StringsCutPrefixAnalyzer is the stringscutprefix sub-analyzer of the modernize suite.
 var StringsCutPrefixAnalyzer = &analysis.Analyzer{
 	Name: "stringscutprefix",
-	Doc:  analyzerutil.MustExtractDoc(doc, "stringscutprefix"),
+	Doc:  docOf("stringscutprefix"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

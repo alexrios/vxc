@@ -33,7 +33,7 @@ import (
 // StringsCutAnalyzer is the stringscut sub-analyzer of the modernize suite.
 var StringsCutAnalyzer = &analysis.Analyzer{
 	Name: "stringscut",
-	Doc:  analyzerutil.MustExtractDoc(doc, "stringscut"),
+	Doc:  docOf("stringscut"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

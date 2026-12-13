@@ -19,7 +19,7 @@ import (
 // PlusBuildAnalyzer is the plusbuild sub-analyzer of the modernize suite.
 var PlusBuildAnalyzer = &analysis.Analyzer{
 	Name: "plusbuild",
-	Doc:  analyzerutil.MustExtractDoc(doc, "plusbuild"),
+	Doc:  docOf("plusbuild"),
 	URL:  "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_plusbuild",
 	Run:  plusbuild,
 }

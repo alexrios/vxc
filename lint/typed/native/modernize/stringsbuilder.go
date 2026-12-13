@@ -17,7 +17,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/cursorutil"
@@ -32,7 +31,7 @@ import (
 // StringsBuilderAnalyzer is the stringsbuilder sub-analyzer of the modernize suite.
 var StringsBuilderAnalyzer = &analysis.Analyzer{
 	Name: "stringsbuilder",
-	Doc:  analyzerutil.MustExtractDoc(doc, "stringsbuilder"),
+	Doc:  docOf("stringsbuilder"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,
