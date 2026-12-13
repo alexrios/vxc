@@ -4,6 +4,7 @@ import { readRecords, type BenchRecord } from '../../../benchmarks/src/records.m
 import { isToolShown, previewTools } from '../../src/visibility';
 import { benchmarksDir } from './bench';
 import { currentFor, type IsCurrent } from './current';
+import { readGridFile } from './grid';
 import { acceptanceRun, readAcceptance } from './acceptance';
 import type { Acceptance, Phase } from './acceptance-model';
 import type { Lang } from './i18n';
@@ -256,9 +257,19 @@ function measure(records: BenchRecord[], tables: Record<string, Where>, spec: Pa
 
 type Inputs = { records: BenchRecord[]; current: BenchRecord[]; tables: Record<string, Where>; acceptance: Acceptance | null; usdPerMinute: number; priceSource: string };
 
+type DataPrices = { usecases?: { prices?: { githubLinux4Core?: { usdPerMinute: number; url: string } } } };
+
+function ciPrices(dir: string): { usd_per_ci_minute: number; source: string } {
+  const file = readGridFile(dir);
+  if (file) return file.prices;
+  const data = join(dir, 'src/data.json');
+  const price = (existsSync(data) ? (JSON.parse(readFileSync(data, 'utf8')) as DataPrices) : ({} as DataPrices)).usecases?.prices?.githubLinux4Core;
+  return { usd_per_ci_minute: price?.usdPerMinute ?? 0.012, source: price?.url ?? 'https://docs.github.com/en/billing/reference/actions-runner-pricing' };
+}
+
 function inputs(dir: string, now: IsCurrent): Inputs {
   const tables = Object.fromEntries((JSON.parse(readFileSync(join(dir, 'tables.json'), 'utf8')) as { tables: { id: string; where: Where }[] }).tables.map((t) => [t.id, t.where]));
-  const prices = (JSON.parse(readFileSync(join(dir, 'grid.json'), 'utf8')) as { prices: { usd_per_ci_minute: number; source: string } }).prices;
+  const prices = ciPrices(dir);
   const records = readRecords(join(dir, 'history.jsonl'));
   const acceptance = existsSync(join(dir, 'acceptance', acceptanceRun)) ? readAcceptance(dir) : null;
   return { records, current: records.filter(now), tables, acceptance, usdPerMinute: prices.usd_per_ci_minute, priceSource: prices.source };

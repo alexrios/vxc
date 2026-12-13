@@ -92,7 +92,7 @@ golangci-lint 2.15.0 (compilado com Go 1.27.3) e vxlint no vxc `9ccb1ec9` em com
 
 A nova execução sem mudança e a memória são mistas. A razão mediana de parede no noop é 1,97x, mas 27 dos 50 repositórios avaliados são empates dentro da faixa (±100%). A razão mediana de pico de memória é 3,55x a frio, 1,98x depois de uma edição e 1,18x na nova execução, em que o vxlint usou mais memória que o golangci-lint em 11 repositórios além da faixa.
 
-{/* i18n-section:25b7beb39947 */}
+{/* i18n-section:c73bcab101ad */}
 
 ## Mesmo trabalho que o golangci-lint
 
@@ -104,17 +104,17 @@ A quente: a comparação pareada, 20 execuções intercaladas depois de um par d
 
 | Corpus | Commit | Achados | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Razão | IC 95% | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Execuções | Registro |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cobra | adbc881 | 3 | 0.434 | 0.375 | 0.031 | 0.022 | 14.1x | [13.1, 16.6] |  | 0.68 | 0.02 | 120 | 14 | 20 | `fcc41d79bd` / `fa01134c5b` legado |
-| etcd | f872eb4 | 44 | 0.743 | 0.662 | 0.032 | 0.024 | 23.3x | [21.4, 25.6] |  | 1.49 | 0.02 | 221 | 15 | 20 | `5bd27e2015` / `7e7aab4a39` legado |
-| prometheus | 06170caae | 82 | 5.098 | 4.815 | 0.183 | 0.117 | 27.8x | [26.3, 29.7] |  | 9.26 | 0.30 | 1097 | 57 | 20 | `de3e204bcb` / `3c9c952833` legado |
+| cobra | adbc881 | 3 | 0.434 | 0.375 | 0.031 | 0.022 | 14.1x | [13.1, 16.6] |  | 0.68 | 0.02 | 120 | 14 | 20 | `fcc41d79bd` / `fa01134c5b` legado, corrigido por `2520f56ea2` |
+| etcd | f872eb4 | 44 | 0.743 | 0.662 | 0.032 | 0.024 | 23.3x | [21.4, 25.6] |  | 1.49 | 0.02 | 221 | 15 | 20 | `5bd27e2015` / `7e7aab4a39` legado, corrigido por `2520f56ea2` |
+| prometheus | 06170caae | 82 | 5.098 | 4.815 | 0.183 | 0.117 | 27.8x | [26.3, 29.7] |  | 9.26 | 0.30 | 1097 | 57 | 20 | `de3e204bcb` / `3c9c952833` legado, corrigido por `2520f56ea2` |
 
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 
 | Corpus | Commit | Achados | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Razão | IC 95% | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Execuções | Registro |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cobra | adbc881 |  | 10.681 | 10.605 | 0.029 | 0.029 | 362.1x |  |  | 29.56 | 0.03 | 273 | 14 | 3 | `e90f8ddf2f` / `63150028df` legado |
-| etcd | f872eb4 |  | 31.382 | 31.029 | 0.028 | 0.025 | 1124.8x |  |  | 98.07 | 0.02 | 269 | 15 | 3 | `2aabc40c3a` / `fd2670adc4` legado |
-| prometheus | 06170caae |  | 269.955 | 268.353 | 0.138 | 0.131 | 1961.9x |  |  | 864.16 | 0.31 | 3133 | 53 | 3 | `c1f91236e6` / `9099544485` legado |
+| cobra | adbc881 |  | 10.681 | 10.605 | 0.029 | 0.029 | 362.1x |  |  | 29.56 | 0.03 | 273 | 14 | 3 | `e90f8ddf2f` / `63150028df` legado, corrigido por `2520f56ea2` |
+| etcd | f872eb4 |  | 31.382 | 31.029 | 0.028 | 0.025 | 1124.8x |  |  | 98.07 | 0.02 | 269 | 15 | 3 | `2aabc40c3a` / `fd2670adc4` legado, corrigido por `2520f56ea2` |
+| prometheus | 06170caae |  | 269.955 | 268.353 | 0.138 | 0.131 | 1961.9x |  |  | 864.16 | 0.31 | 3133 | 53 | 3 | `c1f91236e6` / `9099544485` legado, corrigido por `2520f56ea2` |
 
 Gerado a partir de `history.jsonl`. `legacy`: registrado antes dos campos de reprodução (sem cenário, amostras brutas nem pins), na lista de remedição.
 

@@ -11,70 +11,92 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"time"
 )
 
 // Row is one line of docs/benchmarks/history.jsonl: one measured tool on one corpus in one mode, optionally compared with a baseline tool.
-// The Gvlint fields and the gvbench sources exist only to read rows recorded before the rename.
+// The PreRename fields and the gvbench sources exist only to read rows recorded before the rename.
 type Row struct {
-	Date          string            `json:"date"`
-	Session       string            `json:"session"`
-	VxlintCommit  string            `json:"vxlint_commit"`
-	VxlintVersion string            `json:"vxlint_version"`
-	GvlintCommit  string            `json:"gvlint_commit,omitempty"`
-	GvlintVersion string            `json:"gvlint_version,omitempty"`
-	Tool          string            `json:"tool"`
-	ToolVersion   string            `json:"tool_version"`
-	Peers         string            `json:"peers,omitempty"`
-	Corpus        string            `json:"corpus"`
-	CorpusCommit  string            `json:"corpus_commit"`
-	Rules         []string          `json:"rules"`
-	Mode          string            `json:"mode"`
-	Runs          *int              `json:"runs"`
-	MedianS       *float64          `json:"median_s"`
-	MinS          *float64          `json:"min_s"`
-	CI95          *[2]float64       `json:"ci95"`
-	CPUS          *float64          `json:"cpu_s"`
-	RSSMB         *float64          `json:"rss_mb"`
-	TreeRSSMB     *float64          `json:"tree_rss_mb,omitempty"`
-	Findings      *int              `json:"findings"`
-	BaselineTool  *string           `json:"baseline_tool"`
-	Ratio         *float64          `json:"ratio"`
-	RatioCI95     *[2]float64       `json:"ratio_ci95"`
-	PValue        any               `json:"p_value,omitempty"`
-	Source        string            `json:"source"`
-	Note          string            `json:"note"`
-	Suite         string            `json:"suite,omitempty"`
-	PValueCPU     any               `json:"p_value_cpu,omitempty"`
-	PValueRSS     any               `json:"p_value_rss,omitempty"`
-	Preliminary   bool              `json:"preliminary,omitempty"`
-	V             int               `json:"v,omitempty"`
-	Scenario      string            `json:"scenario,omitempty"`
-	Command       []string          `json:"command,omitempty"`
-	BinarySHA256  string            `json:"binary_sha256,omitempty"`
-	PeerSHA256    string            `json:"peer_sha256,omitempty"`
-	CorpusTree    string            `json:"corpus_tree,omitempty"`
-	Cache         string            `json:"cache,omitempty"`
-	Lock          string            `json:"lock,omitempty"`
-	Env           *RunEnv           `json:"env,omitempty"`
-	Samples       *Samples          `json:"samples,omitempty"`
-	IdleRSSMB     *float64          `json:"idle_rss_mb,omitempty"`
-	SourceTrees   map[string]string `json:"source_trees,omitempty"`
-	Instructions  *float64          `json:"instructions,omitempty"`
-	Work          *Work             `json:"work,omitempty"`
-	Equality      *Equality         `json:"equality,omitempty"`
-	Provenance    string            `json:"provenance,omitempty"`
-	Corrects      []string          `json:"corrects,omitempty"`
-	Invalid       bool              `json:"invalid,omitempty"`
+	Date             string            `json:"date"`
+	Session          string            `json:"session"`
+	VxlintCommit     string            `json:"vxlint_commit"`
+	VxlintVersion    string            `json:"vxlint_version"`
+	PreRenameCommit  string            `json:"gvlint_commit,omitempty"`
+	PreRenameVersion string            `json:"gvlint_version,omitempty"`
+	Tool             string            `json:"tool"`
+	ToolVersion      string            `json:"tool_version"`
+	Peers            string            `json:"peers,omitempty"`
+	Corpus           string            `json:"corpus"`
+	CorpusCommit     string            `json:"corpus_commit"`
+	Rules            []string          `json:"rules"`
+	Mode             string            `json:"mode"`
+	Runs             *int              `json:"runs"`
+	MedianS          *float64          `json:"median_s"`
+	MinS             *float64          `json:"min_s"`
+	CI95             *[2]float64       `json:"ci95"`
+	CPUS             *float64          `json:"cpu_s"`
+	RSSMB            *float64          `json:"rss_mb"`
+	TreeRSSMB        *float64          `json:"tree_rss_mb,omitempty"`
+	Findings         *int              `json:"findings"`
+	BaselineTool     *string           `json:"baseline_tool"`
+	Ratio            *float64          `json:"ratio"`
+	RatioCI95        *[2]float64       `json:"ratio_ci95"`
+	PValue           any               `json:"p_value,omitempty"`
+	Source           string            `json:"source"`
+	Note             string            `json:"note"`
+	Suite            string            `json:"suite,omitempty"`
+	PValueCPU        any               `json:"p_value_cpu,omitempty"`
+	PValueRSS        any               `json:"p_value_rss,omitempty"`
+	Preliminary      bool              `json:"preliminary,omitempty"`
+	V                int               `json:"v,omitempty"`
+	Scenario         string            `json:"scenario,omitempty"`
+	Command          []string          `json:"command,omitempty"`
+	BinarySHA256     string            `json:"binary_sha256,omitempty"`
+	PeerSHA256       string            `json:"peer_sha256,omitempty"`
+	CorpusTree       string            `json:"corpus_tree,omitempty"`
+	Cache            string            `json:"cache,omitempty"`
+	Lock             string            `json:"lock,omitempty"`
+	Env              *RunEnv           `json:"env,omitempty"`
+	Samples          *Samples          `json:"samples,omitempty"`
+	IdleRSSMB        *float64          `json:"idle_rss_mb,omitempty"`
+	SourceTrees      map[string]string `json:"source_trees,omitempty"`
+	Instructions     *float64          `json:"instructions,omitempty"`
+	Work             *Work             `json:"work,omitempty"`
+	Equality         *Equality         `json:"equality,omitempty"`
+	Provenance       string            `json:"provenance,omitempty"`
+	Corrects         []string          `json:"corrects,omitempty"`
+	Invalid          bool              `json:"invalid,omitempty"`
+	Schema           string            `json:"schema,omitempty"`
+	Debug            *DebugRef         `json:"debug,omitempty"`
+}
+
+// DebugRef links a record to the VXC_DEBUG bundle of one extra untimed pass: the bundle path and the SHA-256 of its report.json.
+type DebugRef struct {
+	Bundle       string `json:"bundle"`
+	ReportSHA256 string `json:"report_sha256"`
 }
 
 // Recorded is the version of the record format with the reproduction fields; rows without it are legacy.
 const Recorded = 2
 
+// Core is the version of the record format that conforms to the measure/1 core: schema, peak_rss_bytes and instructions.
+const Core = 3
+
+// CoreSchema is the schema string a Core row carries.
+const CoreSchema = "measure/1"
+
+// LegacyUntil is the last day a row may be recorded without the reproduction fields or under a pre-rename tool or source name.
+const LegacyUntil = "2026-11-22"
+
+// CoreFrom is the last day a row may still be recorded below Core; later rows must be Core.
+const CoreFrom = "2026-12-12"
+
 // RunEnv is the machine and the budget of a record: machine id hash, CPU, kernel, governor, boost, Go, the pinned CPUs,
 // GOMAXPROCS, GOGC, ASLR, the memory ceiling and the load average before and after.
 type RunEnv struct {
 	Machine     string  `json:"machine"`
+	PMU         string  `json:"pmu,omitempty"`
 	CPUModel    string  `json:"cpu_model,omitempty"`
 	Kernel      string  `json:"kernel,omitempty"`
 	Governor    string  `json:"governor,omitempty"`
@@ -95,6 +117,7 @@ type Samples struct {
 	WallS        []float64 `json:"wall_s"`
 	CPUS         []float64 `json:"cpu_s"`
 	RSSKiB       []int64   `json:"rss_kib"`
+	PeakRSSBytes []int64   `json:"peak_rss_bytes,omitempty"`
 	Instructions []int64   `json:"instructions,omitempty"`
 	IdleRSSKiB   []int64   `json:"idle_rss_kib,omitempty"`
 }
@@ -133,11 +156,30 @@ func (r Row) Missing() []string {
 			out = append(out, name)
 		}
 	}
+	if r.Instructions == nil && (r.Env == nil || r.Env.PMU != "none") {
+		out = append(out, "instructions")
+	}
+	if r.V >= Core {
+		if r.Schema != CoreSchema {
+			out = append(out, "schema")
+		}
+		if r.Samples == nil || len(r.Samples.PeakRSSBytes) != len(r.Samples.WallS) {
+			out = append(out, "samples.peak_rss_bytes")
+		}
+		if r.Debug != nil && (r.Debug.Bundle == "" || r.Debug.ReportSHA256 == "") {
+			out = append(out, "debug.bundle", "debug.report_sha256")
+		}
+	}
 	slices.Sort(out)
 	return out
 }
 
 var sources = []string{"vxbench scenario", "vxbench compare", "vxbench run", "vxbench probe parser", "gvbench compare", "gvbench run", "tm rusage", "backfill", "import", "correction"}
+
+// UsesPreRenameNames reports whether the row carries a gvlint or gvbench name, which only rows recorded up to LegacyUntil may.
+func (r Row) UsesPreRenameNames() bool {
+	return strings.HasPrefix(r.Source, "gvbench") || strings.HasPrefix(r.Tool, "gv") || r.PreRenameCommit != "" || r.PreRenameVersion != ""
+}
 
 var modes = []string{"warm", "cold", "rerun", "inner", "new-from-rev"}
 
@@ -167,6 +209,9 @@ func (r Row) Validate() error {
 	}
 	if p, ok := r.PValue.(float64); ok && (p < 0 || p > 1) {
 		return fmt.Errorf("p_value %g is outside [0, 1]", p)
+	}
+	if r.Date > LegacyUntil && r.Source != "correction" && r.UsesPreRenameNames() {
+		return fmt.Errorf("tool %q, source %q and the gvlint fields are pre-rename names; a row after %s uses the vx names", r.Tool, r.Source, LegacyUntil)
 	}
 	if r.Ratio != nil && r.BaselineTool == nil {
 		return errors.New("ratio without baseline_tool")

@@ -209,12 +209,12 @@ description = "go build ./... in every module of go.work and in bench (its own b
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
-description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "action/action.test.sh"]
+description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pr-body-check.sh refuses an outside pull request body without one Closes line, a required section, the AI disclosure, a filled Performance block on a perf title, or with more than two commits; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "tools/timed.test.sh", "tools/pr-body-check.test.sh", "action/action.test.sh"]
 
 [tasks."test:wall"]
-description = "Per-package wall of the typed-host suites under -race: fails when one package of lint/app takes over half the 30m test timeout, so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary)"
-run = "bash -c 'set -o pipefail; cd lint && go test -race -count=1 -timeout 30m -json ./app/... | ../tools/test-wall.sh 30'"
+description = "Per-package wall of every module under -race: fails when one package takes over 10 minutes (TEST_WALL_LIMIT_SECS overrides), so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary); prints the ten slowest packages of each module"
+run = "tools/test-wall-all.sh"
 
 [tasks."module-sums"]
 description = "Every module of go.work, bench and tools/* resolves outside the workspace: GOWORK=off go mod verify and go mod tidy -diff, so a go.sum hash the tagged module does not have fails here and not in a consumer; `tools/module-sums.sh served X.Y.Z` is the release step that compares the served tags with every go.sum"
@@ -283,12 +283,12 @@ description = "Licence gate: the modules linked into vxc, vxc-typed, vxlint, vxf
 run = ["bun test tools/licence-gate.test.ts", "bun tools/licence-gate.ts"]
 
 [tasks."check:gate"]
-description = "What a merge passes before main; mise run check runs it"
+description = "What a merge passes before main; mise run check runs it; mise prints the seconds of each task step and tools/timed.sh prints the seconds of each plain step (GATE_STEPS_FILE appends them as JSON lines with secs)"
 run = [
-  "tools/no-binaries.sh",
+  "tools/timed.sh no-binaries tools/no-binaries.sh",
   { task = "build:cross" },
-  "tools/golangci-parallel.sh",
-  "tools/no-decision-docs.sh",
+  "tools/timed.sh golangci-parallel tools/golangci-parallel.sh",
+  "tools/timed.sh no-decision-docs tools/no-decision-docs.sh",
   { task = "licence" },
   { task = "guards:test" },
   { task = "standalone" },
@@ -298,8 +298,8 @@ run = [
   { task = "conform:fast" },
   { task = "vxparser" },
   { task = "rust" },
-  "cd docs/assets/src && npm ci --silent && node readme-lint.mjs",
-  "node docs/benchmarks/src/verdicts.mjs --check",
+  "tools/timed.sh readme-lint 'cd docs/assets/src && npm ci --silent && node readme-lint.mjs'",
+  "tools/timed.sh verdicts 'node docs/benchmarks/src/verdicts.mjs --check'",
   { task = "report:check" },
   { task = "site:check" },
   { task = "changes:check" },

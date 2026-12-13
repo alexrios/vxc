@@ -92,16 +92,20 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		}()
 		rf.cover.run = cov
 	}
+	if rf.extra.fuzz != "" && len(pkgs) > 1 {
+		fmt.Fprintln(stderr, "cannot use -fuzz flag with multiple packages")
+		return 1
+	}
 	if len(rf.extra.profiles) > 0 {
 		if len(pkgs) > 1 {
-			fmt.Fprintln(stderr, "vxtest: warning: a profile flag with several packages is an error in go test; running go test")
-			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
+			fmt.Fprintf(stderr, "cannot use %s flag with multiple packages\n", profileFlag(rf.extra.profiles))
+			return 1
 		}
 		rf.extra.cwd, rf.extra.outdir = dir, outputDir(dir, rf)
 		rf.test = append(rf.test, "-test.outputdir="+rf.extra.outdir)
 	}
 	if rf.extra.fuzz != "" {
-		if len(pkgs) != 1 || o.build != "native" {
+		if len(pkgs) == 0 || o.build != "native" {
 			fmt.Fprintln(stderr, "vxtest: warning: -fuzz runs natively only for one package with -build native; running go test")
 			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 		}

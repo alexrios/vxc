@@ -38,9 +38,14 @@ per commit, and every commit builds. A body is welcome when the why is not obvio
 
 ## Pull requests
 
-Open the pull request against `main`. It is merged with a merge commit once CI is green and a maintainer approved it.
+Open the pull request against `main`; it is merged with a merge commit and carries at most two commits. One pull
+request closes exactly one issue (`Closes #N`).
 
-Checklist:
+The maintainers listed in [CODEOWNERS](https://github.com/versatile-sh/vxc/blob/main/.github/CODEOWNERS) merge their own pull requests once CI is green and the
+thesis is proven; they do not review each other. Everyone else follows the outside-contributor rules below. A pull
+request from a maintainer uses the short [template](https://github.com/versatile-sh/vxc/blob/main/.github/PULL_REQUEST_TEMPLATE.md).
+
+Checklist for every pull request:
 
 - [ ] `mise run check` passes locally.
 - [ ] A fix ships the test that fails without it.
@@ -48,6 +53,50 @@ Checklist:
       [docs/benchmarks/methodology.md](/docs/learn/benchmark-methodology) describes.
 - [ ] User-visible changes add a fragment under `changes/` (below); docs follow behaviour.
 - [ ] No secrets, personal paths or host names in the diff.
+
+### Outside contributors
+
+1. **Issue first.** Open an issue ([performance claim](https://github.com/versatile-sh/vxc/blob/main/.github/ISSUE_TEMPLATE/perf-claim.yml), bug or feature) and wait
+   until a maintainer labels it `status: ready`. A pull request for an issue that is not `status: ready` is closed
+   with a pointer back to the issue. Typo and docs-only fixes are exempt.
+2. **Open the pull request** with the [outside template](https://github.com/versatile-sh/vxc/blob/main/.github/PULL_REQUEST_TEMPLATE/outside.md): add
+   `?template=outside.md` to the compare URL. A check reads the body and fails when the `Closes #N` line, a section
+   or the AI disclosure is missing.
+3. **Evidence.** The pull request states:
+   - the intention: the problem, for whom, and what the change guarantees;
+   - how the change was found: where you looked, why you looked there, the decision and the alternatives you
+     rejected, with the numbers that rejected them;
+   - proof: a test that fails before and passes after, output identical to before except where intended, and, for a
+     performance claim, the before and after numbers (command, machine, at least 10 runs on both sides, CPU and peak
+     memory) measured as the methodology describes, plus the peers compared when the claim is against another tool.
+     A speedup that raises memory is not accepted unless the issue says so;
+   - an independent review done before opening, with its findings.
+4. **Review.** A maintainer reviews before merge, and every comment is acted on or answered. A pull request without
+   proof, or without a reply for 14 days after a maintainer asked for one, is closed; it can be reopened when the
+   proof is there.
+
+### What you can change, and what needs an accepted issue first
+
+Anything outside the table below changes through a normal pull request that follows the rules above. These areas
+change only when an accepted issue (`status: ready`) names them and says why:
+
+| Area | Why it is protected |
+| --- | --- |
+| `kit/peers/peers.toml` | The peer versions every comparison runs against |
+| `tools/licence-exceptions.json` | The permissive-licence gate |
+| `docs/benchmarks/methodology.md` and `docs/benchmarks/scenarios.json` | What a measurement means and which scenarios exist |
+| `build.Format` in `test/build/format.go` | Salts every cached build result; a bump invalidates every cache |
+| `.github/` | Workflows, templates and ownership |
+
+`docs/benchmarks/history.jsonl` is append-only: add lines, never edit or remove one.
+
+### AI assistance
+
+Disclose any AI assistance in the pull request: the tool, which parts, and that you verified every line. You are
+responsible for everything you submit. The Intention and How this was found sections are written by you, not by a
+model; AI text anywhere else is marked as a quote block. A pull request that reads as autonomous or unreviewed AI
+output is closed, and repeated cases lose the right to contribute. Maintainer replies follow
+[.github/SAVED_REPLIES.md](https://github.com/versatile-sh/vxc/blob/main/.github/SAVED_REPLIES.md).
 
 ## Changelog fragments
 

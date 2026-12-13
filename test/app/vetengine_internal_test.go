@@ -1,0 +1,35 @@
+package app
+
+import (
+	"io"
+	"strings"
+	"testing"
+)
+
+func TestVetEngineFollowsFlagThenEnvThenConfig(t *testing.T) {
+	dir := suite(t, map[string]string{"vxc.yml": "test:\n  vet-engine: bogus-from-file\n"})
+	t.Setenv("VXTEST_VET_ENGINE", "")
+	if _, err := parse(t.Context(), dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), `unknown -vet-engine "bogus-from-file"`) {
+		t.Fatalf("the file must apply with no env and no flag: %v", err)
+	}
+	t.Setenv("VXTEST_VET_ENGINE", "go")
+	o, err := parse(t.Context(), dir, nil, io.Discard)
+	if err != nil || o.vetEngine != "go" {
+		t.Fatalf("env must beat the file: %q %v", o.vetEngine, err)
+	}
+	t.Setenv("VXTEST_VET_ENGINE", "vxlint")
+	if _, err := parse(t.Context(), dir, []string{"-vet-engine", "go"}, io.Discard); err != nil {
+		t.Fatalf("flag must beat env: %v", err)
+	}
+	if _, err := parse(t.Context(), dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "not available yet") {
+		t.Fatalf("vxlint must exit with the not-available error: %v", err)
+	}
+}
+
+func TestVetEngineDefaultsToGo(t *testing.T) {
+	t.Setenv("VXTEST_VET_ENGINE", "")
+	o, err := parse(t.Context(), suite(t, map[string]string{}), []string{"-vet", "off"}, io.Discard)
+	if err != nil || o.vetEngine != "go" {
+		t.Fatalf("default: %q %v", o.vetEngine, err)
+	}
+}
