@@ -96,6 +96,9 @@ func lintScope(paths []string) (string, pathScope, error) {
 	}
 	abs := make([]string, len(dirs))
 	for i, d := range dirs {
+		if _, err := os.Stat(d); err != nil {
+			return "", pathScope{}, err
+		}
 		a, err := filepath.Abs(d)
 		if err != nil {
 			return "", pathScope{}, err

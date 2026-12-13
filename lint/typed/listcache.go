@@ -101,8 +101,6 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 	return env, pkgs, nil
 }
 
-// modulesPresent reports whether every module-cache directory a cached listing names still exists, so a cache restored
-// onto a runner whose module cache lacks a module is a miss and go list fetches the module.
 func modulesPresent(env Env, pkgs []*Package) bool {
 	if env.ModCache == "" {
 		return true

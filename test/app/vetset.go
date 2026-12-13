@@ -15,8 +15,6 @@ import (
 	"github.com/versatile-sh/vxc/test/build"
 )
 
-// vetSet is what go test runs for vet under one toolchain: the default analyzers, every registered analyzer and the
-// flags it adds for standard-library packages.
 type vetSet struct {
 	Version   string
 	Default   []string
@@ -82,11 +80,11 @@ func parseVetHelp(help string) []string {
 }
 
 func deriveVetSet(ctx context.Context, dir, goroot, version string) (vetSet, error) {
-	testGo, err := os.ReadFile(filepath.Join(goroot, "src", "cmd", "go", "internal", "test", "test.go"))
+	testGo, err := os.ReadFile(filepath.Clean(filepath.Join(goroot, "src", "cmd", "go", "internal", "test", "test.go")))
 	if err != nil {
 		return vetSet{}, err
 	}
-	execGo, err := os.ReadFile(filepath.Join(goroot, "src", "cmd", "go", "internal", "work", "exec.go"))
+	execGo, err := os.ReadFile(filepath.Clean(filepath.Join(goroot, "src", "cmd", "go", "internal", "work", "exec.go")))
 	if err != nil {
 		return vetSet{}, err
 	}
@@ -104,7 +102,7 @@ func deriveVetSet(ctx context.Context, dir, goroot, version string) (vetSet, err
 	if set.All = parseVetHelp(string(help)); len(set.All) == 0 {
 		return vetSet{}, errors.New("go tool vet help lists no analyzer")
 	}
-	if flagsGo, err := os.ReadFile(filepath.Join(goroot, "src", "cmd", "vendor", "golang.org", "x", "tools", "go", "analysis", "internal", "analysisflags", "flags.go")); err == nil {
+	if flagsGo, err := os.ReadFile(filepath.Clean(filepath.Join(goroot, "src", "cmd", "vendor", "golang.org", "x", "tools", "go", "analysis", "internal", "analysisflags", "flags.go"))); err == nil {
 		legacy := parseLegacyNames(string(flagsGo))
 		for i, a := range set.Default {
 			if current, ok := legacy[a]; ok {
@@ -133,7 +131,6 @@ func vetSetPath(env environment, version string) string {
 	return filepath.Join(cache, "vetset", unsafeVersionChars.ReplaceAllString(version, "_")+".json")
 }
 
-// toolchainVetSet reads the vet analyzers and flags go test uses from the toolchain on PATH in dir, cached by version.
 func toolchainVetSet(ctx context.Context, dir string) (vetSet, error) {
 	env := envFrom(ctx)
 	out, err := command(ctx, dir, "go", "env", "GOROOT", "GOVERSION").Output()

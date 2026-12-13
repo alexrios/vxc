@@ -61,7 +61,6 @@ A leading `run` is accepted and does nothing; the golangci-lint flags with a vxl
 | golangci-lint command line | vxlint | Status |
 |---|---|---|
 | `run ./pkg` | `vxlint ./pkg` | Works, but lints the sub-folders of `pkg` too: vxlint is always recursive, golangci-lint lints only that package |
-| `run ./cmd/... ./pkg/...` | `vxlint ./cmd ./pkg` | Works as-is: both folders are linted in one run, and only findings under them are reported |
 | `--fix` | `vxfmt -w` for the formatters | Not supported: vxlint never rewrites files |
 | `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` of the `.golangci.yml`, or `-rules` and `-typed` | Not supported |
 | `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` or `github` | Not supported |

@@ -18,6 +18,19 @@ import Changes from "../../partials/changes.pt-br.mdx";
 
 <Changes />
 
+{/* i18n-section:4787ba4bace1 */}
+
+### Adicionado
+
+- A Action do GitHub tem uma entrada `install-only`: `true` põe o vxc no PATH e para, sem golangci-lint, sem rodar o lint e sem cache, para jobs que rodam o `vxc fmt` por conta própria.
+
+{/* i18n-section:bf84bcf8c697 */}
+
+### Corrigido
+
+- A Action do GitHub salva um cache por job, perna da matriz e diretório de trabalho, em vez de um por execução do workflow; assim, um segundo passo da action ou uma perna concorrente da matriz deixa de falhar ao reservar a chave e restaura o próprio cache.
+- A Action do GitHub deixa de restaurar um cache feito para outro go.sum ou outra configuração de lint: a restore-key genérica foi removida, e a restauração alcança apenas uma execução anterior com o mesmo hash de configuração.
+
 {/* i18n-section:6a759216bfe9 */}
 
 ## 0.4.0 - 2026-12-10

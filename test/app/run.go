@@ -523,12 +523,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						_ = os.MkdirAll(dst, 0o750)
 						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, false)
 					} else {
-						for _, p := range batch {
-							if fails, _ := vg.failures(p); len(fails) > 0 {
-								delete(names, execName(p.ImportPath)+".test")
-								done(p, vg.outcome(p, fails, rf.json, stderr))
-							}
-						}
+						vg.report(batch, names, rf.json, stderr, done)
 					}
 				}
 				var rest []*load.Package

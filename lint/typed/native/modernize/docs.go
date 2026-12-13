@@ -17,7 +17,6 @@ var docSections = sync.OnceValue(func() []string {
 	return strings.Split(f.Doc.Text(), "\n# ")
 })
 
-// docOf returns the summary of a sub-analyzer from the embedded doc, parsing the doc once for the whole suite.
 func docOf(name string) string {
 	for _, section := range docSections() {
 		body := strings.TrimPrefix(section, "Analyzer "+name)

@@ -7,7 +7,6 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// pathScope keeps what lies under the directories named on the command line; the zero value keeps everything.
 type pathScope struct{ dirs []string }
 
 func (s pathScope) on() bool { return len(s.dirs) > 0 }

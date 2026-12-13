@@ -190,8 +190,8 @@ func (r idleReader) Read(p []byte) (int, error) {
 	return r.conn.Read(p)
 }
 
-func dial(sock string) (net.Conn, error) {
-	return new(net.Dialer).DialContext(context.Background(), "unix", sock)
+func dial(ctx context.Context, sock string) (net.Conn, error) {
+	return new(net.Dialer).DialContext(ctx, "unix", sock)
 }
 
 func socketPath() (string, error) {
@@ -217,7 +217,7 @@ func (t Tool) askDaemon(p placement, r typedapi.Request) (typedapi.Outcome, erro
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	conn, err := dial(sock)
+	conn, err := dial(context.Background(), sock)
 	if err != nil {
 		if conn, err = t.startDaemon(p, sock); err != nil {
 			return typedapi.Outcome{}, err
@@ -249,7 +249,7 @@ func (t Tool) startDaemon(p placement, sock string) (net.Conn, error) {
 	_ = cmd.Process.Release()
 	var last error
 	for range 100 {
-		conn, err := dial(sock)
+		conn, err := dial(context.Background(), sock)
 		if err == nil {
 			return conn, nil
 		}
@@ -288,7 +288,7 @@ func (t Tool) daemonCmd(args []string, errOut io.Writer) error {
 }
 
 func stopDaemon(sock string) error {
-	conn, err := dial(sock)
+	conn, err := dial(context.Background(), sock)
 	if err != nil {
 		return nil
 	}
@@ -310,7 +310,7 @@ func (t Tool) worker(stdin io.Reader, stdout io.Writer) error {
 
 func (t Tool) runPreferringDaemon(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
 	if sock, err := socketPath(); err == nil {
-		if conn, err := dial(sock); err == nil {
+		if conn, err := dial(ctx, sock); err == nil {
 			stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 			r.Build = typedapi.Release()
 			_ = conn.SetWriteDeadline(time.Now().Add(requestWriteTimeout))

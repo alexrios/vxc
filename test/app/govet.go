@@ -27,7 +27,7 @@ func startGoVet(ctx context.Context, dir string, o options, rf goFlags, ldflags 
 		cmdline = importPaths(missed)
 	}
 	in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil)
-	if !ok || in.Vet == nil {
+	if !ok || in.Vet == nil || resolveVet(ctx, dir, in.Vet) != nil {
 		return nil
 	}
 	g := &goVet{cwd: dir, runs: map[string]*build.VxlintVet{}, pkgs: map[*load.Package]build.Package{}}
@@ -118,4 +118,13 @@ func (g *goVet) outcome(p *load.Package, fails []build.VetFailure, asJSON bool, 
 	_ = enc.Encode(goEvent{Time: now(), Action: "output", Package: p.ImportPath, Output: summary + "\n", OutputType: "frame"})
 	_ = enc.Encode(goEvent{Time: now(), Action: "fail", Package: p.ImportPath, Elapsed: &zero, FailedBuild: failed})
 	return outcome{output: []byte(sb.String()), summary: summary, failed: true}
+}
+
+func (g *goVet) report(batch []*load.Package, names map[string]*load.Package, asJSON bool, stderr io.Writer, done func(*load.Package, outcome)) {
+	for _, p := range batch {
+		if fails, _ := g.failures(p); len(fails) > 0 {
+			delete(names, execName(p.ImportPath)+".test")
+			done(p, g.outcome(p, fails, asJSON, stderr))
+		}
+	}
 }

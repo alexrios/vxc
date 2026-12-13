@@ -118,7 +118,7 @@ func mustRead(t *testing.T, path string) string {
 func TestResolveVetFillsTheDefaultsAndLeavesAnExplicitVetAlone(t *testing.T) {
 	t.Setenv("VXTEST_CACHE", t.TempDir())
 	if _, err := exec.LookPath("go"); err != nil {
-		t.Skip(err)
+		t.Fatal(err)
 	}
 	v := &build.Vet{}
 	if err := resolveVet(t.Context(), t.TempDir(), v); err != nil {

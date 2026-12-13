@@ -49,7 +49,7 @@ runs:
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/install.sh"
     - id: cachekey
-      if: inputs.cache == 'true' && inputs.install-only != 'true'
+      if: inputs.cache == 'true'
       shell: bash
       env:
         VXC_VERSION: ${{ steps.install.outputs.version }}

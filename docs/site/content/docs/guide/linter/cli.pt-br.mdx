@@ -58,7 +58,7 @@ As descrições são cortadas na primeira oração; `vxlint -h` imprime o texto 
 | `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
 | `-workers` | `int` | workers paralelos (padrão GOMAXPROCS) |
 
-{/* i18n-section:6f29a0d0e550 */}
+{/* i18n-section:1e639bb8ad47 */}
 
 ## Linhas de comando do golangci-lint
 
@@ -67,7 +67,6 @@ Um `run` no início é aceito e não faz nada; as flags do golangci-lint que tê
 | Linha de comando do golangci-lint | vxlint | Status |
 |---|---|---|
 | `run ./pkg` | `vxlint ./pkg` | Funciona, mas analisa também as subpastas de `pkg`: o vxlint é sempre recursivo, o golangci-lint analisa só aquele pacote |
-| `run ./cmd/... ./pkg/...` | `vxlint ./cmd ./pkg` | Funciona como está: as duas pastas são lintadas em uma só execução, e só os achados sob elas são mostrados |
 | `--fix` | `vxfmt -w` para os formatadores | Não suportado: o vxlint nunca reescreve arquivos |
 | `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` do `.golangci.yml`, ou `-rules` e `-typed` | Não suportado |
 | `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` ou `github` | Não suportado |

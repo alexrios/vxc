@@ -98,6 +98,10 @@
       "site": "test/app/app.go"
     },
     {
+      "name": "test.build",
+      "site": "test/app/native.go"
+    },
+    {
       "name": "test.granular",
       "site": "test/app/app.go"
     },
@@ -111,7 +115,7 @@
       "kind": "span",
       "site": "lint/typed/phase.go",
       "func": "phaseSpan",
-      "pattern": "typed.<class>.<mode>.<phase>: class is std, mod or root, mode is the typed mode name, phase is the step passed to phase or within"
+      "pattern": "typed.\u003cclass\u003e.\u003cmode\u003e.\u003cphase\u003e: class is std, mod or root, mode is the typed mode name, phase is the step passed to phase or within"
     }
   ]
 }

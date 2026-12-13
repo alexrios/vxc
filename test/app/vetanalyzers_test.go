@@ -4,12 +4,13 @@ import (
 	"slices"
 
 	"encoding/json"
-	"github.com/versatile-sh/vxc/test/app"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/test/app"
 )
 
 const vetModule = "module example.com/m\n\ngo 1.22\n"
@@ -76,11 +77,17 @@ func toolchainRoot(t *testing.T, minor string) string {
 		}
 	}
 	if version == "" {
-		t.Skipf("go%s skipped: no toolchain version found (%v)", minor, err)
+		if testing.Short() {
+			t.Skipf("go%s skipped: no toolchain version found (%v)", minor, err)
+		}
+		t.Fatalf("go%s: no toolchain version found (%v)", minor, err)
 	}
 	root, err := ask([]string{"GOTOOLCHAIN=" + version, "GOFLAGS=", "GOWORK=off"}, "env", "GOROOT")
 	if err != nil {
-		t.Skipf("go%s skipped: toolchain %s cannot be fetched: %v", minor, version, err)
+		if testing.Short() {
+			t.Skipf("go%s skipped: toolchain %s cannot be fetched: %v", minor, version, err)
+		}
+		t.Fatalf("go%s: toolchain %s cannot be fetched: %v", minor, version, err)
 	}
 	return root
 }
@@ -120,6 +127,7 @@ func goTest(t *testing.T, dir string, args ...string) (int, string) {
 
 func TestTheVxlintVetEngineRunsTheAnalyzersGoTestRunsAndNoOther(t *testing.T) {
 	forEachMinor(t, func(t *testing.T) {
+		t.Helper()
 		t.Setenv("VXTEST_CACHE", t.TempDir())
 		set, err := app.ToolchainVetSet(t.Context(), t.TempDir())
 		if err != nil {
@@ -185,6 +193,7 @@ func vetEvents(raw string) []vetEvent {
 
 func TestTheVxlintVetFailureHasTheTextAndJSONEventsOfGoTest(t *testing.T) {
 	forEachMinor(t, func(t *testing.T) {
+		t.Helper()
 		files := goTestAnalyzers[6].files
 		dir := coverRepo(t, copyFiles(files))
 		t.Setenv("GOCACHE", t.TempDir())
@@ -226,6 +235,7 @@ func goMinor(t *testing.T) string {
 
 func TestGoTestVetFailureFormatMatchesTheRecordedOneOfItsMinor(t *testing.T) {
 	forEachMinor(t, func(t *testing.T) {
+		t.Helper()
 		dir := coverRepo(t, copyFiles(goTestAnalyzers[6].files))
 		t.Setenv("GOCACHE", t.TempDir())
 		_, text := goTest(t, dir, "./...")
@@ -258,6 +268,7 @@ func TestGoTestVetFailureFormatMatchesTheRecordedOneOfItsMinor(t *testing.T) {
 
 func TestVetSetOfEveryMinorIsDerivedFromItsToolchain(t *testing.T) {
 	forEachMinor(t, func(t *testing.T) {
+		t.Helper()
 		t.Setenv("VXTEST_CACHE", t.TempDir())
 		set, err := app.ToolchainVetSet(t.Context(), t.TempDir())
 		if err != nil {
