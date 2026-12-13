@@ -65,8 +65,8 @@ func (v *visitor) Visit(id vx.NodeID) {
 	if len(call.Args()) != 0 || st.Kind[call.Fun()] != vx.KindSelectorExpr {
 		return
 	}
-	sel := st.SelectorExpr(vx.NodeID(call.Fun()))
-	if name, _ := v.t.Ident(vx.NodeID(sel.Sel())); string(name) == "Skip" || string(name) == "SkipNow" {
+	sel := st.SelectorExpr(call.Fun())
+	if name, _ := v.t.Ident(sel.Sel()); string(name) == "Skip" || string(name) == "SkipNow" {
 		v.report(hotpath.Start(v.t, id), "t.%s without a reason", name)
 	}
 }
