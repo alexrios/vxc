@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -56,6 +57,9 @@ func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t *testing.T)
 			if code != wantCode || normalize(out) != normalize(wantOut.String()) || sortedErrLines(errOut) != sortedErrLines(wantErr.String()) {
 				t.Errorf("%v %v: go test: code %d\nstdout %s\nstderr %s\nvxtest: code %d\nstdout %s\nstderr %s", patterns, extra, wantCode, wantOut.String(), wantErr.String(), code, out, errOut)
 			}
+			if extra != nil && !buildEventsFirst(out) {
+				t.Errorf("%v %v: a dependency's build events must come before the first package event:\n%s", patterns, extra, out)
+			}
 			after, _ := os.ReadFile(log)
 			for line := range strings.Lines(strings.TrimPrefix(string(after), string(before))) {
 				if strings.HasPrefix(line, "test ") {
@@ -66,23 +70,59 @@ func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t *testing.T)
 	}
 }
 
+type eventRow struct {
+	rank int
+	key  string
+	line string
+}
+
 func normalize(s string) string {
-	var lines []string
+	var rows []eventRow
 	for line := range strings.Lines(s) {
 		var ev map[string]any
 		if json.Unmarshal([]byte(line), &ev) != nil {
-			lines = append(lines, goElapsed.ReplaceAllString(line, "\tT\n"))
+			rows = append(rows, eventRow{line: goElapsed.ReplaceAllString(line, "\tT\n")})
 			continue
 		}
 		if out, ok := ev["Output"].(string); ok {
 			ev["Output"] = goElapsed.ReplaceAllString(out, "\tT\n")
 		}
+		row := eventRow{rank: 2}
+		if pkg, ok := ev["Package"].(string); ok {
+			row.key = pkg
+		} else if path, ok := ev["ImportPath"].(string); ok {
+			row.rank, row.key = 1, path
+		}
 		delete(ev, "Time")
 		delete(ev, "Elapsed")
 		b, _ := json.Marshal(ev)
-		lines = append(lines, string(b)+"\n")
+		row.line = string(b) + "\n"
+		rows = append(rows, row)
+	}
+	slices.SortStableFunc(rows, func(a, b eventRow) int {
+		return cmp.Or(cmp.Compare(a.rank, b.rank), strings.Compare(a.key, b.key))
+	})
+	var lines []string
+	for _, r := range rows {
+		lines = append(lines, r.line)
 	}
 	return strings.Join(lines, "")
+}
+
+func buildEventsFirst(out string) bool {
+	seenPackage := false
+	for line := range strings.Lines(out) {
+		var ev map[string]any
+		if json.Unmarshal([]byte(line), &ev) != nil {
+			continue
+		}
+		if _, ok := ev["Package"]; ok {
+			seenPackage = true
+		} else if _, ok := ev["ImportPath"]; ok && seenPackage {
+			return false
+		}
+	}
+	return true
 }
 
 func sortedErrLines(s string) string {
