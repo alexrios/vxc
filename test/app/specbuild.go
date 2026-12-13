@@ -32,7 +32,7 @@ func testBuildArgs(graph []string, rf goFlags, ldflags []string, vetOff bool) []
 }
 
 func (s *specBuild) start(ctx context.Context, dir string, o options, env map[string]string) {
-	if s == nil || o.build != "go" || !o.all || o.dry || o.remote != "" || o.cache == "" || compileOnly(o.goFlags) || len(o.actionGraph().flag) > 0 {
+	if s == nil || o.vetEngine == "vxlint" || o.build != "go" || !o.all || o.dry || o.remote != "" || o.cache == "" || compileOnly(o.goFlags) || len(o.actionGraph().flag) > 0 {
 		return
 	}
 	rf := flagsFrom(env, o.goFlags)
@@ -93,6 +93,20 @@ func (s *specBuild) claim(universe, missed, link []*load.Package, rf goFlags, ld
 		return nil
 	}
 	return s
+}
+
+func (s *specBuild) target(dst string) string {
+	if s == nil {
+		return dst
+	}
+	return s.dst
+}
+
+func (s *specBuild) build(compile func() (string, error)) (string, error) {
+	if s == nil {
+		return compile()
+	}
+	return s.wait()
 }
 
 func (s *specBuild) wait() (string, error) {

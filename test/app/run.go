@@ -488,10 +488,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-gate })
-				dst := filepath.Join(bins, strconv.Itoa(n))
-				if spec != nil {
-					dst = spec.dst
-				}
+				dst := spec.target(filepath.Join(bins, strconv.Itoa(n)))
 				var mu sync.Mutex
 				sent := map[int]bool{}
 				var vetOn atomic.Bool
@@ -519,13 +516,9 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						}
 					})
 				}
-				var batchErr string
-				var runErr error
-				if spec != nil {
-					batchErr, runErr = spec.wait()
-				} else {
-					batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
-				}
+				batchErr, runErr := spec.build(func() (string, error) {
+					return compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
+				})
 				stop()
 				if vetOn.Load() {
 					if vg.broken(batch) {
