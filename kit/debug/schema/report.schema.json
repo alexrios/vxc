@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/versatile-sh/vxc/kit/debug/schema/report.schema.json",
+  "title": "vxc.debug.report/1",
+  "description": "report.json of a VXC_DEBUG bundle: the totals of one run, its non-zero counters and its spans. Additive changes keep the version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "wall_s", "cpu_self_s", "cpu_children_s", "peak_rss_self_bytes", "peak_rss_children_bytes", "alloc_bytes", "alloc_objects", "gc_cycles", "gomaxprocs", "gogc_percent", "gomemlimit_bytes", "counters", "spans"],
+  "properties": {
+    "schema": { "const": "vxc.debug.report/1" },
+    "wall_s": { "type": "number", "minimum": 0, "description": "seconds, start to exit" },
+    "cpu_self_s": { "type": "number", "minimum": 0, "description": "user plus system seconds of this process" },
+    "cpu_children_s": { "type": "number", "minimum": 0, "description": "user plus system seconds of the waited children" },
+    "peak_rss_self_bytes": { "type": "integer", "minimum": 0 },
+    "peak_rss_children_bytes": { "type": "integer", "minimum": 0, "description": "largest single child" },
+    "alloc_bytes": { "type": "integer", "minimum": 0, "description": "/gc/heap/allocs:bytes" },
+    "alloc_objects": { "type": "integer", "minimum": 0, "description": "/gc/heap/allocs:objects" },
+    "gc_cycles": { "type": "integer", "minimum": 0, "description": "/gc/cycles/total:gc-cycles" },
+    "gomaxprocs": { "type": "integer", "minimum": 1 },
+    "gogc_percent": { "type": "integer" },
+    "gomemlimit_bytes": { "type": "integer" },
+    "counters": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "sum", "max"],
+        "properties": {
+          "name": { "type": "string", "description": "a name of catalog.json" },
+          "sum": { "type": "integer" },
+          "max": { "type": "integer" }
+        }
+      }
+    },
+    "spans": {
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "count", "total_s", "max_s"],
+        "properties": {
+          "name": { "type": "string", "description": "a name of catalog.json" },
+          "count": { "type": "integer", "minimum": 1 },
+          "total_s": { "type": "number", "minimum": 0 },
+          "max_s": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

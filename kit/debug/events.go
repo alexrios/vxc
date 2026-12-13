@@ -7,8 +7,12 @@ import (
 	"path/filepath"
 )
 
+// EventSchema is the schema string carried by every line of events.jsonl.
+const EventSchema = "vxc.debug.event/1"
+
 // EventRow is one decision of a run: what was decided, about which subject, and why.
 type EventRow struct {
+	Schema  string  `json:"schema"`
 	AtS     float64 `json:"at_s"`
 	Kind    string  `json:"kind"`
 	Subject string  `json:"subject"`
@@ -24,7 +28,7 @@ func Event(kind, subject, reason string) {
 	}
 	at := since(began).Seconds()
 	mu.Lock()
-	events = append(events, EventRow{AtS: at, Kind: kind, Subject: subject, Reason: reason})
+	events = append(events, EventRow{Schema: EventSchema, AtS: at, Kind: kind, Subject: subject, Reason: reason})
 	mu.Unlock()
 }
 

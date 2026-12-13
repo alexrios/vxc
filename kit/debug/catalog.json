@@ -1,0 +1,117 @@
+{
+  "schema": "vxc.debug.catalog/1",
+  "spans": [
+    {
+      "name": "fmt.file",
+      "site": "fmt/app/app.go"
+    },
+    {
+      "name": "lint.delegate",
+      "site": "lint/app/delegate.go"
+    },
+    {
+      "name": "lint.parse.full",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.parse.shallow",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "test.run",
+      "site": "test/app/app.go"
+    },
+    {
+      "name": "typed.budget.wait",
+      "site": "lint/typed/node.go"
+    },
+    {
+      "name": "typed.decode",
+      "site": "lint/typed/node.go"
+    },
+    {
+      "name": "typed.ir.dependency",
+      "site": "lint/typed/node.go"
+    },
+    {
+      "name": "typed.ir.root",
+      "site": "lint/typed/node.go"
+    },
+    {
+      "name": "typed.list",
+      "site": "lint/typed/phase.go"
+    },
+    {
+      "name": "typed.node.check",
+      "site": "lint/typed/node.go"
+    }
+  ],
+  "counters": [
+    {
+      "name": "lint.cache.hit",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.cache.miss",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.files",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.fromast",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.src.bytes",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "lint.store.nodes",
+      "site": "lint/service/lint.go"
+    },
+    {
+      "name": "typed.node.hit",
+      "site": "lint/typed/node.go"
+    }
+  ],
+  "events": [
+    {
+      "name": "fmt.cache",
+      "site": "fmt/app/app.go"
+    },
+    {
+      "name": "fmt.skip",
+      "site": "fmt/app/app.go"
+    },
+    {
+      "name": "lint.delegate",
+      "site": "lint/app/policy.go"
+    },
+    {
+      "name": "lint.uncovered",
+      "site": "lint/app/policy.go"
+    },
+    {
+      "name": "test.all",
+      "site": "test/app/app.go"
+    },
+    {
+      "name": "test.granular",
+      "site": "test/app/app.go"
+    },
+    {
+      "name": "test.select",
+      "site": "test/app/app.go"
+    }
+  ],
+  "dynamic": [
+    {
+      "kind": "span",
+      "site": "lint/typed/phase.go",
+      "func": "phaseSpan",
+      "pattern": "typed.<class>.<mode>.<phase>: class is std, mod or root, mode is the typed mode name, phase is the step passed to phase or within"
+    }
+  ]
+}
