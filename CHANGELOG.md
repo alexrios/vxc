@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- The GitHub Action has an `install-only` input: `true` puts vxc on PATH and stops, with no golangci-lint, no lint run and no cache, for jobs that run `vxc fmt` themselves.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
