@@ -48,7 +48,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-typed` | `string` | comma-separated typed analyzers or groups to run |
 | `-typed-engine` | `string` | configurable: where the typed analyzers run: auto, inprocess, subprocess, daemon, off |
 | `-typed-executable` | `string` | configurable: the typed engine executable for subprocess and daemon |
-| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, native, prefilter, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> runs one ported staticcheck check on its hosted analyzer |
+| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, list-cache, memory-budget, native, prefilter, printf-scan, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> runs one ported staticcheck check on its hosted analyzer |
 | `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does (default true) |
 | `-verbose` |  | accepted for golangci-lint command lines |
 | `-whole-files` |  | with a -new flag, report findings anywhere in a changed file |

@@ -307,7 +307,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		port.SortFindings(res.Findings)
 		s := tr.Stats
 		if deleg == nil {
-			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter)
+			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d facts=%d skipped=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter, s.Facts, s.Skipped)
 		}
 	}
 	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)

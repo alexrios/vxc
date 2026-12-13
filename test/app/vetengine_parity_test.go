@@ -28,7 +28,9 @@ func (e *buildError) Error() string { return "go build vxlint: " + e.out }
 
 func vetFixture(t *testing.T, files map[string]string) string {
 	t.Helper()
-	files["go.mod"] = "module example.com/m\n\ngo 1.24\n"
+	if _, ok := files["go.mod"]; !ok {
+		files["go.mod"] = "module example.com/m\n\ngo 1.24\n"
+	}
 	return coverRepo(t, files)
 }
 
@@ -45,6 +47,39 @@ var vetFixtures = map[string]map[string]string{
 		"log/log.go":  "package log\n\nimport \"fmt\"\n\nfunc Logf(format string, args ...any) { fmt.Printf(format, args...) }\n",
 		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A() int { log.Logf(\"%d\", \"x\"); return 1 }\n",
 		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"indirect wrapper across two dependencies": {
+		"inner/inner.go": "package inner\n\nimport \"fmt\"\n\nfunc Sprintf(format string, args ...any) string { return fmt.Sprintf(format, args...) }\n",
+		"outer/outer.go": "package outer\n\nimport \"example.com/m/inner\"\n\nfunc Logf(format string, args ...any) string { return inner.Sprintf(format, args...) }\n",
+		"top/top.go":     "package top\n\nimport \"example.com/m/outer\"\n\nfunc Logf(format string, args ...any) string { return outer.Logf(format, args...) }\n",
+		"a/a.go":         "package a\n\nimport \"example.com/m/top\"\n\nfunc A() string { return top.Logf(\"%d\", \"x\") }\n",
+		"a/a_test.go":    "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"method wrapper in a dependency": {
+		"log/log.go":  "package log\n\nimport \"fmt\"\n\ntype Logger struct{}\n\nfunc (Logger) Logf(format string, args ...any) { fmt.Printf(format, args...) }\n",
+		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A() { log.Logger{}.Logf(\"%d\", \"x\") }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"wrapper with an interface{} slice": {
+		"log/log.go":  "package log\n\nimport \"fmt\"\n\nfunc Printf(format string, args ...interface{}) { fmt.Printf(format, args...) }\n\nfunc Print(args ...interface{}) { fmt.Print(args...) }\n",
+		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A() { log.Printf(\"%d\", \"x\"); log.Print(\"done\\n\") }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"wrapper in a function literal variable": {
+		"log/log.go":  "package log\n\nimport \"fmt\"\n\nvar Logf = func(format string, args ...any) { fmt.Printf(format, args...) }\n",
+		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A() { log.Logf(\"%d\", \"x\") }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"variadic any that is no wrapper": {
+		"log/log.go":  "package log\n\nfunc Logf(format string, args ...any) int { _ = args; return len(format) }\n\nfunc Join(args ...string) int { return len(args) }\n",
+		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A() int { return log.Logf(\"%d\", \"x\") + log.Join(\"%d\") }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n",
+	},
+	"interface method wrapper": {
+		"go.mod":      "module example.com/m\n\ngo 1.26\n",
+		"log/log.go":  "package log\n\nimport \"fmt\"\n\ntype Logger interface{ Logf(format string, args ...any) }\n\ntype Std struct{}\n\nfunc (Std) Logf(format string, args ...any) { fmt.Printf(format, args...) }\n\nvar _ Logger = Std{}\n",
+		"a/a.go":      "package a\n\nimport \"example.com/m/log\"\n\nfunc A(l log.Logger) { l.Logf(\"%d\", \"x\") }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A(nil) }\n",
 	},
 	"several analyzers": {
 		"a/a.go":      "package a\n\nimport \"errors\"\n\nfunc A(x int, err error) string {\n\tvar target struct{}\n\t_ = errors.As(err, target)\n\tif x == 1 || x == 1 {\n\t\treturn string(x)\n\t}\n\treturn \"\"\n}\n",

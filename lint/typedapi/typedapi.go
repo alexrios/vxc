@@ -52,6 +52,8 @@ type Stats struct {
 	Hits      int
 	Prefilter int
 	DepErrors int
+	Facts     int `json:",omitempty"`
+	Skipped   int `json:",omitempty"`
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (AnalyzerErrors repeats those of a failing analyzer),
@@ -154,7 +156,7 @@ const (
 
 // Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
 // check or linter back to its hosted analyzer.
-var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
+var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
 
 // HostedPrefix starts a -typed-off entry that names one ported check to run hosted.
 const HostedPrefix = "native:"

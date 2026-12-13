@@ -41,6 +41,7 @@ type Levers struct {
 	Native            bool
 	NativeIR          bool
 	VendorDeps        bool
+	PrintfScan        bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -52,7 +53,7 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
 // native.AwaitingFlip on their ports.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true}
 }
 
 // Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
@@ -81,8 +82,8 @@ type Options struct {
 	overlay map[string]string
 }
 
-// Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
-// the cache, and how many roots the pre-filter reduced to a signature or facts check.
+// Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
+// Facts counts the packages type-checked with bodies for facts, Skipped those the printf pre-scan left at a signature check.
 type Stats struct {
 	Packages  int
 	Roots     int
@@ -90,6 +91,8 @@ type Stats struct {
 	Hits      int
 	Prefilter int
 	DepErrors int
+	Facts     int
+	Skipped   int
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
@@ -164,6 +167,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	g.scanPrintf(workers)
 	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
 		u.mu.Lock()
 		defer u.mu.Unlock()
