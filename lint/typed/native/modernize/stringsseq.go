@@ -13,7 +13,6 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal/typeindex"
 	"golang.org/x/tools/go/analysis"
@@ -25,7 +24,7 @@ import (
 // StringsSeqAnalyzer is the stringsseq sub-analyzer of the modernize suite.
 var StringsSeqAnalyzer = &analysis.Analyzer{
 	Name: "stringsseq",
-	Doc:  analyzerutil.MustExtractDoc(doc, "stringsseq"),
+	Doc:  docOf("stringsseq"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

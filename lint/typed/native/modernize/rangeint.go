@@ -13,7 +13,6 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typeparams"
@@ -28,7 +27,7 @@ import (
 // RangeIntAnalyzer is the rangeint sub-analyzer of the modernize suite.
 var RangeIntAnalyzer = &analysis.Analyzer{
 	Name: "rangeint",
-	Doc:  analyzerutil.MustExtractDoc(doc, "rangeint"),
+	Doc:  docOf("rangeint"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

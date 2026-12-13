@@ -12,7 +12,6 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typesinternal"
@@ -23,7 +22,7 @@ import (
 
 var slicesClipAnalyzer = &analysis.Analyzer{
 	Name: "slicesclip",
-	Doc:  analyzerutil.MustExtractDoc(doc, "slicesclip"),
+	Doc:  docOf("slicesclip"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 	},

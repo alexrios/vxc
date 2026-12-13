@@ -13,7 +13,6 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/typeparams"
@@ -26,7 +25,7 @@ import (
 // MapsLoopAnalyzer is the mapsloop sub-analyzer of the modernize suite.
 var MapsLoopAnalyzer = &analysis.Analyzer{
 	Name:     "mapsloop",
-	Doc:      analyzerutil.MustExtractDoc(doc, "mapsloop"),
+	Doc:      docOf("mapsloop"),
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      mapsloop,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_mapsloop",

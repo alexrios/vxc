@@ -25,7 +25,7 @@ import (
 // SlicesSortAnalyzer is the slicessort sub-analyzer of the modernize suite.
 var SlicesSortAnalyzer = &analysis.Analyzer{
 	Name: "slicessort",
-	Doc:  analyzerutil.MustExtractDoc(doc, "slicessort"),
+	Doc:  docOf("slicessort"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

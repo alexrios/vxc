@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
@@ -28,7 +27,7 @@ import (
 
 var slicesBackwardAnalyzer = &analysis.Analyzer{
 	Name: "slicesbackward",
-	Doc:  analyzerutil.MustExtractDoc(doc, "slicesbackward"),
+	Doc:  docOf("slicesbackward"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

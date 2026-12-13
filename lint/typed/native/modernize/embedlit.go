@@ -29,7 +29,7 @@ import (
 // EmbedLitAnalyzer is the embedlit sub-analyzer of the modernize suite.
 var EmbedLitAnalyzer = &analysis.Analyzer{
 	Name: "embedlit",
-	Doc:  analyzerutil.MustExtractDoc(doc, "embedlit"),
+	Doc:  docOf("embedlit"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,
