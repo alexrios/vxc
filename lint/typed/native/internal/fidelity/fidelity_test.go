@@ -185,6 +185,7 @@ var govetPasses = []string{
 }
 
 var govetModified = map[string]map[string]map[string]string{
+	"cgocall": {"cgocall_test.go": {"Test": "3061c4a46771630d"}},
 	"asmdecl": {"asmdecl.go": {
 		"imports": "dd8830bb7a771cdd", "init": "", "run": "ecc2c5b75d9fc087",
 		"var asmPlusBuild,asmTEXT,asmDATA,asmNamedFP,asmUnnamedFP,asmSP,asmOpcode,asmWasmOpcode,ppc64Suff,abiSuff":    "e5987025c848efb1",

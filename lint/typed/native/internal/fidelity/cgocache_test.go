@@ -1,4 +1,4 @@
-package cgocall_test
+package fidelity_test
 
 import (
 	"os"
@@ -8,15 +8,20 @@ import (
 	"testing"
 )
 
-const stalePathMarker = "can't parse raw cgo file"
-
-func TestTheAnalysisIgnoresACgoCacheFilledFromARemovedDirectory(t *testing.T) {
+// TestCgocallIgnoresACgoCacheFilledFromARemovedDirectory guards the private GOCACHE of the cgocall test.
+// Remove both when golang/go#84038 is fixed.
+func TestCgocallIgnoresACgoCacheFilledFromARemovedDirectory(t *testing.T) {
 	shared := t.TempDir()
-	removed := filepath.Join(t.TempDir(), "removed")
-	if err := os.CopyFS(removed, os.DirFS("testdata")); err != nil {
-		t.Fatal(err)
+	binary := filepath.Join(t.TempDir(), "cgocall.test")
+	build := exec.Command("go", "test", "-c", "-o", binary, "../../cgocall")
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("go test -c: %v\n%s", err, out)
 	}
 
+	removed := filepath.Join(t.TempDir(), "removed")
+	if err := os.CopyFS(removed, os.DirFS(filepath.Join("..", "..", "cgocall", "testdata"))); err != nil {
+		t.Fatal(err)
+	}
 	list := exec.Command("go", "list", "-e", "-compiled", "-test", "-export", "-deps", "-json=ImportPath", "a")
 	list.Dir = filepath.Join(removed, "src")
 	list.Env = append(withoutEnv(os.Environ(), "GOCACHE", "GOPATH", "GO111MODULE", "GOWORK"), "GOCACHE="+shared, "GOPATH="+removed, "GO111MODULE=off", "GOWORK=off")
@@ -27,14 +32,12 @@ func TestTheAnalysisIgnoresACgoCacheFilledFromARemovedDirectory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	run := exec.Command(os.Args[0], "-test.run=^Test$")
+	run := exec.Command(binary, "-test.run=^Test$")
+	run.Dir = filepath.Join("..", "..", "cgocall")
 	run.Env = append(withoutEnv(os.Environ(), "GOCACHE"), "GOCACHE="+shared)
 	out, err := run.CombinedOutput()
-	if err != nil {
+	if err != nil || strings.Contains(string(out), "can't parse raw cgo file") {
 		t.Fatalf("the analysis failed with a shared cache filled from a removed directory: %v\n%s", err, out)
-	}
-	if strings.Contains(string(out), stalePathMarker) {
-		t.Fatalf("the analysis reported a stale cgo path:\n%s", out)
 	}
 }
 

@@ -14,6 +14,7 @@ import (
 )
 
 func Test(t *testing.T) {
+	t.Setenv("GOCACHE", t.TempDir())
 	testdata := analysistest.TestData()
 	analysistest.Run(t, testdata, cgocall.Analyzer, "a", "b", "c", "typeparams")
 }
