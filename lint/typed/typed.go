@@ -42,6 +42,7 @@ type Levers struct {
 	NativeIR          bool
 	VendorDeps        bool
 	PrintfScan        bool
+	ExportData        bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -53,11 +54,11 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
 // native.AwaitingFlip on their ports.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true, ExportData: true}
 }
 
 // Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
-// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted.
+// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted; Exports, when set, returns the go command's export data files once known (nil before), which unchanged dependencies load from.
 type Options struct {
 	Dir            string
 	Cwd            string
@@ -74,6 +75,7 @@ type Options struct {
 	Settings       string
 	Hosted         []string
 	Staticcheck    *config.Config
+	Exports        func() ExportFiles
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
@@ -83,7 +85,7 @@ type Options struct {
 }
 
 // Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
-// Facts counts the packages type-checked with bodies for facts, Skipped those the printf pre-scan left at a signature check.
+// Facts counts the packages type-checked with bodies for facts, Skipped those the printf pre-scan left at a signature check, Exported those loaded from the go command's export data instead of checked.
 type Stats struct {
 	Packages  int
 	Roots     int
@@ -93,6 +95,7 @@ type Stats struct {
 	DepErrors int
 	Facts     int
 	Skipped   int
+	Exported  int
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
@@ -167,6 +170,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	g.planExports()
 	g.scanPrintf(workers)
 	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
 		u.mu.Lock()
@@ -217,6 +221,9 @@ type graph struct {
 	universe   *Universe
 	want       *wantSet
 	vendorDirs []string
+
+	exports exportSource
+	loaded  atomic.Int64
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
@@ -604,6 +611,7 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
+	g.stats.Exported = int(g.loaded.Load())
 	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e

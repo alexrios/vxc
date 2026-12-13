@@ -66,7 +66,7 @@ The typed engine executable that `subprocess` and `daemon` start is also configu
 
 `-loader kit` (the default) lists packages with vxc's own loader and falls back to `go list` for GOPATH mode, the `all`, `std` and `cmd` patterns and any package that fails to load; `-loader go-list` always runs `go list`.
 
-`-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `printf-scan`, `scoped-facts`, `shared-imports`, `list-cache`, `memory-budget`, `native`, `vendor-deps`); the findings do not change. Every lever: [CLI reference](/docs/guide/linter/cli).
+`-typed-off` switches engine optimisations off for measurement (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `printf-scan`, `scoped-facts`, `shared-imports`, `export-data`, `list-cache`, `memory-budget`, `native`, `vendor-deps`); the findings do not change. Every lever: [CLI reference](/docs/guide/linter/cli).
 
 ## Share the cache between machines
 

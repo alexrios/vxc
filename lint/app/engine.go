@@ -313,6 +313,7 @@ func (t Tool) runPreferringDaemon(ctx context.Context, r typedapi.Request) (type
 		if conn, err := dial(ctx, sock); err == nil {
 			stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
 			r.Build = typedapi.Release()
+			r.ExportsLate = false
 			_ = conn.SetWriteDeadline(time.Now().Add(requestWriteTimeout))
 			o, err := typedapi.Ask(conn, idleReader{conn: conn, idle: daemonIdleTimeout}, r)
 			stop()
