@@ -21,6 +21,7 @@ type buildBlock struct {
 	label  string
 	vetted bool
 	lines  []string
+	extra  []*buildBlock
 }
 
 func parseBrokenBuild(stderr string) brokenBuild {
@@ -43,6 +44,15 @@ func parseBrokenBuild(stderr string) brokenBuild {
 		if cur != nil && len(fields) == 1 && strings.HasPrefix(fields[0], "[") && len(cur.lines) == 0 && !cur.vetted {
 			cur.raw += line
 			cur.vetted = true
+			if base := strings.TrimSuffix(key, "_test"); base != key {
+				delete(b.compile, key)
+				b.tests[base] = true
+				if b.blocks[key] == cur {
+					delete(b.blocks, key)
+				}
+				key = base
+				b.attach(key, cur)
+			}
 			cur.label = key + " [" + key + ".test]"
 			continue
 		}
@@ -59,9 +69,17 @@ func parseBrokenBuild(stderr string) brokenBuild {
 			cur = nil
 			continue
 		}
-		b.blocks[key] = cur
+		b.attach(key, cur)
 	}
 	return b
+}
+
+func (b brokenBuild) attach(key string, blk *buildBlock) {
+	if prev := b.blocks[key]; prev != nil && prev != blk {
+		prev.extra = append(prev.extra, blk)
+		return
+	}
+	b.blocks[key] = blk
 }
 
 func (b brokenBuild) breaks(p *load.Package) bool {
@@ -83,9 +101,9 @@ func (b brokenBuild) outcome(p *load.Package, asJSON bool, stderr io.Writer) (ou
 	b.mu.Unlock()
 	chunks := []string(nil)
 	if first {
-		chunks = blk.chunks()
+		chunks = blk.allChunks()
 		if !asJSON {
-			_, _ = io.WriteString(stderr, blk.raw)
+			_, _ = io.WriteString(stderr, blk.allRaw())
 		}
 	}
 	r := failedChunks(p.ImportPath, blk.label, chunks, "build failed")
@@ -93,6 +111,22 @@ func (b brokenBuild) outcome(p *load.Package, asJSON bool, stderr io.Writer) (ou
 		r.output = nil
 	}
 	return r, true
+}
+
+func (k *buildBlock) allRaw() string {
+	raw := k.raw
+	for _, e := range k.extra {
+		raw += e.raw
+	}
+	return raw
+}
+
+func (k *buildBlock) allChunks() []string {
+	chunks := k.chunks()
+	for _, e := range k.extra {
+		chunks = append(chunks, e.chunks()...)
+	}
+	return chunks
 }
 
 func (k *buildBlock) chunks() []string {
