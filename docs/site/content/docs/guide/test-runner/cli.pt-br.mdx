@@ -19,7 +19,7 @@ vxtest -version
 
 As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go test`: toda flag do `go test` e do `go build` e todo padrão de pacote funcionam em qualquer ordem, então `vxtest -run X -race -count=1 -v -timeout 5m -tags foo ./...` roda como rodaria sob o `go test`. O `--` ainda é aceito: tudo depois dele, e tudo depois de `-args`, vai ao `go test` sem alteração.
 
-{/* i18n-section:bfd453c77385 */}
+{/* i18n-section:6eea0ccd5851 */}
 
 ## Mesmo comando do go test
 
@@ -49,15 +49,16 @@ As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go tes
 | `-shard i/n` | Roda o shard `i` de `n` |
 | `-split n` | Roda um pacote de testes lentos em até `n` processos; `auto` escolhe sozinho, `0` (padrão) desliga ([Divisão](/docs/guide/test-runner/resources#dividir-um-pacote-lento)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
+| `-vet-engine go\|vxlint` | Qual motor roda o vet: `go` (padrão) é o vet da toolchain do go, como no `go test`; `vxlint` ainda não está disponível e sai com erro. Precedência: flag, depois `VXTEST_VET_ENGINE`, depois `vet-engine` do arquivo de configuração |
 | `-trace file` | Grava as fases por pacote como JSON |
 | `-otlp url`, `-junit arquivo`, `-report arquivo` | Exporta a execução como OTLP/HTTP, JUnit XML ou JSON versionado ([Telemetria](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Escolhe, ignora ou imprime o arquivo de configuração |
 
-{/* i18n-section:afe54bb91e3f */}
+{/* i18n-section:1c45cd80e9aa */}
 
 ## Arquivo de configuração
 
-Toda flag pode ser definida com o próprio nome na seção `test:` do `vxc.yml`, ou num `.vxtest.yml`: o mais próximo, do diretório da execução para cima. Flags, `VXTEST_CACHE` e `VXTEST_REMOTE` vencem o arquivo. Chaves desconhecidas são erros. Precedência: [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
+Toda flag pode ser definida com o próprio nome na seção `test:` do `vxc.yml`, ou num `.vxtest.yml`: o mais próximo, do diretório da execução para cima. Flags, `VXTEST_CACHE`, `VXTEST_REMOTE` e `VXTEST_VET_ENGINE` vencem o arquivo. Chaves desconhecidas são erros. Precedência: [Um arquivo para a suíte](/docs/guide/linter/configuration#one-file-for-the-suite-vxcyml).
 
 ```yaml title="vxc.yml"
 test:
@@ -67,11 +68,11 @@ test:
   ignore: [docs/**, '*.md']
 ```
 
-{/* i18n-section:3f60e538b079 */}
+{/* i18n-section:fa7a62124b3f */}
 
 ## Ambiente
 
-`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_GOENV_CACHE` com o valor `off` roda o `go env` em toda execução em vez de reaproveitar a resposta. `VXTEST_ACTIONGRAPH=1` preenche a divisão em compilação, link e vet da [linha de fases](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
+`VXTEST_CACHE` (caminho absoluto) move o cache de resultados. `VXTEST_REMOTE` define o cache remoto. `VXTEST_VET_ENGINE` escolhe o motor do vet (`go`). `VXTEST_GOENV_CACHE` com o valor `off` roda o `go env` em toda execução em vez de reaproveitar a resposta. `VXTEST_ACTIONGRAPH=1` preenche a divisão em compilação, link e vet da [linha de fases](/docs/guide/test-runner/stats). `VXTEST_STD_BUNDLE` com o valor `off` pula o [bundle da biblioteca padrão](/docs/guide/test-runner/result-cache), e com `verbose` informa o que baixou. As variáveis padrão `OTEL_EXPORTER_OTLP_*`, `OTEL_SERVICE_NAME` e `OTEL_RESOURCE_ATTRIBUTES` ligam e moldam a [exportação OTLP](/docs/guide/test-runner/telemetry#send-a-run-to-an-otlp-backend).
 
 {/* i18n-section:3994566c7f1c */}
 

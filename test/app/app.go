@@ -3,6 +3,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -43,6 +44,7 @@ func (g *globs) Set(v string) error {
 type options struct {
 	env                                                                                                                       environment
 	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
+	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
 	startAt                                                                                                                   time.Time
@@ -385,6 +387,10 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
 	case o.build != "go" && o.build != "native":
 		return o, fmt.Errorf("unknown -build %q: go or native", o.build)
+	case o.vetEngine == "vxlint":
+		return o, errors.New("-vet-engine vxlint is not available yet: use go")
+	case o.vetEngine != "go":
+		return o, fmt.Errorf("unknown -vet-engine %q: go or vxlint", o.vetEngine)
 	}
 	return o, nil
 }
@@ -418,6 +424,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
+	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "go"), "configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (not available yet); beats VXTEST_VET_ENGINE and vet-engine of the config file")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
