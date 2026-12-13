@@ -5,6 +5,8 @@ on:
     paths:
       - "test/action/**"
       - ".github/workflows/test-action.yml"
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
