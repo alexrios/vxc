@@ -55,8 +55,8 @@ describe("the row schema", () => {
     expect(rowSchema.safeParse({ ...input, records: { ours: null, peer: null }, unbacked: "raw files only" }).success).toBe(true);
   });
 
-  test("the empty grid.json that ships validates, and an unknown field names its path", () => {
-    expect(readGridFile(dir)?.rows).toEqual([]);
+  test("no grid.json ships, and an unknown field of one names its path", () => {
+    expect(readGridFile(dir)).toBeNull();
     const bad = gridFileSchema.safeParse({ schema: 1, generated: "x", prices: { usd_per_ci_minute: 0.012, source: "s", accessed: "d" }, rows: [{ ...input, speed: 2 }] });
     expect(bad.success).toBe(false);
   });
