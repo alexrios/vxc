@@ -24,6 +24,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   named-result: error
+  silent-skip: "off"
 options:
   named-result:
     report-error-in-defer: true

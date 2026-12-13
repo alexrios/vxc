@@ -23,6 +23,7 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
+  silent-skip: "off"
 max-same-issues: 3
 max-issues-per-linter: 50
 generated: strict

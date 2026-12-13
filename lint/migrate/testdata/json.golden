@@ -24,6 +24,7 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
+  silent-skip: "off"
 typed:
   - govet
 max-same-issues: 3

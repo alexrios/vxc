@@ -4,7 +4,7 @@ description: "Every rule vxlint ships: category, default level, options and what
 source: "lint/rules"
 ---
 
-vxlint ships 18 rules. With no configuration file none of them runs; levels and options are in [Configuration](/docs/guide/linter/configuration).
+vxlint ships 19 rules. With no configuration file none of them runs; levels and options are in [Configuration](/docs/guide/linter/configuration).
 
 | Rule | Category | Default | `vxc:recommended` | Options | golangci-lint | Reports |
 |---|---|---|---|---|---|---|
@@ -25,6 +25,7 @@ vxlint ships 18 rules. With no configuration file none of them runs; levels and 
 | [`import-policy`](/docs/guide/linter/rules/import-policy) | `restriction` | `off` | `off` | Yes | `depguard` | Reports an import that a policy refuses for the file, as depguard does. |
 | [`file-header`](/docs/guide/linter/rules/file-header) | `style` | `off` | `warn` | Yes | `goheader` | Reports a file whose first comment does not match the configured template, naming the first difference. |
 | [`decl-groups`](/docs/guide/linter/rules/decl-groups) | `style` | `off` | `warn` | Yes | `grouper` | Reports top-level import, const, type and var declarations that a file repeats or leaves ungrouped, one check per option, all off by default. |
+| [`silent-skip`](/docs/guide/linter/rules/silent-skip) | `suspicious` | `error` | `error` | No |  | Reports x.Skip() and x.SkipNow() with no arguments, on any receiver, in _test.go files. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Yes | `nolintlint` | A `//nolint` directive that silences nothing. |
 
 `//nolint:<golangci-lint name>` works too, except for `nolint-unused`. No rule has an automatic fix. [Ignore comments](/docs/guide/linter/ignore-comments). [Adding rules](/docs/contribute/adding-rules).
@@ -36,7 +37,7 @@ vxlint ships 18 rules. With no configuration file none of them runs; levels and 
 | Category | Holds | Rules |
 |---|---|---|
 | `correctness` | Code that is wrong | None yet |
-| `suspicious` | Code that is probably wrong or hides an input | `clock-seam`, `env-root` |
+| `suspicious` | Code that is probably wrong or hides an input | `clock-seam`, `env-root`, `silent-skip` |
 | `style` | How code is written, with no change in behaviour | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
 | `perf` | Code that is slower than it needs to be | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | A construct or a dependency the project bans | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |
