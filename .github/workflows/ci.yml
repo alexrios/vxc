@@ -59,7 +59,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
-          go=true rust=true race=true heavy=false affected=all range= merged=
+          go=true rust=true race=true heavy=false affected=all range='' merged=''
           case "$EVENT" in
             pull_request) range="$BASE...$HEAD" race=$RACE_LABEL merged=$(git rev-parse --verify HEAD^1) ;;
             push)
