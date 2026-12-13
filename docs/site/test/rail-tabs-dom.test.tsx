@@ -40,7 +40,7 @@ async function mount(lang: Lang = "en", strip: Strip = measured) {
   const { act } = await import("react");
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const proto = HTMLElement.prototype as unknown as { animate?: () => unknown };
-  const realAnimate = proto.animate;
+  const realAnimate = Object.getOwnPropertyDescriptor(proto, "animate");
   proto.animate = () => ({});
   const { make, model } = await element(lang, strip);
   const host = document.createElement("div");
@@ -59,7 +59,8 @@ async function mount(lang: Lang = "en", strip: Strip = measured) {
   const finish = async () => {
     await act(() => root.unmount());
     host.remove();
-    proto.animate = realAnimate;
+    if (realAnimate) Object.defineProperty(proto, "animate", realAnimate);
+    else delete proto.animate;
   };
   return { host, act, q, tabs, active, key, over, out, end, finish, model };
 }

@@ -14,8 +14,8 @@ async function mount(reduced: boolean) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const played: Frame[][] = [];
   const proto = HTMLElement.prototype as unknown as { animate?: (frames: Frame[]) => unknown; getBoundingClientRect: () => DOMRect };
-  const realAnimate = proto.animate;
-  const realRect = proto.getBoundingClientRect;
+  const realAnimate = Object.getOwnPropertyDescriptor(proto, "animate");
+  const realRect = Object.getOwnPropertyDescriptor(proto, "getBoundingClientRect");
   const realMatch = window.matchMedia;
   proto.animate = (frames: Frame[]) => {
     played.push(frames);
@@ -39,8 +39,10 @@ async function mount(reduced: boolean) {
   const finish = async () => {
     await act(() => root.unmount());
     host.remove();
-    proto.animate = realAnimate;
-    proto.getBoundingClientRect = realRect;
+    if (realAnimate) Object.defineProperty(proto, "animate", realAnimate);
+    else delete proto.animate;
+    if (realRect) Object.defineProperty(proto, "getBoundingClientRect", realRect);
+    else delete (proto as { getBoundingClientRect?: unknown }).getBoundingClientRect;
     window.matchMedia = realMatch;
   };
   return { host, act, played, finish };

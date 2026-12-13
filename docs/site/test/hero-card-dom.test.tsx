@@ -3,6 +3,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { readAcceptance } from "../app/lib/acceptance";
+import { cutOnSwing, type Cut } from "../app/lib/blade";
 import { PEEK, PEEK_HATS } from "../app/components/pet";
 import { buildHeroCard } from "../app/lib/hero-card";
 import { buildStrip } from "../app/lib/strip";
@@ -194,6 +195,121 @@ describe("the hero card", () => {
     expect(glyph.getAttribute("src")).toContain("/pet/vx-platypus-glyph");
     expect(host.querySelector("svg .tower-hat, .hat-brim, .hat-crown")).toBeNull();
     await finish();
+  });
+
+  test("the fourth blade reaches the raised accent above the third cut", () => {
+    const host = document.createElement("div");
+    host.className = "hero";
+    host.innerHTML = `<h1 class="display" style="font-size:51px"><span class="slice-strip" data-cut="2"><span class="slice-top">rápidas</span></span></h1>
+      <div class="pet-fig"><svg class="pet-brim" data-blade><mask id="swings" class="pet-swings"><path /></mask><path class="pet-brim-line" /></svg></div>`;
+    document.body.append(host);
+    const fig = host.querySelector<HTMLElement>(".pet-fig")!;
+    const title = host.querySelector<HTMLElement>("h1")!;
+    const blade = host.querySelector(".pet-brim-line")!;
+    title.getBoundingClientRect = () => new DOMRect(108, 108, 570, 150);
+    host.querySelector(".slice-strip")!.getBoundingClientRect = () => new DOMRect(108, 108, 570, 50);
+    host.querySelector(".slice-top")!.getBoundingClientRect = () => new DOMRect(98, 47, 570, 64);
+    const animation = { animationName: "poke", playState: "running" };
+    fig.getAnimations = () => [animation as CSSAnimation];
+    Object.assign(blade, {
+      getPointAtLength: () => ({ x: -880 }),
+      getScreenCTM: () => ({ a: 1, b: -0.012, e: 1080, f: 49 }),
+    });
+    const cuts = [{ x: -108, y: 0 }, { x: -108, y: -27.57 }, { x: -108, y: -55.31 }, { x: 92, y: -84.53 }];
+    try {
+      cutOnSwing(fig, "poke", 0, cuts, { current: new Map() });
+      expect(host.querySelector("mask path")!.getAttribute("d")).toStartWith("M");
+      expect(title.style.maskImage).toContain("swings");
+    } finally {
+      host.remove();
+    }
+  });
+
+  test("grows the felt on return, then runs the two edges of the blade in opposite directions", async () => {
+    const { host, act, finish } = await mount();
+    const fig = host.querySelector<HTMLElement>(".pet-fig")!;
+    fig.getBoundingClientRect = () => new DOMRect(880, 70, 150, 190);
+    const brim = () => fig.querySelector('.pet-brim[data-hat="0"]')!;
+    const path = () => brim().querySelector(".pet-brim-line")!.getAttribute("d");
+    const copy = document.createElement("div");
+    copy.className = "hero-copy";
+    copy.innerHTML = '<h1 class="display"><span class="roman">Ferramentas <span class="mark">Go</span> rápidas.</span></h1>';
+    host.append(copy);
+    copy.getBoundingClientRect = () => new DOMRect(100, 145, 480, 250);
+    copy.querySelector(".mark")!.getBoundingClientRect = () => new DOMRect(355, 140, 70, 58);
+    const cuts: Array<readonly Cut[]> = [];
+    const onCut = (event: Event) => cuts.push((event as CustomEvent<readonly Cut[]>).detail);
+    window.addEventListener("vx-blade", onCut);
+    copy.querySelector(".roman")!.getBoundingClientRect = () => {
+      const shift = parseFloat(copy.style.getPropertyValue("--brim-align")) || 0;
+      return new DOMRect(100, 145 + shift, 480, 48);
+    };
+    const played: string[] = [];
+    const animate = Element.prototype.animate;
+    const match = window.matchMedia;
+    let reduced = false;
+    window.matchMedia = ((query: string) => ({ matches: reduced && query.includes("reduce"), media: query })) as typeof window.matchMedia;
+    Element.prototype.animate = function () {
+      played.push(this.getAttribute("class")!);
+      return {} as Animation;
+    };
+    const change = async (state: DocumentVisibilityState) => {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      await act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    };
+    try {
+      await act(() => { window.dispatchEvent(new Event("resize")); });
+      expect(fig.querySelectorAll(".pet-brim-disc")).toHaveLength(4);
+      const original = path();
+      const tipX = () => parseFloat(path()!.slice(1));
+      expect(tipX()).toBeLessThan(100);
+      await change("hidden");
+      expect(path()).not.toBe(original);
+      expect(played).toEqual([]);
+      await change("visible");
+      expect(played).toEqual(["pet-brim-disc", "hero-copy", "pet-tag"]);
+      expect(cuts.at(-1)).toEqual([]);
+      reduced = true;
+      for (let i = 0; i < 16 && !brim().hasAttribute("data-blade"); i++) {
+        await change("hidden");
+        await change("visible");
+      }
+      expect(played).toHaveLength(3);
+      expect(brim().querySelector("pattern path")).not.toBeNull();
+      const teeth = brim().querySelectorAll(".pet-brim-teeth");
+      expect(teeth).toHaveLength(2);
+      expect(teeth[0]!.parentElement!.getAttribute("transform")).toContain("scale(-1 ");
+      expect(teeth[1]!.parentElement!.getAttribute("transform")).toBeNull();
+      const title = copy.querySelector(".roman")!.getBoundingClientRect();
+      expect(title.top + title.height / 2).toBeCloseTo(70 + 190 * PEEK.brim.y / PEEK.height);
+      expect(cuts.at(-1)![0]!.x).toBeCloseTo(880 + tipX() * 150 / PEEK.width - title.left);
+      expect(cuts.at(-1)![0]!.x).toBeGreaterThan(0);
+      expect(cuts.at(-1)![0]!.x).toBeLessThan(title.width);
+      expect(brim().querySelector("animateTransform")).toBeNull();
+      for (const [hat, rise] of [0, -167, -335, -512].entries()) {
+        for (let i = 0; i < 16 && cuts.at(-1)!.length <= hat; i++) {
+          await change("hidden");
+          await change("visible");
+        }
+        const blade = fig.querySelector(`.pet-brim[data-hat="${hat}"]`)!;
+        expect(blade.hasAttribute("data-blade")).toBe(true);
+        const x = parseFloat(blade.querySelector(".pet-brim-line")!.getAttribute("d")!.slice(1));
+        const cut = cuts.at(-1)![hat]!;
+        expect(cut.x).toBeCloseTo(880 + x * 150 / PEEK.width - title.left);
+        expect(cut.y).toBeCloseTo(rise * 190 / PEEK.height);
+        expect(cut.x).toBeGreaterThan(0);
+        expect(cut.x).toBeLessThan(title.width);
+        expect(copy.style.getPropertyValue("--perch-left")).toBe("255px");
+        expect(copy.style.getPropertyValue("--perch-top")).toBe("-5px");
+        expect(copy.style.getPropertyValue("--perch-mid")).toBe("290px");
+      }
+    } finally {
+      window.removeEventListener("vx-blade", onCut);
+      Element.prototype.animate = animate;
+      window.matchMedia = match;
+      Reflect.deleteProperty(document, "visibilityState");
+      await finish();
+    }
   });
 });
 

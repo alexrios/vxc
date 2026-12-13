@@ -94,13 +94,9 @@
   pointer-events: none;
 }
 .pet-brim-line {
-  fill: var(--pet-line);
   stroke: var(--pet-line);
   stroke-width: 6;
   stroke-linejoin: round;
-}
-.pet-brim-fill {
-  fill: var(--pet-brim);
 }
 @media (min-width: 1100px) {
   .hero-bench {
@@ -112,9 +108,9 @@
   top: calc(var(--at) * 100%);
   left: 17.5%;
   width: 65%;
-  translate: 0 -50%;
+  translate: 0 -56%;
   font-family: var(--font-mono);
-  font-size: max(12px, calc(var(--pet-w) * 0.046));
+  font-size: clamp(8px, calc(var(--pet-w) * 0.074), 12px);
   font-weight: 600;
   line-height: 1;
   text-align: center;
@@ -449,6 +445,9 @@
   height: 1em;
 }
 @container (max-width: 27rem) {
+  .pet-tag {
+    scale: 0.74;
+  }
   .bench-cols,
   .bench-row,
   .bench-axis {
@@ -659,29 +658,29 @@
   }
 }
 
-.pet-brim-steel {
-  fill: var(--pet-steel);
+.pet-brim {
+  --pet-brim-lit: color-mix(in srgb, var(--pet-brim), var(--pet-steel-hi) 20%);
+  --pet-brim-shade: color-mix(in srgb, var(--pet-brim), var(--pet-line) 50%);
 }
-.pet-brim-teeth {
-  fill: none;
-  stroke: var(--pet-steel-hi);
-  stroke-width: 9;
-  stroke-dasharray: 10 12;
-  stroke-linejoin: miter;
-  animation: brim-teeth 0.12s linear infinite;
+.pet-brim[data-top] {
+  --pet-brim: var(--pet-brim-top);
+}
+.pet-brim[data-blade] .pet-brim-line {
+  stroke-width: 8;
 }
 @keyframes brim-teeth {
-  to {
-    stroke-dashoffset: -22;
-  }
+  to { transform: translateX(96px); }
 }
-@media (prefers-reduced-motion: reduce) {
+@keyframes brim-glint {
+  to { transform: translateX(var(--travel)); }
+}
+@media (prefers-reduced-motion: no-preference) {
   .pet-brim-teeth {
-    animation: none;
+    animation: brim-teeth 145ms linear infinite;
   }
-}
-.pet-brim[data-top] .pet-brim-fill {
-  fill: var(--pet-brim-top);
+  .pet-brim-glint {
+    animation: brim-glint 1.6s ease-in-out infinite;
+  }
 }
 .paper-void {
   position: fixed;
@@ -705,27 +704,99 @@
   inset-inline: 0;
   top: 0;
 }
+.paper-page *,
+.paper-page *::before,
+.paper-page *::after {
+  animation: none !important;
+}
+@property --brim-travel-0 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --brim-travel-1 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --brim-travel-2 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --brim-travel-3 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+.hero-copy {
+  position: relative;
+  translate: 0 var(--brim-align, 0px);
+}
 .roman.sliced {
   display: inline-grid;
 }
+.roman.sliced,
+.slice-perch {
+  --tip: calc(var(--brim-tip) + var(--brim-travel-0));
+  --cut-start: clamp(0px, var(--tip), 100%);
+  --release: clamp(0px, calc(-0.24 * var(--tip)), 0.24em);
+}
 .roman.sliced > span {
   grid-area: 1 / 1;
+  transform-origin: var(--cut-start) 50%;
+}
+.slice-intact {
+  clip-path: inset(-2em calc(100% - var(--cut-start)) -1em -1em);
+}
+.slice-strip,
+.slice-perch {
+  --hinge: max(0px, var(--from, -1em));
+  --slack: clamp(0px, var(--rise, 0px) + var(--from, -1em) * 0.5, var(--rise, 0px));
+  --angle: atan2(var(--slack), 9em);
+}
+.slice-strip {
+  display: grid;
+  transform: translateY(var(--slack)) skewY(calc(-1 * var(--angle)));
+  --start: clamp(-1em, var(--from, -1em), 100% + 1em);
+  --stop: clamp(-1em, var(--until), 100% + 1em);
+  --top: calc(50% + var(--ceiling));
+  --bottom: calc(50% + var(--floor));
+  clip-path: polygon(var(--start) -4em, var(--stop) -4em, var(--stop) var(--top), calc(100% + 1em) var(--top), calc(100% + 1em) var(--bottom), var(--start) var(--bottom));
+}
+.roman.sliced > .slice-strip {
+  transform-origin: var(--hinge) 50%;
+}
+.mark.slice-perch {
+  position: absolute;
+  pointer-events: none;
+  top: var(--perch-top);
+  left: var(--perch-left);
+  width: var(--perch-width);
+  font-size: var(--perch-size);
+  --tilt: min(0px, calc((max(0px, var(--tip)) - var(--perch-mid)) * tan(1.45deg)));
+  --hop: max(0px, calc((var(--perch-mid) - 0.85 * var(--release) - var(--hinge)) * tan(var(--angle))));
+  transform: translate(calc(var(--step-aside, 0px) - 0.85 * var(--release)), calc(var(--tilt) - var(--release) + var(--lift) + var(--slack) - var(--hop))) skewY(-1.45deg);
+}
+.slice-perch[data-cut='3'] {
+  --hop: clamp(0px, (var(--perch-mid) + 0.85em - var(--from)) * 0.45, var(--slack));
+  --step-aside: clamp(0px, var(--from) - var(--perch-mid) + 0.55em, var(--hop) * 0.6);
+}
+.slice-perch::before {
+  content: none;
+}
+.slice-perch .peek * {
+  animation: none;
 }
 .slice-top {
-  clip-path: inset(0 0 calc(100% - var(--cut)) 0);
-  translate: -0.14em -0.1em;
-  rotate: -2.5deg;
-  transform-origin: 100% 100%;
+  transform-origin: var(--cut-start) 50%;
+  clip-path: inset(-2em -1em 50% var(--cut-start));
+  transform: translate(calc(-0.85 * var(--release)), calc(var(--lift) - var(--release))) skewY(-1.45deg);
 }
 .slice-bottom {
-  clip-path: inset(var(--cut) 0 0 0);
-  translate: 0.08em 0.05em;
+  clip-path: inset(50% -1em -1em var(--cut-start));
+  transform: translate(calc(0.28 * var(--release)), calc(0.6 * var(--release))) skewY(0.55deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .slice-top,
-  .slice-bottom {
-    transition:
-      translate 260ms var(--ease-settle),
-      rotate 260ms var(--ease-settle);
-  }
+.roman.sliced + .answer {
+  translate: 0 0.23em;
 }

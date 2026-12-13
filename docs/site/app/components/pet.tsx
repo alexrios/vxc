@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { BRIM, BRIM_CUT } from '@/lib/brim';
+import { cutOnSwing, type Cut, type SwingCuts } from '@/lib/blade';
 import { paperFall } from '@/lib/paper-fall';
 import { badge } from '@/lib/skin';
 import type { Layer } from '@/lib/tower';
@@ -27,7 +28,7 @@ export const PEEK = {
 const BRIM_GROWTH = 1.3;
 const REACH_PER_BRIM = 130;
 const NEXT_START = 0.2;
-const START: readonly number[] = [1, 1, 1, 1];
+const START: readonly number[] = [2.1, 1.82, 1.56, 1.32];
 
 /** How far above the bottom brim each hat's brim sits in the art, bottom hat first. */
 const BRIM_RISE = [0, -167, -335, -512] as const;
@@ -35,13 +36,23 @@ const BRIM_RISE = [0, -167, -335, -512] as const;
 /** How many art pixels each end of a brim may reach before its tip meets that edge of the window. */
 export type Room = { left: number; right: number };
 
+/** Where the bottom brim's tips are in the art when it has not grown. */
+const BRIM_TIPS = { left: Math.min(...BRIM.outerLeft.map(([x]) => x!)), right: Math.max(...BRIM.outerRight.map(([x]) => x!)) };
+
+const brimWidth = (reach: Room) => BRIM_TIPS.right - BRIM_TIPS.left + reach.left + reach.right;
+const lift = (reach: number) => (24 * reach) / (reach + 300);
+
 const OPEN: Room = { left: Infinity, right: Infinity };
+
+const restingBox = (fig: Element) => (fig.closest('.pet-peek[data-poke]') ?? fig).getBoundingClientRect();
 
 const capOf = (fig: Element | null): Room => {
   if (!fig) return OPEN;
-  const box = fig.getBoundingClientRect();
+  const box = restingBox(fig);
+  if (!box.width) return OPEN;
   const scale = box.width / PEEK.width;
-  return { left: Math.max(0, BRIM_TIPS.left + box.left / scale), right: Math.max(0, (window.innerWidth - box.left) / scale - BRIM_TIPS.right) };
+  const right = fig.closest('.hero')?.getBoundingClientRect().right ?? window.innerWidth;
+  return { left: Math.max(0, BRIM_TIPS.left + box.left / scale), right: Math.max(0, (right - box.left) / scale - BRIM_TIPS.right) };
 };
 
 const grown = (brim: number) => (brim - 1) * REACH_PER_BRIM;
@@ -68,36 +79,83 @@ const grow = (next: readonly number[]) => {
   watchers.forEach((watcher) => watcher());
 };
 
-/** The widths of the four brims, bottom hat first: each time the visitor leaves the tab the lowest brim that has not yet met the edges of the window grows 1.3 times (a hat above starts at a fifth of the window at once), so it is already wider when they come back; once all four meet the edges the page is cut along the bottom brim and falls, once. Kept in memory only, so a reload starts over. */
+const brimY = (box: DOMRect, hat: number) => box.top + (PEEK.brim.y + BRIM_RISE[hat]!) * box.height / PEEK.height;
+const tagReach = (reach: number, room: number) => Math.min(reach, Math.max(0, room - 270));
+
+function settleBrim(fig: HTMLElement, hat: number, before: number, after: number, room: Room) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const brim = fig.querySelector(`.pet-brim[data-hat="${hat}"]`);
+  if (!brim) return;
+  const from = reachOf(before, room);
+  const to = reachOf(after, room);
+  const steel = brim.hasAttribute('data-blade');
+  const timing = { duration: 420, easing: steel ? 'cubic-bezier(.2,.7,.25,1)' : 'cubic-bezier(.2,.85,.3,1.22)' };
+  const scale = brimWidth(from) / brimWidth(to);
+  const shift = BRIM_TIPS.left - from.left - scale * (BRIM_TIPS.left - to.left);
+  const start = `translateX(${shift}px) scale(${scale},${steel ? 1 : 1.12})`;
+  const disc = brim.querySelector('.pet-brim-disc');
+  disc?.animate([{ transform: start }, { transform: 'none' }], timing);
+  const unit = restingBox(fig).width / PEEK.width;
+  const title = document.querySelector('.hero-copy');
+  if (title && from.left !== to.left) {
+    const property = `--brim-travel-${hat}`;
+    const travel = (to.left - from.left) * unit;
+    title.animate([{ [property]: `${travel}px` }, { [property]: '0px' }], timing);
+  }
+  if (hat === 0) {
+    const dx = tagReach(from.right, room.right) - tagReach(to.right, room.right);
+    const dy = steel ? 0 : lift(to.right) - lift(from.right);
+    fig.querySelector('.pet-tag')?.animate([{ transform: `translate(${dx * unit}px,${dy * unit}px)` }, { transform: 'none' }], timing);
+  }
+}
+
+/** The widths of the four brims, bottom hat first: each time the visitor leaves the tab the lowest brim that has not yet met the edges of the window grows 1.3 times (a hat above starts at a fifth of the window at once), so it is already wider when they come back; once all four meet the edges the page is cut along all four brims and falls, once. Kept in memory only, so a reload starts over. */
 export function useBrims(fig: RefObject<HTMLDivElement | null>) {
   const brims = useSyncExternalStore(watch, read, unread);
   const [room, setRoom] = useState<Room>(OPEN);
   useEffect(() => {
     const measure = () => setRoom(capOf(fig.current));
     measure();
-    const leave = () => {
+    let fall: number | undefined;
+    let pending: { hat: number; before: number } | undefined;
+    const visibility = () => {
       const space = capOf(fig.current);
       const now = memory.brims;
       if (document.visibilityState === 'hidden') {
+        window.clearTimeout(fall);
+        fall = undefined;
+        if (space === OPEN) return;
         const at = now.findIndex((brim) => !full(brim, space));
         if (at < 0) return;
         const most = 1 + Math.max(space.left, space.right) / REACH_PER_BRIM;
         const start = at > 0 && now[at]! - 1 < (most - 1) * NEXT_START ? 1 + (most - 1) * NEXT_START : now[at]! * BRIM_GROWTH;
+        pending = { hat: at, before: now[at]! };
         flushSync(() => grow(now.map((brim, index) => (index === at ? Math.min(start, most) : brim))));
         return;
       }
+      if (pending && fig.current) {
+        settleBrim(fig.current, pending.hat, pending.before, now[pending.hat]!, space);
+        pending = undefined;
+      }
       if (memory.fell || !now.every((brim) => full(brim, space))) return;
-      memory.fell = true;
-      const line = fig.current?.querySelector('.pet-brim[data-hat="0"] .pet-brim-line');
-      if (!line) return;
-      const box = line.getBoundingClientRect();
-      window.setTimeout(() => paperFall(box.top + box.height / 2), 700);
+      if (!fig.current) return;
+      if (fall !== undefined) return;
+      fall = window.setTimeout(() => {
+        fall = undefined;
+        if (!fig.current || memory.fell) return;
+        const current = capOf(fig.current);
+        if (!memory.brims.every((brim) => full(brim, current))) return;
+        const box = restingBox(fig.current);
+        memory.fell = true;
+        paperFall(BRIM_RISE.map((_, hat) => brimY(box, hat)));
+      }, 700);
     };
     window.addEventListener('resize', measure);
-    document.addEventListener('visibilitychange', leave);
+    document.addEventListener('visibilitychange', visibility);
     return () => {
+      window.clearTimeout(fall);
       window.removeEventListener('resize', measure);
-      document.removeEventListener('visibilitychange', leave);
+      document.removeEventListener('visibilitychange', visibility);
     };
   }, [fig]);
   return { brims, room };
@@ -109,61 +167,114 @@ export const PEEK_HATS = PEEK.bands.length;
 /** The two proportions the stylesheet needs to place the peek: its height over its width, and the share of it that stands below the top edge of the card. */
 export const peekStyle = { '--pet-ratio': PEEK.height / PEEK.width, '--pet-edge': PEEK.edge } as CSSProperties;
 
-const spanOf = (points: readonly (readonly number[])[], from: number) => Math.max(...points.map(([x]) => Math.abs(x! - from)));
+function profile(reach: Room, height: number, inset: number, steel: boolean) {
+  const left = BRIM_TIPS.left - reach.left + inset;
+  const right = BRIM_TIPS.right + reach.right - inset;
+  const mid = (BRIM_CUT.left + BRIM_CUT.right) / 2;
+  const end = (x: number, rise: number) => {
+    const shoulder = x + Math.sign(mid - x) * Math.min(Math.abs(mid - x) * 0.52, 180);
+    return { x, shoulder, top: -height + 10 - rise, tip: -rise };
+  };
+  const l = end(left, steel ? 0 : lift(reach.left));
+  const r = end(right, steel ? 0 : lift(reach.right));
+  return `M${l.x} ${l.tip}
+    Q${l.x} ${l.top} ${l.shoulder} ${l.top}
+    C${mid} ${-height} ${mid} ${-height} ${r.shoulder} ${r.top}
+    Q${r.x} ${r.top} ${r.x} ${r.tip}
+    C${r.x} ${height} ${r.shoulder} ${height + 4} ${mid} ${height + 4}
+    C${l.shoulder} ${height + 4} ${l.x} ${height} ${l.x} ${l.tip}Z`;
+}
 
-const TIP_SHARE = 0.45;
+function Steel({ reach, id }: { reach: Room; id: string }) {
+  const x = BRIM_TIPS.left - reach.left;
+  const width = brimWidth(reach);
+  return (
+    <>
+      <clipPath id={`${id}-edge`}><path d={profile(reach, 58, 0, true)} /></clipPath>
+      <g clipPath={`url(#${id}-edge)`}>
+        <g transform="scale(-1 -0.78)">
+          <rect className="pet-brim-teeth" x={-x - width - 96} width={width + 192} height="64" fill={`url(#${id}-tooth)`} />
+        </g>
+        <rect className="pet-brim-teeth" x={x - 96} width={width + 192} height="64" fill={`url(#${id}-tooth)`} />
+      </g>
+      <path className="pet-brim-line" d={profile(reach, 35, 0, true)} fill={`url(#${id}-steel)`} />
+      <clipPath id={`${id}-face`}><path d={profile(reach, 30, 0, true)} /></clipPath>
+      <g clipPath={`url(#${id}-face)`}>
+        <g transform={`translate(${x} 0)`}>
+          <path className="pet-brim-glint" fill={`url(#${id}-light)`} style={{ '--travel': `${width + 420}px` } as CSSProperties} d="M-380 36l70-72h185l-70 72zm220 0 70-72h42l-70 72z" />
+        </g>
+      </g>
+    </>
+  );
+}
 
-const stretch = (points: readonly (readonly number[])[], from: number, reach: number, span: number) => {
-  const off = (x: number) => x - from;
-  const near = points.filter(([x]) => Math.abs(off(x!)) <= 3);
-  const top = Math.min(...near.map(([, y]) => y!));
-  const bottom = Math.max(...near.map(([, y]) => y!));
-  const first = points.findIndex(([x]) => Math.abs(off(x!)) < span * TIP_SHARE);
-  const ring = [...points.slice(first), ...points.slice(0, first)];
-  const arc = ring.filter(([x]) => Math.abs(off(x!)) >= span * TIP_SHARE);
-  const tip = arc.length && arc[0]![1]! > arc[arc.length - 1]![1]! ? [...arc].reverse() : arc;
-  const side = Math.sign(off(tip[0]?.[0] ?? from)) || 1;
-  const edge = from - side * 10;
-  return [[edge, top], ...tip.map(([x, y]) => [x! + side * reach, y!]), [edge, bottom]].map(([x, y]) => `${x},${y}`).join(' ');
-};
-
-const LEFT_SPAN = spanOf(BRIM.outerLeft, BRIM_CUT.left);
-const RIGHT_SPAN = spanOf(BRIM.outerRight, BRIM_CUT.right);
-
-/** Where the bottom brim's tips are in the art when it has not grown. */
-const BRIM_TIPS = { left: Math.min(...BRIM.outerLeft.map(([x]) => x!)), right: Math.max(...BRIM.outerRight.map(([x]) => x!)) };
-
-/** The two ends of one hat's brim, drawn from the traced outline of the bottom brim raised to that hat and pushed out by reach art pixels on each side: the rounded tips move intact and only the part near the crown stretches, so the brim keeps its shape at any width. The bottom one lies over the art's cut, the others behind the art's own brims; a brim that spins turns to steel, its toothed edge runs and a light sweeps along it. */
-function BrimEnds({ hat, reach, spin, tip }: { hat: number; reach: { left: number; right: number }; spin: boolean; tip?: RefObject<SVGPolygonElement | null> }) {
-  const sheen = useId();
-  const rise = BRIM_RISE[hat] ?? 0;
+/** A continuous brim extends from the two tips traced on the bottom hat, raised to the band of each hat and pushed out by reach art pixels on each side. Its rounded ends keep their shape as the centre stretches. The crown clips the back edge so the front passes in one piece over the original brim and the cut in the bottom hat. When it spins, the brim turns to steel, its toothed edges move in opposite directions and a light sweeps along it. */
+function Brim({ hat, reach, spin }: { hat: number; reach: Room; spin: boolean }) {
+  const id = useId();
+  const y = PEEK.brim.y + BRIM_RISE[hat]!;
+  const left = BRIM_TIPS.left - reach.left - 16;
+  const right = BRIM_TIPS.right + reach.right + 16;
+  const band = 'M330 -68 Q318 -48 313 -12 Q512 7 710 -12 Q704 -48 692 -68';
   return (
     <svg className="pet-brim" data-hat={hat} data-top={hat === 3 || undefined} data-blade={spin || undefined} viewBox={`0 0 ${PEEK.width} ${PEEK.height}`} aria-hidden="true">
-      {spin ? (
-        <defs>
-          <linearGradient id={sheen} gradientUnits="userSpaceOnUse" x1="-260" y1="0" x2="0" y2="0">
-            <stop offset="0" style={{ stopColor: 'var(--pet-steel-hi)' }} stopOpacity="0" />
-            <stop offset="0.5" style={{ stopColor: 'var(--pet-steel-hi)' }} stopOpacity="0.45" />
-            <stop offset="1" style={{ stopColor: 'var(--pet-steel-hi)' }} stopOpacity="0" />
-            <animateTransform attributeName="gradientTransform" type="translate" from={`${BRIM_TIPS.left - reach.left} 0`} to={`${BRIM_TIPS.right + reach.right + 260} 0`} dur="0.45s" repeatCount="indefinite" />
-          </linearGradient>
-        </defs>
-      ) : null}
-      <g transform={`translate(0 ${rise})`}>
-        <polygon ref={tip} className="pet-brim-line" points={stretch(BRIM.outerLeft, BRIM_CUT.left, reach.left, LEFT_SPAN)} />
-        <polygon className="pet-brim-line" points={stretch(BRIM.outerRight, BRIM_CUT.right, reach.right, RIGHT_SPAN)} />
-        <polygon className="pet-brim-fill" points={stretch(BRIM.fillLeft, BRIM_CUT.left, reach.left, LEFT_SPAN)} />
-        <polygon className="pet-brim-fill" points={stretch(BRIM.fillRight, BRIM_CUT.right, reach.right, RIGHT_SPAN)} />
+      <defs>
+        {hat === 0 && spin && (
+          <mask id={`${id}-swings`} className="pet-swings" x="-50%" y="-100%" width="200%" height="300%" maskContentUnits="objectBoundingBox">
+            <rect x="-0.5" y="-1" width="2" height="3" fill="white" />
+            <path fill="black" />
+          </mask>
+        )}
+        <linearGradient id={`${id}-lip`} color={spin ? 'var(--pet-steel-hi)' : 'var(--pet-brim-lit)'}>
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop stopColor="currentColor" offset=".15" />
+          <stop stopColor="currentColor" offset=".85" />
+          <stop stopColor="currentColor" offset="1" stopOpacity="0" />
+        </linearGradient>
+        <clipPath id={`${id}-crown`}>
+          <path d={`${band} H${right} V72 H${left} V-68Z`} />
+        </clipPath>
         {spin ? (
           <>
-            <polygon className="pet-brim-steel" points={stretch(BRIM.fillLeft, BRIM_CUT.left, reach.left, LEFT_SPAN)} />
-            <polygon className="pet-brim-steel" points={stretch(BRIM.fillRight, BRIM_CUT.right, reach.right, RIGHT_SPAN)} />
-            <polygon className="pet-brim-teeth" points={stretch(BRIM.outerLeft, BRIM_CUT.left, reach.left, LEFT_SPAN)} />
-            <polygon className="pet-brim-teeth" points={stretch(BRIM.outerRight, BRIM_CUT.right, reach.right, RIGHT_SPAN)} />
-            <polygon fill={`url(#${sheen})`} points={stretch(BRIM.fillLeft, BRIM_CUT.left, reach.left, LEFT_SPAN)} />
-            <polygon fill={`url(#${sheen})`} points={stretch(BRIM.fillRight, BRIM_CUT.right, reach.right, RIGHT_SPAN)} />
+            <linearGradient id={`${id}-steel`} x2="0" y2="1">
+              <stop stopColor="var(--pet-steel-hi)" />
+              <stop offset=".18" stopColor="var(--pet-steel)" />
+              <stop offset=".44" stopColor="var(--pet-steel-hi)" />
+              <stop offset=".49" stopColor="var(--pet-steel-dark)" />
+              <stop offset=".92" stopColor="var(--pet-steel)" />
+              <stop offset="1" stopColor="var(--pet-steel-hi)" />
+            </linearGradient>
+            <linearGradient id={`${id}-light`} x2="1" y2=".25">
+              <stop stopColor="var(--pet-steel-hi)" stopOpacity="0" />
+              <stop offset=".5" stopColor="var(--pet-steel-hi)" stopOpacity=".85" />
+              <stop offset="1" stopColor="var(--pet-steel-hi)" stopOpacity=".28" />
+            </linearGradient>
+            <pattern id={`${id}-tooth`} width="96" height="64" patternUnits="userSpaceOnUse">
+              <path d="M0 0H96V31L76 32 89 59 67 57 0 29Z" fill="var(--pet-steel)" stroke="var(--pet-line)" strokeWidth="7" strokeLinejoin="round" />
+              <path d="M29 34 73 34 82 53 69 51Z" fill="var(--pet-steel-hi)" />
+            </pattern>
           </>
-        ) : null}
+        ) : (
+          <linearGradient id={`${id}-felt`} x2="0" y2="1">
+            <stop stopColor="var(--pet-brim-lit)" />
+            <stop offset=".4" stopColor="var(--pet-brim)" />
+            <stop offset=".76" stopColor="var(--pet-brim)" />
+            <stop offset="1" stopColor="var(--pet-brim-shade)" />
+          </linearGradient>
+        )}
+      </defs>
+      <g transform={`translate(0 ${y})`}>
+        <path d={band} fill="none" stroke="var(--pet-line)" strokeWidth="14" />
+        <g clipPath={`url(#${id}-crown)`}>
+          <g className="pet-brim-disc">
+            {spin ? <g transform="scale(1 .8)"><Steel reach={reach} id={id} /></g> : (
+              <>
+                <path className="pet-brim-line" fill="var(--pet-line)" d={profile(reach, 46, 0, false)} />
+                <path fill={`url(#${id}-felt)`} d={profile(reach, 31, 17, false)} />
+              </>
+            )}
+          </g>
+        </g>
+        <path className="pet-brim-lip" d="M265 -12 Q512 10 758 -12" fill="none" stroke={`url(#${id}-lip)`} strokeWidth="8" />
       </g>
     </svg>
   );
@@ -171,28 +282,48 @@ function BrimEnds({ hat, reach, spin, tip }: { hat: number; reach: { left: numbe
 
 const BLADE = 'vx-blade';
 
-/** Where the brim cuts the hero headline, as a share of the headline's first line from its top; null while the brim does not reach it. */
-export type Cut = number | null;
+type Cuts = readonly Cut[];
 
 /** The cut the spinning brim makes in the hero headline, announced by the peek each time the brim grows or the window resizes. */
-export function useBladeCut(): Cut {
-  const [cut, setCut] = useState<Cut>(null);
+export function useBladeCuts(): Cuts {
+  const [cut, setCut] = useState<Cuts>([]);
   useEffect(() => {
-    const on = (event: Event) => setCut((event as CustomEvent<Cut>).detail);
+    const on = (event: Event) => setCut((event as CustomEvent<Cuts>).detail);
     window.addEventListener(BLADE, on);
     return () => window.removeEventListener(BLADE, on);
   }, []);
   return cut;
 }
 
-const bladeOf = (tip: Element | null): Cut => {
-  const line = document.querySelector('h1.display .roman');
-  if (!tip || !line) return null;
-  const a = tip.getBoundingClientRect();
-  const b = line.getBoundingClientRect();
-  const y = a.top + a.height / 2;
-  if (a.left > b.right || y < b.top || y > b.bottom) return null;
-  return (y - b.top) / b.height;
+const cutsOf = (fig: Element | null, brims: readonly number[], room: Room): Cuts => {
+  const line = document.querySelector<HTMLElement>('h1.display .roman');
+  const copy = line?.closest<HTMLElement>('.hero-copy');
+  if (!fig || !line || !copy) return [];
+  const box = restingBox(fig);
+  const text = line.getBoundingClientRect();
+  const cuts = brims.map((brim, hat) => ({
+    x: box.left - text.left + (BRIM_TIPS.left - reachOf(brim, room).left) * box.width / PEEK.width,
+    y: brimY(box, hat) - brimY(box, 0),
+  })).filter(({ x }) => x <= text.width);
+  const previous = parseFloat(copy.style.getPropertyValue('--brim-align')) || 0;
+  const shift = brimY(box, 0) - (text.top - previous + text.height / 2);
+  if (!text.height || box.left < text.right || !cuts.length || Math.abs(shift) > text.height) {
+    copy.style.removeProperty('--brim-align');
+    copy.querySelector<HTMLElement>('h1.display')?.style.removeProperty('mask-image');
+    return [];
+  }
+  const mark = line.querySelector('.slice-intact .mark') ?? line.querySelector('.mark');
+  if (mark) {
+    const anchor = mark.getBoundingClientRect();
+    const origin = copy.getBoundingClientRect();
+    copy.style.setProperty('--perch-left', `${anchor.left - origin.left}px`);
+    copy.style.setProperty('--perch-top', `${anchor.top - origin.top}px`);
+    copy.style.setProperty('--perch-width', `${anchor.width}px`);
+    copy.style.setProperty('--perch-mid', `${anchor.left + anchor.width / 2 - text.left}px`);
+    copy.style.setProperty('--perch-size', getComputedStyle(mark).fontSize);
+  }
+  copy.style.setProperty('--brim-align', `${shift}px`);
+  return cuts;
 };
 
 /** Counts the pokes of the mascot; each one restarts its reaction. */
@@ -209,35 +340,51 @@ export function PetPeek({ layers, label, preview, pokes, onPoke }: { layers: rea
   const reaches = brims.map((brim) => reachOf(brim, room));
   const reach = reaches[0] ?? { left: 0, right: 0 };
   const brim = brims[0] ?? 1;
-  const tipX = PEEK.brim.x + reach.right;
-  const tip = useRef<SVGPolygonElement>(null);
-  const [blade, setBlade] = useState(false);
+  const tipX = PEEK.brim.x + tagReach(reach.right, room.right);
+  const swings = useRef<SwingCuts>(new Map());
+  const [cuts, setCuts] = useState<Cuts>([]);
+  const spinning = cuts.length > 0 || full(brim, room);
+  const tipY = PEEK.brim.y - (spinning ? 0 : lift(reach.right));
   useEffect(() => {
     const check = () => {
-      const cut = bladeOf(tip.current);
-      setBlade(cut !== null);
-      window.dispatchEvent(new CustomEvent<Cut>(BLADE, { detail: cut }));
+      const cut = cutsOf(fig.current, brims, room);
+      if (!cut.length) swings.current = new Map();
+      setCuts(cut);
+      window.dispatchEvent(new CustomEvent<Cuts>(BLADE, { detail: cut }));
+    };
+    const resize = () => {
+      swings.current = new Map();
+      document.querySelector<HTMLElement>('.hero h1.display')?.style.removeProperty('mask-image');
+      check();
     };
     check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, [reach.left, reach.right]);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, [brims, room]);
   return (
     <div className="pet-peek" data-poke={pokes === 0 ? undefined : pokes % 2 ? 'odd' : 'even'} style={{ '--brim': brim } as CSSProperties}>
-      <div className="pet-fig" ref={fig} aria-hidden="true">
-        {[3, 2, 1].map((hat) => (brims[hat]! > 1 ? <BrimEnds key={hat} hat={hat} reach={reaches[hat]!} spin={full(brims[hat]!, room)} /> : null))}
+      <div
+        className="pet-fig"
+        ref={fig}
+        aria-hidden="true"
+        onAnimationStart={(event) => {
+          if (event.animationName.startsWith('pet-wobble-')) cutOnSwing(event.currentTarget, event.animationName, BRIM_CUT.left, cuts, swings);
+        }}
+      >
         <picture>
           <source type="image/webp" srcSet="/pet/vx-platypus-peek5-480.webp 2x, /pet/vx-platypus-peek5-720.webp 3x" />
           <img className="pet-art" src="/pet/vx-platypus-peek5-480.png" width={240} height={Math.round((PEEK.height / PEEK.width) * 240)} alt="" decoding="async" />
         </picture>
-        <BrimEnds hat={0} reach={reach} spin={blade || full(brim, room)} tip={tip} />
+        {reaches.map((extent, hat) => (
+          <Brim key={hat} hat={hat} reach={extent} spin={hat < cuts.length || full(brims[hat]!, room)} />
+        ))}
         {hats.map((hat, index) => (
           <span key={hat.id} className="pet-label" data-top={hat.top || undefined} style={{ '--at': PEEK.bands[index]! / PEEK.height, '--i': index } as CSSProperties}>
             {hat.label}
           </span>
         ))}
         {hats.some((hat) => hat.preview) ? (
-          <span className="pet-tag" style={{ '--tx': tipX / PEEK.width, '--ty': PEEK.brim.y / PEEK.height } as CSSProperties}>
+          <span className="pet-tag" style={{ '--tx': tipX / PEEK.width, '--ty': tipY / PEEK.height } as CSSProperties}>
             <span className={`${badge('planned')} pet-chip`}>{preview}</span>
           </span>
         ) : null}
