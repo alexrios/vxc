@@ -52,7 +52,7 @@ As descrições são cortadas na primeira oração; `vxlint -h` imprime o texto 
 | `-typed` | `string` | analisadores tipados ou grupos, separados por vírgula, para executar |
 | `-typed-engine` | `string` | configurável: onde os analisadores tipados rodam: auto, inprocess, subprocess, daemon, off |
 | `-typed-executable` | `string` | configurável: o executável do motor tipado para subprocess e daemon |
-| `-typed-off` | `string` | alavancas do motor, separadas por vírgula, a desligar, para medição: critical-path, cutoff, list-cache, memory-budget, native, prefilter, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> executa uma verificação portada do staticcheck no seu analisador hospedado |
+| `-typed-off` | `string` | alavancas do motor, separadas por vírgula, a desligar, para medição: critical-path, cutoff, list-cache, memory-budget, native, prefilter, printf-scan, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> executa uma verificação portada do staticcheck no seu analisador hospedado |
 | `-uniq-by-line` |  | mantém um achado por arquivo e linha, como o golangci-lint (padrão true) |
 | `-verbose` |  | aceita em linhas de comando do golangci-lint |
 | `-whole-files` |  | com uma flag -new, reporta achados em qualquer lugar de um arquivo alterado |
