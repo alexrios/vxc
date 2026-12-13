@@ -1,0 +1,97 @@
+---
+title: "silent-skip"
+description: "Reporta x.Skip() e x.SkipNow() sem argumentos, em qualquer receptor, em arquivos _test.go."
+source: "lint/rules/silentskip"
+---
+
+{/* i18n-meta:108fb65e3cac */}
+
+{/* i18n-section:6b7b13dca442 */}
+
+Categoria: [`suspicious`](/docs/guide/linter/configuration#categories). Nível padrão: `error`. Em `vxc:recommended`: `error`.
+
+{/* i18n-section:8610e0d6f00e */}
+
+## Por quê
+
+`t.Skip()` e `t.SkipNow()` interrompem um teste e o marcam como pulado sem mensagem alguma: uma execução verde esconde um teste que nunca rodou e nada diz por quê nem quando voltar a ele. [Mais](https://github.com/versatile-sh/vxc/blob/main/docs/rules/silent-skip.md).
+
+{/* i18n-section:9bf34f44c9d1 */}
+
+## Exemplo
+
+{/* i18n-section:7554c44464a0 */}
+
+### Incorreto
+
+```go title="src/example.com/m/skip_test.go"
+package m
+
+import "testing"
+
+func TestBare(t *testing.T) {
+	t.Skip()
+	t.SkipNow()
+}
+
+func BenchmarkBare(b *testing.B) {
+	b.Skip()
+}
+
+func TestNested(t *testing.T) {
+	t.Run("sub", func(t *testing.T) {
+		t.SkipNow()
+	})
+	go func() { t.Skip() }()
+}
+
+func helper(tb testing.TB) {
+	tb.Skip()
+}
+
+func FuzzBare(f *testing.F) {
+	f.Skip()
+}
+```
+
+{/* i18n-section:a47168380582 */}
+
+### Correto
+
+```go title="src/example.com/m/fine_test.go"
+package m
+
+import "testing"
+
+type skipper struct{}
+
+func (skipper) Skip(string) {}
+
+func TestReasons(t *testing.T) {
+	t.Skip("no database")
+	t.Skipf("no %s", "database")
+	t.Skip(reason())
+	t.Skip(args()...)
+	Skip()
+	skipper{}.Skip("x")
+}
+
+func reason() string { return "r" }
+
+func args() []any { return nil }
+
+func Skip() {}
+```
+
+{/* i18n-section:1d60d9a0fc8a */}
+
+## Uso
+
+```yaml
+rules:
+  silent-skip: error
+```
+
+```go
+//nolint:silent-skip // the reason
+```

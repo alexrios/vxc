@@ -13,7 +13,7 @@
     "levels": {
       "type": "object",
       "propertyNames": {
-        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "decl-groups", "nolint-unused"]
+        "enum": ["doc-comment", "adr-ref", "clock-seam", "env-root", "layout", "no-init", "forbid-call", "deny-import", "slice-remove-in-loop", "regexp-on-hot-path", "fmt-on-hot-path", "max-line-length", "blank-assign", "named-result", "import-policy", "file-header", "decl-groups", "silent-skip", "nolint-unused"]
       },
       "additionalProperties": { "$ref": "#/definitions/level" }
     },

@@ -24,6 +24,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   file-header: error
+  silent-skip: "off"
 options:
   file-header:
     template: |-

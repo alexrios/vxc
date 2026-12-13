@@ -30,6 +30,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   import-policy: error
+  silent-skip: "off"
 options:
   import-policy:
     policies:

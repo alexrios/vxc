@@ -76,7 +76,7 @@ Chaves desconhecidas, ids de regra desconhecidos, categorias desconhecidas, conf
 
 O `vxlint` guarda os achados de cada arquivo que analisa em `lint/` do cache do vxc: `vxc` sob o diretório de cache do usuário (`$XDG_CACHE_HOME`, senão `~/.cache` no Linux; `~/Library/Caches` no macOS), ou a pasta que `-cache-dir` nomeia. Veja [Cache](/docs/guide/linter/cache).
 
-{/* i18n-section:866fe97f7203 */}
+{/* i18n-section:52addf4f8b4f */}
 
 ## Categorias [#categories]
 
@@ -88,6 +88,7 @@ Toda regra tem uma categoria. `categories` define o nível de todas as regras de
 | `adr-ref` | `pedantic` | O id de um registro de design em um comentário é uma política da casa que código válido pode quebrar |
 | `clock-seam` | `suspicious` | Ler o relógio de parede esconde uma entrada e dificulta testar o código |
 | `env-root` | `suspicious` | Ler o ambiente fora da raiz de composição esconde uma entrada |
+| `silent-skip` | `suspicious` | Um skip sem motivo esconde um teste que não rodou |
 | `layout` | `restriction` | Proíbe nomes de pasta e direções de import que o projeto escolheu não usar |
 | `no-init` | `restriction` | Proíbe uma construção da linguagem, `func init()` |
 | `forbid-call` | `restriction` | Proíbe as chamadas que você lista, `fmt.Print*` e `context.Background` por padrão |

@@ -1,0 +1,266 @@
+package build
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os/exec"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/versatile-sh/vxc/test/recovery"
+)
+
+const (
+	vxlintWorkerCommand = "typed-worker"
+	vxlintEngine        = "vxlint"
+	stderrKept          = 2048
+)
+
+var workerSilence = 20 * time.Second
+
+type vxlintRequest struct {
+	Root     string
+	Patterns []string
+	Cwd      string
+	Names    []string
+	Loader   string
+	Environ  []string
+}
+
+type vxlintFinding struct {
+	Pos struct {
+		Filename     string
+		Line, Column int
+	}
+	Rule, Message string
+}
+
+type vxlintReply struct {
+	Outcome struct {
+		Findings []vxlintFinding
+		Errors   []string
+		Broken   []string
+	}
+	Err  string
+	Beat bool
+}
+
+type vxlintRun struct {
+	done     chan struct{}
+	findings []vxlintFinding
+	err      error
+}
+
+type tail struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > stderrKept {
+		t.buf = t.buf[len(t.buf)-stderrKept:]
+	}
+	return len(p), nil
+}
+
+func (t *tail) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return strings.TrimSpace(string(t.buf))
+}
+
+func vetAnalyzerNames(flags []string) []string {
+	names := make([]string, 0, len(flags))
+	for _, f := range flags {
+		names = append(names, strings.TrimPrefix(f, "-"))
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+func startVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) *vxlintRun {
+	run := &vxlintRun{done: make(chan struct{})}
+	go func() {
+		defer recovery.Done(ctx, func() { close(run.done) })
+		run.err = errors.New("vxlint worker panicked")
+		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names)
+	}()
+	return run
+}
+
+func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) ([]vxlintFinding, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, vxlintWorkerCommand)
+	cmd.Dir, cmd.Env = dir, env
+	var stderr tail
+	cmd.Stderr = &stderr
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return nil, err
+	}
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
+	}
+	reaped := make(chan error, 1)
+	replies := make(chan vxlintReply, 4)
+	go func() {
+		defer recovery.Done(ctx, func() { close(replies) })
+		dec := json.NewDecoder(bufio.NewReader(out))
+		for {
+			var r vxlintReply
+			if err := dec.Decode(&r); err != nil {
+				return
+			}
+			replies <- r
+		}
+	}()
+	waitErr := errors.New("vxlint worker wait panicked")
+	go func() {
+		defer recovery.Done(ctx, func() { reaped <- waitErr })
+		waitErr = cmd.Wait()
+	}()
+	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env}
+	if err := json.NewEncoder(in).Encode(req); err != nil {
+		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
+	}
+	_ = in.Close()
+	silence := time.NewTimer(workerSilence)
+	defer silence.Stop()
+	for {
+		select {
+		case r, ok := <-replies:
+			if !ok {
+				return nil, exited(exe, <-reaped, &stderr)
+			}
+			if r.Beat {
+				silence.Reset(workerSilence)
+				continue
+			}
+			if r.Err != "" {
+				return nil, fmt.Errorf("%w: vxlint worker: %s", ErrUnsupported, r.Err)
+			}
+			if len(r.Outcome.Errors) > 0 || len(r.Outcome.Broken) > 0 {
+				return nil, fmt.Errorf("%w: vxlint could not check the packages: %s", ErrUnsupported, strings.Join(append(r.Outcome.Errors, r.Outcome.Broken...), "; "))
+			}
+			return r.Outcome.Findings, nil
+		case <-silence.C:
+			cancel()
+			return nil, fmt.Errorf("vxlint worker %s went silent for %s and was stopped", exe, workerSilence)
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+func exited(exe string, waitErr error, stderr *tail) error {
+	msg := "exited before it answered"
+	if waitErr != nil {
+		msg = fmt.Sprintf("died before it answered (%v)", waitErr)
+	}
+	if s := stderr.String(); s != "" {
+		msg += ": " + s
+	}
+	return fmt.Errorf("vxlint worker %s %s", exe, msg)
+}
+
+func (r *vxlintRun) outputOf(files map[string]bool) (string, error) {
+	<-r.done
+	if r.err != nil {
+		return "", r.err
+	}
+	var mine []vxlintFinding
+	for _, f := range r.findings {
+		if files[f.Pos.Filename] {
+			mine = append(mine, f)
+		}
+	}
+	slices.SortStableFunc(mine, func(a, b vxlintFinding) int {
+		return strings.Compare(a.Rule, b.Rule)
+	})
+	var sb strings.Builder
+	for _, f := range mine {
+		fmt.Fprintf(&sb, "%s:%d:%d: %s\n", f.Pos.Filename, f.Pos.Line, f.Pos.Column, f.Message)
+	}
+	return sb.String(), nil
+}
+
+func vetTargets(deps map[string]listed, p Package) (targets []string, variant string, err error) {
+	name := p.ImportPath + " [" + p.ImportPath + ".test]"
+	if _, ok := deps[name]; ok {
+		targets, variant = append(targets, name), name
+	} else if l, ok := deps[p.ImportPath]; ok && len(l.GoFiles) > 0 {
+		targets = append(targets, p.ImportPath)
+	}
+	if x := p.ImportPath + "_test [" + p.ImportPath + ".test]"; len(p.XTestGoFiles) > 0 {
+		if _, ok := deps[x]; !ok {
+			return nil, "", fmt.Errorf("%w: external test package %s was not listed", ErrUnsupported, x)
+		}
+		targets = append(targets, x)
+	}
+	return targets, variant, nil
+}
+
+func (b *Batch) vxlintVet(p Package) error {
+	if len(p.CgoFiles) > 0 {
+		return fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
+	}
+	deps := b.deps
+	if tests, err := b.tests(); err == nil {
+		deps = make(map[string]listed, len(b.deps)+len(tests))
+		for k, l := range b.deps {
+			deps[k] = l
+		}
+		for k, l := range tests {
+			if _, ok := deps[k]; !ok {
+				deps[k] = l
+			}
+		}
+	}
+	targets, _, err := vetTargets(deps, p)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, t := range targets {
+		l := deps[t]
+		files := map[string]bool{}
+		for _, f := range vetGoFiles(l) {
+			files[f] = true
+		}
+		out, err := b.vx.outputOf(files)
+		if err != nil {
+			return err
+		}
+		if out != "" {
+			errs = append(errs, &VetError{Package: t, Output: out})
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func (b *Batch) vxlintWhile(ctx context.Context, p Package, build func() error) error {
+	vetErr := make(chan error, 1)
+	recovery.Go(ctx, func() {
+		err := errors.New("vet panicked")
+		defer func() { vetErr <- err }()
+		err = b.vxlintVet(p)
+	})
+	buildErr := build()
+	if err := <-vetErr; err != nil {
+		return err
+	}
+	return buildErr
+}

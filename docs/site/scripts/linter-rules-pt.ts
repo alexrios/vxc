@@ -89,6 +89,12 @@ export const rulesPt: Record<string, { description: string; detail: string; why:
     "why": "`func init()` roda quando o pacote é importado, em uma ordem que quem importa não controla, e não pode receber argumentos nem retornar um erro. Seus efeitos colaterais (registrar um driver, ler um arquivo, definir um global) acontecem em todo programa e em todo teste que importa o pacote, queira ele ou não. Faça o trabalho em um construtor ou em uma função `Register` que o `main` chama.\n\nUm método chamado `init`, uma variável local chamada `init` e uma função chamada `Init` não são reportados. Arquivos gerados são pulados. Arquivos `_test.go` são verificados, como o `gochecknoinits` do golangci-lint faz.",
     "options": "Esta regra não tem opções."
   },
+  "silent-skip": {
+    "description": "Reporta x.Skip() e x.SkipNow() sem argumentos, em qualquer receptor, em arquivos _test.go.",
+    "detail": "Reporta x.Skip() e x.SkipNow() sem argumentos, em qualquer receiver, em arquivos _test.go.",
+    "why": "`t.Skip()` e `t.SkipNow()` interrompem um teste e o marcam como pulado sem mensagem alguma: uma execução verde esconde um teste que nunca rodou e nada diz por quê nem quando voltar a ele. Dê o motivo (`t.Skip(\"precisa de um banco\")`) ou faça o teste falhar.\n\nA regra reporta uma chamada de `Skip` ou `SkipNow` sem argumentos em qualquer receiver (`t`, `b`, `f`, `tb`), no início da chamada, com `t.Skip without a reason`. `Skip` com argumento e `Skipf` não são reportados. Só arquivos `_test.go` são verificados, e arquivos gerados são pulados.",
+    "options": "Esta regra não tem opções."
+  },
   "regexp-on-hot-path": {
     "description": "Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente.",
     "detail": "Reporta regexp.Compile, MustCompile, Match, MatchString e afins com um padrão constante dentro de um laço, e toda chamada de regexp em uma função quente.",
