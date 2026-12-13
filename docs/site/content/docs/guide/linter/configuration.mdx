@@ -74,6 +74,7 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `adr-ref` | `pedantic` | A design-record id in a comment is a house policy that valid code can break |
 | `clock-seam` | `suspicious` | A wall-clock read hides an input and makes code hard to test |
 | `env-root` | `suspicious` | An environment read outside the composition root hides an input |
+| `silent-skip` | `suspicious` | A skip with no reason hides a test that did not run |
 | `layout` | `restriction` | It bans folder names and import directions the project chose not to use |
 | `no-init` | `restriction` | It bans a language construct, `func init()` |
 | `forbid-call` | `restriction` | It bans the calls you list, `fmt.Print*` and `context.Background` by default |

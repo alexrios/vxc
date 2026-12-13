@@ -18,6 +18,7 @@
     "import-policy",
     "file-header",
     "decl-groups",
+    "silent-skip",
     "nolint-unused"
   ]
 }

@@ -15,6 +15,7 @@ var Summaries = map[string]string{
 	"layout":          "Reports folders outside the port/core/service/app layout and imports that point against the layers.",
 	"max-line-length": "Reports every line longer than line-length characters, each rune one and each tab tab-width, except lines starting with //go: or import and the lines of an import block.",
 	"no-init":         "Reports every package-level func init() with no receiver, in test files too, as golangci-lint does.",
+	"silent-skip":     "Reports x.Skip() and x.SkipNow() with no arguments, on any receiver, in _test.go files.",
 	"nolint-unused":   "Reports a //nolint directive that silences nothing for a rule that ran on the file.",
 	"named-result":    "Reports every named, non-blank result of a function, method or function literal with a body, unless an option exempts it.",
 	"blank-assign":    "Reports an assignment directly in a function body that holds more blank identifiers than max-blank-identifiers (2 by default).",

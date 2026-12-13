@@ -2,6 +2,7 @@
 lint:
   typed: [govet, staticcheck, unused]
   categories: {perf: error}
+  rules: {silent-skip: error}
   options:
     forbid-call:
       tests: false

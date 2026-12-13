@@ -19,6 +19,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/forbidcall"
 	"github.com/versatile-sh/vxc/lint/rules/hotfmt"
 	"github.com/versatile-sh/vxc/lint/rules/hotregexp"
+	"github.com/versatile-sh/vxc/lint/rules/silentskip"
 	"github.com/versatile-sh/vxc/lint/rules/sliceremove"
 
 	vx "github.com/versatile-sh/vxc/parser/ast"
@@ -158,7 +159,7 @@ func TestNodeRulesReportOnlyOnTheKindsTheyDeclare(t *testing.T) {
 }
 
 func TestEachRuleRunsOncePerFileOrByNodeKind(t *testing.T) {
-	byKind := map[string]bool{clockseam.Name: true, envroot.Name: true, forbidcall.Name: true, sliceremove.Name: true, hotregexp.Name: true, hotfmt.Name: true}
+	byKind := map[string]bool{clockseam.Name: true, envroot.Name: true, forbidcall.Name: true, sliceremove.Name: true, hotregexp.Name: true, hotfmt.Name: true, silentskip.Name: true}
 	for _, r := range rules.Default() {
 		if _, ok := r.(shallow.Rule); !ok {
 			t.Errorf("%s does not read the node store", r.Name())

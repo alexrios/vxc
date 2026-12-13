@@ -8,6 +8,7 @@ var Categories = map[string]string{
 	"doc-comment":     "style",
 	"adr-ref":         "pedantic",
 	"clock-seam":      "suspicious",
+	"silent-skip":     "suspicious",
 	"env-root":        "suspicious",
 	"layout":          "restriction",
 	"no-init":         "restriction",

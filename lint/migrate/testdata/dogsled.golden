@@ -24,6 +24,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   blank-assign: error
+  silent-skip: "off"
 options:
   blank-assign:
     max-blank-identifiers: 3
