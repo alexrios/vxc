@@ -74,6 +74,7 @@ type node struct {
 	hasFacts   bool
 	types      *types.Package
 	deep       cache.Key
+	exportFile string
 	ignored    []string
 	ignoredOK  bool
 	other      []string
@@ -307,6 +308,9 @@ func (n *node) process(ctx context.Context) {
 			return
 		}
 	}
+	if !n.keyed() && n.fromExport() {
+		return
+	}
 	var srcs [][]byte
 	var err error
 	n.phase(ctx, "read", func() { srcs, err = n.read() })
@@ -324,6 +328,9 @@ func (n *node) process(ctx context.Context) {
 	if hit {
 		nodeHit.Add(1)
 		n.noteIllTyped(slices.ContainsFunc(n.findings, func(f finding) bool { return f.Rule == typecheckRule }))
+		return
+	}
+	if n.fromExport() {
 		return
 	}
 	if n.mode == modeFacts && n.pkg.Standard && len(n.pkg.CgoFiles) > 0 && len(n.pkg.Compiled) == 0 {
@@ -482,7 +489,13 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 	}
 	n.export = data
 	if n.keyed() {
-		n.phase(ctx, "outhash", func() { n.out = n.outHash(pkg) })
+		n.phase(ctx, "outhash", func() {
+			if n.exportable() {
+				n.out = n.exportOut()
+				return
+			}
+			n.out = n.outHash(pkg)
+		})
 	}
 	return nil
 }
@@ -605,11 +618,14 @@ func (n *node) decode() error {
 		}
 	}
 	walk(n)
+	view[n.pkg.Path()] = n.types
+	if n.exportFile != "" {
+		return n.readExport(view)
+	}
 	data := n.exportData()
 	if data == nil {
 		return fmt.Errorf("package %q has no export data", n.pkg.ID)
 	}
-	view[n.pkg.Path()] = n.types
 	if _, err := gcshallow.IImportShallow(n.g.fset, gcshallow.GetPackagesFromMap(view), data, n.pkg.Path(), nil); err != nil {
 		return err
 	}

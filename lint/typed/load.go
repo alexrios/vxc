@@ -310,3 +310,29 @@ func loadFailure(err error) error {
 	msg := "Running error: context loading failed: failed to load packages: failed to load packages: failed to load with go/packages: err: " + gf.status.Error() + ": stderr: " + gf.stderr
 	return &typedapi.ExitError{Code: 3, Err: errors.New("level=error msg=" + strconv.Quote(msg))}
 }
+
+// GoExports runs go list -export -deps -test over patterns in dir and returns the export data file of every package that has one.
+// It builds what the build cache lacks, so call it only when the cache is warm.
+func (g GoList) GoExports(ctx context.Context, dir string, patterns []string) (ExportFiles, error) {
+	args := []string{"list", "-e", "-export", "-deps", "-test", "-json=ImportPath,Export"}
+	if len(g.Tags) > 0 {
+		args = append(args, "-tags="+strings.Join(g.Tags, ","))
+	}
+	raw, err := goCmd(ctx, dir, g.Environ, append(args, patterns...)...)
+	if err != nil {
+		return nil, err
+	}
+	out := ExportFiles{}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	for {
+		var p struct{ ImportPath, Export string }
+		if err := dec.Decode(&p); errors.Is(err, io.EOF) {
+			return out, nil
+		} else if err != nil {
+			return nil, fmt.Errorf("go list output: %w", err)
+		}
+		if p.Export != "" {
+			out[p.ImportPath] = p.Export
+		}
+	}
+}

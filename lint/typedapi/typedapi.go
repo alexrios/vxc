@@ -15,6 +15,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -40,8 +41,12 @@ type Request struct {
 	Build          string
 	Stop           bool
 	NoTests        bool
-	SkipOnIllTyped bool `json:",omitempty"`
-	Timed          bool `json:",omitempty"`
+	SkipOnIllTyped bool              `json:",omitempty"`
+	Timed          bool              `json:",omitempty"`
+	Exports        map[string]string `json:",omitempty"`
+	ExportsLate    bool              `json:",omitempty"`
+
+	LateExports func() map[string]string `json:"-"`
 }
 
 // Stats counts the packages a typed run listed, checked and replayed from the cache.
@@ -54,6 +59,7 @@ type Stats struct {
 	DepErrors int
 	Facts     int `json:",omitempty"`
 	Skipped   int `json:",omitempty"`
+	Exported  int `json:",omitempty"`
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (AnalyzerErrors repeats those of a failing analyzer),
@@ -156,7 +162,7 @@ const (
 
 // Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
 // check or linter back to its hosted analyzer.
-var Levers = []string{"critical-path", "cutoff", "list-cache", "memory-budget", "native", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
+var Levers = []string{"critical-path", "cutoff", "export-data", "list-cache", "memory-budget", "native", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
 
 // HostedPrefix starts a -typed-off entry that names one ported check to run hosted.
 const HostedPrefix = "native:"
@@ -248,8 +254,12 @@ func executableHash() string {
 // It cancels the run's context when a beat cannot be written, which means the asker has gone.
 func RespondContext(ctx context.Context, in io.Reader, out io.Writer, run func(context.Context, Request) (Outcome, error)) (stop bool, err error) {
 	var r Request
-	if err := json.NewDecoder(in).Decode(&r); err != nil {
+	dec := json.NewDecoder(in)
+	if err := dec.Decode(&r); err != nil {
 		return false, err
+	}
+	if r.ExportsLate {
+		r.LateExports = lateExports(dec)
 	}
 	var rep Reply
 	switch mine := Release(); {
@@ -267,6 +277,29 @@ func RespondContext(ctx context.Context, in io.Reader, out io.Writer, run func(c
 		rep.Outcome = o
 	}
 	return r.Stop, json.NewEncoder(out).Encode(rep)
+}
+
+type exportsMessage struct{ Exports map[string]string }
+
+func lateExports(dec *json.Decoder) func() map[string]string {
+	var arrived atomic.Pointer[map[string]string]
+	go func() {
+		var m exportsMessage
+		if dec.Decode(&m) == nil {
+			arrived.Store(&m.Exports)
+		}
+	}()
+	return func() map[string]string {
+		if m := arrived.Load(); m != nil {
+			return *m
+		}
+		return nil
+	}
+}
+
+// SendExports writes the export data files a Request with ExportsLate waits for; nil or empty tells the worker there are none.
+func SendExports(w io.Writer, files map[string]string) error {
+	return json.NewEncoder(w).Encode(exportsMessage{Exports: files})
 }
 
 func beating(parent context.Context, out io.Writer, run func(context.Context) (Outcome, error)) (Outcome, error) {

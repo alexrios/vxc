@@ -48,6 +48,7 @@ var leverSwitches = map[string]func(*tuning){
 	"printf-scan":    func(t *tuning) { t.levers.PrintfScan = false },
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
+	"export-data":    func(t *tuning) { t.levers.ExportData = false },
 	"native":         func(t *tuning) { t.levers.Native = false },
 	"vendor-deps":    func(t *tuning) { t.levers.VendorDeps = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
@@ -162,12 +163,12 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
 	s := res.Stats
-	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
+	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped, Exported: s.Exported}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
@@ -270,4 +271,14 @@ func version(noCache bool, index *cache.Files) string {
 		}
 		return fmt.Sprintf("exe-%x", sum)
 	})
+}
+
+func exportsOf(r typedapi.Request) func() typed.ExportFiles {
+	switch {
+	case len(r.Exports) > 0:
+		return func() typed.ExportFiles { return r.Exports }
+	case r.LateExports != nil:
+		return func() typed.ExportFiles { return r.LateExports() }
+	}
+	return nil
 }
