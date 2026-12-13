@@ -33,7 +33,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-no-tui` | Never draw the [live view](/docs/guide/test-runner/coding-agents#live-view) |
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
-| `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
+| `-granularity auto\|test\|package` | `package` (default) runs every test of a selected package; `auto` narrows a package to the tests that reach a change when its recorded run time repays the analysis, `test` always does ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
 | `-build go\|native\|scheduled` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c`; `scheduled` is `native` with vxtest also compiling the dependencies itself, as soon as their imports exist, with no `go list -export` run in front, and a run it cannot schedule (cgo, embedded files or `-race`, coverage, fuzzing, `-trimpath`, `-gcflags`, a profile in the closure) uses `native` and names why in the debug events (default `go`) |
 | `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
 | `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |
