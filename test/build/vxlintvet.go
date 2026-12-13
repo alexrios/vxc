@@ -203,10 +203,10 @@ func exited(exe string, waitErr error, stderr *tail) error {
 	return fmt.Errorf("vxlint worker %s %s", exe, msg)
 }
 
-func (r *vxlintRun) outputOf(files map[string]bool, rules []string) (string, error) {
+func (r *vxlintRun) findingsOf(files map[string]bool, rules []string) ([]vxlintFinding, error) {
 	<-r.done
 	if r.err != nil {
-		return "", r.err
+		return nil, r.err
 	}
 	var mine []vxlintFinding
 	for _, f := range r.findings {
@@ -217,6 +217,14 @@ func (r *vxlintRun) outputOf(files map[string]bool, rules []string) (string, err
 	slices.SortStableFunc(mine, func(a, b vxlintFinding) int {
 		return strings.Compare(a.Rule, b.Rule)
 	})
+	return mine, nil
+}
+
+func (r *vxlintRun) outputOf(files map[string]bool, rules []string) (string, error) {
+	mine, err := r.findingsOf(files, rules)
+	if err != nil {
+		return "", err
+	}
 	var sb strings.Builder
 	for _, f := range mine {
 		fmt.Fprintf(&sb, "%s:%d:%d: %s\n", f.Pos.Filename, f.Pos.Line, f.Pos.Column, f.Message)

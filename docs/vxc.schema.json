@@ -430,7 +430,7 @@
           ]
         },
         "vet-engine": {
-          "description": "Which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run, needs -build native). Default: go, else $VXTEST_VET_ENGINE. Configurable; one of go, vxlint.",
+          "description": "Which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run). Default: go, else $VXTEST_VET_ENGINE. Configurable; one of go, vxlint.",
           "enum": [
             "go",
             "vxlint"

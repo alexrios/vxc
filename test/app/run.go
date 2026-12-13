@@ -447,6 +447,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if rf.extra.fuzz != "" {
 		links = nil
 	}
+	vg := startGoVet(ctx, dir, o, rf, ldflags, missed)
 	kept := o.binaries(ld.env["GOCACHE"])
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
@@ -488,7 +489,12 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				dst := filepath.Join(bins, strconv.Itoa(n))
 				var mu sync.Mutex
 				sent := map[int]bool{}
+				var vetOn atomic.Bool
+				vetOn.Store(vg.covers(batch))
 				send := func(p *load.Package, dst string) {
+					if vetOn.Load() && !vg.clean(p) {
+						return
+					}
 					mu.Lock()
 					defer mu.Unlock()
 					if i := at[p]; !sent[i] {
@@ -508,8 +514,23 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						}
 					})
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds)
+				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
 				stop()
+				if vetOn.Load() {
+					if vg.broken(batch) {
+						vetOn.Store(false)
+						_ = os.RemoveAll(dst)
+						_ = os.MkdirAll(dst, 0o750)
+						batchErr, runErr = compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, false)
+					} else {
+						for _, p := range batch {
+							if fails, _ := vg.failures(p); len(fails) > 0 {
+								delete(names, execName(p.ImportPath)+".test")
+								done(p, vg.outcome(p, fails, rf.json, stderr))
+							}
+						}
+					}
+				}
 				var rest []*load.Package
 				for name, p := range names {
 					if v, bad := failedBuilds.Load(p.ImportPath); bad {
@@ -537,7 +558,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					}
 					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 					if os.MkdirAll(one, 0o750) == nil {
-						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nil)
+						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nil, false)
 						if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
 							send(p, one)
 							recovered = true
@@ -654,7 +675,7 @@ func resultFor(line, pkg string) bool {
 	return false
 }
 
-func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, failed *sync.Map) (string, error) {
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, failed *sync.Map, vetOff bool) (string, error) {
 	if o.build != "go" {
 		cmdline := rf.cmdPkgs
 		if cmdline == nil {
@@ -689,7 +710,11 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 		}
 	}
 	graph := o.actionGraph()
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), rf.coverBuild(), ldflags, importPaths(pkgs))
+	var skipVet []string
+	if vetOff {
+		skipVet = []string{"-vet=off"}
+	}
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), skipVet, rf.coverBuild(), ldflags, importPaths(pkgs))
 	var stderr bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
 	cmd.Stderr, cmd.Env = &stderr, append(cmd.Environ(), o.cacheProgEnv()...)
