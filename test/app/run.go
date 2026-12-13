@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -527,7 +528,8 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					}
 				}
 				var rest []*load.Package
-				for name, p := range names {
+				for _, p := range slices.SortedFunc(maps.Values(names), func(a, b *load.Package) int { return at[a] - at[b] }) {
+					name := execName(p.ImportPath) + ".test"
 					if v, bad := failedBuilds.Load(p.ImportPath); bad {
 						done(p, buildFailure(dir, p, v.(error), &shownOwners, rf.json, stderr))
 						continue
