@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -49,33 +50,42 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		}
 	}
 	env := environ(ctx)
-	resolved := map[string]*build.Batch{}
-	failed := map[string]error{}
-	var mu sync.Mutex
-	var wg sync.WaitGroup
-	phase("-", "resolve_start")
-	for dir, members := range groups {
-		wg.Go(func() {
-			defer recovery.Catch(ctx)
-			b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
-			mu.Lock()
-			resolved[dir], failed[dir] = b, err
-			mu.Unlock()
-		})
-	}
-	wg.Wait()
-	phase("-", "resolve_end")
 	objs := o.objects()
 	gate := make(chan struct{}, max(1, workers))
 	built := make([]bool, len(pkgs))
-	for i, p := range pkgs {
-		if native[i] == nil || failed[p.Module.Dir] != nil {
-			continue
+	reach := closureSizes(pkgs)
+	var wg sync.WaitGroup
+	for dir := range groups {
+		var order []int
+		for i := range pkgs {
+			if native[i] != nil && pkgs[i].Module.Dir == dir {
+				order = append(order, i)
+			}
 		}
-		gate <- struct{}{}
+		slices.SortStableFunc(order, func(a, b int) int { return reach[pkgs[a]] - reach[pkgs[b]] })
 		wg.Go(func() {
-			defer recovery.Done(ctx, func() { <-gate })
-			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil
+			defer recovery.Catch(ctx)
+			var builds sync.WaitGroup
+			for _, chunk := range resolveChunks(order) {
+				phase("-", "resolve_start")
+				members := make([]build.Package, len(chunk))
+				for k, i := range chunk {
+					members[k] = *native[i]
+				}
+				b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
+				phase("-", "resolve_end")
+				if err != nil {
+					continue
+				}
+				for _, i := range chunk {
+					builds.Go(func() {
+						gate <- struct{}{}
+						defer recovery.Done(ctx, func() { <-gate })
+						built[i] = buildNative(ctx, dst, *native[i], env, b, objs, in) == nil
+					})
+				}
+			}
+			builds.Wait()
 		})
 	}
 	wg.Wait()
@@ -113,4 +123,13 @@ func buildNative(ctx context.Context, dst string, p build.Package, env []string,
 	}
 	phase(p.ImportPath, "build_end")
 	return os.Rename(bin, filepath.Join(dst, execName(p.ImportPath)+".test"))
+}
+
+func resolveChunks(order []int) [][]int {
+	n := len(order)
+	if n < 12 {
+		return [][]int{order}
+	}
+	first, second := max(1, n/8), max(1, n/3)
+	return [][]int{order[:first], order[first:second], order[second:]}
 }
