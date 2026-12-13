@@ -19,7 +19,7 @@ inputs:
     description: true reports only findings on lines the change adds; the pull request's patch on pull_request events, the pushed range on push events, every finding on other events.
     default: "false"
   cache:
-    description: true keeps the vxc cache between runs with actions/cache.
+    description: true keeps the vxc cache between runs with actions/cache. One cache per job, matrix leg and working-directory; a run restores only a cache saved with the same go.sum and lint config.
     default: "true"
   golangci-lint-version:
     description: The golangci-lint release installed beside vxc for the linters of a .golangci.yml that vxc lint delegates to golangci-lint, only when the workspace holds a .golangci.yml, .yaml, .toml or .json. 2.15.0 is checked against the SHA-256 the action pins and its release's checksums file; another version against that file alone. Empty installs none. vxc matches golangci-lint 2.15.0 and warns on any other version.
@@ -44,14 +44,23 @@ runs:
         GOLANGCI_LINT_VERSION: ${{ inputs.golangci-lint-version }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/install.sh"
+    - id: cachekey
+      if: inputs.cache == 'true'
+      shell: bash
+      env:
+        VXC_VERSION: ${{ steps.install.outputs.version }}
+        VXC_JOB: ${{ github.job }}
+        VXC_JOB_INDEX: ${{ strategy.job-index }}
+        VXC_WORKDIR: ${{ inputs.working-directory }}
+        VXC_CONFIG_HASH: ${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}
+      run: bash "$GITHUB_ACTION_PATH/action/cache-key.sh"
     - if: inputs.cache == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/vxc-cache
-        key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}
+        key: ${{ steps.cachekey.outputs.key }}
         restore-keys: |
-          vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-
-          vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-
+          ${{ steps.cachekey.outputs.restore }}
     - id: lint
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -65,8 +74,8 @@ runs:
         VXC_BEFORE: ${{ github.event.before }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: bash "$GITHUB_ACTION_PATH/action/run.sh"
-    - if: always() && inputs.cache == 'true' && steps.install.outcome == 'success'
+    - if: always() && inputs.cache == 'true' && steps.cachekey.outcome == 'success'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.temp }}/vxc-cache
-        key: vxc-${{ steps.install.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/go.sum', '**/vxc.yml', '**/.vxlint.yml', '**/.golangci.yml', '**/.golangci.yaml') }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: ${{ steps.cachekey.outputs.save }}

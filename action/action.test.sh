@@ -127,4 +127,25 @@ run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=push VXC_BEFORE=000000000000000000000
 grep -q '::notice' "$tmp/runner/out" || fail "first push notice"
 run_in "$repo" VXC_ONLY_NEW=true VXC_EVENT=schedule
 [[ $(args) == "lint -format github" ]] || fail "schedule: $(args)"
+key_of() {
+  local name=$1
+  shift
+  rm -rf "$tmp/ck" && mkdir -p "$tmp/ck"
+  : >"$tmp/ck/output"
+  env GITHUB_OUTPUT="$tmp/ck/output" RUNNER_OS=Linux RUNNER_ARCH=X64 GITHUB_RUN_ID=11 GITHUB_RUN_ATTEMPT=2 \
+    VXC_VERSION=$v VXC_JOB=lint VXC_JOB_INDEX=0 VXC_WORKDIR=. VXC_CONFIG_HASH=cfgA "$@" bash "$here/cache-key.sh" || fail "cache-key.sh"
+  sed -n "s/^$name=//p" "$tmp/ck/output"
+}
+[[ $(key_of save) == "$(key_of key)-11-2" ]] || fail "save key is the exact key plus run id and attempt"
+[[ $(key_of restore) == "$(key_of key)-" ]] || fail "restore key is the exact key plus a dash"
+[[ $(key_of key) == vxc-$v-Linux-X64-*-cfgA ]] || fail "key shape: $(key_of key)"
+[[ $(key_of save) != "$(key_of save VXC_JOB=other)" ]] || fail "two jobs share a save key"
+[[ $(key_of save) != "$(key_of save VXC_JOB_INDEX=1)" ]] || fail "two matrix legs share a save key"
+[[ $(key_of save) != "$(key_of save VXC_WORKDIR=sub)" ]] || fail "two working directories share a save key"
+[[ $(key_of save) == "$(key_of save)" ]] || fail "save key not stable"
+[[ $(key_of restore VXC_CONFIG_HASH=cfgB) != "$(key_of key)"* ]] || fail "a restore key of another config matches the exact key"
+[[ $(key_of restore VXC_CONFIG_HASH=cfgB) != $(key_of restore) ]] || fail "restore key ignores the config hash"
+[[ $(key_of restore) == *-cfgA- ]] || fail "restore key does not end with the config hash"
+! grep -q 'vxc-\${{ steps.install.outputs.version }}-\${{ runner.os }}-\${{ runner.arch }}-$' "$here/../action.yml" || fail "action.yml keeps a bare restore-key"
+grep -q 'steps.cachekey.outputs.save' "$here/../action.yml" || fail "action.yml save key does not come from cache-key.sh"
 echo ok
