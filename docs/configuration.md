@@ -322,7 +322,7 @@ The command lines of a golangci-lint CI job run unchanged: a leading `run` is ac
 | `run ./pkg/...` | `vxlint ./pkg` | Works as-is |
 | `run ./pkg` | `vxlint ./pkg` | Works, but lints the sub-folders of `pkg` too: vxlint is always recursive, golangci-lint lints only that package |
 | `run ./... ./cmd/...` | `vxlint` | Works as-is: several paths are read as the one that holds the others |
-| `run ./cmd/... ./pkg/...` | `vxlint ./cmd`, then `vxlint ./pkg`, or `vxlint` | Not supported: paths that are not one tree are an error |
+| `run ./cmd/... ./pkg/...` | `vxlint ./cmd ./pkg` | Works as-is: both folders are linted in one run, and only findings under them are reported |
 | `-c path`, `--config path` | `-config path` | Alias |
 | `--no-config` | `-no-config` | Works as-is |
 | `--timeout 5m` | `-timeout 5m` | Works as-is, exit 4 when exceeded |

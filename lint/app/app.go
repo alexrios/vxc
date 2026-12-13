@@ -160,7 +160,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if !slices.Contains(output.Formats, *format) {
 		return fmt.Errorf("unknown format %q; known formats: %s", *format, strings.Join(output.Formats, ", "))
 	}
-	root, err := lintRoot(paths)
+	root, within, err := lintScope(paths)
 	if err != nil {
 		return err
 	}
@@ -241,7 +241,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		return err
 	}
 	found := 0
-	excluded, kept := excludedBy(cfg), scope.keeper()
+	excluded, kept := excludedBy(cfg), within.keeper(scope.keeper())
 	feed := walk.feed(excluded, kept, &found)
 	build := golang.NewBuild(buildTags, os.Environ())
 	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
@@ -338,7 +338,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings = scope.findings(res.Findings)
+	res.Findings = within.findings(scope.findings(res.Findings))
 	if *uniq && (cfg == nil || !cfg.NoUniq) {
 		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
 	}

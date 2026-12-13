@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -76,8 +77,13 @@ func dashed(name string) string {
 }
 
 func lintRoot(paths []string) (string, error) {
+	root, _, err := lintScope(paths)
+	return root, err
+}
+
+func lintScope(paths []string) (string, pathScope, error) {
 	if len(paths) == 0 {
-		return ".", nil
+		return ".", pathScope{}, nil
 	}
 	dirs := make([]string, len(paths))
 	for i, p := range paths {
@@ -85,10 +91,29 @@ func lintRoot(paths []string) (string, error) {
 	}
 	for i, d := range dirs {
 		if !slices.ContainsFunc(dirs, func(o string) bool { return !within(d, o) }) {
-			return dirs[i], nil
+			return dirs[i], pathScope{}, nil
 		}
 	}
-	return "", fmt.Errorf("vxlint lints one directory tree, not %d: %s; lint a folder that holds them all, or run vxlint once per folder", len(paths), strings.Join(paths, " "))
+	abs := make([]string, len(dirs))
+	for i, d := range dirs {
+		a, err := filepath.Abs(d)
+		if err != nil {
+			return "", pathScope{}, err
+		}
+		abs[i] = a
+	}
+	return relativeTo(commonDir(abs)), pathScope{dirs: abs}, nil
+}
+
+func relativeTo(abs string) string {
+	wd, err := os.Getwd()
+	if err != nil {
+		return abs
+	}
+	if rel, err := filepath.Rel(wd, abs); err == nil {
+		return rel
+	}
+	return abs
 }
 
 func pathDir(arg string) string {
