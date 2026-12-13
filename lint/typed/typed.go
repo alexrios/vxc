@@ -93,11 +93,12 @@ type Stats struct {
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
-// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check, Cut a stop after an ill-typed root.
+// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check and BrokenDirs their directories, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string
 	Broken     []string
+	BrokenDirs []string
 	Errors     []error
 	CacheErr   error
 	Stats      Stats
@@ -157,7 +158,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 	}
 	defer g.stopBackgroundExport()
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
-		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
@@ -599,11 +600,26 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
+	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
 	return r
+}
+
+func (g *graph) brokenDirs() []string {
+	broken := map[string]bool{}
+	for _, id := range g.brokenIDs() {
+		broken[id] = true
+	}
+	var dirs []string
+	for _, n := range g.nodes {
+		if broken[n.pkg.ID] && n.pkg.Dir != "" {
+			dirs = append(dirs, n.pkg.Dir)
+		}
+	}
+	slices.Sort(dirs)
+	return slices.Compact(dirs)
 }
 
 func (g *graph) brokenIDs() []string {

@@ -308,7 +308,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
 	if !*ignoreNolint && judging(cfg) {
-		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen); len(mine) > 0 {
+		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen, typedOut.BrokenDirs); len(mine) > 0 {
 			res.Findings = append(res.Findings, mine...)
 			port.SortFindings(res.Findings)
 		}

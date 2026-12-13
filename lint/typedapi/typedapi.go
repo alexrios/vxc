@@ -54,11 +54,12 @@ type Stats struct {
 }
 
 // Outcome is what a typed run reports: findings, the errors that fail the run (AnalyzerErrors repeats those of a failing analyzer),
-// cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check, Cut for a stop after an ill-typed root.
+// cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check and BrokenDirs for their directories, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings       []port.Finding
 	Errors         []string
 	Broken         []string `json:",omitempty"`
+	BrokenDirs     []string `json:",omitempty"`
 	AnalyzerErrors []string `json:",omitempty"`
 	Uncompiled     bool     `json:",omitempty"`
 	Cut            bool     `json:",omitempty"`
