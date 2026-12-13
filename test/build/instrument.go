@@ -61,6 +61,10 @@ func (in Instrument) roots() []string {
 	return out
 }
 
+func (in Instrument) exportsReusable() bool {
+	return in.Cover == nil && !in.Fuzz && len(in.Gcflags) == 0 && len(in.Asmflags) == 0
+}
+
 func (in Instrument) fileTags() []string {
 	if in.Race {
 		return append(slices.Clone(in.Tags), "race")

@@ -163,3 +163,63 @@ func TestWithoutAFactCacheDirectoryTheWorkerRunsWithNoCache(t *testing.T) {
 		t.Fatalf("request %s: %v; the worker must not fall back to the user cache directory", raw, err)
 	}
 }
+
+func TestTheWorkerGetsTheExportFilesAfterItsRequestAndStdinThenCloses(t *testing.T) {
+	captured := filepath.Join(t.TempDir(), "stdin")
+	exe, _ := fakeWorker(t, "cat >"+captured+"\necho '{\"Outcome\":{}}'")
+	vx := startVxlintWith(t.Context(), exe, t.TempDir(), nil, []string{"ex/a"}, []string{"printf"}, vxlintFacts{LateExports: true})
+	vx.provideExports(map[string]string{"fmt": "/cache/fmt.a"})
+	b, p := fixtureBatch(t, vx)
+	if err := b.vxlintVet(p); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(captured)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	var req vxlintRequest
+	var late exportsMessage
+	if err := dec.Decode(&req); err != nil || !req.ExportsLate {
+		t.Fatalf("request %s: %v", raw, err)
+	}
+	if err := dec.Decode(&late); err != nil || late.Exports["fmt"] != "/cache/fmt.a" {
+		t.Fatalf("second message %s: %v", raw, err)
+	}
+}
+
+func TestAWorkerWaitingForExportFilesIsReleasedWhenThereAreNone(t *testing.T) {
+	exe, _ := fakeWorker(t, "cat >/dev/null\necho '{\"Outcome\":{}}'")
+	vx := startVxlintWith(t.Context(), exe, t.TempDir(), nil, []string{"ex/a"}, []string{"printf"}, vxlintFacts{LateExports: true})
+	vx.provideExports(nil)
+	b, p := fixtureBatch(t, vx)
+	done := make(chan error, 1)
+	go func() { done <- b.vxlintVet(p) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("the worker kept waiting for export files nobody will send")
+	}
+}
+
+func TestExportFilesAreOnlyHandedOutForTheBuildTheListCoveredEverywhere(t *testing.T) {
+	cases := map[string]struct {
+		in   Instrument
+		want bool
+	}{
+		"plain":    {Instrument{}, true},
+		"race":     {Instrument{Race: true}, true},
+		"cover":    {Instrument{Cover: &Cover{Mode: "set"}}, false},
+		"fuzz":     {Instrument{Fuzz: true}, false},
+		"gcflags":  {Instrument{Gcflags: PackageFlags{"-N"}}, false},
+		"asmflags": {Instrument{Asmflags: PackageFlags{"-v"}}, false},
+	}
+	for name, c := range cases {
+		if got := c.in.exportsReusable(); got != c.want {
+			t.Errorf("%s: %v, want %v", name, got, c.want)
+		}
+	}
+}

@@ -23,6 +23,8 @@ const (
 
 var workerSilence = 20 * time.Second
 
+type exportsMessage struct{ Exports map[string]string }
+
 type vxlintRequest struct {
 	Root     string
 	Patterns []string
@@ -34,11 +36,14 @@ type vxlintRequest struct {
 	NoCache  bool
 	Remote   string
 	Tags     []string
+
+	ExportsLate bool `json:",omitempty"`
 }
 
 type vxlintFacts struct {
 	Dir, Remote string
 	Tags        []string
+	LateExports bool
 }
 
 type vxlintFinding struct {
@@ -63,6 +68,15 @@ type vxlintRun struct {
 	done     chan struct{}
 	findings []vxlintFinding
 	err      error
+	exports  chan map[string]string
+	provided sync.Once
+}
+
+func (r *vxlintRun) provideExports(files map[string]string) {
+	if r == nil || r.exports == nil {
+		return
+	}
+	r.provided.Do(func() { r.exports <- files })
 }
 
 type tail struct {
@@ -128,15 +142,18 @@ func startVxlint(ctx context.Context, exe, dir string, env []string, patterns, n
 
 func startVxlintWith(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) *vxlintRun {
 	run := &vxlintRun{done: make(chan struct{})}
+	if facts.LateExports {
+		run.exports = make(chan map[string]string, 1)
+	}
 	go func() {
 		defer recovery.Done(ctx, func() { close(run.done) })
 		run.err = errors.New("vxlint worker panicked")
-		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts)
+		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts, run.exports)
 	}()
 	return run
 }
 
-func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) ([]vxlintFinding, error) {
+func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts, exports <-chan map[string]string) ([]vxlintFinding, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, vxlintWorkerCommand)
@@ -172,11 +189,24 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		defer recovery.Done(ctx, func() { reaped <- waitErr })
 		waitErr = cmd.Wait()
 	}()
-	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags}
+	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags, ExportsLate: exports != nil}
 	if err := json.NewEncoder(in).Encode(req); err != nil {
 		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
-	_ = in.Close()
+	if exports == nil {
+		_ = in.Close()
+	} else {
+		go func() {
+			defer in.Close()
+			select {
+			case files := <-exports:
+				if len(files) > 0 {
+					_ = json.NewEncoder(in).Encode(exportsMessage{Exports: files})
+				}
+			case <-ctx.Done():
+			}
+		}()
+	}
 	silence := time.NewTimer(workerSilence)
 	defer silence.Stop()
 	for {
