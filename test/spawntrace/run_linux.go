@@ -86,6 +86,12 @@ var (
 // Serve runs first in main and in TestMain: it becomes the launcher of a traced command when Run started this process
 // for that, and otherwise arms Run for this process.
 func Serve(args []string) {
+	if len(args) > 1 && args[1] == launchProbeArg {
+		os.Exit(probeNotify())
+	}
+	if len(args) > 2 && args[1] == launchNotifyArg {
+		os.Exit(launchNotify(args[2:]))
+	}
 	if len(args) > 2 && (args[1] == launchArg || args[1] == launchExactArg) {
 		os.Exit(launch(args[2:], args[1] == launchExactArg))
 	}
@@ -119,6 +125,8 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 	if err != nil || !armed.Load() || disabled.Load() {
 		return Trace{}, ErrUnsupported
 	}
+	notify := !exact && notifyWanted()
+	lastNotify.Store(notify)
 	goR, goW, err := os.Pipe()
 	if err != nil {
 		return Trace{}, ErrUnsupported
@@ -134,8 +142,26 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 		argv = []string{cmd.Path}
 	}
 	arg := launchArg
-	if exact {
+	switch {
+	case exact:
 		arg = launchExactArg
+	case notify:
+		arg = launchNotifyArg
+	}
+	extra := []*os.File{goR, ackW}
+	sockParent := -1
+	var sockChild *os.File
+	if notify {
+		sp, err := unix.Socketpair(unix.AF_UNIX, unix.SOCK_STREAM|unix.SOCK_CLOEXEC, 0)
+		if err != nil {
+			goR.Close()
+			goW.Close()
+			ackR.Close()
+			ackW.Close()
+			return Trace{}, ErrUnsupported
+		}
+		sockParent, sockChild = sp[0], os.NewFile(uintptr(sp[1]), "spawntrace-listener")
+		extra = append(extra, sockChild)
 	}
 	cancelled := make(chan struct{})
 	if cmd.Cancel != nil {
@@ -150,12 +176,16 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 	}
 	cmd.Args = slices.Concat([]string{self, arg, cmd.Path}, argv)
 	cmd.Path = self
-	cmd.ExtraFiles = []*os.File{goR, ackW}
+	cmd.ExtraFiles = extra
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	release, err := proc.Start(cmd)
 	goR.Close()
 	ackW.Close()
+	if sockChild != nil {
+		sockChild.Close()
+		defer unix.Close(sockParent)
+	}
 	if err != nil {
 		goW.Close()
 		ackR.Close()
@@ -174,25 +204,34 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 		disabled.Store(true)
 		return Trace{}, ErrUnsupported
 	}
-	var tidb [4]byte
-	if !readFull(ackR, tidb[:]) {
-		return abort()
-	}
 	done := make(chan result, 1)
 	reaped := make(chan struct{})
 	defer close(reaped)
-	attached := make(chan error, 1)
 	rootGone := make(chan struct{})
-	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
-	startTracer(func() {
-		trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, reaped, done, func() { _ = proc.Kill(cmd) })
-	})
-	if err := <-attached; err != nil {
-		if res := <-done; res.panicked != nil {
-			_, _ = abort()
-			return Trace{}, &PanicError{*res.panicked}
+	if notify {
+		lfd, ok := receiveListener(sockParent)
+		if !ok {
+			return abort()
 		}
-		return abort()
+		sv := startSupervisors(lfd, pid, roots, cmd.Env, func() { _ = proc.Kill(cmd) })
+		startTracer(func() { sv.watch(pid, rootGone, reaped, done) })
+	} else {
+		var tidb [4]byte
+		if !readFull(ackR, tidb[:]) {
+			return abort()
+		}
+		attached := make(chan error, 1)
+		tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
+		startTracer(func() {
+			trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, reaped, done, func() { _ = proc.Kill(cmd) })
+		})
+		if err := <-attached; err != nil {
+			if res := <-done; res.panicked != nil {
+				_, _ = abort()
+				return Trace{}, &PanicError{*res.panicked}
+			}
+			return abort()
+		}
 	}
 	_, werr := goW.Write([]byte{1})
 	goW.Close()
@@ -271,13 +310,19 @@ func launch(args []string, exact bool) int {
 		break
 	}
 	syscall.Close(3)
-	if !exact && installFilter() != nil {
-		return 125
+	if !exact {
+		if _, err := installFilter(false); err != nil {
+			return 125
+		}
 	}
 	syscall.CloseOnExec(4)
 	if _, err := syscall.Write(4, b[:]); err != nil {
 		return 125
 	}
+	return execArgs(args)
+}
+
+func execArgs(args []string) int {
 	var err error
 	for range execTries {
 		if err = syscall.Exec(args[0], args[1:], syscall.Environ()); err != syscall.ETXTBSY {
@@ -289,36 +334,46 @@ func launch(args []string, exact bool) int {
 	return 127
 }
 
-func installFilter() error {
-	prog := buildFilter()
+func installFilter(notify bool) (int, error) {
+	prog := buildFilterFor(notify)
 	if err := unix.Prctl(unix.PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0); err != nil {
-		return err
+		return -1, err
+	}
+	var flags uintptr
+	if notify {
+		flags = unix.SECCOMP_FILTER_FLAG_NEW_LISTENER
 	}
 	fp := unix.SockFprog{Len: uint16(len(prog)), Filter: &prog[0]}
-	_, _, e := unix.Syscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER, 0, uintptr(unsafe.Pointer(&fp)))
+	fd, _, e := unix.Syscall(unix.SYS_SECCOMP, unix.SECCOMP_SET_MODE_FILTER, flags, uintptr(unsafe.Pointer(&fp)))
 	runtime.KeepAlive(prog)
 	if e != 0 {
-		return e
+		return -1, e
 	}
-	return nil
+	return int(fd), nil
 }
 
-func buildFilter() []unix.SockFilter {
+func buildFilter() []unix.SockFilter { return buildFilterFor(false) }
+
+func buildFilterFor(notify bool) []unix.SockFilter {
 	nrs := slices.Sorted(maps.Keys(calls))
 	load := func(off uint32) unix.SockFilter {
 		return unix.SockFilter{Code: unix.BPF_LD | unix.BPF_W | unix.BPF_ABS, K: off}
 	}
 	ret := func(v uint32) unix.SockFilter { return unix.SockFilter{Code: unix.BPF_RET | unix.BPF_K, K: v} }
+	trap := uint32(unix.SECCOMP_RET_TRACE)
+	if notify {
+		trap = unix.SECCOMP_RET_USER_NOTIF
+	}
 	f := []unix.SockFilter{
 		load(4),
 		{Code: unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K, Jt: 1, K: auditArch},
-		ret(unix.SECCOMP_RET_TRACE),
+		ret(trap),
 		load(0),
 	}
 	for i, nr := range nrs {
 		f = append(f, unix.SockFilter{Code: unix.BPF_JMP | unix.BPF_JEQ | unix.BPF_K, Jt: uint8(len(nrs) - i), K: uint32(nr)})
 	}
-	return append(f, ret(unix.SECCOMP_RET_ALLOW), ret(unix.SECCOMP_RET_TRACE))
+	return append(f, ret(unix.SECCOMP_RET_ALLOW), ret(trap))
 }
 
 type tracer struct {
@@ -332,6 +387,7 @@ type tracer struct {
 	self       int
 	exact      bool
 	privileged bool
+	skip       []string
 }
 
 func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, reaped <-chan struct{}, done chan<- result, kill func()) {
@@ -656,6 +712,10 @@ func (t *tracer) syscall(pid int) bool {
 		return false
 	}
 	nr, a := decode(&r)
+	return t.observe(pid, nr, a)
+}
+
+func (t *tracer) observe(pid int, nr uint64, a [5]uint64) bool {
 	c, ok := calls[nr]
 	if !ok {
 		_, known := benign()[nr]
@@ -674,6 +734,9 @@ func (t *tracer) syscall(pid int) bool {
 	}
 	p, ok := t.readString(pid, uintptr(a[c.path]))
 	if !ok {
+		return false
+	}
+	if t.underSkipped(p) {
 		return false
 	}
 	dirfd := atFDCWD
@@ -805,4 +868,16 @@ func (t *tracer) readString(pid int, addr uintptr) (string, bool) {
 	}
 	t.complete = false
 	return "", false
+}
+
+func (t *tracer) underSkipped(p string) bool {
+	if len(t.skip) == 0 || p == "" || p[0] != '/' {
+		return false
+	}
+	for _, s := range t.skip {
+		if p == s || strings.HasPrefix(p, s+"/") {
+			return !strings.Contains(p, "/../")
+		}
+	}
+	return false
 }
