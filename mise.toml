@@ -49,6 +49,11 @@ description = "vxlint, every rule and the repository's config (which also runs t
 depends = ["tools"]
 run = "for m in kit lint bench fmt parser test cmd/vxc; do .bin/vxlint -full-parse -config vxc.yml $m || exit 1; done"
 
+[tasks."lint:local"]
+description = "What the vlint and vxlint CI jobs report, through vxlint alone: vxlint with vxc.yml (the vxlint job) and vxlint with .config/lint/.golangci.yml (the vlint job's analyzers, delegating the rest to golangci-lint), on each module, at zero findings; tools/lint-local.sh <dir>... lints the given directories"
+depends = ["tools"]
+run = "tools/lint-local.sh"
+
 [tasks."lint:complexity"]
 description = "Function complexity ceiling, delegated to golangci-lint (gocognit 126, gocyclo 70, the worst functions today; lower it as functions are split, never raise it): vxlint has no complexity analyzer yet"
 run = "for m in kit lint bench fmt parser test cmd/vxc; do (cd $m && golangci-lint run --allow-parallel-runners -c \"$OLDPWD/.config/lint/.golangci-complexity.yml\" ./...) || exit 1; done"
@@ -58,7 +63,7 @@ description = "The lint the merge gate runs: lint without the vlint and golangci
 run = [
   { task = "fmt:check" },
   { task = "vet" },
-  { task = "lint:vx" },
+  { task = "lint:local" },
   { task = "lint:complexity" },
   { task = "directives" },
   { task = "debug:off" },
@@ -209,8 +214,9 @@ description = "go build ./... in every module of go.work and in bench (its own b
 run = "tools/build-all.sh"
 
 [tasks."guards:test"]
+depends = ["tools"]
 description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pr-body-check.sh refuses an outside pull request body without one Closes line, a required section, the AI disclosure, a filled Performance block on a perf title, or with more than two commits; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "tools/timed.test.sh", "tools/pr-body-check.test.sh", "action/action.test.sh"]
+run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/lint-local.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "tools/timed.test.sh", "tools/pr-body-check.test.sh", "action/action.test.sh"]
 
 [tasks."test:wall"]
 description = "Per-package wall of every module under -race: fails when one package takes over 10 minutes (TEST_WALL_LIMIT_SECS overrides), so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary); prints the ten slowest packages of each module"
