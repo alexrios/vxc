@@ -136,13 +136,15 @@ func fileSums(files []string) ([]string, error) {
 	}
 	var wg sync.WaitGroup
 	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
+	var g recovery.Guard
 	for i, f := range files {
 		sem <- struct{}{}
 		wg.Go(func() {
-			defer func() { <-sem }()
+			defer g.Done(func() { <-sem })
 			sums[i], errs[i] = fileSum(f)
 		})
 	}
 	wg.Wait()
+	g.Rethrow()
 	return sums, errors.Join(errs...)
 }
