@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/recovery"
@@ -49,6 +51,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		}
 	}
 	env := environ(ctx)
+	objs := o.objects()
 	resolved := map[string]*build.Batch{}
 	failed := map[string]error{}
 	var mu sync.Mutex
@@ -56,14 +59,13 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	for dir, members := range groups {
 		wg.Go(func() {
 			defer recovery.Catch(ctx)
-			b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
+			b, err := resolveBatch(ctx, o.build, objs, env, in, members)
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
 			mu.Unlock()
 		})
 	}
 	wg.Wait()
-	objs := o.objects()
 	gate := make(chan struct{}, max(1, workers))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {
@@ -77,6 +79,9 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		})
 	}
 	wg.Wait()
+	for _, b := range resolved {
+		b.Close()
+	}
 	var left []*load.Package
 	for i, p := range pkgs {
 		if !built[i] {
@@ -84,6 +89,19 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		}
 	}
 	return left
+}
+
+func resolveBatch(ctx context.Context, mode string, objs *build.Objects, env []string, in build.Instrument, members []build.Package) (*build.Batch, error) {
+	if mode == "scheduled" {
+		b, err := build.ResolveScheduled(ctx, members[0].Dir, env, in, members, objs)
+		if err == nil || !errors.Is(err, build.ErrUnsupported) {
+			return b, err
+		}
+		if debug.Enabled() {
+			debug.Event("test.build", "scheduled", err.Error())
+		}
+	}
+	return build.Resolve(ctx, members[0].Dir, env, in, members)
 }
 
 func nativePackage(p *load.Package) (build.Package, bool) {

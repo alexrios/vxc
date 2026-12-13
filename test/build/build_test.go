@@ -137,42 +137,50 @@ func runBinary(t *testing.T, bin, dir string, args ...string) (int, string) {
 	return 0, string(out)
 }
 
+func goTestBinary(t *testing.T, pdir string) string {
+	t.Helper()
+	ref := filepath.Join(t.TempDir(), "ref.test")
+	cmd := exec.CommandContext(t.Context(), "go", "test", "-c", "-o", ref, ".")
+	cmd.Dir = pdir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("go test -c: %v\n%s", err, out)
+	}
+	return ref
+}
+
+func sameBehaviour(t *testing.T, ref, bin, pdir string) {
+	t.Helper()
+	for _, args := range [][]string{
+		{"-test.v=true"},
+		{},
+		{"-test.list=."},
+		{"-test.v=test2json", "-test.run=Add|Sub|A$"},
+	} {
+		wantCode, want := runBinary(t, ref, pdir, args...)
+		gotCode, got := runBinary(t, bin, pdir, args...)
+		want, got = durations.ReplaceAllString(want, "D"), durations.ReplaceAllString(got, "D")
+		if wantCode != gotCode || want != got {
+			t.Errorf("%v: exit go test -c %d, built %d\ngo test -c:\n%s\nbuilt:\n%s", args, wantCode, gotCode, want, got)
+		}
+	}
+}
+
+func fixturePackage(f fixture, dir string) build.Package {
+	return build.Package{ImportPath: "example.com/m/p", Dir: filepath.Join(dir, "p"), ModulePath: "example.com/m", GoVersion: f.goVersion, GoFiles: f.goFiles, TestGoFiles: f.testGoFiles, XTestGoFiles: f.xtestGoFiles}
+}
+
 func TestANativeTestBinaryBehavesLikeTheOneGoTestBuilds(t *testing.T) {
 	for _, f := range fixtures {
 		t.Run(f.name, func(t *testing.T) {
 			environ := env(t)
 			dir := setup(t, f)
-			pdir := filepath.Join(dir, "p")
-			ref := filepath.Join(t.TempDir(), "ref.test")
-			cmd := exec.CommandContext(t.Context(), "go", "test", "-c", "-o", ref, ".")
-			cmd.Dir = pdir
-			if out, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("go test -c: %v\n%s", err, out)
-			}
+			ref := goTestBinary(t, filepath.Join(dir, "p"))
 			bin := filepath.Join(t.TempDir(), "native.test")
-			work := t.TempDir()
-			req := build.Request{
-				Package: build.Package{ImportPath: "example.com/m/p", Dir: pdir, ModulePath: "example.com/m", GoVersion: f.goVersion, GoFiles: f.goFiles, TestGoFiles: f.testGoFiles, XTestGoFiles: f.xtestGoFiles},
-				Binary:  bin,
-				Work:    work,
-				Env:     environ,
-			}
+			req := build.Request{Package: fixturePackage(f, dir), Binary: bin, Work: t.TempDir(), Env: environ}
 			if err := build.Build(t.Context(), req); err != nil {
 				t.Fatal(err)
 			}
-			for _, args := range [][]string{
-				{"-test.v=true"},
-				{},
-				{"-test.list=."},
-				{"-test.v=test2json", "-test.run=Add|Sub|A$"},
-			} {
-				wantCode, want := runBinary(t, ref, pdir, args...)
-				gotCode, got := runBinary(t, bin, pdir, args...)
-				want, got = durations.ReplaceAllString(want, "D"), durations.ReplaceAllString(got, "D")
-				if wantCode != gotCode || want != got {
-					t.Errorf("%v: exit go test -c %d, native %d\ngo test -c:\n%s\nnative:\n%s", args, wantCode, gotCode, want, got)
-				}
-			}
+			sameBehaviour(t, ref, bin, filepath.Join(dir, "p"))
 		})
 	}
 }
