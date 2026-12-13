@@ -339,3 +339,18 @@ func TestCheckAppliesGofumptExtraRulesAsGolangciLintDoes(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckReportsAGolinesChangeAtTheLongLine(t *testing.T) {
+	const long = "package fx\n\nfunc F(aaaaaaaaaaaaaaaaaaaa int, bbbbbbbbbbbbbbbbbbbb int, cccccccccccccccccccc int, dddddddddddddddddddd int, eeeeeeeeeeeeeeeee int) {\n}\n"
+	dir := checkModule(t, "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [golines]\n", map[string]string{"a.go": long, "ok.go": "package fx\n"})
+	found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "golines", "strict")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reported(dir, found); !slices.Equal(got, []string{"a.go golines:3"}) {
+		t.Fatalf("reported %v, want one golines finding at the long line", got)
+	}
+	if found[0].Message != unformattedMessage {
+		t.Fatalf("message %q", found[0].Message)
+	}
+}

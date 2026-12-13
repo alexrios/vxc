@@ -1,0 +1,65 @@
+name: vxtest-build-modes
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: vxc ref that builds vxtest
+        required: true
+        default: main
+      corpora:
+        description: JSON array of corpora, each {repo, ref, dir, pkgs}, measured in its own job
+        required: true
+        default: '[{"repo":"gorilla/mux","ref":"v1.8.1","dir":"","pkgs":"./..."},{"repo":"stretchr/testify","ref":"v1.11.1","dir":"","pkgs":"./assert"},{"repo":"etcd-io/etcd","ref":"v3.6.4","dir":"server","pkgs":"./etcdserver"},{"repo":"gohugoio/hugo","ref":"v0.150.0","dir":"","pkgs":"./hugolib"}]'
+      runs:
+        description: Timed runs per scenario and tool
+        default: "5"
+      cgo:
+        description: Value of CGO_ENABLED for the whole job (empty leaves the runner default)
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+  GIT_TERMINAL_PROMPT: "0"
+
+jobs:
+  modes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        corpus: ${{ fromJSON(inputs.corpora) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: vxtest-build-modes
+      - name: build vxtest
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          mise exec -- go build -o "$RUNNER_TEMP/bin/vxtest" ./test/cmd/vxtest
+      - name: measure
+        env:
+          REPO: ${{ matrix.corpus.repo }}
+          REF: ${{ matrix.corpus.ref }}
+          DIR: ${{ matrix.corpus.dir }}
+          PKGS: ${{ matrix.corpus.pkgs }}
+          RUNS: ${{ inputs.runs }}
+          CGO: ${{ inputs.cgo }}
+        run: |
+          export VXTEST="$RUNNER_TEMP/bin/vxtest" OUT="$RUNNER_TEMP/out"
+          [ -z "$CGO" ] || export CGO_ENABLED="$CGO"
+          mise exec -- tools/vxtest-build-modes.sh "$REPO" "$REF" "$DIR" "$PKGS" "$RUNS"
+          python3 tools/vxtest-build-modes-summary.py "$OUT" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: vxtest-build-modes-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/out

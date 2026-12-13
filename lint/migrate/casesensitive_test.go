@@ -79,3 +79,14 @@ func TestV1ExcludeRulesMatchTextAndSourceCaseInsensitively(t *testing.T) {
 		})
 	}
 }
+
+func TestV1ExcludeMessageFiltersBecomeTextExclusions(t *testing.T) {
+	for _, c := range []struct{ issues, want string }{
+		{"  exclude: [\"DON'T USE\"]\n", "(?i)DON'T USE"},
+		{"  exclude: [\"DON'T USE\"]\n  exclude-case-sensitive: true\n", "DON'T USE"},
+	} {
+		if got := migrateV1Issues(t, c.issues); !strings.Contains(got, c.want) {
+			t.Errorf("issues %q: config lacks %q:\n%s", c.issues, c.want, got)
+		}
+	}
+}

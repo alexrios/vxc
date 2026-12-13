@@ -21,9 +21,6 @@ func TestVetEngineFollowsFlagThenEnvThenConfig(t *testing.T) {
 	if _, err := parse(t.Context(), dir, []string{"-vet-engine", "go"}, io.Discard); err != nil {
 		t.Fatalf("flag must beat env: %v", err)
 	}
-	if _, err := parse(t.Context(), dir, nil, io.Discard); err == nil || !strings.Contains(err.Error(), "needs -build native") {
-		t.Fatalf("env vxlint with the default build must say it needs -build native: %v", err)
-	}
 }
 
 func TestVetEngineDefaultsToGo(t *testing.T) {

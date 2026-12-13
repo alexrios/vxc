@@ -9,13 +9,12 @@ package modernize
 import (
 	"strings"
 
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"golang.org/x/tools/go/analysis"
 )
 
 var importCommentAnalyzer = &analysis.Analyzer{
 	Name: "importcomment",
-	Doc:  analyzerutil.MustExtractDoc(doc, "importcomment"),
+	Doc:  docOf("importcomment"),
 	URL:  "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_importcomment",
 	Run:  importcomment,
 }

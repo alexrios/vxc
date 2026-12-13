@@ -45,6 +45,7 @@ for b in vxc vxc-typed; do
   install -m 0755 "$work/$name/$b" "$work/bin/$b"
 done
 golangci=${GOLANGCI_LINT_VERSION-2.15.0}
+[[ ${VXC_INSTALL_ONLY:-false} != true ]] || golangci=
 golangci=${golangci#v}
 config=$(find "${GITHUB_WORKSPACE:-$PWD}" -name .git -prune -o -type f \( -name .golangci.yml -o -name .golangci.yaml -o -name .golangci.toml -o -name .golangci.json \) -print -quit)
 if [[ -n $golangci && -z $config ]]; then

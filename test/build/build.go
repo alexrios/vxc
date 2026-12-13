@@ -485,6 +485,10 @@ func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[s
 }
 
 func list(ctx context.Context, dir string, env []string, fields string, args []string) ([]listed, error) {
+	return listAs[listed](ctx, dir, env, fields, args)
+}
+
+func listAs[T any](ctx context.Context, dir string, env []string, fields string, args []string) ([]T, error) {
 	head := []string{"list", "-e", "-buildvcs=false", "-json=" + fields}
 	if strings.Contains(fields, "CompiledGoFiles") {
 		head = append(head, "-compiled")
@@ -497,10 +501,10 @@ func list(ctx context.Context, dir string, env []string, fields string, args []s
 	if err != nil {
 		return nil, fmt.Errorf("%w: go list: %w: %s", ErrUnsupported, err, strings.TrimSpace(stderr.String()))
 	}
-	var all []listed
+	var all []T
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for {
-		var l listed
+		var l T
 		if err := dec.Decode(&l); errors.Is(err, io.EOF) {
 			return all, nil
 		} else if err != nil {
@@ -573,9 +577,32 @@ func (c compiler) trimpath(pkg, dir string) string {
 	return c.trim(pkg) + dir + "=>"
 }
 
-// CompileError is a failed tool run with its output; Desc is the header go prints for a failed compile.
+// CompileError is a failed tool run with its output; Desc is the header go prints for a failed compile and Dir the
+// directory of the sources, whose prefix go shortens in the output.
 type CompileError struct {
-	Package, Tool, Desc, Work, Output string
+	Package, Tool, Desc, Dir, Work, Output string
+}
+
+// Header is the text after "# " that go test prints above a compile failure.
+func (e *CompileError) Header() string { return cmp.Or(e.Desc, e.Package) }
+
+// Shown is the tool output with the source directory shortened against cwd, as go prints it.
+func (e *CompileError) Shown(cwd string) string { return ShortenDir(e.Output, e.Dir, cwd) }
+
+// ShortenDir rewrites the occurrences of dir that start a word or a line of out to dir relative to cwd, as go does.
+func ShortenDir(out, dir, cwd string) string {
+	if dir == "" {
+		return out
+	}
+	rel := dir
+	if r, err := filepath.Rel(cwd, dir); err == nil && len(r) < len(dir) {
+		rel = r
+	}
+	s := "\n" + out
+	s = strings.ReplaceAll(s, " "+dir, " "+rel)
+	s = strings.ReplaceAll(s, "\n"+dir, "\n"+rel)
+	s = strings.ReplaceAll(s, "\n\t"+dir, "\n\t"+rel)
+	return strings.TrimPrefix(s, "\n")
 }
 
 // Error prints the package header go prints and the tool's output.
@@ -615,6 +642,15 @@ func (c compiler) tool(ctx context.Context, dir, pkg, path string, args, env []s
 	return nil
 }
 
+func sourceDir(files []string, work string) string {
+	for _, f := range files {
+		if !strings.HasPrefix(f, work+string(filepath.Separator)) {
+			return filepath.Dir(f)
+		}
+	}
+	return ""
+}
+
 func described(err error, desc string) error {
 	if ce, ok := errors.AsType[*CompileError](err); ok && ce.Tool == "compile" {
 		ce.Desc = desc
@@ -650,6 +686,9 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 		return out, nil
 	}
 	if err := c.run(ctx, pkg, "compile", slices.Concat([]string{"-o", out, "-importcfg", cf, "-trimpath", c.trimpath(pkg, c.work)}, args, files)); err != nil {
+		if ce, ok := errors.AsType[*CompileError](err); ok {
+			ce.Dir = sourceDir(files, c.work)
+		}
 		return "", err
 	}
 	keep()

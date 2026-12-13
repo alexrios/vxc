@@ -26,7 +26,7 @@ import (
 // StdIteratorsAnalyzer is the stditerators sub-analyzer of the modernize suite.
 var StdIteratorsAnalyzer = &analysis.Analyzer{
 	Name: "stditerators",
-	Doc:  analyzerutil.MustExtractDoc(doc, "stditerators"),
+	Doc:  docOf("stditerators"),
 	Requires: []*analysis.Analyzer{
 		typeindexanalyzer.Analyzer,
 	},

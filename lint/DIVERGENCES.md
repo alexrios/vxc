@@ -251,7 +251,7 @@ A version 1 config with a literal dotted root key, such as `run.tests: nope`, is
 
 ## golangci-cli-paths
 
-A path argument is always walked recursively: `vxlint ./pkg` lints `pkg` and its sub-folders, where `golangci-lint run ./pkg` lints only the package in `pkg` and `./pkg/...` the whole tree. Several path arguments are read as the one that holds all the others (`./... ./cmd/...` is `.`); paths that are not one tree, such as `./cmd/... ./pkg/...`, exit 2 with a message naming the workaround, where golangci-lint lints both. Pinned by `lint/app/golangcicli_test.go`.
+A path argument is always walked recursively: `vxlint ./pkg` lints `pkg` and its sub-folders, where `golangci-lint run ./pkg` lints only the package in `pkg` and `./pkg/...` the whole tree. Several path arguments are linted in one run: one that holds the others stands for all (`./... ./cmd/...` is `.`), and paths that are not one tree, such as `./cmd/... ./pkg/...`, load their common folder once and report only the findings under the named folders. Pinned by `lint/app/golangcicli_test.go` `TestSeveralTreesAreLintedInOneRun`.
 
 ## cli-usage-errors
 

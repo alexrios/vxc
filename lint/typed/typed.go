@@ -41,6 +41,7 @@ type Levers struct {
 	Native            bool
 	NativeIR          bool
 	VendorDeps        bool
+	PrintfScan        bool
 }
 
 // DefaultBudget is the smallest source size of packages checked at once, the cap on a machine with little memory.
@@ -52,7 +53,7 @@ func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 // AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
 // native.AwaitingFlip on their ports.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true}
 }
 
 // Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
@@ -81,8 +82,8 @@ type Options struct {
 	overlay map[string]string
 }
 
-// Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
-// the cache, and how many roots the pre-filter reduced to a signature or facts check.
+// Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
+// Facts counts the packages type-checked with bodies for facts, Skipped those the printf pre-scan left at a signature check.
 type Stats struct {
 	Packages  int
 	Roots     int
@@ -90,14 +91,17 @@ type Stats struct {
 	Hits      int
 	Prefilter int
 	DepErrors int
+	Facts     int
+	Skipped   int
 }
 
 // Result is the outcome of a run: findings sorted and deduplicated, errors that make the verdict unusable, and stats.
-// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check, Cut a stop after an ill-typed root.
+// Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check and BrokenDirs their directories, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
 	Checked    []string
 	Broken     []string
+	BrokenDirs []string
 	Errors     []error
 	CacheErr   error
 	Stats      Stats
@@ -157,12 +161,13 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 	}
 	defer g.stopBackgroundExport()
 	if errs := g.compileCgo(ctx); len(errs) > 0 {
-		return Result{Errors: errs, Broken: g.brokenIDs()}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	g.scanPrintf(workers)
 	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
 		u.mu.Lock()
 		defer u.mu.Unlock()
@@ -599,11 +604,26 @@ func (g *graph) result() Result {
 		}
 	}
 	slices.Sort(checked)
-	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
+	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
 	return r
+}
+
+func (g *graph) brokenDirs() []string {
+	broken := map[string]bool{}
+	for _, id := range g.brokenIDs() {
+		broken[id] = true
+	}
+	var dirs []string
+	for _, n := range g.nodes {
+		if broken[n.pkg.ID] && n.pkg.Dir != "" {
+			dirs = append(dirs, n.pkg.Dir)
+		}
+	}
+	slices.Sort(dirs)
+	return slices.Compact(dirs)
 }
 
 func (g *graph) brokenIDs() []string {

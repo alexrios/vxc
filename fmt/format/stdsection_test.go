@@ -67,6 +67,15 @@ func TestStdPackagesFallsBackToThePinnedTable(t *testing.T) {
 	}
 }
 
+func TestStdPackagesFallbackKeepsSymbollessPackages(t *testing.T) {
+	std := gomod.StdPackages(filepath.Join(t.TempDir(), "no-goroot"))
+	for _, p := range []string{"time/tzdata", "runtime/race", "runtime/msan", "crypto/boring", "crypto/tls/fipsonly", "simd", "simd/archsimd"} {
+		if !std[p] {
+			t.Errorf("%s is missing from the fallback, so its section would depend on whether GOROOT is readable", p)
+		}
+	}
+}
+
 func TestCachedStdPackagesMatchesTheWalk(t *testing.T) {
 	dir := t.TempDir()
 	want := gomod.StdPackages(build.Default.GOROOT)

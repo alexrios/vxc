@@ -104,18 +104,27 @@ func TestUnsupportedGolangciFlagsPrintOneLine(t *testing.T) {
 	}
 }
 
-func TestPathsThatAreNotOneTreeAreAnError(t *testing.T) {
-	t.Chdir(cliModule(t))
-	got := vxlint(t, "run", "./run/...", "./pkg/...")
-	want := "vxlint lints one directory tree, not 2: ./run/... ./pkg/...; lint a folder that holds them all, or run vxlint once per folder\n"
-	if got.code != 2 || got.errOut != want {
-		t.Fatalf("got %+v, want exit 2 and %q", got, want)
-	}
-}
-
 func TestUnknownFlagsStillPrintTheUsage(t *testing.T) {
 	got := vxlint(t, "-nope")
 	if got.code != 2 || !strings.Contains(got.errOut, "flag provided but not defined: -nope") || !strings.Contains(got.errOut, "usage: vxlint") {
 		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestSeveralTreesAreLintedInOneRun(t *testing.T) {
+	dir := t.TempDir()
+	undocumented := "// Package p is a fixture.\npackage p\n\nfunc Missing() {}\n"
+	write(t, dir, map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", ".vxlint.yml": "rules: {}\n",
+		"a/a.go": undocumented, "b/b.go": undocumented, "c/c.go": undocumented})
+	t.Chdir(dir)
+	for _, args := range [][]string{{"./a", "./b"}, {"./a/...", "./b/..."}, {"b", "a"}} {
+		got := vxlint(t, append([]string{"-rules", "doc-comment"}, args...)...)
+		if got.code != 1 || !strings.Contains(got.out, "a/a.go:4:6") || !strings.Contains(got.out, "b/b.go:4:6") || strings.Contains(got.out, "c/c.go") {
+			t.Errorf("vxlint %q = %+v, want findings in a and b only, exit 1", args, got)
+		}
+	}
+	nested := vxlint(t, "-rules", "doc-comment", "./a", "./a/...")
+	if strings.Contains(nested.out, "b/b.go") || !strings.Contains(nested.out, "a/a.go:4:6") {
+		t.Errorf("nested paths = %+v, want a only", nested)
 	}
 }

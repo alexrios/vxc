@@ -14,7 +14,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/migrate"
 )
 
-var checked = []string{config.Gci, config.GoFmt, config.GoFumpt, config.GoImports}
+var checked = []string{config.Gci, config.GoFmt, config.GoFumpt, config.GoImports, config.Golines}
 
 // Reproduced returns the formatters of the golangci-lint config at golangci that Check reports exactly as golangci-lint
 // run does from root; one it cannot reproduce stays with golangci-lint.

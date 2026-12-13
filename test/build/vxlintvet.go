@@ -30,6 +30,15 @@ type vxlintRequest struct {
 	Names    []string
 	Loader   string
 	Environ  []string
+	CacheDir string
+	NoCache  bool
+	Remote   string
+	Tags     []string
+}
+
+type vxlintFacts struct {
+	Dir, Remote string
+	Tags        []string
 }
 
 type vxlintFinding struct {
@@ -86,17 +95,48 @@ func vetAnalyzerNames(flags []string) []string {
 	return slices.Compact(names)
 }
 
+func vxlintNames(v Vet, paths []string) []string {
+	names := vetAnalyzerNames(v.Flags)
+	if v.Explicit || !slices.ContainsFunc(paths, mayBeStandard) {
+		return names
+	}
+	all := slices.Concat(names, gorootNames(v))
+	slices.Sort(all)
+	return slices.Compact(all)
+}
+
+func mayBeStandard(importPath string) bool {
+	first, _, _ := strings.Cut(importPath, "/")
+	return !strings.Contains(first, ".")
+}
+
+func gorootNames(v Vet) []string {
+	var off []string
+	for _, f := range v.GorootFlags {
+		if n, ok := strings.CutSuffix(strings.TrimPrefix(f, "-"), "=false"); ok {
+			off = append(off, n)
+		}
+	}
+	names := slices.DeleteFunc(slices.Clone(v.Analyzers), func(a string) bool { return slices.Contains(off, a) })
+	slices.Sort(names)
+	return names
+}
+
 func startVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) *vxlintRun {
+	return startVxlintWith(ctx, exe, dir, env, patterns, names, vxlintFacts{})
+}
+
+func startVxlintWith(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) *vxlintRun {
 	run := &vxlintRun{done: make(chan struct{})}
 	go func() {
 		defer recovery.Done(ctx, func() { close(run.done) })
 		run.err = errors.New("vxlint worker panicked")
-		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names)
+		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts)
 	}()
 	return run
 }
 
-func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) ([]vxlintFinding, error) {
+func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) ([]vxlintFinding, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, vxlintWorkerCommand)
@@ -132,7 +172,7 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		defer recovery.Done(ctx, func() { reaped <- waitErr })
 		waitErr = cmd.Wait()
 	}()
-	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env}
+	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags}
 	if err := json.NewEncoder(in).Encode(req); err != nil {
 		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
@@ -176,20 +216,28 @@ func exited(exe string, waitErr error, stderr *tail) error {
 	return fmt.Errorf("vxlint worker %s %s", exe, msg)
 }
 
-func (r *vxlintRun) outputOf(files map[string]bool) (string, error) {
+func (r *vxlintRun) findingsOf(files map[string]bool, rules []string) ([]vxlintFinding, error) {
 	<-r.done
 	if r.err != nil {
-		return "", r.err
+		return nil, r.err
 	}
 	var mine []vxlintFinding
 	for _, f := range r.findings {
-		if files[f.Pos.Filename] {
+		if files[f.Pos.Filename] && (rules == nil || slices.Contains(rules, f.Rule)) {
 			mine = append(mine, f)
 		}
 	}
 	slices.SortStableFunc(mine, func(a, b vxlintFinding) int {
 		return strings.Compare(a.Rule, b.Rule)
 	})
+	return mine, nil
+}
+
+func (r *vxlintRun) outputOf(files map[string]bool, rules []string) (string, error) {
+	mine, err := r.findingsOf(files, rules)
+	if err != nil {
+		return "", err
+	}
 	var sb strings.Builder
 	for _, f := range mine {
 		fmt.Fprintf(&sb, "%s:%d:%d: %s\n", f.Pos.Filename, f.Pos.Line, f.Pos.Column, f.Message)
@@ -211,6 +259,16 @@ func vetTargets(deps map[string]listed, p Package) (targets []string, variant st
 		targets = append(targets, x)
 	}
 	return targets, variant, nil
+}
+
+func (b *Batch) vetRules(l listed) []string {
+	switch {
+	case b.vet == nil || b.vet.Explicit && len(b.vet.Flags) == 0:
+		return nil
+	case l.Goroot && !b.vet.Explicit:
+		return gorootNames(*b.vet)
+	}
+	return vetAnalyzerNames(b.vet.Flags)
 }
 
 func (b *Batch) vxlintVet(p Package) error {
@@ -240,7 +298,7 @@ func (b *Batch) vxlintVet(p Package) error {
 		for _, f := range vetGoFiles(l) {
 			files[f] = true
 		}
-		out, err := b.vx.outputOf(files)
+		out, err := b.vx.outputOf(files, b.vetRules(l))
 		if err != nil {
 			return err
 		}

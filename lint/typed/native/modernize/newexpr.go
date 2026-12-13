@@ -26,7 +26,7 @@ import (
 // NewExprAnalyzer is the newexpr sub-analyzer of the modernize suite.
 var NewExprAnalyzer = &analysis.Analyzer{
 	Name:      "newexpr",
-	Doc:       analyzerutil.MustExtractDoc(doc, "newexpr"),
+	Doc:       docOf("newexpr"),
 	URL:       "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_newexpr",
 	Requires:  []*analysis.Analyzer{inspect.Analyzer},
 	Run:       run,

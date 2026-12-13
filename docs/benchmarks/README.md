@@ -267,3 +267,9 @@ The preset buttons of the Results grid are defined in `PRESETS` in `src/report.h
 ## Navigation
 
 The tabs are hash routed: `index.html#overview`, `#vxlint`, `#vxfmt`, `#vxtest`, `#vxbench`, `#hood`, `#log`, `#roadmap`, `#method`. A section of a tool is `#<tool>-<section>`, for example `#vxlint-hardware`. The old routes still land on their content: `#results` on `#vxlint-speed`, `#evolution` on `#vxlint-evolution`, `#versus` on `#vxlint-completeness`, `#market` on `#vxlint-market`. Arrow keys, Home and End move between tabs. The mascot's hat grows one size per tab, nine tabs for nine hats.
+
+## Budgets and the first-run workflow
+
+The cold-run budget (`vxtest-cold-budget` workflow) compares vxtest with `go test` on an empty cache and fails above a wall and a CPU limit. The limits `COLD_WALL_LIMIT` (1.10) and `COLD_CPU_LIMIT` (1.15) are floors: each round also runs vxtest against itself (`COLD_AA=1`, tag `vx2`), and the limit of a repository is `max(floor, 1 + band)` with `band = max(0.05, 3 x A/A spread)`, so a noisy runner widens the limit and a quiet one never tightens it. The summary prints the band beside each ratio.
+
+The `measure` workflow (`workflow_dispatch`, or the `measure` label on a pull request) compares two refs on the first run of vxtest, vxlint and vxfmt over pinned corpora, one matrix job per tool (`tools/first-run-bench.sh <old> <new> <runs> <tool>`); the job summary holds the medians of wall, CPU and peak RSS.

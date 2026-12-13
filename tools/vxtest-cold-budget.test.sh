@@ -50,4 +50,17 @@ noisy=$(rows 12 60 9 38 9 38)
 pool real-regression-both-rounds-over 1 "$bad" "$bad"
 pool one-off-noisy-round-then-clean-round 0 "$noisy" "$ok"
 pool bad-round-1-clean-round-2-still-over 1 "$bad" "$(rows 12 60 9 38 12 60)"
+aa() {
+  name=$1 want=$2 vx2=$3
+  printf 'o/r go 1 10 40 1 0\no/r vx 1 12 40 1 0\no/r vx2 1 %s 40 1 0\n' "$vx2" >"$tmp/times.txt"
+  printf '%s\n' "$same" >"$tmp/parity.txt"
+  got=0
+  python3 "$tool" "$tmp" >/dev/null || got=$?
+  if [ "$got" != "$want" ]; then
+    echo "FAIL $name: exit $got, want $want" >&2
+    fail=1
+  fi
+}
+aa quiet-aa-keeps-the-floor-limit 1 12
+aa noisy-aa-widens-the-limit 0 9
 exit $fail

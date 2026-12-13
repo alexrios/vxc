@@ -15,7 +15,7 @@ func TestReproducedListsTheFormattersCheckReportsExactly(t *testing.T) {
 		files        map[string]string
 		want         []string
 	}{
-		{"every checked formatter with defaults", allFormatters, nil, []string{"gci", "gofmt", "gofumpt", "goimports"}},
+		{"every checked formatter with defaults", allFormatters, nil, []string{"gci", "gofmt", "gofumpt", "goimports", "golines"}},
 		{"a formatter that is not enabled", "version: \"2\"\nformatters:\n  enable: [gofmt]\n", nil, []string{"gofmt"}},
 		{"gci with custom sections", "version: \"2\"\nformatters:\n  enable: [gci]\n  settings:\n    gci:\n      sections: [standard, prefix(fx), default]\n      custom-order: true\n", nil, []string{"gci"}},
 		{"gofumpt with a module path", "version: \"2\"\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt:\n      module-path: fx\n", nil, []string{"gofumpt"}},
@@ -30,10 +30,10 @@ func TestReproducedListsTheFormattersCheckReportsExactly(t *testing.T) {
 		{"gci with a value golangci-lint refuses to load", "version: \"2\"\nformatters:\n  enable: [gci, gofmt]\n  settings:\n    gci:\n      custom-order: [true]\n", nil, nil},
 		{"gitea's formatters with gci custom order and gofumpt extra", "version: \"2\"\nformatters:\n  enable: [gci, gofumpt]\n  settings:\n    gci:\n      custom-order: true\n      sections: [standard, prefix(gitea.dev), blank, default]\n    gofumpt:\n      extra:\n        group-params: true\n", nil, []string{"gci", "gofumpt"}},
 		{"a path mode vxfmt does not follow", "version: \"2\"\nrun:\n  relative-path-mode: gitroot\nformatters:\n  enable: [gci, gofmt]\n  exclusions:\n    paths: [a]\n", nil, nil},
-		{"gofumpt and gci without a go.mod", allFormatters, map[string]string{"go.mod": ""}, []string{"gofmt", "goimports"}},
+		{"gofumpt and gci without a go.mod", allFormatters, map[string]string{"go.mod": ""}, []string{"gofmt", "goimports", "golines"}},
 		{"gofumpt with the Go version in run.go and no go.mod", "version: \"2\"\nrun:\n  go: \"1.22\"\nformatters:\n  enable: [gofumpt, gofmt]\n", map[string]string{"go.mod": ""}, []string{"gofmt"}},
-		{"gofumpt with a go.mod without a go directive", allFormatters, map[string]string{"go.mod": "module fx\n"}, []string{"gci", "gofmt", "goimports"}},
-		{"gofumpt with a toolchain directive", allFormatters, map[string]string{"go.mod": "module fx\n\ngo 1.18\n\ntoolchain go1.24.1\n"}, []string{"gci", "gofmt", "gofumpt", "goimports"}},
+		{"gofumpt with a go.mod without a go directive", allFormatters, map[string]string{"go.mod": "module fx\n"}, []string{"gci", "gofmt", "goimports", "golines"}},
+		{"gofumpt with a toolchain directive", allFormatters, map[string]string{"go.mod": "module fx\n\ngo 1.18\n\ntoolchain go1.24.1\n"}, []string{"gci", "gofmt", "gofumpt", "goimports", "golines"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

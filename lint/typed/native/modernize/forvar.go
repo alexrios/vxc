@@ -11,7 +11,6 @@ import (
 	"go/token"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
 	"golang.org/x/tools/go/analysis"
@@ -21,7 +20,7 @@ import (
 // ForVarAnalyzer is the forvar sub-analyzer of the modernize suite.
 var ForVarAnalyzer = &analysis.Analyzer{
 	Name:     "forvar",
-	Doc:      analyzerutil.MustExtractDoc(doc, "forvar"),
+	Doc:      docOf("forvar"),
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      forvar,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_forvar",

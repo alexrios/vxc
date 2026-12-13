@@ -4,7 +4,7 @@ usage: vxtest [flags and go test flags] [packages]
   -base string
     	compare with the merge base of this ref and HEAD (default "origin/main")
   -build string
-    	how test binaries are built: go (go test -c) or native (vxtest compiles and links them itself; packages it cannot build yet use go) (default "go")
+    	how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native) (default "go")
   -cache string
     	directory of the content-addressed result cache, shareable across machines (default "/cache")
   -config string
@@ -60,4 +60,4 @@ usage: vxtest [flags and go test flags] [packages]
   -vet string
     	go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs) (default "on")
   -vet-engine string
-    	configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run, with -build native); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "go")
+    	configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "go")

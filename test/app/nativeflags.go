@@ -108,11 +108,7 @@ func applyBuildFlag(in *build.Instrument, name, val string, has bool, dir string
 }
 
 func defaultVet() *build.Vet {
-	flags := make([]string, len(goTestVet))
-	for i, a := range goTestVet {
-		flags[i] = "-" + a
-	}
-	return &build.Vet{Flags: flags}
+	return &build.Vet{}
 }
 
 func vetSetting(val string) *build.Vet {

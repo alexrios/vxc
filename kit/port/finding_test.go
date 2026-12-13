@@ -51,6 +51,8 @@ func TestUniqByLineKeepsTheRuleGolangciLintRanksFirst(t *testing.T) {
 		{"unused over govet", []Finding{at(5, "govet"), at(5, "unused")}, []string{"unused"}},
 		{"nolintlint after reporters, before diagnostics", []Finding{at(5, "govet"), at(5, "nolintlint"), at(5, "unused")}, []string{"unused"}},
 		{"govet over nolintlint", []Finding{at(5, "govet"), at(5, "nolintlint")}, []string{"govet"}},
+		{"gomodguard_v2 over revive", []Finding{at(5, "revive"), at(5, "gomodguard_v2")}, []string{"gomodguard_v2"}},
+		{"gomodguard_v2 over govet", []Finding{at(5, "govet"), at(5, "gomodguard_v2")}, []string{"gomodguard_v2"}},
 	}
 	for _, tc := range cases {
 		got := UniqByLine(slices.Clone(tc.in))

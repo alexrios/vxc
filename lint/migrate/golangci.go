@@ -243,9 +243,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	p.maxSameIssues(issues, source)
 	p.maxPerLinter(issues, source)
 	p.newCodeKeys(d, issues, source)
-	if len(d.list(issues, "exclude")) > 0 {
-		p.add(source, "issues.exclude", "", Unsupported, "message filters are not migrated")
-	}
+	p.messageFilters(d, issues, source)
 	p.severityEntries(d, sev, sevRules, v2, applied)
 	p.exclusions(d, m, v2, source, applied)
 	if run := d.obj(m, "run"); run != nil {
@@ -601,4 +599,25 @@ func (p *plan) staticcheckFamilies(d *doc, settings map[string]any, source strin
 	p.staticcheckSettings(s)
 	p.useTyped(source, "staticcheck", staticcheckChecks(staticcheckListed(d, s)), Migrated, "")
 	p.onlyNegations(source, "staticcheck", d.strs(s, "checks"))
+}
+
+func (p *plan) messageFilters(d *doc, issues map[string]any, source string) {
+	patterns := d.strs(issues, "exclude")
+	if len(patterns) == 0 {
+		return
+	}
+	fold := !d.flagStrict(issues, "exclude-case-sensitive")
+	for i, re := range patterns {
+		if fold {
+			re = caseInsensitive(re)
+		}
+		if _, err := regexp.Compile(re); err != nil {
+			if d.err == nil {
+				d.err = fmt.Errorf("%s: error in exclude pattern #%d: invalid regex: %w", d.path, i, err)
+			}
+			continue
+		}
+		p.drops = append(p.drops, outExclusion{Text: re})
+	}
+	p.add(source, "issues.exclude", "", Migrated, "written as text exclusions for every linter")
 }

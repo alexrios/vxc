@@ -28,7 +28,7 @@ import (
 // WaitGroupGoAnalyzer is the waitgroupgo sub-analyzer of the modernize suite.
 var WaitGroupGoAnalyzer = &analysis.Analyzer{
 	Name: "waitgroupgo",
-	Doc:  analyzerutil.MustExtractDoc(doc, "waitgroupgo"),
+	Doc:  docOf("waitgroupgo"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,
