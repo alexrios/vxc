@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +21,17 @@ type extraFlags struct {
 	keep     bool
 	outdir   string
 	cwd      string
+}
+
+var profileOrder = []string{"blockprofile", "cpuprofile", "memprofile", "mutexprofile", "trace"}
+
+func profileFlag(profiles []string) string {
+	for _, name := range profileOrder {
+		if slices.Contains(profiles, name) {
+			return "-" + name
+		}
+	}
+	return ""
 }
 
 func extraArg(name string, profile bool, valid func(string) bool) flagRule {
