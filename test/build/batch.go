@@ -20,6 +20,7 @@ type Batch struct {
 	env   map[string]string
 	deps  map[string]listed
 	tests func() (map[string]listed, error)
+	sched *schedBatch
 
 	vx *vxlintRun
 
@@ -118,6 +119,13 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	return b, nil
 }
 
+func (b *Batch) export(name string, l listed) string {
+	if l.Export != "" || b.sched == nil {
+		return l.Export
+	}
+	return b.sched.export(name)
+}
+
 func (b *Batch) prefetchSums(ctx context.Context) {
 	archives := make([]string, 0, len(b.deps))
 	for _, l := range b.deps {
@@ -211,12 +219,12 @@ func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild
 	switch {
 	case path == "unsafe":
 		return false, false, nil
-	case !ok || d.Error != nil || d.Export == "":
+	case !ok || d.Error != nil || b.export(path, d) == "":
 		return false, false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
 	case strings.Contains(path, "/vendor/"):
 		return false, false, fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, path)
 	}
-	cfg[path] = d.Export
+	cfg[path] = b.export(path, d)
 	return variant, rebuild, nil
 }
 
@@ -240,13 +248,13 @@ func (b *Batch) goTestMain(pkg string, in Instrument) (string, importcfg, bool) 
 		switch {
 		case name == "unsafe":
 			continue
-		case !ok || d.Error != nil || d.Export == "" || strings.Contains(name, "/vendor/"):
+		case !ok || d.Error != nil || b.export(name, d) == "" || strings.Contains(name, "/vendor/"):
 			return "", nil, false
 		}
-		if prev, dup := cfg[plain(name)]; dup && prev != d.Export {
+		if prev, dup := cfg[plain(name)]; dup && prev != b.export(name, d) {
 			return "", nil, false
 		}
-		cfg[plain(name)] = d.Export
+		cfg[plain(name)] = b.export(name, d)
 	}
 	return m.GoFiles[0], cfg, true
 }
@@ -266,7 +274,8 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (import
 	}
 	get := func(name string) (string, bool) {
 		l, ok := all[name]
-		return l.Export, ok && l.Error == nil && l.Export != ""
+		e := b.export(name, l)
+		return e, ok && l.Error == nil && e != ""
 	}
 	out := importcfg{}
 	for _, w := range []struct {
