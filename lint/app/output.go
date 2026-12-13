@@ -19,7 +19,7 @@ import (
 
 var severityRank = []string{"low", "medium", "high", "warning", "error"}
 
-var issueReporters = []string{"dupl", "errcheck", "gocognit", "goconst", "gocyclo", "gomoddirectives", "gomodguard", "gosec", "nolintlint", "promlinter", "revive", "unconvert", "unused"}
+var issueReporters = []string{"dupl", "errcheck", "gocognit", "goconst", "gocyclo", "gomoddirectives", "gomodguard", "gomodguard_v2", "gosec", "nolintlint", "promlinter", "revive", "unconvert", "unused"}
 
 func runnerGroup(linter string) int {
 	if slices.Contains(issueReporters, linter) {
