@@ -25,11 +25,12 @@ func Write(w io.Writer, format string, findings []port.Finding) error {
 }
 
 // Meta is what a format may add to the findings: the tool version, each rule's metadata, and a reader of the
-// linted files so SARIF results carry GitHub's line fingerprints. The zero value adds nothing.
+// linted files so SARIF results carry GitHub's line fingerprints, and the linter name GitHub annotations show for a rule. The zero value adds nothing.
 type Meta struct {
 	Version  string
 	Rules    map[string]Rule
 	ReadFile func(path string) ([]byte, error)
+	Linter   func(rule string) string
 }
 
 // Rule describes one rule for formats that carry rule metadata: a one-sentence summary, a help page, the level
@@ -51,7 +52,7 @@ func WriteWith(w io.Writer, format string, findings []port.Finding, meta Meta) e
 	case "sarif":
 		return sarif(w, findings, meta)
 	case "github":
-		return github(w, findings)
+		return github(w, findings, meta.Linter)
 	}
 	return fmt.Errorf("unknown format %q; known formats: %s", format, strings.Join(Formats, ", "))
 }
@@ -274,9 +275,13 @@ var (
 	propertyEscape = strings.NewReplacer("%", "%25", "\r", "%0D", "\n", "%0A", ":", "%3A", ",", "%2C")
 )
 
-func github(w io.Writer, findings []port.Finding) error {
+func github(w io.Writer, findings []port.Finding, linter func(rule string) string) error {
 	for _, f := range findings {
-		_, err := fmt.Fprintf(w, "::%s file=%s,line=%d,col=%d,title=%s::%s\n", f.Severity, propertyEscape.Replace(filepath.ToSlash(f.Pos.Filename)), f.Pos.Line, f.Pos.Column, propertyEscape.Replace(f.Rule), messageEscape.Replace(f.Message))
+		title := f.Rule
+		if linter != nil {
+			title = linter(title)
+		}
+		_, err := fmt.Fprintf(w, "::%s file=%s,line=%d,col=%d,title=%s::%s\n", f.Severity, propertyEscape.Replace(filepath.ToSlash(f.Pos.Filename)), f.Pos.Line, f.Pos.Column, propertyEscape.Replace(title), messageEscape.Replace(f.Message))
 		if err != nil {
 			return err
 		}

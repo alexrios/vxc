@@ -156,13 +156,15 @@ func formatGiven(fs *flag.FlagSet) bool {
 }
 
 func writeFindings(w, errOut io.Writer, format string, found []port.Finding, d *delegation, fs *flag.FlagSet) error {
+	meta := outputMeta()
 	if d == nil {
-		return output.WriteWith(w, format, found, outputMeta())
+		return output.WriteWith(w, format, found, meta)
 	}
+	meta.Linter = ruleLinter(d)
 	if !formatGiven(fs) {
 		return writeConfigFormats(w, errOut, found, d, true)
 	}
-	if err := output.WriteWith(w, format, found, outputMeta()); err != nil {
+	if err := output.WriteWith(w, format, found, meta); err != nil {
 		return err
 	}
 	return writeConfigFormats(w, errOut, golangciShown(slices.Clone(found), d), d, false)
