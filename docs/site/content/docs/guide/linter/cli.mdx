@@ -8,7 +8,7 @@ source: "vxlint -h"
 usage: vxlint [run] [flags] [dir]
 ```
 
-`dir` defaults to the current folder. Several paths are read as the one that holds all the others; paths that are not one tree are an error.
+`dir` defaults to the current folder. Several paths lint each of them in one run, sharing one load: `vxlint ./cmd ./internal` reports the findings under those two folders only. A path that holds the others stands for all of them.
 
 Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 
@@ -61,7 +61,7 @@ A leading `run` is accepted and does nothing; the golangci-lint flags with a vxl
 | golangci-lint command line | vxlint | Status |
 |---|---|---|
 | `run ./pkg` | `vxlint ./pkg` | Works, but lints the sub-folders of `pkg` too: vxlint is always recursive, golangci-lint lints only that package |
-| `run ./cmd/... ./pkg/...` | `vxlint ./cmd`, then `vxlint ./pkg`, or `vxlint` | Not supported: paths that are not one tree are an error |
+| `run ./cmd/... ./pkg/...` | `vxlint ./cmd ./pkg` | Works as-is: both folders are linted in one run, and only findings under them are reported |
 | `--fix` | `vxfmt -w` for the formatters | Not supported: vxlint never rewrites files |
 | `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` of the `.golangci.yml`, or `-rules` and `-typed` | Not supported |
 | `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` or `github` | Not supported |
