@@ -1,0 +1,83 @@
+---
+title: "silent-skip"
+description: "Reports x.Skip() and x.SkipNow() with no arguments, on any receiver, in _test.go files."
+source: "lint/rules/silentskip"
+---
+
+Category: [`suspicious`](/docs/guide/linter/configuration#categories). Default level: `error`. In `vxc:recommended`: `error`.
+
+## Why
+
+`t.Skip()` and `t.SkipNow()` stop a test and report it as skipped with no message, so a green run hides a test that never ran and nothing says why or when to bring it back. [More](https://github.com/versatile-sh/vxc/blob/main/docs/rules/silent-skip.md).
+
+## Example
+
+### Incorrect
+
+```go title="src/example.com/m/skip_test.go"
+package m
+
+import "testing"
+
+func TestBare(t *testing.T) {
+	t.Skip()
+	t.SkipNow()
+}
+
+func BenchmarkBare(b *testing.B) {
+	b.Skip()
+}
+
+func TestNested(t *testing.T) {
+	t.Run("sub", func(t *testing.T) {
+		t.SkipNow()
+	})
+	go func() { t.Skip() }()
+}
+
+func helper(tb testing.TB) {
+	tb.Skip()
+}
+
+func FuzzBare(f *testing.F) {
+	f.Skip()
+}
+```
+
+### Correct
+
+```go title="src/example.com/m/fine_test.go"
+package m
+
+import "testing"
+
+type skipper struct{}
+
+func (skipper) Skip(string) {}
+
+func TestReasons(t *testing.T) {
+	t.Skip("no database")
+	t.Skipf("no %s", "database")
+	t.Skip(reason())
+	t.Skip(args()...)
+	Skip()
+	skipper{}.Skip("x")
+}
+
+func reason() string { return "r" }
+
+func args() []any { return nil }
+
+func Skip() {}
+```
+
+## Use
+
+```yaml
+rules:
+  silent-skip: error
+```
+
+```go
+//nolint:silent-skip // the reason
+```

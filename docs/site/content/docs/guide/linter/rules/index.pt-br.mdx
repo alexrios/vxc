@@ -6,9 +6,9 @@ source: "lint/rules"
 
 {/* i18n-meta:712f3919f947 */}
 
-{/* i18n-section:a60356e07a1c */}
+{/* i18n-section:24726ba24425 */}
 
-O vxlint traz 18 regras. Sem arquivo de configuração nenhuma roda; níveis e opções estão em [Configuração](/docs/guide/linter/configuration).
+O vxlint traz 19 regras. Sem arquivo de configuração nenhuma roda; níveis e opções estão em [Configuração](/docs/guide/linter/configuration).
 
 | Regra | Categoria | Padrão | `vxc:recommended` | Opções | golangci-lint | Reporta |
 |---|---|---|---|---|---|---|
@@ -41,11 +41,12 @@ A regra casa com os 46 casos da sua especificação de caixa-preta (`lint/rules/
 | [`import-policy`](/docs/guide/linter/rules/import-policy) | `restriction` | `off` | `off` | Sim | `depguard` | Reporta um import que uma política recusa para o arquivo, como o depguard faz. |
 | [`file-header`](/docs/guide/linter/rules/file-header) | `style` | `off` | `warn` | Sim | `goheader` | Reporta um arquivo cujo primeiro comentário não corresponde ao modelo configurado, indicando a primeira diferença. |
 | [`decl-groups`](/docs/guide/linter/rules/decl-groups) | `style` | `off` | `warn` | Sim | `grouper` | Reporta declarações de topo import, const, type e var que um arquivo repete ou deixa sem agrupar, uma checagem por opção, todas desligadas por padrão. |
+| [`silent-skip`](/docs/guide/linter/rules/silent-skip) | `suspicious` | `error` | `error` | Não |  | Reporta x.Skip() e x.SkipNow() sem argumentos, em qualquer receiver, em arquivos _test.go. |
 | [`nolint-unused`](/docs/guide/linter/rules/nolint-unused) | `pedantic` | `off` | `off` | Sim | `nolintlint` | Uma diretiva `//nolint` que não silencia nada. |
 
 `//nolint:<nome do golangci-lint>` também funciona, exceto para `nolint-unused`. Nenhuma regra tem correção automática. [Comentários de ignore](/docs/guide/linter/ignore-comments). [Adicionando regras](/docs/contribute/adding-rules).
 
-{/* i18n-section:62c4138f2f2c */}
+{/* i18n-section:1e03c9e47675 */}
 
 ## Categorias
 
@@ -54,7 +55,7 @@ A regra casa com os 46 casos da sua especificação de caixa-preta (`lint/rules/
 | Categoria | Reúne | Regras |
 |---|---|---|
 | `correctness` | Código que está errado | Nenhuma ainda |
-| `suspicious` | Código que provavelmente está errado ou esconde uma entrada | `clock-seam`, `env-root` |
+| `suspicious` | Código que provavelmente está errado ou esconde uma entrada | `clock-seam`, `env-root`, `silent-skip` |
 | `style` | Como o código é escrito, sem mudança de comportamento | `doc-comment`, `named-result`, `file-header`, `decl-groups` |
 | `perf` | Código mais lento do que precisa ser | `slice-remove-in-loop`, `regexp-on-hot-path`, `fmt-on-hot-path` |
 | `restriction` | Uma construção ou dependência que o projeto proíbe | `layout`, `no-init`, `forbid-call`, `deny-import`, `import-policy` |

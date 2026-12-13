@@ -24,6 +24,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   decl-groups: error
+  silent-skip: "off"
 options:
   decl-groups:
     import-require-single-import: true

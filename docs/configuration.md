@@ -151,6 +151,7 @@ Every rule has one category. `categories` sets the level of all the rules in a c
 | `adr-ref` | `pedantic` | A design-record id in a comment is a house policy that valid code can break |
 | `clock-seam` | `suspicious` | A wall-clock read hides an input and makes code hard to test |
 | `env-root` | `suspicious` | An environment read outside the composition root hides an input |
+| `silent-skip` | `suspicious` | A skip with no reason hides a test that did not run |
 | `layout` | `restriction` | It bans folder names and import directions the project chose not to use |
 | `no-init` | `restriction` | It bans a language construct, `func init()` |
 | `forbid-call` | `restriction` | It bans the calls you list, `fmt.Print*` and `context.Background` by default |
@@ -205,7 +206,7 @@ categories:
   pedantic: off
 ```
 
-That is `clock-seam` and `env-root` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as are `max-line-length`, `import-policy`, `file-header` and `decl-groups`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules is at `error`, as before.
+That is `clock-seam`, `env-root` and `silent-skip` at `error`, `doc-comment` and the `perf` rules at `warn`; `layout`, `no-init`, `forbid-call`, `deny-import`, `adr-ref`, `blank-assign`, `named-result` and `nolint-unused` are off, as are `max-line-length`, `import-policy`, `file-header` and `decl-groups`. With no config at all, every rule except `nolint-unused`, `max-line-length`, `blank-assign`, `named-result`, `import-policy`, `file-header`, `decl-groups` and the `perf` rules is at `error`, as before.
 
 ## Overrides
 

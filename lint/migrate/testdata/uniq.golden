@@ -24,6 +24,7 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
+  silent-skip: "off"
 uniq-by-line: false
 max-same-issues: 3
 max-issues-per-linter: 50

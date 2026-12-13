@@ -142,6 +142,7 @@ rules:
   import-policy: error
   file-header: error
   decl-groups: error
+  silent-skip: "off"
   nolint-unused: error
 options:
   import-policy:

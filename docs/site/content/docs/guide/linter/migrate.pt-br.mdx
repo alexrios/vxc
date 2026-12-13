@@ -44,7 +44,7 @@ Os presets do golangci-lint (`linters.presets`) não mapeiam para as categorias 
 
 O `vxc migrate` imprime um resumo no erro padrão: os arquivos que leu, a versão do golangci-lint que o vxc acompanha (2.15.0) e, quando o `golangci-lint` no `PATH` é outro, que os achados diferem dos dessa versão, os linters e configurações levados e os que não leva, e os próximos comandos.
 
-{/* i18n-section:e890c1daf7bf */}
+{/* i18n-section:ddd785697745 */}
 
 ## Exemplo
 
@@ -92,6 +92,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   import-policy: error
+  silent-skip: "off"
 options:
   import-policy:
     policies:
@@ -155,6 +156,7 @@ rules:
   forbid-call: "off"
   deny-import: "off"
   import-policy: error
+  silent-skip: "off"
 options:
   import-policy:
     policies:

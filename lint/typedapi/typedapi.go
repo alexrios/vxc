@@ -20,10 +20,11 @@ import (
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
-// Request asks for one typed run over the module at Root (no tests if NoTests, no wait on speculative builds if Timed,
+// Request asks for one typed run over the packages Patterns name (all of them when empty) in the module at Root (no tests if NoTests, no wait on speculative builds if Timed,
 // stop at an ill-typed root if SkipOnIllTyped, then Outcome.Cut is set); Stop asks a daemon to exit instead.
 type Request struct {
 	Root           string
+	Patterns       []string `json:",omitempty"`
 	Cwd            string
 	Names          []string
 	Off            []string
