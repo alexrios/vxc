@@ -688,6 +688,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 			in.Fuzz = rf.extra.fuzz != ""
 			if in.Vet != nil {
 				in.Vet.Engine, in.Vet.Vxlint = o.vetEngine, o.vxlintExe
+				in.Vet.Facts, in.Vet.Remote = o.vetFactCache(), o.remote
 				in.Vet.Dir, in.Vet.Now = cmp.Or(o.vetCache(), filepath.Join(dst, ".vet")), time.Now
 			}
 			left, failures := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in)

@@ -55,7 +55,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 			paths[i] = p.ImportPath
 		}
 		b.vet = in.Vet
-		b.vx = startVxlint(ctx, in.Vet.Vxlint, dir, env, paths, vxlintNames(*in.Vet, paths))
+		b.vx = startVxlintWith(ctx, in.Vet.Vxlint, dir, env, paths, vxlintNames(*in.Vet, paths), vxlintFacts{Dir: in.Vet.Facts, Remote: in.Vet.Remote, Tags: in.fileTags()})
 	}
 	plain := in.Cover == nil && !in.Fuzz
 	finish := func() (*Batch, error) {

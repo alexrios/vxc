@@ -18,6 +18,10 @@ func (o options) vetCache() string {
 	return o.sharedCache("VXTEST_VET_CACHE", "vet")
 }
 
+func (o options) vetFactCache() string {
+	return o.sharedCache("VXTEST_VETFACT_CACHE", "vetfacts")
+}
+
 func (o options) objects() *build.Objects {
 	if o.cache == "" {
 		return nil
