@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 	"strings"
 
@@ -9,8 +10,6 @@ import (
 
 var lintFileNames = []string{".vxlint.yml", ".vxlint.yaml"}
 
-var goTestVet = []string{"atomic", "bools", "buildtag", "directive", "errorsas", "ifaceassert", "nilfunc", "printf", "slog", "stdversion", "stringintconv", "tests"}
-
 var vxlintCovers = map[string][]string{
 	"all":      {"errorsas", "printf"},
 	"govet":    {"errorsas", "printf"},
@@ -18,17 +17,21 @@ var vxlintCovers = map[string][]string{
 	"printf":   {"printf"},
 }
 
-func vetFlag(mode, root string, goFlags []string) []string {
+func vetFlag(ctx context.Context, mode, root string, goFlags []string) []string {
 	if mode == "on" || slices.ContainsFunc(goFlags, func(f string) bool { return strings.HasPrefix(strings.TrimLeft(f, "-"), "vet") }) {
 		return goFlags
 	}
 	var left []string
 	if mode == "auto" {
+		set, err := toolchainVetSet(ctx, root)
+		if err != nil {
+			return goFlags
+		}
 		covered := typedCoverage(root)
-		left = slices.DeleteFunc(slices.Clone(goTestVet), func(a string) bool { return slices.Contains(covered, a) })
-	}
-	if len(left) == len(goTestVet) {
-		return goFlags
+		left = slices.DeleteFunc(slices.Clone(set.Default), func(a string) bool { return slices.Contains(covered, a) })
+		if len(left) == len(set.Default) {
+			return goFlags
+		}
 	}
 	vet := "-vet=off"
 	if len(left) > 0 {

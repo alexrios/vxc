@@ -660,7 +660,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 		if cmdline == nil {
 			cmdline = importPaths(pkgs)
 		}
-		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil); ok {
+		if in, ok := nativeInstrument(rf.envFlags, o.goFlags, dir, cmdline, ldflags != nil); ok && resolveVet(ctx, dir, in.Vet) == nil {
 			if rf.cover.run != nil {
 				in.Cover = rf.cover.run.instrument(rf.cover.patterns)
 			}

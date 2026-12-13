@@ -25,7 +25,8 @@ type Batch struct {
 	tests func() (map[string]listed, error)
 	sched *schedBatch
 
-	vx *vxlintRun
+	vx  *vxlintRun
+	vet *Vet
 
 	vetOnce sync.Once
 	vetter  *vetter
@@ -53,7 +54,8 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		for i, p := range pkgs {
 			paths[i] = p.ImportPath
 		}
-		b.vx = startVxlint(ctx, in.Vet.Vxlint, dir, env, paths, vetAnalyzerNames(in.Vet.Flags))
+		b.vet = in.Vet
+		b.vx = startVxlint(ctx, in.Vet.Vxlint, dir, env, paths, vxlintNames(*in.Vet, paths))
 	}
 	plain := in.Cover == nil && !in.Fuzz
 	finish := func() (*Batch, error) {

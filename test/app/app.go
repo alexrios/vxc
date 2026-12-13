@@ -161,7 +161,7 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 	}
 	o.std = startStdBundle(ctx, dir, o)
 	defer o.std.stop(stderr)
-	o.goFlags = vetFlag(o.vet, o.root, o.goFlags)
+	o.goFlags = vetFlag(ctx, o.vet, o.root, o.goFlags)
 	if o.format == "agent" && !o.dry {
 		o.goFlags = append([]string{"-json"}, o.goFlags...)
 	}

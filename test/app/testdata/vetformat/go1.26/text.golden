@@ -1,0 +1,3 @@
+# example.com/m/a
+# [example.com/m/a]
+a/a.go:4:39: fmt.Sprintf format %d has arg "x" of wrong type string
