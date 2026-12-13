@@ -23,7 +23,8 @@ const (
 	tablesFile  = "docs/benchmarks/tables.json"
 	resultsFile = "docs/benchmarks/results.md"
 	dataFile    = "docs/benchmarks/src/data.json"
-	legacyUntil = "2026-11-22"
+	legacyUntil = measure.LegacyUntil
+	gridFile    = "docs/benchmarks/grid.json"
 	remeasureID = "remeasure"
 )
 
@@ -102,6 +103,8 @@ func resultsCmd(args []string, out, errOut io.Writer) error {
 	}
 	problems = append(problems, checkTables(gen)...)
 	problems = append(problems, checkRecords(recs)...)
+	problems = append(problems, checkRenames(recs)...)
+	problems = append(problems, checkGrid(*root)...)
 	problems = append(problems, checkRatioCaches(tf, all)...)
 	problems = append(problems, checkCitations(*root, all)...)
 	problems = append(problems, checkAppendOnly(*root, *base, recs)...)
@@ -548,8 +551,44 @@ func checkRecords(recs []measure.Record) []string {
 		if row.V < measure.Recorded && row.Date > legacyUntil && row.Source != "import" && row.Source != "correction" {
 			out = append(out, fmt.Sprintf("record %s (%s, %s): recorded after %s without the reproduction fields; measure it with mise run bench -- <scenario-id>", r.ID, row.Session, row.Date, legacyUntil))
 		}
+		if row.V < measure.Core && row.Date > measure.CoreFrom && row.Source != "import" && row.Source != "correction" {
+			out = append(out, fmt.Sprintf("record %s (%s, %s) is format %d, not the measure/1 core (%d): measure it with mise run bench -- <scenario-id>", r.ID, row.Session, row.Date, row.V, measure.Core))
+		}
 	}
 	return out
+}
+
+func checkRenames(recs []measure.Record) []string {
+	corrected := map[string]bool{}
+	for _, r := range recs {
+		for _, id := range r.Row.Corrects {
+			corrected[id] = true
+		}
+	}
+	var out []string
+	for _, r := range recs {
+		if r.Row.UsesPreRenameNames() && !corrected[r.ID] {
+			out = append(out, fmt.Sprintf("record %s (%s) carries a pre-rename gvlint or gvbench name and no correction row names it; append a correction", r.ID, r.Row.Session))
+		}
+	}
+	return out
+}
+
+func checkGrid(root string) []string {
+	raw, err := os.ReadFile(filepath.Join(root, gridFile))
+	if err != nil {
+		return nil
+	}
+	var g struct {
+		Rows []json.RawMessage `json:"rows"`
+	}
+	if err := json.Unmarshal(raw, &g); err != nil {
+		return []string{gridFile + ": " + err.Error()}
+	}
+	if len(g.Rows) == 0 {
+		return []string{gridFile + " has no rows: fill it from measured records or delete the file"}
+	}
+	return nil
 }
 
 func checkCitations(root string, all []entry) []string {

@@ -505,7 +505,7 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		return out
 	}
 	argv := expand(sc.Argv)
-	r := measure.Row{V: measure.Recorded, Scenario: sc.ID, Tool: sc.Tool, Corpus: sc.Corpus, CorpusCommit: all.Corpora[sc.Corpus].Commit, CorpusTree: tree, Rules: sc.Rules, Mode: sc.Mode, Cache: sc.Cache.String(), Lock: lockName, Command: sc.Argv, Source: "vxbench scenario"}
+	r := measure.Row{V: measure.Core, Schema: measure.CoreSchema, Scenario: sc.ID, Tool: sc.Tool, Corpus: sc.Corpus, CorpusCommit: all.Corpora[sc.Corpus].Commit, CorpusTree: tree, Rules: sc.Rules, Mode: sc.Mode, Cache: sc.Cache.String(), Lock: lockName, Command: sc.Argv, Source: "vxbench scenario"}
 	if p := bins.path[argv[0]]; p != "" {
 		argv[0], r.BinarySHA256, r.ToolVersion = p, bins.sum[sc.Argv[0]], "vxc@"+bins.version
 	} else {
@@ -519,7 +519,7 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		if r.PeerSHA256, err = fileSHA256(path); err != nil {
 			return measure.Row{}, nil, err
 		}
-		r.ToolVersion = r.Peers
+		r.BinarySHA256, r.ToolVersion = r.PeerSHA256, r.Peers
 	}
 	suite := measure.Suite{Dir: dir, CPUs: sc.CPUs, Memory: sc.Memory, Nice: 19, Env: append(expand(sc.Env), "GOGC="+orDefault(sc.GOGC, "100"), fmt.Sprintf("GOMAXPROCS=%d", measure.Threads(sc.CPUs)))}
 	cmd := measure.Command{Name: sc.Tool, Argv: argv, Reset: expand(sc.Reset), ResetCmd: expand(sc.ResetCmd), OkExit: sc.OkExit}
@@ -569,6 +569,7 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 		r.Samples.WallS = append(r.Samples.WallS, measure.Round4(sm.Wall.Seconds()))
 		r.Samples.CPUS = append(r.Samples.CPUS, measure.Round4((sm.User + sm.Sys).Seconds()))
 		r.Samples.RSSKiB = append(r.Samples.RSSKiB, sm.MaxRSSKiB)
+		r.Samples.PeakRSSBytes = append(r.Samples.PeakRSSBytes, sm.MaxRSSKiB*1024)
 		if instr >= 0 {
 			r.Samples.Instructions = append(r.Samples.Instructions, instr)
 		}
@@ -578,6 +579,9 @@ func measureScenario(all Scenarios, sc Scenario, f scenarioFlags, bins binaries,
 	}
 	r.Env.Load1After = host.Read().Load1
 	r.Work = work
+	if len(r.Samples.Instructions) == 0 {
+		r.Env.PMU = "none"
+	}
 	r = summaryRow(r, measure.Summarize(samples))
 	lo, hi := stats.BootstrapMedianCI(r.Samples.WallS, 10000, 1, 0.95)
 	r.CI95 = &[2]float64{measure.Round4(lo), measure.Round4(hi)}

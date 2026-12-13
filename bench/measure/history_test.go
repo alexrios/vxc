@@ -129,6 +129,7 @@ func TestRecordedRowsNeedEveryReproductionField(t *testing.T) {
 	r.Scenario, r.Command, r.ToolVersion, r.BinarySHA256, r.CorpusCommit, r.CorpusTree, r.Cache, r.Lock = "s", []string{"x"}, "v", "h", "c", "t", "none", "none"
 	r.Env = &measure.RunEnv{Machine: "m", CPUs: "14"}
 	r.Samples = &measure.Samples{WallS: []float64{1}}
+	r.Instructions = new(float64)
 	r.Work = &measure.Work{OutputSHA256: "o"}
 	if got := r.Missing(); got != nil {
 		t.Fatalf("missing = %v", got)
