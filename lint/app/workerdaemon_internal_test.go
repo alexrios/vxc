@@ -92,15 +92,18 @@ func TestWorkerFallsBackFromADaemonThatDiesOrNeverAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = ln.Close() })
 	held := make(chan net.Conn, 4)
+	accepting := make(chan struct{})
 	t.Cleanup(func() {
+		_ = ln.Close()
+		<-accepting
 		close(held)
 		for c := range held {
 			_ = c.Close()
 		}
 	})
 	go func() {
+		defer close(accepting)
 		for n := 0; ; n++ {
 			c, err := ln.Accept()
 			if err != nil {
