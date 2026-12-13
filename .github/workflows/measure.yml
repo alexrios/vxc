@@ -12,6 +12,11 @@ on:
       runs:
         description: Timed runs per ref and corpus
         default: "5"
+      tool:
+        description: Tool to measure, or all
+        type: choice
+        options: [all, vxtest, vxlint, vxfmt]
+        default: all
   pull_request:
     types: [labeled]
 
@@ -25,18 +30,34 @@ env:
 jobs:
   first-run:
     if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'measure'
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [vxtest, vxlint, vxfmt]
+    name: first-run (${{ matrix.tool }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: skip a tool the run did not ask for
+        id: pick
+        env:
+          ASKED: ${{ inputs.tool || 'all' }}
+          TOOL: ${{ matrix.tool }}
+        run: |
+          if [ "$ASKED" = all ] || [ "$ASKED" = "$TOOL" ]; then echo "run=true" >>"$GITHUB_OUTPUT"; else echo "run=false" >>"$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pick.outputs.run == 'true'
         with:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/setup
+        if: steps.pick.outputs.run == 'true'
         with:
           cache-key: measure
-      - env:
+      - if: steps.pick.outputs.run == 'true'
+        env:
+          TOOL: ${{ matrix.tool }}
           OLD: ${{ inputs.old || github.event.pull_request.base.sha }}
           NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
           RUNS: ${{ inputs.runs || '5' }}
-        run: mise exec -- tools/first-run-bench.sh "$OLD" "$NEW" "$RUNS"
+        run: mise exec -- tools/first-run-bench.sh "$OLD" "$NEW" "$RUNS" "$TOOL"

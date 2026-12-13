@@ -9,8 +9,11 @@ import (
 )
 
 func main() {
+	args, trace := debug.TakeTrace(os.Args[1:])
 	stop := debug.Begin(os.Environ(), os.Stderr)
-	code := app.Tool{}.Main("vxlint", os.Args[1:], os.Stdout, os.Stderr)
+	stopTrace := debug.Trace(trace, os.Stderr)
+	code := app.Tool{}.Main("vxlint", args, os.Stdout, os.Stderr)
+	stopTrace()
 	stop()
 	os.Exit(code)
 }

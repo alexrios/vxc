@@ -3,8 +3,9 @@ import sys
 from collections import defaultdict
 
 outs = sys.argv[1].split(":")
-wall_limit = float(sys.argv[2]) if len(sys.argv) > 2 else 1.10
-cpu_limit = float(sys.argv[3]) if len(sys.argv) > 3 else 1.15
+base_wall = float(sys.argv[2]) if len(sys.argv) > 2 else 1.10
+base_cpu = float(sys.argv[3]) if len(sys.argv) > 3 else 1.15
+AA_FLOOR = 0.05
 rows = defaultdict(lambda: defaultdict(list))
 for out in outs:
     for line in open(out + "/times.txt"):
@@ -21,8 +22,15 @@ for repo, tags in sorted(rows.items()):
     med = {t: (statistics.median(x[0] for x in v), statistics.median(x[1] for x in v)) for t, v in tags.items()}
     wr = med["vx"][0] / med["go"][0]
     cr = med["vx"][1] / med["go"][1]
+    wall_limit, cpu_limit = base_wall, base_cpu
+    if "vx2" in med:
+        wall_band = max(AA_FLOOR, 3 * abs(med["vx"][0] / med["vx2"][0] - 1))
+        cpu_band = max(AA_FLOOR, 3 * abs(med["vx"][1] / med["vx2"][1] - 1))
+        wall_limit, cpu_limit = max(base_wall, 1 + wall_band), max(base_cpu, 1 + cpu_band)
     print(f"| {repo} | go test | {len(tags['go'])} | {med['go'][0]:.1f} | {med['go'][1]:.1f} | 1.00 | 1.00 |")
     print(f"| {repo} | vxtest | {len(tags['vx'])} | {med['vx'][0]:.1f} | {med['vx'][1]:.1f} | {wr:.2f} (limit {wall_limit:.2f}) | {cr:.2f} (limit {cpu_limit:.2f}) |")
+    if "vx2" in med:
+        print(f"| {repo} | A/A band (vxtest against itself, {len(tags['vx2'])} runs) | | | | {wall_band:.3f} | {cpu_band:.3f} |")
     if wr > wall_limit:
         failures.append(f"{repo}: median wall {med['vx'][0]:.1f}s is {wr:.2f}x go test {med['go'][0]:.1f}s, limit {wall_limit:.2f}x")
     if cr > cpu_limit:
