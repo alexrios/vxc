@@ -25,10 +25,13 @@ import (
 type Vet struct {
 	Flags    []string
 	Explicit bool
-	Dir      string
-	Now      func() time.Time
-	Engine   string
-	Vxlint   string
+
+	GorootFlags []string
+	Analyzers   []string
+	Dir         string
+	Now         func() time.Time
+	Engine      string
+	Vxlint      string
 }
 
 const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
@@ -145,7 +148,7 @@ func (v *vetter) flagsFor(l listed, vetxOnly bool) []string {
 	case vetxOnly:
 		return factFlags
 	case l.Goroot && !v.cfg.Explicit:
-		return []string{"-unsafeptr=false", "-unreachable=false"}
+		return v.cfg.GorootFlags
 	}
 	return v.cfg.Flags
 }

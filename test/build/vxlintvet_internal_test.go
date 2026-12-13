@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -107,3 +108,22 @@ func TestAWorkerThatCannotCheckTheTreeAsksForTheGoBuild(t *testing.T) {
 }
 
 func asVetError(err error) (*VetError, bool) { return errors.AsType[*VetError](err) }
+
+func TestStandardLibraryPackagesGetEveryAnalyzerButTheOnesGoTurnsOff(t *testing.T) {
+	v := Vet{Flags: []string{"-printf", "-atomic"}, GorootFlags: []string{"-unsafeptr=false", "-unreachable=false"}, Analyzers: []string{"atomic", "printf", "shadow", "unreachable", "unsafeptr"}}
+	if got := vxlintNames(v, []string{"example.com/m/a"}); !slices.Equal(got, []string{"atomic", "printf"}) {
+		t.Errorf("a module with a dotted path runs go test's default set, got %q", got)
+	}
+	got := vxlintNames(v, []string{"net/http"})
+	want := []string{"atomic", "printf", "shadow"}
+	if !slices.Equal(got, want) {
+		t.Errorf("a standard-library path adds the analyzers go test turns off for it, got %q, want %q", got, want)
+	}
+	b := &Batch{vet: &v}
+	if got := b.vetRules(listed{listedVet: listedVet{Goroot: true}}); !slices.Equal(got, []string{"atomic", "printf", "shadow"}) {
+		t.Errorf("standard-library rules %q", got)
+	}
+	if got := b.vetRules(listed{}); !slices.Equal(got, []string{"atomic", "printf"}) {
+		t.Errorf("module rules %q", got)
+	}
+}
