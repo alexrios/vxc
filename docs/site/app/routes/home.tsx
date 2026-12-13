@@ -1,5 +1,6 @@
 import { Fragment, type CSSProperties } from 'react';
-import { useBladeCut } from '@/components/pet';
+import { useBladeCuts } from '@/components/pet';
+import { stripBounds, type Cut } from '@/lib/blade';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { Link } from '@/components/site-link';
 import type { Route } from './+types/home';
@@ -96,35 +97,74 @@ function ToolText({ text, tools, p }: { text: string; tools: { id: string; name:
 
 const WRITE_SECONDS = 0.9;
 
+function hingeStyle(cuts: readonly Cut[], hat: number): Record<string, string> {
+  const { from, lift } = stripBounds(cuts, hat);
+  if (from === undefined) return {};
+  const rise = stripBounds(cuts, hat - 1).lift - lift;
+  return {
+    '--from': `calc(${from}px + var(--brim-travel-${hat}))`,
+    '--rise': `${rise}px`,
+  };
+}
+
+function stripStyle(cuts: readonly Cut[], hat: number): CSSProperties {
+  const { until, ceiling, floor, lift } = stripBounds(cuts, hat);
+  return {
+    ...hingeStyle(cuts, hat),
+    '--until': until === undefined ? 'calc(100% + 1em)' : `calc(${until}px + var(--brim-travel-${hat + 1}))`,
+    '--ceiling': ceiling === undefined ? '-4em' : `${ceiling}px`,
+    '--floor': floor === undefined ? '1em' : `${floor}px`,
+    '--lift': `${lift}px`,
+  } as CSSProperties;
+}
+
+function perchStyle(cuts: readonly Cut[]): CSSProperties {
+  const hat = cuts.length - 1;
+  return {
+    ...hingeStyle(cuts, hat),
+    '--brim-tip': `${cuts[0]!.x}px`,
+    '--lift': `${stripBounds(cuts, hat).lift}px`,
+  } as CSSProperties;
+}
+
 function HeroTitle({ lang }: { lang: Lang }) {
   const { lines, wide, narrow, answer } = HEADLINE_FIT[lang];
-  const cut = useBladeCut();
+  const cuts = useBladeCuts();
+  const cut = cuts[0];
+  const text = noOrphan(lines[0]);
+  const mark = ui[lang].hero.mark;
   const letters = answer.reduce((sum, outline) => sum + outline.letters.length, 0);
   const starts = answer.map((_, index) => answer.slice(0, index).reduce((sum, outline) => sum + outline.letters.length, 0));
   const step = `${Math.min(0.09, WRITE_SECONDS / Math.max(1, letters - 1))}s`;
   return (
-    <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
-      {cut === null ? (
-        <span className="roman">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
-      ) : (
-        <span className="roman sliced" style={{ '--cut': `${(cut * 100).toFixed(1)}%` } as CSSProperties}>
-          <span className="slice-top">{markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}</span>
-          <span className="slice-bottom" aria-hidden="true">
-            {markWord(noOrphan(lines[0]), ui[lang].hero.mark, <Gopher />)}
-          </span>
-        </span>
-      )}
-      <span className="answer">
-        {answer.map((outline, index) => (
-          <Fragment key={outline.text}>
-            {index > 0 ? ' ' : null}
-            <span className="sentence">
-              <DrawnLine outline={outline} start={starts[index]} cursor={index === answer.length - 1} />
+    <>
+      <h1 className="display" style={{ '--fit-wide': wide, '--fit-narrow': narrow, '--step': step } as CSSProperties}>
+        <span className={cut ? 'roman sliced' : 'roman'} style={cut ? { '--brim-tip': `${cut.x}px` } as CSSProperties : undefined}>
+          {cuts.length ? cuts.map((_, hat) => (
+            <span className="slice-strip" data-cut={hat} key={hat} aria-hidden={hat > 0 || undefined} style={stripStyle(cuts, hat)}>
+              <span className="slice-top">{markWord(text, mark)}</span>
             </span>
-          </Fragment>
-        ))}
-      </span>
-    </h1>
+          )) : <span>{markWord(text, mark, <Gopher />)}</span>}
+          {cut && (
+            <>
+              <span className="slice-intact" aria-hidden="true">{markWord(text, mark)}</span>
+              <span className="slice-bottom" aria-hidden="true">{markWord(text, mark)}</span>
+            </>
+          )}
+        </span>
+        <span className="answer">
+          {answer.map((outline, index) => (
+            <Fragment key={outline.text}>
+              {index > 0 ? ' ' : null}
+              <span className="sentence">
+                <DrawnLine outline={outline} start={starts[index]} cursor={index === answer.length - 1} />
+              </span>
+            </Fragment>
+          ))}
+        </span>
+      </h1>
+      {cut && <span className="mark slice-perch" data-cut={cuts.length - 1} aria-hidden="true" style={perchStyle(cuts)}><Gopher /></span>}
+    </>
   );
 }
 
