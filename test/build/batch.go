@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -19,9 +20,13 @@ import (
 type Batch struct {
 	env   map[string]string
 	deps  map[string]listed
+	dir   string
+	cwd   string
 	tests func() (map[string]listed, error)
+	sched *schedBatch
 
-	vx *vxlintRun
+	vx  *vxlintRun
+	vet *Vet
 
 	vetOnce sync.Once
 	vetter  *vetter
@@ -43,13 +48,14 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		result = envResult{v, err}
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
-	b := &Batch{deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	b := &Batch{dir: dir, cwd: in.Cwd, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
 	if in.Vet != nil && in.Vet.Engine == vxlintEngine && in.Vet.Vxlint != "" {
 		paths := make([]string, len(pkgs))
 		for i, p := range pkgs {
 			paths[i] = p.ImportPath
 		}
-		b.vx = startVxlint(ctx, in.Vet.Vxlint, dir, env, paths, vetAnalyzerNames(in.Vet.Flags))
+		b.vet = in.Vet
+		b.vx = startVxlintWith(ctx, in.Vet.Vxlint, dir, env, paths, vxlintNames(*in.Vet, paths), vxlintFacts{Dir: in.Vet.Facts, Remote: in.Vet.Remote, Tags: in.fileTags()})
 	}
 	plain := in.Cover == nil && !in.Fuzz
 	finish := func() (*Batch, error) {
@@ -116,6 +122,13 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		b.deps[d.ImportPath] = d
 	}
 	return b, nil
+}
+
+func (b *Batch) export(name string, l listed) string {
+	if l.Export != "" || b.sched == nil {
+		return l.Export
+	}
+	return b.sched.export(name)
 }
 
 func (b *Batch) prefetchSums(ctx context.Context) {
@@ -211,12 +224,14 @@ func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild
 	switch {
 	case path == "unsafe":
 		return false, false, nil
-	case !ok || d.Error != nil || d.Export == "":
+	case ok && d.Error != nil && strings.HasPrefix(d.Error.Err, "# "+path+"\n"):
+		return false, false, &CompileError{Package: path, Tool: "compile", Output: b.rebase(strings.TrimPrefix(d.Error.Err, "# "+path+"\n"))}
+	case !ok || d.Error != nil || b.export(path, d) == "":
 		return false, false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
 	case strings.Contains(path, "/vendor/"):
 		return false, false, fmt.Errorf("%w: vendored dependency %s", ErrUnsupported, path)
 	}
-	cfg[path] = d.Export
+	cfg[path] = b.export(path, d)
 	return variant, rebuild, nil
 }
 
@@ -240,13 +255,13 @@ func (b *Batch) goTestMain(pkg string, in Instrument) (string, importcfg, bool) 
 		switch {
 		case name == "unsafe":
 			continue
-		case !ok || d.Error != nil || d.Export == "" || strings.Contains(name, "/vendor/"):
+		case !ok || d.Error != nil || b.export(name, d) == "" || strings.Contains(name, "/vendor/"):
 			return "", nil, false
 		}
-		if prev, dup := cfg[plain(name)]; dup && prev != d.Export {
+		if prev, dup := cfg[plain(name)]; dup && prev != b.export(name, d) {
 			return "", nil, false
 		}
-		cfg[plain(name)] = d.Export
+		cfg[plain(name)] = b.export(name, d)
 	}
 	return m.GoFiles[0], cfg, true
 }
@@ -266,7 +281,8 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (import
 	}
 	get := func(name string) (string, bool) {
 		l, ok := all[name]
-		return l.Export, ok && l.Error == nil && l.Export != ""
+		e := b.export(name, l)
+		return e, ok && l.Error == nil && e != ""
 	}
 	out := importcfg{}
 	for _, w := range []struct {
@@ -283,4 +299,27 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (import
 		out[w.pkg] = a
 	}
 	return out, true
+}
+
+var positioned = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`(?m)^(\S+?\.(?:go|s|c|h)):(\d+)`) })
+
+func (b *Batch) rebase(out string) string {
+	if b.cwd == "" || b.dir == "" {
+		return out
+	}
+	return positioned().ReplaceAllStringFunc(out, func(m string) string {
+		sub := positioned().FindStringSubmatch(m)
+		file := sub[1]
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(b.dir, file)
+		}
+		rel := file
+		if r, err := filepath.Rel(b.cwd, file); err == nil && len(r) < len(file) {
+			rel = r
+		}
+		if !strings.HasPrefix(rel, ".") && !strings.Contains(sub[1], "/") {
+			rel = "./" + rel
+		}
+		return rel + ":" + sub[2]
+	})
 }

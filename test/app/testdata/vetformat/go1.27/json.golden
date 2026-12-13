@@ -1,0 +1,32 @@
+[
+  {
+    "Action": "build-output",
+    "Package": "",
+    "ImportPath": "example.com/m/a [example.com/m/a.test]",
+    "Output": "# example.com/m/a\n"
+  },
+  {
+    "Action": "build-output",
+    "Package": "",
+    "ImportPath": "example.com/m/a [example.com/m/a.test]",
+    "Output": "# [example.com/m/a]\n"
+  },
+  {
+    "Action": "build-output",
+    "Package": "",
+    "ImportPath": "example.com/m/a [example.com/m/a.test]",
+    "Output": "a/a.go:4:39: fmt.Sprintf format %d has arg \"x\" of wrong type string\n"
+  },
+  {
+    "Action": "build-fail",
+    "Package": "",
+    "ImportPath": "example.com/m/a [example.com/m/a.test]",
+    "Output": ""
+  },
+  {
+    "Action": "fail",
+    "Package": "example.com/m/a",
+    "ImportPath": "",
+    "Output": ""
+  }
+]

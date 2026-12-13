@@ -25,7 +25,7 @@ import (
 
 var reflectTypeAssertAnalyzer = &analysis.Analyzer{
 	Name: "reflecttypeassert",
-	Doc:  analyzerutil.MustExtractDoc(doc, "reflecttypeassert"),
+	Doc:  docOf("reflecttypeassert"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

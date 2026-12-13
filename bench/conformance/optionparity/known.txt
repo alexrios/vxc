@@ -12,11 +12,6 @@ exhaustive ignore-enum-members @recorded/stderr=sha256:d74306f8c540 #1407: vxlin
 exhaustive ignore-enum-types @recorded/stderr=sha256:d088486745c8 #1407: vxlint prints the deprecation warning twice and not in golangci-lint's level=warning form
 gofmt rewrite-rules_.pattern @base/exit=2,@base/stderr=sha256:a3bf03dcbc21 #1382: with the key removed the settings are incomplete and vxc prints other output
 gofumpt extra-rules @recorded/fmt-stderr=sha256:e3b0c44298fc,@recorded/stderr=sha256:e3b0c44298fc #1407: golangci-lint prints its deprecation warning twice, vxlint prints none
-golines chain-split-dots @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
-golines max-len @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
-golines reformat-tags @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
-golines shorten-comments @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
-golines tab-len @base/delegated,@recorded/delegated #1381: vxlint delegates the formatter to golangci-lint instead of running it
 misspell extra-words_.correction @base/stderr=sha256:70769f53c17e #1407: vxlint prints the settings error in its own form, not golangci-lint's level=error line
 spancheck extra-start-span-signatures_~null @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own
 spancheck extra-start-span-signatures_~null-first @recorded/stderr=sha256:456077655923 #1407: vxlint prints the std log warning and adds a line of its own

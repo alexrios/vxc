@@ -13,7 +13,7 @@ func TestNativeInstrumentReadsVetLikeGoTest(t *testing.T) {
 		off     bool
 		flags   []string
 	}{
-		{"", nil, true, false, []string{"-atomic", "-bools", "-buildtag", "-directive", "-errorsas", "-ifaceassert", "-nilfunc", "-printf", "-slog", "-stdversion", "-stringintconv", "-tests"}},
+		{"", nil, true, false, nil},
 		{"-vet=off", nil, true, true, nil},
 		{"-vet=off", []string{"-vet", "printf,bools"}, true, false, []string{"-printf", "-bools"}},
 		{"", []string{"-vet=all"}, true, false, nil},

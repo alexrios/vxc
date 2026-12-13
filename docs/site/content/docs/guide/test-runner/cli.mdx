@@ -34,7 +34,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-ignore glob` | Changed files that select nothing; repeatable |
 | `-outside none\|all` | What a file outside every package selects (`none`) |
 | `-granularity package\|test` | Narrow to tests that reach a change ([Selection](/docs/guide/test-runner/selection#test-granularity)) |
-| `-build go\|native` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c` (default `go`) |
+| `-build go\|native\|scheduled` | `native` builds each test binary itself (test main, `go tool compile`, `go tool link`) instead of `go test -c`; a package it cannot build yet (`-race`, `-tags`, `GOFLAGS`, a dependency that imports the tested package) is built by `go test -c`; `scheduled` is `native` with vxtest also compiling the dependencies itself, as soon as their imports exist, with no `go list -export` run in front, and a run it cannot schedule (cgo, embedded files or `-race`, coverage, fuzzing, `-trimpath`, `-gcflags`, a profile in the closure) uses `native` and names why in the debug events (default `go`) |
 | `-cache dir`, `-no-cache` | Move the result cache, or run plain `go test` |
 | `-remote url` | Remote cache: `http(s)://host/path` or `s3://bucket/prefix` |
 | `-procs n`, `-threads n`, `-cpus n` | Binaries at once, `GOMAXPROCS` each, cores overall |
@@ -43,7 +43,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-shard i/n` | Run shard `i` of `n` |
 | `-split n` | Run a package of slow tests in up to `n` processes; `auto` picks packages by itself, `0` (default) is off ([Splitting](/docs/guide/test-runner/resources#split-a-slow-package)) |
 | `-vet on\|off\|auto` | [Vet](/docs/guide/test-runner/resources#vet) |
-| `-vet-engine go\|vxlint` | Which engine runs vet: `go` (default) is the go toolchain vet, as `go test`; `vxlint` sends the vet to one vxlint worker per run (needs `-build native` and the `vxlint` binary next to vxtest, on `PATH` or in `VXTEST_VXLINT`; a missing binary is a usage error, never a silent `go`). Precedence: flag, then `VXTEST_VET_ENGINE`, then `vet-engine` of the config file |
+| `-vet-engine go\|vxlint` | Which engine runs vet: `go` (default) is the go toolchain vet, as `go test`; `vxlint` sends the vet to one vxlint worker per run (needs the `vxlint` binary next to vxtest, on `PATH` or in `VXTEST_VXLINT`; a missing binary is a usage error, never a silent `go`). The worker keeps the vet facts of dependencies with a fixed module version in `$GOCACHE/vxtest/vetfacts` (override `VXTEST_VETFACT_CACHE`) and in `-remote`, and asks a running `vxlint daemon` of the same build first. Precedence: flag, then `VXTEST_VET_ENGINE`, then `vet-engine` of the config file |
 | `-trace file` | Write phases per package as JSON |
 | `-otlp url`, `-junit file`, `-report file` | Export the run as OTLP/HTTP, JUnit XML or versioned JSON ([Telemetry](/docs/guide/test-runner/telemetry)) |
 | `-config file`, `-no-config`, `-explain-config` | Pick, ignore, or print the config file |

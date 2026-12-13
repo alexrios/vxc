@@ -8,7 +8,7 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 
 | | |
 |---|---|
-| Decision | vxfmt decides gci's `standard` section from the toolchain's standard library: every package directory of `GOROOT/src` outside `cmd`, `internal`, `vendor` and `testdata` (`gomod.StdPackages`; the pinned x/tools table when GOROOT is unreadable). gci's built-in list is generated from go1.25rc1 and lacks packages added in Go 1.27, such as `crypto/mldsa`: standalone gci puts them in the `default` section, which is a gci bug, not behaviour vxfmt copies. When vxfmt reads a golangci-lint config (`vxfmt` with no vxfmt config, and `vxc lint`), the section is golangci-lint 2.15.0's own table instead (`gomod.GolangciStdPackages`, 185 packages generated from go1.27.0), so the output is that release's on every toolchain |
+| Decision | vxfmt decides gci's `standard` section from the toolchain's standard library: every package directory of `GOROOT/src` outside `cmd`, `internal`, `vendor` and `testdata` (`gomod.StdPackages`; the pinned x/tools table plus its symbol-less packages, such as `time/tzdata`, when GOROOT is unreadable). gci's built-in list is generated from go1.25rc1 and lacks packages added in Go 1.27, such as `crypto/mldsa`: standalone gci puts them in the `default` section, which is a gci bug, not behaviour vxfmt copies. When vxfmt reads a golangci-lint config (`vxfmt` with no vxfmt config, and `vxc lint`), the section is golangci-lint 2.15.0's own table instead (`gomod.GolangciStdPackages`, 185 packages generated from go1.27.0), so the output is that release's on every toolchain |
 | Where it shows | kubernetes 43cbb94ee84: `pkg/apis/certificates/validation/validation_test.go`, `pkg/kubelet/certificate/keyalgorithm/keyalgorithm.go`, `pkg/kubelet/certificate/keyalgorithm/keyalgorithm_test.go`, `test/integration/serviceaccount/external_jwt_signer_test.go` import `crypto/mldsa`. Standalone gci v0.14.0 (and v0.13.7) moves it; vxfmt keeps it standard |
 | Agreement | golangci-lint 2.15.0 fmt embeds gci's section code with a standard list generated from go1.27.0, so it also keeps `crypto/mldsa` standard: on these files vxfmt and golangci-lint fmt agree, and the kubernetes golangci-lint fmt row is equal work. Checked per formatter on the 4 files: standalone gofmt -s, gofumpt and goimports report none, standalone gci reports all 4, golangci-lint fmt with only gci reports none |
 | Tests | `TestGciStandardSectionFollowsTheToolchain` (fails when gci's own list catches up, so this entry is dropped); `mise run fmt-parity` counts a file that differs from standalone gci only because it imports such a package as `divergent`, not as a difference, and the breaking suite has one (`mldsa.go`). Under a golangci-lint config: `TestGciStandardSectionIsGolangciLintsTableUnderAGolangciConfig`, the option-parity recordings `gci/case-standard-table` and `gci/case-standard-table-defaults`, and `TestGciStandardTableIsThePeers`, which fails when the committed table is not the one in golangci-lint's module |
@@ -42,7 +42,7 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 
 ## Generated files: named on the command line, or found by a walk
 
-Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
+Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) whether it walks or a path names one. vxfmt follows golangci-lint fmt: the exclusion (`lax` by default, `strict`, `disable`) drops a generated file named on the command line as it drops one found by a walk, and `disable` formats it. Standard input and the language server format the document they are given. Tests `TestGeneratedFilesFollowTheExclusionMode` and the `exclusions.generated` claim of `docs/vxfmt.md`.
 
 ## golines: use the pinned version as the reference
 
@@ -69,9 +69,9 @@ Comparison note: on the gofumpt extra-rules fixtures of `fmt/app/check_test.go` 
 
 ## generated-lax
 
-Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt does the same, in a walk and for a named file; only the standalone gofmt, gofumpt and goimports format a named generated file.
 
-Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code comes back formatted from vxfmt and untouched from golangci-lint fmt.
+Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code is left untouched by vxfmt and by golangci-lint fmt; the standalone peers format it.
 
 ## golangci-fmt-empty-file
 

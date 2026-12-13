@@ -11,7 +11,6 @@ import (
 	"go/ast"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 )
@@ -19,7 +18,7 @@ import (
 // AnyAnalyzer is the any sub-analyzer of the modernize suite.
 var AnyAnalyzer = &analysis.Analyzer{
 	Name:     "any",
-	Doc:      analyzerutil.MustExtractDoc(doc, "any"),
+	Doc:      docOf("any"),
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      runAny,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_any",

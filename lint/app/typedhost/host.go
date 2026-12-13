@@ -45,6 +45,7 @@ var leverSwitches = map[string]func(*tuning){
 	"cutoff":         func(t *tuning) { t.levers.Cutoff = false },
 	"prefilter":      func(t *tuning) { t.levers.Prefilter = false },
 	"critical-path":  func(t *tuning) { t.levers.CriticalPath = false },
+	"printf-scan":    func(t *tuning) { t.levers.PrintfScan = false },
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
 	"native":         func(t *tuning) { t.levers.Native = false },
@@ -166,7 +167,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		return typedapi.Outcome{}, err
 	}
 	s := res.Stats
-	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}, Uncompiled: res.Uncompiled, Broken: res.Broken, Cut: res.Cut}
+	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {

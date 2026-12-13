@@ -686,7 +686,7 @@ page(
       `usage: vxlint [run] [flags] [dir]`,
       "```",
       "",
-      "`dir` defaults to the current folder. Several paths are read as the one that holds all the others; paths that are not one tree are an error.",
+      "`dir` defaults to the current folder. Several paths lint each of them in one run, sharing one load: `vxlint ./cmd ./internal` reports the findings under those two folders only. A path that holds the others stands for all of them.",
       "",
       "Descriptions are cut at the first clause; `vxlint -h` prints the full text.",
       "",

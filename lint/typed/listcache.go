@@ -71,7 +71,7 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 				known, knownSums = r, sums
 			}
 			if raw, ok, _ := c.Store.Get(k2); ok && err == nil {
-				if pkgs, ok := decodePackages(raw); ok {
+				if pkgs, ok := decodePackages(raw); ok && modulesPresent(env, pkgs) {
 					attach(pkgs, sums)
 					return env, pkgs, nil
 				}
@@ -99,6 +99,27 @@ func (c CachedList) Load(ctx context.Context, dir string, patterns []string) (En
 	}
 	attach(pkgs, sums)
 	return env, pkgs, nil
+}
+
+func modulesPresent(env Env, pkgs []*Package) bool {
+	if env.ModCache == "" {
+		return true
+	}
+	checked := map[string]bool{}
+	for _, p := range pkgs {
+		dir := p.Dir
+		if m := p.Module; m != nil && m.Dir != "" {
+			dir = m.Dir
+		}
+		if p.Standard || dir == "" || checked[dir] || !strings.HasPrefix(dir, env.ModCache+string(filepath.Separator)) {
+			continue
+		}
+		checked[dir] = true
+		if _, err := os.Stat(dir); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func moduleFiles(env Env) []string {

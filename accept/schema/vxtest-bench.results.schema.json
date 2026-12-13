@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vxtest-bench.results.schema.json",
+  "title": "accept/results/<date>-vxtest-bench/results.json: the vxtest against go test comparison over the pinned repositories, one run of the acceptance bench workflow",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_url",
+    "planned_repos",
+    "reps",
+    "summary",
+    "rows",
+    "meta"
+  ],
+  "properties": {
+    "run_url": {
+      "type": "string",
+      "description": "The GitHub Actions run that produced the rows."
+    },
+    "planned_repos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reps": {
+      "type": "integer",
+      "description": "Interleaved repetitions of each side per scenario."
+    },
+    "summary": {
+      "type": "object",
+      "description": "Per scenario (full-cold, pr-cold, pr-warm, rerun): repositories counted, wins, ties and losses of vxtest against go test, the median ratios (candidate over baseline, below 1 is faster or lighter) and the repositories whose test results differed.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repos",
+          "wins",
+          "ties",
+          "losses",
+          "median_ratio",
+          "median_cpu_ratio",
+          "median_mem_ratio",
+          "parity_failures"
+        ],
+        "properties": {
+          "repos": {
+            "type": "integer"
+          },
+          "wins": {
+            "type": "integer"
+          },
+          "ties": {
+            "type": "integer"
+          },
+          "losses": {
+            "type": "integer"
+          },
+          "median_ratio": {
+            "type": "number",
+            "description": "vxtest wall over go test wall."
+          },
+          "median_cpu_ratio": {
+            "type": "number"
+          },
+          "median_mem_ratio": {
+            "type": "number"
+          },
+          "parity_failures": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo",
+          "scenario",
+          "reps_go",
+          "reps_vx",
+          "skipped",
+          "go_wall",
+          "vx_wall",
+          "ratio",
+          "go_cpu",
+          "vx_cpu",
+          "go_mem_mb",
+          "vx_mem_mb"
+        ],
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "reps_go": {
+            "type": "integer"
+          },
+          "reps_vx": {
+            "type": "integer"
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "go_wall": {
+            "type": "number",
+            "description": "Median seconds."
+          },
+          "vx_wall": {
+            "type": "number",
+            "description": "Median seconds."
+          },
+          "ratio": {
+            "type": "number",
+            "description": "vx_wall over go_wall; below 1 is faster."
+          },
+          "go_cpu": {
+            "type": "number",
+            "description": "Median CPU seconds."
+          },
+          "vx_cpu": {
+            "type": "number",
+            "description": "Median CPU seconds."
+          },
+          "go_mem_mb": {
+            "type": "number",
+            "description": "Median peak RSS in MiB; the core record keeps bytes."
+          },
+          "vx_mem_mb": {
+            "type": "number",
+            "description": "Median peak RSS in MiB; the core record keeps bytes."
+          },
+          "timeouts": {
+            "type": "object",
+            "description": "Runs per side that hit the time limit.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "oom": {
+            "type": "object",
+            "description": "Runs per side the memory limit killed.",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "vx_stderr": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Distinct lines vxtest wrote to standard error."
+          },
+          "parity_checked": {
+            "type": "integer",
+            "description": "Test results compared between go test and vxtest."
+          },
+          "parity_ok": {
+            "type": "boolean"
+          },
+          "parity_fail": {
+            "type": "array",
+            "description": "Repetitions whose test outcomes differed between go test and vxtest.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rep",
+                "diffs"
+              ],
+              "properties": {
+                "rep": {
+                  "type": "integer"
+                },
+                "diffs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "description": "Per repository: the pinned commit and the child and parent commits of the replayed change.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo",
+          "pin",
+          "child",
+          "parent",
+          "rep",
+          "files",
+          "subject"
+        ],
+        "properties": {
+          "repo": {
+            "type": "string"
+          },
+          "pin": {
+            "type": "string"
+          },
+          "child": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "rep": {
+            "type": "integer"
+          },
+          "files": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

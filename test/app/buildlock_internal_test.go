@@ -28,10 +28,12 @@ func TestGoBuildsNeverRunAtTheSameTime(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 3 {
 		wg.Go(func() {
-			_, _ = compileTests(context.Background(), dir, options{}, goFlags{}, nil, filepath.Join(dir, strings.Repeat("d", i+1)), pkgs)
+			_, _ = compileTests(context.Background(), dir, options{build: "go"}, goFlags{}, nil, filepath.Join(dir, strings.Repeat("d", i+1)), pkgs, nil, false)
 		})
 	}
-	wg.Go(func() { runBare(context.Background(), dir, options{}, goFlags{}, pkgs, []int{0}, pr, io.Discard) })
+	wg.Go(func() {
+		runBare(context.Background(), dir, options{build: "go"}, goFlags{}, pkgs, []int{0}, pr, io.Discard)
+	})
 	wg.Wait()
 	if b, _ := os.ReadFile(log); len(b) > 0 {
 		t.Fatalf("%d go builds ran next to another one and compiled the shared dependencies again", strings.Count(string(b), "overlap"))

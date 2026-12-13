@@ -13,7 +13,6 @@ import (
 	"go/types"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/refactor"
@@ -29,7 +28,7 @@ import (
 // SlicesContainsAnalyzer is the slicescontains sub-analyzer of the modernize suite.
 var SlicesContainsAnalyzer = &analysis.Analyzer{
 	Name: "slicescontains",
-	Doc:  analyzerutil.MustExtractDoc(doc, "slicescontains"),
+	Doc:  docOf("slicescontains"),
 	Requires: []*analysis.Analyzer{
 		inspect.Analyzer,
 		typeindexanalyzer.Analyzer,

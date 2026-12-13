@@ -36,7 +36,7 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 		p.add(source, "issues.fix", "", Unsupported, "vxlint never rewrites files from a config; golangci-lint would apply the fixes")
 	}
 	if run["timeout"] != nil {
-		p.add(source, "run.timeout", "", Unsupported, "vxlint has no run timeout; the run is never cut short")
+		p.add(source, "run.timeout", "", Migrated, "the run stops with exit status 4 when it takes longer, as golangci-lint does; -timeout beats it")
 	}
 	if d.str(m, "version") == "2" {
 		p.formatNotes(d, d.obj(d.obj(m, "output"), "formats"), source)

@@ -15,7 +15,6 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
-	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
@@ -24,7 +23,7 @@ import (
 // OmitZeroAnalyzer is the omitzero sub-analyzer of the modernize suite.
 var OmitZeroAnalyzer = &analysis.Analyzer{
 	Name:     "omitzero",
-	Doc:      analyzerutil.MustExtractDoc(doc, "omitzero"),
+	Doc:      docOf("omitzero"),
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      omitzero,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_omitzero",

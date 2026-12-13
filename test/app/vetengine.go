@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,9 +12,6 @@ const vxlintInstall = "go install github.com/versatile-sh/vxc/lint/cmd/vxlint@la
 func (o *options) resolveVetEngine() error {
 	if o.vetEngine != "vxlint" || o.vet == "off" {
 		return nil
-	}
-	if o.build != "native" {
-		return errors.New("-vet-engine vxlint needs -build native: with -build go the vet runs inside go test -c")
 	}
 	exe, err := locateVxlint(o.env)
 	if err != nil {

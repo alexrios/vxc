@@ -19,14 +19,14 @@ description: "O que as falhas do vxlint e do vxfmt significam e como corrigi-las
 | Um erro de sintaxe não é reportado | Ele é um achado `typecheck`, com ou sem `-full-parse`. Se nenhum aparece, o arquivo está excluído ou uma restrição de build o pula |
 | Um arquivo não é analisado | Módulos aninhados, `testdata`, `vendor`, nomes que começam com `.` ou `_`, um glob `exclude` e restrições de build são pulados: [Ignorar arquivos](/docs/guide/linter/ignore-files) |
 
-{/* i18n-section:1f81c231959c */}
+{/* i18n-section:dcbbe7565ea2 */}
 
 ## vxfmt
 
 | Sintoma | Causa e correção |
 |---|---|
 | `vxfmt -check` sai com 2 | Um arquivo não pôde ser lido, analisado ou gravado, ou uma flag ou a configuração está inválida. O erro padrão o nomeia; os outros arquivos ainda são checados |
-| Um arquivo que o gofumpt mudaria fica intacto | Ele parece gerado (`exclusions.generated: lax`, o padrão), ou `exclusions.paths` o cobre. Um arquivo nomeado na linha de comando é sempre formatado |
+| Um arquivo que o gofumpt mudaria fica intacto | Ele parece gerado (`exclusions.generated: lax`, o padrão), ou `exclusions.paths` o cobre. `exclusions.generated` também exclui um arquivo nomeado (`disable` o formata). `exclusions.paths` não vale para um arquivo nomeado |
 | Uma segunda execução muda um arquivo | O gofumpt nem sempre é idempotente na primeira passada. Defina `settings.gofumpt.fixed-point: true` ou passe `-gofumpt-fixed-point` |
 | A saída difere do meu gofmt | A saída do gofmt depende da versão do Go. O vxfmt reproduz o Go 1.27.3 |
 | Um formatador falhou e a saída é 0 | Com configuração, o vxfmt avisa, deixa o arquivo como estava e sai com 0, como o `golangci-lint fmt`. Procure `level=warning` no erro padrão |

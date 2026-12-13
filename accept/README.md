@@ -9,8 +9,8 @@ Everything a reader needs to check a run is committed here. Third-party code is 
 | [`repos.jsonl`](repos.jsonl) | The pinned repositories, one JSON object per line: commit, stars when picked, SPDX licence, config path and version, Go version of `go.mod`, the lint and format commands their CI runs (best effort, with a permalink to the CI line) and why each was picked |
 | [`causes.jsonl`](causes.jsonl) | Known causes of differences, one per line, each with the issue that tracks it. The report groups the differences of the run by them; a cause changes a verdict only when its line has `"accepted": true` |
 | [`known-differences.jsonl`](known-differences.jsonl) | Accepted divergences, one per line. Each line has a reason and a link to the [`lint/DIVERGENCES.md`](../lint/DIVERGENCES.md) section that explains it. Each section it links names the cause |
-| [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `causes`, `side`, `comparison`, `summary`, and the shared `common` definitions |
-| `results/<date>/` | `summary.json` (see `schema/summary.schema.json`) and `report.md` of one run over every repository |
+| [`schema/`](schema) | JSON Schemas (draft 2020-12) of every file the harness reads or writes: `repos`, `known-differences`, `causes`, `side`, `comparison`, `summary`, the vxtest bench `vxtest-bench.results` and `vxtest-bench.runs`, and the shared `common` definitions; `go test ./app/accept` in `bench` checks each committed `*-vxtest-bench` result against them |
+| `results/<date>/` | `summary.json` (see `schema/summary.schema.json`) and `report.md` of one run over every repository. This directory is the source of every run; [`docs/benchmarks/acceptance/`](../docs/benchmarks/acceptance/README.md) keeps only the copies the site cites |
 
 ## The three sides
 

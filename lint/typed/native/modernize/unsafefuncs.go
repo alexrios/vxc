@@ -25,7 +25,7 @@ import (
 
 var unsafeFuncsAnalyzer = &analysis.Analyzer{
 	Name:     "unsafefuncs",
-	Doc:      analyzerutil.MustExtractDoc(doc, "unsafefuncs"),
+	Doc:      docOf("unsafefuncs"),
 	Requires: []*analysis.Analyzer{inspect.Analyzer},
 	Run:      unsafefuncs,
 	URL:      "https://pkg.go.dev/golang.org/x/tools/go/analysis/passes/modernize#hdr-Analyzer_unsafefuncs",

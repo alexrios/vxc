@@ -131,13 +131,13 @@ func TestMigrateWritesGofmtWhenNoFormatterIsEnabled(t *testing.T) {
 }
 
 func TestMigrateCountsAnUnsupportedSettingAsNotCarried(t *testing.T) {
-	dir := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\nissues:\n  exclude: [\"is not checked\"]\n")
+	dir := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\nissues:\n  fix: true\n")
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 0 || strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "does not carry: issues.exclude") {
-		t.Fatalf("issues.exclude is not carried, so the .golangci.yml must be kept: exit %d\n%s", code, errOut.String())
+	if code := run([]string{"migrate", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 0 || strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "does not carry: issues.fix") {
+		t.Fatalf("issues.fix is not carried, so the .golangci.yml must be kept: exit %d\n%s", code, errOut.String())
 	}
 	errOut.Reset()
-	if code := run([]string{"migrate", "-strict", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "would not carry issues.exclude") {
+	if code := run([]string{"migrate", "-strict", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "would not carry issues.fix") {
 		t.Fatalf("-strict: exit %d\n%s", code, errOut.String())
 	}
 }

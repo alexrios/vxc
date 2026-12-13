@@ -25,10 +25,15 @@ import (
 type Vet struct {
 	Flags    []string
 	Explicit bool
-	Dir      string
-	Now      func() time.Time
-	Engine   string
-	Vxlint   string
+
+	GorootFlags []string
+	Analyzers   []string
+	Dir         string
+	Now         func() time.Time
+	Engine      string
+	Vxlint      string
+	Facts       string
+	Remote      string
 }
 
 const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
@@ -53,8 +58,11 @@ func listFields(in Instrument) string {
 
 // VetError is a vet run that reported problems or could not run; go test prints it as the package's build failure.
 type VetError struct {
-	Package, Output string
+	Package, Dir, Output string
 }
+
+// Shown is the vet output with the source directory shortened against cwd, as go prints it.
+func (e *VetError) Shown(cwd string) string { return ShortenDir(e.Output, e.Dir, cwd) }
 
 // Error prints the package header go prints and the vet tool's output.
 func (e *VetError) Error() string { return "# " + e.Package + "\n" + e.Output }
@@ -88,6 +96,7 @@ type vetter struct {
 	env       []string
 	goVersion string
 	deps      map[string]listed
+	export    func(name string, l listed) string
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
@@ -145,7 +154,7 @@ func (v *vetter) flagsFor(l listed, vetxOnly bool) []string {
 	case vetxOnly:
 		return factFlags
 	case l.Goroot && !v.cfg.Explicit:
-		return []string{"-unsafeptr=false", "-unreachable=false"}
+		return v.cfg.GorootFlags
 	}
 	return v.cfg.Flags
 }
@@ -253,6 +262,13 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	return res, errors.Join(errs...)
 }
 
+func (v *vetter) exportOf(name string, l listed) string {
+	if v.export == nil {
+		return l.Export
+	}
+	return v.export(name, l)
+}
+
 func (v *vetter) exportSum(archive string) (string, error) { return sharedExportSum(archive) }
 
 func plain(path string) string {
@@ -284,7 +300,7 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 	}
 	for _, imp := range imports {
 		d := v.deps[imp]
-		file := cmp.Or(over[imp], over[variantKey(plain(imp))], d.Export)
+		file := cmp.Or(over[imp], over[variantKey(plain(imp))], v.exportOf(imp, d))
 		switch {
 		case imp == "unsafe":
 		case file == "":
@@ -418,7 +434,7 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 	out, err := combinedOutput(ctx, v.tool, l.Dir, v.env, slices.Concat(flags, []string{cfgFile}))
 	<-v.sem
 	if err != nil {
-		failed := &VetError{Package: path, Output: string(out)}
+		failed := &VetError{Package: path, Dir: l.Dir, Output: string(out)}
 		if v.forgetVanished(l, facts) {
 			return vetx{}, out, &vanishedFactsError{failed}
 		}
@@ -570,6 +586,9 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 			}
 		}
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
+		if b.vetter != nil {
+			b.vetter.export = b.export
+		}
 	})
 	return b.vetter, b.vetErr
 }

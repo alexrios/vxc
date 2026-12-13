@@ -15,14 +15,17 @@ import (
 )
 
 func main() {
+	args, trace := vxdebug.TakeTrace(os.Args[1:])
 	stop := vxdebug.Begin(os.Environ(), os.Stderr)
-	code := run()
+	stopTrace := vxdebug.Trace(trace, os.Stderr)
+	code := run(args)
+	stopTrace()
 	stop()
 	os.Exit(code)
 }
 
-func run() int {
-	if len(os.Args) == 2 && (os.Args[1] == "-version" || os.Args[1] == "--version") {
+func run(args []string) int {
+	if len(args) == 1 && (args[0] == "-version" || args[0] == "--version") {
 		fmt.Println("vxfmt", moduleVersion())
 		return 0
 	}
@@ -30,7 +33,7 @@ func run() int {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
 	}
-	err := app.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.Getenv)
+	err := app.Main(args, os.Stdin, os.Stdout, os.Stderr, os.Getenv)
 	switch {
 	case err == nil:
 	case errors.Is(err, app.ErrChanged), errors.Is(err, migrate.ErrNothing), errors.Is(err, lsp.ErrExitWithoutShutdown):

@@ -29,6 +29,15 @@ func linkedByGo(t *testing.T, traceFile, pkg string) bool {
 }
 
 func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
+	buildModeRunsLikeGoTestWithoutGoTestC(t, "native")
+}
+
+func TestAScheduledBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
+	buildModeRunsLikeGoTestWithoutGoTestC(t, "scheduled")
+}
+
+func buildModeRunsLikeGoTestWithoutGoTestC(t *testing.T, mode string) {
+	t.Helper()
 	dir := repo(t)
 	write(t, dir, map[string]string{"r/r.go": "package r\n", "r/r_test.go": reportOrderTests})
 	git(t, dir, "add", ".")
@@ -39,7 +48,7 @@ func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
 		cmd.Dir = dir
 		want, _ := cmd.Output()
 		tf := filepath.Join(t.TempDir(), "trace.json")
-		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "-trace", tf, "./a", "./r", "--"}, flags)...)
+		code, got, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", mode, "-cache", t.TempDir(), "-trace", tf, "./a", "./r", "--"}, flags)...)
 		w, g := goTestTimes.ReplaceAllString(string(want), "T"), goTestTimes.ReplaceAllString(got, "T")
 		if slices.Contains(flags, "-json") {
 			w, g = strings.Join(normalizeJSON(string(want)), "\n"), strings.Join(normalizeJSON(got), "\n")
@@ -55,7 +64,7 @@ func TestANativeBuildRunsLikeGoTestWithoutGoTestC(t *testing.T) {
 
 func TestAnUnknownBuildModeIsAUsageError(t *testing.T) {
 	dir := repo(t)
-	if code, _, errOut := run(t, dir, "-build", "bazel", "-dry-run"); code != 2 || !strings.Contains(errOut, `unknown -build "bazel": go or native`) {
+	if code, _, errOut := run(t, dir, "-build", "bazel", "-dry-run"); code != 2 || !strings.Contains(errOut, `unknown -build "bazel": go, native or scheduled`) {
 		t.Fatalf("code %d err %q", code, errOut)
 	}
 }

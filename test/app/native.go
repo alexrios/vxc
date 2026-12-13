@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
 	"github.com/versatile-sh/vxc/test/recovery"
@@ -14,6 +16,10 @@ import (
 
 func (o options) vetCache() string {
 	return o.sharedCache("VXTEST_VET_CACHE", "vet")
+}
+
+func (o options) vetFactCache() string {
+	return o.sharedCache("VXTEST_VETFACT_CACHE", "vetfacts")
 }
 
 func (o options) objects() *build.Objects {
@@ -39,7 +45,7 @@ func (o options) sharedCache(override, name string) string {
 	return filepath.Join(o.cache, name)
 }
 
-func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) []*load.Package {
+func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
 	for i, p := range pkgs {
@@ -49,6 +55,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		}
 	}
 	env := environ(ctx)
+	objs := o.objects()
 	resolved := map[string]*build.Batch{}
 	failed := map[string]error{}
 	var mu sync.Mutex
@@ -56,15 +63,15 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	for dir, members := range groups {
 		wg.Go(func() {
 			defer recovery.Catch(ctx)
-			b, err := build.Resolve(ctx, members[0].Dir, env, in, members)
+			b, err := resolveBatch(ctx, o.build, objs, env, in, members)
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
 			mu.Unlock()
 		})
 	}
 	wg.Wait()
-	objs := o.objects()
 	gate := make(chan struct{}, max(1, workers))
+	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {
 		if native[i] == nil || failed[p.Module.Dir] != nil {
@@ -73,17 +80,46 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		gate <- struct{}{}
 		wg.Go(func() {
 			defer recovery.Done(ctx, func() { <-gate })
-			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil
+			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in)
+			built[i] = errs[i] == nil
 		})
 	}
 	wg.Wait()
+	for _, b := range resolved {
+		b.Close()
+	}
 	var left []*load.Package
+	failures := map[string]error{}
 	for i, p := range pkgs {
-		if !built[i] {
+		switch {
+		case built[i]:
+		case reportable(errs[i]):
+			failures[p.ImportPath] = errs[i]
+		default:
 			left = append(left, p)
 		}
 	}
-	return left
+	return left, failures
+}
+
+func reportable(err error) bool {
+	if ce, ok := errors.AsType[*build.CompileError](err); ok {
+		return ce.Tool == "compile" || ce.Tool == "parse"
+	}
+	return false
+}
+
+func resolveBatch(ctx context.Context, mode string, objs *build.Objects, env []string, in build.Instrument, members []build.Package) (*build.Batch, error) {
+	if mode == "scheduled" {
+		b, err := build.ResolveScheduled(ctx, members[0].Dir, env, in, members, objs)
+		if err == nil || !errors.Is(err, build.ErrUnsupported) {
+			return b, err
+		}
+		if debug.Enabled() {
+			debug.Event("test.build", "scheduled", err.Error())
+		}
+	}
+	return build.Resolve(ctx, members[0].Dir, env, in, members)
 }
 
 func nativePackage(p *load.Package) (build.Package, bool) {

@@ -167,7 +167,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 
 var emissionOrdered = map[string]bool{"unqueryvet": true}
 
-var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
+var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gomodguard_v2": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
 func goconstString(f *Finding) string {
 	rest, ok := strings.CutPrefix(f.Message, "string ")

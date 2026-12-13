@@ -10,3 +10,5 @@ func ShortenKill(quit, kill time.Duration) func() {
 	quitGrace, killGrace = quit, kill
 	return func() { quitGrace, killGrace = q, k }
 }
+
+var ToolchainVetSet = toolchainVetSet

@@ -36,20 +36,26 @@ const (
 	trimEvery   = 24 * time.Hour
 	unusedFor   = 5 * 24 * time.Hour
 	tmpFor      = time.Hour
+	workPrefix  = ".work-"
 )
 
 var compileEnv = []string{"GOOS", "GOARCH", "GOAMD64", "GOARM", "GOARM64", "GO386", "GOPPC64", "GOMIPS", "GOMIPS64", "GORISCV64", "GOWASM", "GOEXPERIMENT", "GOROOT", "GOFIPS140", "GODEBUG", "GOCOMPILEDEBUG", "GOCLOBBERDEADHASH", "GOSSAFUNC", "GOSSADIR"}
 
 func (o *Objects) compilerID(ctx context.Context, tools string, env []string) (string, error) {
-	if id, ok := o.ids.Load(tools); ok {
+	return o.toolID(ctx, tools, "compile", env)
+}
+
+func (o *Objects) toolID(ctx context.Context, tools, tool string, env []string) (string, error) {
+	slot := tools + "\x00" + tool
+	if id, ok := o.ids.Load(slot); ok {
 		return id.(string), nil
 	}
-	out, err := cachedToolID(ctx, filepath.Join(filepath.Dir(o.dir), "toolid"), filepath.Join(tools, "compile"), env)
+	out, err := cachedToolID(ctx, filepath.Join(filepath.Dir(o.dir), "toolid"), filepath.Join(tools, tool), env)
 	if err != nil {
 		return "", err
 	}
 	id := string(bytes.TrimSpace(out))
-	o.ids.Store(tools, id)
+	o.ids.Store(slot, id)
 	return id, nil
 }
 
@@ -122,6 +128,12 @@ func (o *Objects) trimOld() {
 	}
 	for _, sl := range slots {
 		if !sl.IsDir() {
+			continue
+		}
+		if strings.HasPrefix(sl.Name(), workPrefix) {
+			if info, err := sl.Info(); err == nil && now.Sub(info.ModTime()) > unusedFor {
+				_ = os.RemoveAll(filepath.Join(o.dir, sl.Name()))
+			}
 			continue
 		}
 		dir := filepath.Join(o.dir, sl.Name())

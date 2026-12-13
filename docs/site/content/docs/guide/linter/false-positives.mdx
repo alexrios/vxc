@@ -4,7 +4,7 @@ description: "How to silence a vxlint finding: nolint comments, exclusion rules,
 status: available
 ---
 
-Silence a finding at the narrowest width that fits. Keys go in `.vxlint.yml`, or under `lint:` in `vxc.yml`; `vxlint migrate` converts golangci-lint keys; `issues.exclude` and `issues.fix` are unsupported.
+Silence a finding at the narrowest width that fits. Keys go in `.vxlint.yml`, or under `lint:` in `vxc.yml`; `vxlint migrate` converts golangci-lint keys; `issues.exclude` message regexps become text exclusions; `issues.fix` is unsupported.
 
 | To silence | Use | golangci-lint key |
 |---|---|---|
