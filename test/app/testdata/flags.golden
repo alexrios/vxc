@@ -60,4 +60,4 @@ usage: vxtest [flags and go test flags] [packages]
   -vet string
     	go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs) (default "on")
   -vet-engine string
-    	configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (not available yet); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "go")
+    	configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run, with -build native); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "go")

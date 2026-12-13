@@ -27,6 +27,8 @@ type Vet struct {
 	Explicit bool
 	Dir      string
 	Now      func() time.Time
+	Engine   string
+	Vxlint   string
 }
 
 const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"
@@ -493,6 +495,9 @@ func (b *Batch) vetWhile(ctx context.Context, p Package, in Instrument, cfg impo
 	if in.Vet == nil {
 		return build()
 	}
+	if b.vx != nil {
+		return b.vxlintWhile(ctx, p, build)
+	}
 	snapshot := maps.Clone(cfg)
 	vetErr := make(chan error, 1)
 	recovery.Go(ctx, func() {
@@ -524,7 +529,7 @@ func (v *vetter) targets(p Package) (targets []string, variant string, err error
 }
 
 func (b *Batch) prefetchVet(ctx context.Context, in Instrument, env []string, pkgs []Package) {
-	if in.Vet == nil || in.Cover != nil || in.Fuzz {
+	if in.Vet == nil || in.Cover != nil || in.Fuzz || b.vx != nil {
 		return
 	}
 	go func() {
