@@ -1,0 +1,118 @@
+:root:not([data-christmas]) :is(.christmas-rail, .christmas-hat, .pipeline-ornaments) {
+  display: none;
+}
+
+.christmas-rail {
+  height: 6.375rem;
+}
+
+@media (width < 640px) {
+  .christmas-rail {
+    height: 5rem;
+  }
+}
+
+[data-christmas] .landing-home {
+  --pet-brim-top: #fff4e3;
+  --bar-fast: var(--answer);
+  --santa-red: #dc3445;
+  --santa-shade: #ab1e36;
+  --lime: #ffdb82;
+  --lime-line: #b3781d;
+  --answer: #09624e;
+  --backdrop-lime: #11725c;
+  --backdrop-alpha: 0.15;
+  --color-fd-background: #faf7ee;
+  --color-fd-card: #fffdf7;
+  --color-fd-primary: var(--answer);
+  --winter-glow: #cde8da;
+  background-color: var(--color-fd-background);
+}
+
+.dark[data-christmas] .landing-home {
+  --lime-line: var(--lime);
+  --answer: var(--lime);
+  --backdrop-lime: #59c59b;
+  --color-fd-background: #091915;
+  --color-fd-card: #122923;
+  --color-fd-muted: #11231f;
+  --color-fd-muted-foreground: #a6b7b1;
+  --track: #071410;
+  --winter-glow: #164a3b;
+}
+
+[data-christmas] .landing-home .hero,
+[data-christmas] .landing-home .closing {
+  background: radial-gradient(ellipse at 80% 0, var(--winter-glow), transparent 68%);
+}
+
+[data-christmas] .landing-home .hero-visual::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  top: -100%;
+  width: 100%;
+  background: url('./assets/snow.svg?no-inline') center / 30rem 24rem;
+  pointer-events: none;
+  z-index: -1;
+}
+
+[data-christmas] .landing-home .peek {
+  --head-rise: calc(var(--head-h) * 0.36);
+}
+
+[data-christmas] .landing-home .hero .frame {
+  padding-top: 6rem;
+}
+
+[data-christmas] .landing-home .band:not(.hero) {
+  position: relative;
+}
+
+[data-christmas] .landing-home .band:not(.hero)::before {
+  content: '';
+  position: absolute;
+  inset: -1rem 0 auto;
+  height: 2rem;
+  background: url('./assets/holly.svg?no-inline') center / auto 100% no-repeat;
+  pointer-events: none;
+}
+
+[data-christmas] .landing-home main {
+  --edge: max(1.25rem, (100% - var(--site-width)) / 2 + var(--gutter));
+  background:
+    linear-gradient(to right, transparent, var(--color-fd-background) var(--edge), var(--color-fd-background) calc(100% - var(--edge)), transparent),
+    url('./assets/snow.svg?no-inline') left top / 30rem 24rem repeat;
+}
+
+[data-christmas] .landing-home .bench-row[data-ours] .bench-bar {
+  background: var(--bar-fast);
+}
+
+[data-christmas] .landing-home .pet-fig picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('./assets/festive-hat.svg?no-inline') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+@media (width < 1100px) {
+  [data-christmas] .landing-home .hero-visual::before {
+    top: -2rem;
+    mask-image: linear-gradient(transparent, black 5rem);
+  }
+
+  [data-christmas] .landing-home .hero .frame {
+    padding-top: 11rem;
+    background:
+      url('./assets/wreath.svg?no-inline') center 2.75rem / min(13vw, 4.75rem) auto no-repeat,
+      linear-gradient(#c59748aa, #c59748aa) center top / 1px 3.5rem no-repeat;
+  }
+}
+
+@media (width < 560px) {
+  [data-christmas] .landing-home .hero .frame {
+    padding-top: calc(min(28vw, 7rem) + 1.5rem);
+  }
+}

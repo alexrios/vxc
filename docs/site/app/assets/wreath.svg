@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-64 -66 128 132">
+  <defs>
+    <g id="sprig">
+      <path fill="#09604b" stroke="#064639" stroke-width="1.5" d="M-29-30Q-19-50-4-55L-8-50 9-56 3-48 20-47 8-40 17-37 0-31 3-27Q-15-25-29-30Z"/>
+      <path fill="none" stroke="#5baf79" stroke-width="2" d="M-25-30Q-12-42 5-43M-12-38-6-47M-8-39 3-36"/>
+      <circle cx="-9" cy="-45" r="4" fill="#ffc75b"/>
+      <circle cx="-10" cy="-46" r="1.6" fill="#fff6ce"/>
+      <circle cx="4" cy="-35" r="5" fill="#d72f3f"/>
+      <circle cx="3" cy="-36" r="2" fill="#ff9485"/>
+    </g>
+    <g id="side">
+      <use href="#sprig"/>
+      <use href="#sprig" transform="rotate(36)"/>
+      <use href="#sprig" transform="rotate(72)"/>
+      <use href="#sprig" transform="rotate(108)"/>
+      <use href="#sprig" transform="rotate(144)"/>
+    </g>
+    <path id="bow" fill="#e53941" stroke="#962031" stroke-width="2" d="M0-43Q-27-67-30-51Q-34-30-8-41L-23-21-13-24-9-16Z"/>
+  </defs>
+  <use href="#side"/>
+  <use href="#side" transform="rotate(180)"/>
+  <use href="#bow"/>
+  <use href="#bow" transform="scale(-1 1)"/>
+  <circle cy="-43" r="7" fill="#ffca60" stroke="#ad6924" stroke-width="2"/>
+</svg>

@@ -1,0 +1,419 @@
+.landing-home {
+  --trip: 16s;
+}
+
+.christmas-rail {
+  --signal: #936019;
+  --wire: #91afa0;
+  --sky: var(--color-fd-background);
+  position: relative;
+  z-index: 1;
+  overflow-x: clip;
+  background:
+    url('./assets/treeline.svg') center bottom / auto 52% repeat-x,
+    url('./assets/snow.svg') center 25% / 20rem auto repeat,
+    linear-gradient(var(--sky) 2rem, var(--winter-glow));
+  border-bottom: 2px solid #90afa2;
+}
+
+.dark .christmas-rail {
+  --signal: #ffdb82;
+  --wire: #406558;
+}
+
+.christmas-rail::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 1.75rem;
+  background: url('./assets/lights.svg') center top / auto 100% repeat-x;
+  pointer-events: none;
+}
+
+.pipeline-ornaments {
+  position: absolute;
+  grid-column: 2;
+  inset: 0 0 auto;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (width < 1100px) {
+  .pipeline-ornaments {
+    grid-column: auto;
+    width: min(96vw, 25rem);
+    margin-inline: auto;
+  }
+}
+
+.train-route,
+.pipeline-ornaments {
+  --lights: 4;
+}
+
+.train-stop,
+.pipeline-globe {
+  --arrival: calc(var(--trip) * (0.1 + var(--index) * 0.2));
+  --lit: clamp(0, var(--lights) - var(--index), 1);
+}
+
+.globe-halo {
+  opacity: var(--lit);
+}
+
+.globe-glass {
+  filter: brightness(calc(0.86 + var(--lit) * 0.33));
+}
+
+.globe-flare,
+.lint-scan,
+.test-bubbles {
+  opacity: 0;
+}
+
+.train-route {
+  position: absolute;
+  inset: 0 2.75rem;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  align-items: start;
+  pointer-events: none;
+}
+
+.train-stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding-inline: 0.75rem;
+  background: var(--sky);
+  color: color-mix(in srgb, var(--signal) calc(var(--lit) * 100%), var(--color-fd-muted-foreground));
+  font: 600 0.8125rem/1 var(--font-mono);
+}
+
+.train-signal {
+  width: 0.625rem;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 35% 30%, white, currentColor 60%);
+  opacity: calc(0.45 + 0.55 * var(--lit));
+  box-shadow: 0 0 calc(var(--lit) * 0.7rem) currentColor;
+}
+
+.train-track {
+  position: absolute;
+  inset: 1rem 0 auto;
+  height: 1px;
+  background: var(--wire);
+  clip-path: inset(0 12.5%);
+}
+
+.train-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--signal);
+}
+
+.train-carrier {
+  position: absolute;
+  inset: auto 0 0;
+  container-type: inline-size;
+  --start: -0.32;
+  --finish: 1.36;
+}
+
+.christmas-express {
+  --train-width: min(24vw, 14.5rem);
+  --run: 100cqw;
+  --wheel-arc: calc(300 * tan(atan2(var(--run), var(--train-width))) * 1rad);
+  display: block;
+  width: var(--train-width);
+  height: auto;
+  overflow: visible;
+  translate: -64% 0;
+  transform: translateX(calc(var(--run) * 0.875));
+}
+
+.express-wheel {
+  --arc: calc(var(--wheel-arc) / 10);
+}
+
+.express-wheel.large {
+  --arc: calc(var(--wheel-arc) / 16);
+}
+
+.express-rod {
+  --arc: calc(var(--wheel-arc) / -16);
+}
+
+.express-smoke {
+  opacity: 0;
+}
+
+.deploy-stars {
+  position: absolute;
+  left: 87.5%;
+  bottom: 0;
+  width: 9rem;
+  height: 3.5rem;
+  translate: -50% 0;
+  background: url('./assets/deploy-stars.svg') center / contain no-repeat;
+  transform-origin: 50% 90%;
+}
+
+.train-control {
+  position: absolute;
+  top: 0;
+  right: 0.375rem;
+  display: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-fd-muted-foreground);
+  cursor: pointer;
+}
+
+.train-control:hover {
+  color: var(--color-fd-foreground);
+}
+
+.train-control svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: currentColor;
+}
+
+@media (width < 640px) {
+  .landing-home {
+    --trip: 13s;
+  }
+  .train-route {
+    inset-inline: 0 2rem;
+  }
+  .train-stop {
+    gap: 0.2rem;
+    font-size: 0.6875rem;
+    padding-inline: 0.25rem;
+  }
+  .train-signal {
+    width: 0.5rem;
+  }
+  .train-control {
+    right: 0;
+  }
+  .train-carrier {
+    --start: -1;
+    --finish: 2;
+  }
+  .christmas-express {
+    --train-width: min(41vw, 9.5rem);
+    --run: calc(100cqw - var(--train-width) * 0.78);
+    translate: -3% 0;
+  }
+  .deploy-stars {
+    width: 6rem;
+    height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .train-control {
+    display: grid;
+  }
+  .pipeline-globe {
+    transform-origin: 0 0;
+    animation: globe-swing 2.8s ease-in-out infinite alternate;
+    animation-delay: calc(-1.7s * var(--index));
+  }
+  .train-route,
+  .pipeline-ornaments {
+    animation: pipeline-lights var(--trip) steps(1, end) infinite;
+  }
+  .express-wheel,
+  .express-rod {
+    animation: wheel-roll var(--trip) ease-in-out infinite;
+  }
+  .christmas-express,
+  .train-track::before {
+    animation: pipeline-trip var(--trip) ease-in-out infinite;
+  }
+  .train-track::before {
+    --start: -0.32;
+    --finish: 1.36;
+    left: -100%;
+    right: 100%;
+    --run: 100%;
+  }
+  .train-signal {
+    animation: station-glow var(--trip) ease-out var(--arrival) infinite;
+  }
+  .globe-flare {
+    animation: globe-flares var(--trip) ease-out var(--arrival) infinite;
+  }
+  .globe-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: glint 3.5s ease-in-out calc(-1.1s * var(--index)) infinite;
+  }
+  .lint-scan {
+    animation: code-scan var(--trip) linear var(--arrival) infinite;
+  }
+  .test-bubbles {
+    animation: bubbles-rise var(--trip) linear var(--arrival) infinite;
+  }
+  .build-gift {
+    animation: gift-bounce var(--trip) ease-in-out var(--arrival) infinite;
+  }
+  .deploy-rocket {
+    animation: lift-off var(--trip) ease-in-out var(--arrival) infinite;
+  }
+  .rocket-trail {
+    transform-origin: 0 19px;
+    animation: rocket-flame 0.21s ease-in-out infinite alternate;
+  }
+  .express-driver {
+    animation: driver-nod 2.3s ease-in-out infinite;
+  }
+  .express-engine {
+    animation: train-bob 0.45s ease-in-out infinite alternate;
+  }
+  .express-tree,
+  .express-gift {
+    transform-origin: 35px 48px;
+    animation: cargo-sway var(--trip) ease-in-out infinite;
+  }
+  .express-gift {
+    animation-delay: 0.09s;
+  }
+  .tree-lights {
+    animation: tree-glow 0.85s ease-in-out infinite alternate;
+  }
+  .express-smoke {
+    animation: train-steam 1.5s ease-out infinite;
+  }
+  .deploy-stars {
+    animation: deploy-burst var(--trip) ease-out infinite;
+  }
+  .christmas-rail[data-paused] :is(.train-route, .train-route *),
+  .christmas-rail[data-paused] ::before,
+  .christmas-rail[data-paused] ::after,
+  .christmas-rail[data-paused] + main :is(.pipeline-ornaments, .pipeline-ornaments *) {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes pipeline-trip {
+  0% { transform: translateX(calc(var(--run) * var(--start))); }
+  10%, 17% { transform: translateX(calc(var(--run) * 0.125)); }
+  30%, 37% { transform: translateX(calc(var(--run) * 0.375)); }
+  50%, 57% { transform: translateX(calc(var(--run) * 0.625)); }
+  70%, 84% { transform: translateX(calc(var(--run) * 0.875)); }
+  99%, 100% { transform: translateX(calc(var(--run) * var(--finish))); }
+}
+
+@keyframes wheel-roll {
+  0% { transform: rotate(calc(var(--arc) * var(--start))); }
+  10%, 17% { transform: rotate(calc(var(--arc) * 0.125)); }
+  30%, 37% { transform: rotate(calc(var(--arc) * 0.375)); }
+  50%, 57% { transform: rotate(calc(var(--arc) * 0.625)); }
+  70%, 84% { transform: rotate(calc(var(--arc) * 0.875)); }
+  99%, 100% { transform: rotate(calc(var(--arc) * var(--finish))); }
+}
+
+@keyframes cargo-sway {
+  0%, 12%, 17%, 32%, 37%, 52%, 57%, 72%, 84%, 100% { transform: none; }
+  2%, 19%, 39%, 59%, 86% { transform: rotate(-7deg); }
+  9%, 29%, 49%, 69% { transform: rotate(6deg); }
+  11%, 31%, 51%, 71% { transform: rotate(-2deg); }
+}
+
+@keyframes driver-nod {
+  0%, 55%, 100% { transform: none; }
+  65% { transform: translate(1px, 1px) rotate(3deg); }
+  78% { transform: translate(1px, -1px); }
+}
+
+@keyframes tree-glow {
+  to { filter: drop-shadow(0 0 3px #ffda58) brightness(1.6); }
+}
+
+@keyframes pipeline-lights {
+  0% { --lights: 0; }
+  10% { --lights: 1; }
+  30% { --lights: 2; }
+  50% { --lights: 3; }
+  70%, 100% { --lights: 4; }
+}
+
+@keyframes station-glow {
+  0%, 9%, 100% { transform: scale(1); }
+  3% { transform: scale(1.45); box-shadow: 0 0 0.8rem #ffbc39, 0 0 1.4rem #ffca51; }
+}
+
+@keyframes globe-flares {
+  0% { opacity: 0; transform: scale(0.7); }
+  2%, 4% { opacity: 1; transform: scale(1.08); }
+  9%, 100% { opacity: 0; transform: scale(1.32); }
+}
+
+@keyframes glint {
+  0%, 60%, 100% { opacity: 0; transform: scale(0.4); }
+  80% { opacity: 1; transform: scale(1.45); }
+}
+
+@keyframes code-scan {
+  0% { opacity: 0; transform: translateY(-32px); }
+  1%, 6% { opacity: 1; }
+  7%, 100% { opacity: 0; transform: translateY(32px); }
+}
+
+@keyframes bubbles-rise {
+  0% { opacity: 0; transform: translateY(14px); }
+  2%, 6% { opacity: 1; }
+  8%, 100% { opacity: 0; transform: translateY(-54px); }
+}
+
+@keyframes gift-bounce {
+  0%, 8%, 100% { transform: none; }
+  1%, 5% { transform: translateY(7px) scale(1.08, 0.86); }
+  3% { transform: translateY(-10px) rotate(-10deg); }
+  6.5% { transform: translateY(-4px) rotate(5deg); }
+}
+
+@keyframes lift-off {
+  0%, 12%, 100% { transform: none; }
+  2% { transform: translate(-8px, 8px); }
+  5.5%, 6.6% { opacity: 1; }
+  6% { opacity: 0; transform: translate(76px, -84px); }
+  6.1% { opacity: 0; transform: translate(-76px, 84px); }
+}
+
+@keyframes rocket-flame {
+  to { transform: scaleY(0.62); }
+}
+
+@keyframes train-bob {
+  to { transform: translateY(-1.5px); }
+}
+
+@keyframes train-steam {
+  0% { transform: translateY(1px) scale(0.25); opacity: 0; }
+  16% { opacity: 0.95; }
+  50% { transform: translate(-17px, -9px) scale(0.85); opacity: 0.6; }
+  100% { transform: translate(-50px, -15px) scale(1.4); opacity: 0; }
+}
+
+@keyframes deploy-burst {
+  0%, 75% { opacity: 0; transform: scale(0.4); }
+  77% { opacity: 1; transform: scale(0.95); }
+  82%, 100% { opacity: 0; transform: scale(1.25); }
+}
+
+@keyframes globe-swing {
+  from { transform: rotate(-2.5deg); }
+  to { transform: rotate(2.5deg); }
+}

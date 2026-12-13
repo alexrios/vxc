@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 56">
+  <defs>
+    <g id="fir">
+      <path d="M0-35 8-20H5L12-10H8L16 0H-16L-8-10H-12L-5-20H-8Z" fill="#27785c"/>
+      <path d="M0-35 8-20H5L12-10H8L16 0H0Z" fill="#165643"/>
+      <path d="M-5-26 0-35 5-26 0-28ZM-8-16-5-20H5L8-16 2-17-1-15-4-17Z" fill="#effaf4"/>
+    </g>
+  </defs>
+  <path d="M0 50Q58 40 137 50T286 48T439 46Q507 54 550 50V56H0Z" fill="#67a78d" opacity=".32"/>
+  <use href="#fir" transform="translate(22 56) scale(.6)"/>
+  <use href="#fir" transform="translate(42 56) scale(.95)"/>
+  <use href="#fir" transform="translate(66 56) scale(.45)"/>
+  <use href="#fir" transform="translate(200 56) scale(.5)"/>
+  <use href="#fir" transform="translate(340 56) scale(.65)"/>
+  <use href="#fir" transform="translate(364 56) scale(1.2)"/>
+  <use href="#fir" transform="translate(388 56) scale(.76)"/>
+  <use href="#fir" transform="translate(405 56) scale(.48)"/>
+  <use href="#fir" transform="translate(506 56) scale(.56)"/>
+  <path d="M0 54Q40 46 78 53T175 51T270 54T385 52T497 52L550 54V56H0Z" fill="#d7f1ed"/>
+</svg>
