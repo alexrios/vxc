@@ -22,6 +22,12 @@ export function Gopher() {
           <ellipse className="g-ink" cx="60" cy="64.5" rx="5" ry="3.4" />
           <path className="g-eye g-line" d="M55.6 74h8.8v8.4h-8.8Z" strokeWidth="2.2" strokeLinejoin="round" />
           <path className="g-stroke" d="M60 74v8.4" strokeWidth="1.6" />
+          <g className="g-line christmas-hat" strokeWidth="3" strokeLinejoin="round">
+            <path fill="var(--santa-red)" d="M28 14Q42-38 71-30Q94-27 107-6L95 0 79-9 89 17Z" />
+            <path fill="var(--santa-shade)" stroke="none" d="M45 10Q66 4 72-14L78-8 85 14Z" />
+            <path className="g-eye" d="M27 8Q55 1 90 10C98 12 96 27 88 25Q54 17 27 23C19 24 18 11 27 8Z" />
+            <circle className="g-eye" cx="103" cy="-3" r="10" />
+          </g>
         </svg>
       </span>
       <svg className="peek-paws" viewBox="0 0 120 24" focusable="false">

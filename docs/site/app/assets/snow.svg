@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 384" fill="none">
+  <defs>
+    <path id="spark" d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10" fill="#ffe1a1"/>
+    <radialGradient id="glow">
+      <stop stop-color="#ffedaf" stop-opacity=".7"/>
+      <stop offset=".18" stop-color="#ffcb6d" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#ffb554" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke="#fff6db" stroke-linecap="round">
+    <path opacity=".48" stroke-width="1.5" d="M17 37h0M74 85h0M208 12h0M120 164h0M361 23h0M390 115h0M227 106h0M347 226h0M386 300h0M451 268h0M76 221h0M26 301h0M200 376h0M226 295h0M133 341h0M302 70h0M450 359h0M390 172h0M263 218h0M343 347h0"/>
+    <path opacity=".75" stroke-width="2.5" d="M106 42h0M250 78h0M462 134h0M169 215h0M64 326h0M88 267h0M16 179h0M324 279h0M405 233h0M276 358h0M277 165h0M432 57h0"/>
+    <path opacity=".35" stroke-width="4" d="M30 121h0M142 304h0M342 152h0M415 335h0M203 53h0"/>
+  </g>
+  <circle cx="302" cy="209" r="30" fill="url(#glow)"/>
+  <use href="#spark" x="302" y="209"/>
+  <use href="#spark" transform="translate(51 247) scale(.54)"/>
+  <use href="#spark" transform="translate(393 84) scale(.7)"/>
+  <use href="#spark" transform="translate(140 101) scale(.42)"/>
+  <use href="#spark" transform="translate(231 337) scale(.55)"/>
+</svg>

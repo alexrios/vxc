@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 56">
+  <defs>
+    <path id="spark" d="M0-10Q1-1 7 0Q1 1 0 10Q-1 1-7 0Q-1-1 0-10" fill="#ffcf4b" stroke="#ffac34"/>
+  </defs>
+  <use href="#spark" x="109" y="13"/>
+  <use href="#spark" transform="translate(130 26) scale(.65)"/>
+  <use href="#spark" transform="translate(16 10) scale(.7)"/>
+  <path d="M26 16l5 4M90 6l-1 6M120 40l6-2" stroke="#e4404c" stroke-width="3"/>
+  <path d="M39 9l1 5M118 24l3-3M135 34l3 1" stroke="#42ce8a" stroke-width="3"/>
+</svg>
