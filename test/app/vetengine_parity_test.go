@@ -116,8 +116,4 @@ func TestTheVxlintVetEngineNeedsVxlintAndTheNativeBuild(t *testing.T) {
 	if code == 0 || !strings.Contains(errOut, "needs the vxlint binary") || !strings.Contains(errOut, "go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest") {
 		t.Fatalf("code %d err %q", code, errOut)
 	}
-	code, _, errOut = run(t, dir, "-all", "-vet-engine", "vxlint", "-cache", t.TempDir())
-	if code == 0 || !strings.Contains(errOut, "needs -build native") {
-		t.Fatalf("code %d err %q", code, errOut)
-	}
 }

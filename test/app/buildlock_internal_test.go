@@ -28,7 +28,7 @@ func TestGoBuildsNeverRunAtTheSameTime(t *testing.T) {
 	var wg sync.WaitGroup
 	for i := range 3 {
 		wg.Go(func() {
-			_, _ = compileTests(context.Background(), dir, options{}, goFlags{}, nil, filepath.Join(dir, strings.Repeat("d", i+1)), pkgs)
+			_, _ = compileTests(context.Background(), dir, options{}, goFlags{}, nil, filepath.Join(dir, strings.Repeat("d", i+1)), pkgs, false)
 		})
 	}
 	wg.Go(func() { runBare(context.Background(), dir, options{}, goFlags{}, pkgs, []int{0}, pr, io.Discard) })
