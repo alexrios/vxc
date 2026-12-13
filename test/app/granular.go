@@ -152,7 +152,7 @@ func reachInput(ctx context.Context, diff gitdiff.Diff, ld loaded, in selection.
 	}
 	seen := map[string]bool{}
 	for _, f := range res.Files {
-		if f.Class == selection.Ignored || !strings.HasSuffix(f.File, ".go") || seen[f.File] {
+		if f.Class == selection.Ignored || f.Class == selection.Outside || !strings.HasSuffix(f.File, ".go") || seen[f.File] {
 			continue
 		}
 		seen[f.File] = true

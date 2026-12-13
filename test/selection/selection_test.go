@@ -58,6 +58,8 @@ var fixture = map[string]string{
 	"docs/guide.md":             "guide\n",
 	".github/workflows/ci.yml":  "on: push\n",
 	"testdata/shared/case.json": "{}\n",
+	"sub/go.mod":                "module example.com/sub\n\ngo 1.22\n",
+	"sub/s.go":                  "package s\n",
 }
 
 func setup(t *testing.T) (string, []*load.Package, []*load.Package) {
@@ -118,6 +120,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "rename is a deletion and an addition", changed: []string{"h/h.go"}, deleted: []string{"h/old.go"}, want: []string{"h", "k"}, class: selection.Go},
 		{name: "go.mod selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "vendor tree selects all", changed: []string{"vendor/modules.txt"}, want: all, class: selection.Module},
+		{name: "Go file of a nested module no package depends on selects nothing", changed: []string{"sub/s.go"}, want: []string{}, class: selection.Outside},
 		{name: "deleted package directory selects all", deleted: []string{"z/z.go"}, want: all, class: selection.Orphan},
 		{name: "file outside every package selects nothing by default", changed: []string{"docs/guide.md"}, want: []string{}, class: selection.Outside},
 		{name: "dot directory is outside even with a package at the root", changed: []string{".github/workflows/ci.yml"}, want: []string{}, class: selection.Outside},

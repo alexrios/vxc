@@ -143,3 +143,140 @@ func TestExportDataWithoutAFileFallsBackToSource(t *testing.T) {
 		t.Fatalf("got %v want %v", p.Tests["x/b"], want)
 	}
 }
+
+const stateA = `package a
+import "os"
+var counter int
+var other int
+func Bump() { counter++ }
+func Read() int { return counter }
+func Other() int { return other }
+func Pure() int { return 1 }
+func Shadow() int { counter := 2; return counter }
+func Env() { os.Setenv("K", "v") }
+`
+
+const stateB = `package b
+import ("testing"; "x/a")
+func TestBump(t *testing.T) { a.Bump() }
+func TestRead(t *testing.T) { _ = a.Read() }
+func TestOther(t *testing.T) { _ = a.Other() }
+func TestPure(t *testing.T) { _ = a.Pure() }
+func TestEnv(t *testing.T) { a.Env() }
+`
+
+func runState(t *testing.T, base, head string) Plan {
+	t.Helper()
+	p := Analyze(Input{
+		Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(stateB)}}}},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(base), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+	})
+	if len(p.Untyped) > 0 {
+		t.Fatalf("untyped %v", p.Untyped)
+	}
+	return p
+}
+
+func TestWriteToPackageVariableSelectsItsReadersOnly(t *testing.T) {
+	head := strings.Replace(stateA, "counter++", "counter += 2", 1)
+	p := runState(t, stateA, head)
+	if p.Whole["x/b"] != "" {
+		t.Fatalf("package widened to whole: %+v", p)
+	}
+	if want := []string{"TestBump", "TestRead"}; !slices.Equal(p.Tests["x/b"], want) {
+		t.Fatalf("got %v want %v", p.Tests["x/b"], want)
+	}
+}
+
+func TestWriteToProcessStateWidensToWholePackages(t *testing.T) {
+	head := strings.Replace(stateA, `"K", "v"`, `"K", "w"`, 1)
+	if p := runState(t, stateA, head); p.Whole["x/b"] == "" {
+		t.Fatalf("got %+v", p)
+	}
+}
+
+func TestLocalVariableShadowingAPackageVariableSelectsNoMoreThanItsReaders(t *testing.T) {
+	head := strings.Replace(stateA, "counter := 2", "counter := 3", 1)
+	p := runState(t, stateA, head)
+	if p.Whole["x/b"] != "" || slices.Contains(p.Tests["x/b"], "TestOther") || slices.Contains(p.Tests["x/b"], "TestPure") {
+		t.Fatalf("got %+v", p)
+	}
+}
+
+const aliasA = `package a
+type box struct{ n int }
+var base = &box{}
+var view *box
+func Link() { view = base }
+func Bump() { base.n++ }
+func ReadView() int { return view.n }
+func Free() int { return 1 }
+`
+
+const aliasB = `package b
+import ("testing"; "x/a")
+func TestBump(t *testing.T) { a.Bump() }
+func TestView(t *testing.T) { a.Link(); _ = a.ReadView() }
+func TestFree(t *testing.T) { _ = a.Free() }
+`
+
+func TestWriteThroughAnAliasSelectsTheReadersOfTheAlias(t *testing.T) {
+	head := strings.Replace(aliasA, "base.n++", "base.n += 2", 1)
+	p := Analyze(Input{
+		Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(aliasB)}}}},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(aliasA), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+	})
+	if p.Whole["x/b"] != "" || !slices.Contains(p.Tests["x/b"], "TestView") || slices.Contains(p.Tests["x/b"], "TestFree") {
+		t.Fatalf("got %+v", p)
+	}
+}
+
+func TestInertGlobalsAreOnlyInertForTheirWriteMethods(t *testing.T) {
+	const lib = "package a\nimport \"os\"\nfunc Out() { os.Stdout.WriteString(\"x\") }\nfunc Shut() { os.Stdin.Close() }\n"
+	const tests = "package b\nimport (\"testing\"; \"x/a\")\nfunc TestOut(t *testing.T) { a.Out() }\nfunc TestShut(t *testing.T) { a.Shut() }\nfunc TestOther(t *testing.T) { }\n"
+	for name, c := range map[string]struct {
+		from, to string
+		whole    bool
+	}{
+		"Stdout.WriteString": {`"x"`, `"y"`, false},
+		"Stdin.Close":        {"Close()", "Close(); println()", true},
+	} {
+		head := strings.Replace(lib, c.from, c.to, 1)
+		p := Analyze(Input{
+			Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(tests)}}}},
+			Ext:      std,
+			Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(lib), Head: []byte(head)}},
+			Universe: []string{"x/a", "x/b"},
+		})
+		if got := p.Whole["x/b"] != ""; got != c.whole {
+			t.Errorf("%s: whole %v, want %v: %+v", name, got, c.whole, p)
+		}
+	}
+}
+
+func TestTestImportCycleStillTypesAndSelects(t *testing.T) {
+	const libA = "package a\ntype I interface{ M() int }\ntype T struct{}\nfunc (T) M() int { return 1 }\nfunc Use(i I) int { return i.M() }\n"
+	const testA = "package a\nimport \"x/h\"\nimport \"testing\"\nfunc TestUse(t *testing.T) { _ = h.Helper }\n"
+	const libH = "package h\nimport \"x/a\"\nvar Helper = a.Use(a.T{})\n"
+	const testH = "package h\nimport \"testing\"\nimport \"x/a\"\nfunc TestH(t *testing.T) { _ = a.Use(a.T{}) }\n"
+	head := strings.Replace(libA, "return 1", "return 2", 1)
+	p := Analyze(Input{
+		Pkgs: []Pkg{
+			{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}, {Name: "a_test.go", Kind: Test, Src: []byte(testA)}}},
+			{Path: "x/h", Files: []File{{Name: "h.go", Src: []byte(libH)}, {Name: "h_test.go", Kind: Test, Src: []byte(testH)}}},
+		},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(libA), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/h"},
+	})
+	if len(p.Untyped) > 0 {
+		t.Fatalf("untyped %v", p.Untyped)
+	}
+	if p.Whole["x/h"] == "" && !slices.Contains(p.Tests["x/h"], "TestH") {
+		t.Fatalf("TestH not selected: %+v", p)
+	}
+}
