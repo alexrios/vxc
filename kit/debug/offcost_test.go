@@ -15,7 +15,7 @@ import (
 
 const debugImport = "github.com/versatile-sh/vxc/kit/debug"
 
-var freeCalls = []string{"Enabled", "Begin", "NewCounter", "NewSpan"}
+var freeCalls = []string{"Enabled", "Begin", "NewCounter", "NewSpan", "Trace", "TakeTrace"}
 
 var freeFuncs = []string{"len", "cap", "int", "int64", "uint64", "float64", "uint32", "int32", "bool", "string"}
 

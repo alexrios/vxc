@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "vxtest-bench.runs.schema.json",
+  "title": "accept/results/<date>-vxtest-bench/runs.json: the workflow runs behind a vxtest bench result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["main"],
+  "properties": {
+    "main": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "url", "vxc", "repos", "reps", "flags", "workflow"],
+      "properties": {
+        "run": {"type": "integer"},
+        "url": {"type": "string"},
+        "vxc": {"type": "string", "description": "Commit of vxc the run built."},
+        "repos": {"type": "integer"},
+        "reps": {"type": "integer"},
+        "flags": {"type": "string"},
+        "workflow": {"type": "string"}
+      }
+    },
+    "setuid_probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "url", "repos"],
+      "properties": {"run": {"type": "integer"}, "url": {"type": "string"}, "repos": {"type": "array", "items": {"type": "string"}}}
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run", "url", "note"],
+      "properties": {"run": {"type": "integer"}, "url": {"type": "string"}, "note": {"type": "string"}}
+    }
+  }
+}
