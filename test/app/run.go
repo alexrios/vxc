@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/test/build"
@@ -259,7 +260,9 @@ func (p *printer) Write(b []byte) (int, error) {
 }
 
 func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache.Key, ld loaded, spawns map[string]bool) (map[string]bool, tracing) {
-	traceOff := getenv(ctx, "VXTEST_SPAWNTRACE") == "off"
+	mode := getenv(ctx, "VXTEST_SPAWNTRACE")
+	traceOff := mode == "off"
+	spawntrace.Prefer(mode)
 	sp := tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
 	if len(spawns) == 0 {
 		return spawns, sp
@@ -781,6 +784,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 				return errUntraced
 			}
 			spawned, traced = t, true
+			announceTracer(ctx, p.ImportPath, stderr)
 			return err
 		}
 	}
@@ -1357,4 +1361,16 @@ func without(set, drop map[string]bool) map[string]bool {
 		}
 	}
 	return out
+}
+
+var tracerAnnounced atomic.Bool
+
+func announceTracer(ctx context.Context, pkg string, stderr io.Writer) {
+	mode := spawntrace.Mode()
+	if debug.Enabled() {
+		debug.Event("spawntrace.mode", pkg, mode)
+	}
+	if getenv(ctx, "VXTEST_SPAWNTRACE_LOG") != "" && tracerAnnounced.CompareAndSwap(false, true) {
+		fmt.Fprintln(stderr, "vxtest: spawn tracer:", mode)
+	}
 }

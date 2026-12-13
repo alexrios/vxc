@@ -328,3 +328,23 @@ func skipPrefixes(roots, env []string) []string {
 	}
 	return out
 }
+
+// Mode reports the tracer the latest run used: "notify" or "ptrace".
+func Mode() string {
+	if lastNotify.Load() {
+		return "notify"
+	}
+	return "ptrace"
+}
+
+// Prefer makes later runs use the named tracer, "ptrace" or "notify"; any other name restores the runtime choice.
+func Prefer(mode string) {
+	switch mode {
+	case "ptrace":
+		forcedMode.Store(modePtrace)
+	case "notify":
+		forcedMode.Store(modeNotify)
+	default:
+		forcedMode.Store(modeAuto)
+	}
+}

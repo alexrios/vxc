@@ -207,3 +207,16 @@ func TestSupervisorsNeverEndAThreadThatStartedAnotherChild(t *testing.T) {
 		}
 	}
 }
+
+func TestPreferNamesTheTracerAndModeReportsTheOneTheLatestRunUsed(t *testing.T) {
+	dir := fixture(t)
+	t.Cleanup(func() { Prefer("") })
+	Prefer("ptrace")
+	if _, err := traced(t, dir, exec.Command("sh", "-c", "cat a.txt")); err != nil || Mode() != "ptrace" {
+		t.Fatalf("forced ptrace: err %v mode %q", err, Mode())
+	}
+	Prefer("notify")
+	if _, err := traced(t, dir, exec.Command("sh", "-c", "cat a.txt")); err != nil || Mode() != "notify" {
+		t.Fatalf("forced notify: err %v mode %q", err, Mode())
+	}
+}
