@@ -526,6 +526,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				known := parseBrokenBuild(batchErr)
 				for _, p := range rest {
 					if known.breaks(p) {
+						if r, ok := known.outcome(p, rf.json, stderr); ok {
+							done(p, r)
+							continue
+						}
 						unbuilt = append(unbuilt, p)
 						continue
 					}
@@ -1228,21 +1232,51 @@ func brokenDependency(p *load.Package, broken map[string]string) *load.Package {
 }
 
 func failedOutcome(pkg, owner, text, label string) outcome {
+	var chunks []string
+	if text != "" {
+		chunks = []string{"# " + owner + "\n", strings.TrimSuffix(text, "\n") + "\n"}
+	}
+	return failedChunks(pkg, owner, chunks, label)
+}
+
+type buildEvent struct {
+	ImportPath string
+	Action     string
+	Output     string `json:",omitempty"`
+}
+
+type frameEvent struct {
+	Time       time.Time
+	Action     string
+	Package    string
+	Output     string
+	OutputType string
+}
+
+type failEvent struct {
+	Time        time.Time
+	Action      string
+	Package     string
+	Elapsed     float64
+	FailedBuild string
+}
+
+func failedChunks(pkg, owner string, chunks []string, label string) outcome {
 	now := time.Now()
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	var evs []any
-	if text != "" {
-		evs = append(evs,
-			map[string]string{"ImportPath": owner, "Action": "build-output", "Output": "# " + owner + "\n"},
-			map[string]string{"ImportPath": owner, "Action": "build-output", "Output": strings.TrimSuffix(text, "\n") + "\n"},
-			map[string]string{"ImportPath": owner, "Action": "build-fail"})
+	for _, c := range chunks {
+		evs = append(evs, buildEvent{ImportPath: owner, Action: "build-output", Output: c})
+	}
+	if len(chunks) > 0 {
+		evs = append(evs, buildEvent{ImportPath: owner, Action: "build-fail"})
 	}
 	summary := "FAIL\t" + pkg + " [" + label + "]"
 	evs = append(evs,
 		event{Time: now, Action: "start", Package: pkg},
-		map[string]any{"Time": now, "Action": "output", "Package": pkg, "Output": summary + "\n", "OutputType": "frame"},
-		map[string]any{"Time": now, "Action": "fail", "Package": pkg, "Elapsed": 0, "FailedBuild": owner})
+		frameEvent{now, "output", pkg, summary + "\n", "frame"},
+		failEvent{now, "fail", pkg, 0, owner})
 	for _, e := range evs {
 		_ = enc.Encode(e)
 	}
