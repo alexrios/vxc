@@ -50,7 +50,7 @@ Assim, editar um arquivo analisa aquele arquivo de novo; um override de um glob 
 
 `-no-cache` e `cache: false` não leem nem escrevem `typed/`. As entradas têm como chave o conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca as datas de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudando é um erro de cache. Nada é removido ainda: apague a pasta, ou rode `vxlint cache clean`, para liberar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
 
-{/* i18n-section:938304306878 */}
+{/* i18n-section:2f8ba575eace */}
 
 ## Onde o motor tipado roda [#where-the-typed-engine-runs]
 

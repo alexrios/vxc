@@ -211,3 +211,29 @@ func TestEveryPackageThatExportsAPrintfFactIsACandidateOfThePreScan(t *testing.T
 		t.Fatal("no standard package exports a printf wrapper fact; the corpus proves nothing")
 	}
 }
+
+func TestNoPrintfWrapperOfARealModuleGraphIsMissedByThePreScan(t *testing.T) {
+	root, err := filepath.Abs("..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := scanGraph(t, root, []string{"./..."}, false)
+	if err := g.compileCgo(t.Context()); len(err) > 0 {
+		t.Fatal(err)
+	}
+	g.schedule(t.Context(), 4)
+	wrappers := 0
+	for _, n := range g.nodes {
+		if len(n.records.Heads) == 0 {
+			continue
+		}
+		wrappers++
+		if !n.mayWrapPrintf() {
+			t.Errorf("%s exports %d printf facts and the pre-scan does not flag it", n.pkg.ID, len(n.records.Heads))
+		}
+	}
+	if wrappers == 0 {
+		t.Fatal("no package of the module graph exports a printf wrapper fact; the corpus proves nothing")
+	}
+	t.Logf("%d of %d packages export printf facts", wrappers, len(g.nodes))
+}
