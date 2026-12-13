@@ -8,6 +8,7 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -19,6 +20,8 @@ import (
 type Batch struct {
 	env   map[string]string
 	deps  map[string]listed
+	dir   string
+	cwd   string
 	tests func() (map[string]listed, error)
 
 	vetOnce sync.Once
@@ -41,7 +44,7 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 		result = envResult{v, err}
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
-	b := &Batch{deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	b := &Batch{dir: dir, cwd: in.Cwd, deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
 	plain := in.Cover == nil && !in.Fuzz
 	finish := func() (*Batch, error) {
 		r := e()
@@ -202,6 +205,8 @@ func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild
 	switch {
 	case path == "unsafe":
 		return false, false, nil
+	case ok && d.Error != nil && strings.HasPrefix(d.Error.Err, "# "+path+"\n"):
+		return false, false, &CompileError{Package: path, Tool: "compile", Output: b.rebase(strings.TrimPrefix(d.Error.Err, "# "+path+"\n"))}
 	case !ok || d.Error != nil || d.Export == "":
 		return false, false, fmt.Errorf("%w: dependency %s did not build", ErrUnsupported, path)
 	case strings.Contains(path, "/vendor/"):
@@ -274,4 +279,27 @@ func (b *Batch) prebuilt(pkg string, variant, xtest bool, in Instrument) (import
 		out[w.pkg] = a
 	}
 	return out, true
+}
+
+var positioned = regexp.MustCompile(`(?m)^(\S+?\.(?:go|s|c|h)):(\d+)`)
+
+func (b *Batch) rebase(out string) string {
+	if b.cwd == "" || b.dir == "" {
+		return out
+	}
+	return positioned.ReplaceAllStringFunc(out, func(m string) string {
+		sub := positioned.FindStringSubmatch(m)
+		file := sub[1]
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(b.dir, file)
+		}
+		rel := file
+		if r, err := filepath.Rel(b.cwd, file); err == nil && len(r) < len(file) {
+			rel = r
+		}
+		if !strings.HasPrefix(rel, ".") && !strings.Contains(sub[1], "/") {
+			rel = "./" + rel
+		}
+		return rel + ":" + sub[2]
+	})
 }

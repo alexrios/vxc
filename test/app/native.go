@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"sync"
@@ -39,7 +40,7 @@ func (o options) sharedCache(override, name string) string {
 	return filepath.Join(o.cache, name)
 }
 
-func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) []*load.Package {
+func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
 	for i, p := range pkgs {
@@ -65,6 +66,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	wg.Wait()
 	objs := o.objects()
 	gate := make(chan struct{}, max(1, workers))
+	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
 	for i, p := range pkgs {
 		if native[i] == nil || failed[p.Module.Dir] != nil {
@@ -73,17 +75,30 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		gate <- struct{}{}
 		wg.Go(func() {
 			defer recovery.Done(ctx, func() { <-gate })
-			built[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in) == nil
+			errs[i] = buildNative(ctx, dst, *native[i], env, resolved[p.Module.Dir], objs, in)
+			built[i] = errs[i] == nil
 		})
 	}
 	wg.Wait()
 	var left []*load.Package
+	failures := map[string]error{}
 	for i, p := range pkgs {
-		if !built[i] {
+		switch {
+		case built[i]:
+		case reportable(errs[i]):
+			failures[p.ImportPath] = errs[i]
+		default:
 			left = append(left, p)
 		}
 	}
-	return left
+	return left, failures
+}
+
+func reportable(err error) bool {
+	if ce, ok := errors.AsType[*build.CompileError](err); ok {
+		return ce.Tool == "compile" || ce.Tool == "parse"
+	}
+	return false
 }
 
 func nativePackage(p *load.Package) (build.Package, bool) {
