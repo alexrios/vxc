@@ -85,7 +85,7 @@ func (b brokenBuild) outcome(p *load.Package, asJSON bool, stderr io.Writer) (ou
 	if first {
 		chunks = blk.chunks()
 		if !asJSON {
-			io.WriteString(stderr, blk.raw)
+			_, _ = io.WriteString(stderr, blk.raw)
 		}
 	}
 	r := failedChunks(p.ImportPath, blk.label, chunks, "build failed")
