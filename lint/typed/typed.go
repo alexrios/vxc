@@ -82,8 +82,7 @@ type Options struct {
 	overlay map[string]string
 }
 
-// Stats counts what a run did: packages in the graph, how many were analysed for findings, type-checked, served by
-// the cache, and how many roots the pre-filter reduced to a signature or facts check.
+// Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
 // Facts counts the packages type-checked with bodies for facts, Skipped those the printf pre-scan left at a signature check.
 type Stats struct {
 	Packages  int
