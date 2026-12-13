@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -51,7 +52,7 @@ type options struct {
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources
-	noCache, noTUI                                                                                                            bool
+	noCache, noTUI, learn                                                                                                     bool
 	rep                                                                                                                       *telemetry.Collector
 	rec                                                                                                                       *recorder
 	ui                                                                                                                        *tui
@@ -178,6 +179,9 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 }
 
 func selectAndRun(ctx context.Context, dir string, o options, stdout, stderr io.Writer) int {
+	if o.learn {
+		return learnMap(ctx, dir, o, stdout, stderr)
+	}
 	if o.all {
 		if o.dry {
 			return dryRun(stdout, Plan{Result: selection.Result{All: true, Why: []selection.Trigger{}, Selected: []selection.Selected{}, Files: []selection.Trigger{}}}, o)
@@ -385,8 +389,8 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 		return o, fmt.Errorf("unknown -vet %q: on, off or auto", o.vet)
 	case o.format != "text" && o.format != "json" && o.format != "agent":
 		return o, fmt.Errorf("unknown format %q: text, json or agent", o.format)
-	case o.granularity != "package" && o.granularity != "test":
-		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
+	case o.granularity != "package" && o.granularity != "test" && o.granularity != "auto":
+		return o, fmt.Errorf("unknown -granularity %q: package, test or auto", o.granularity)
 	case o.outside != "all" && o.outside != "none":
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
 	case o.build != "go" && o.build != "native" && o.build != "scheduled":
@@ -402,8 +406,9 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
 	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
-	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
+	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: auto (only the tests that reach a changed declaration, for the packages whose recorded run time is worth the analysis), test (always those tests) or package (every test of a selected package, as go test)")
 	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
+	fs.BoolVar(&o.learn, "learn", false, "run each top-level test of the clean work tree alone with coverage and keep the lines it executed, for --granularity test or auto to skip tests that never ran a changed function")
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line")
 	fs.BoolVar(&o.noTUI, "no-tui", false, "never draw the live terminal view")
@@ -495,7 +500,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		in.Changes[i].Path = filepath.Join(in.Root, strings.TrimPrefix(c.Path, diff.Root))
 	}
 	plan.Result = selection.Select(in)
-	if o.granularity == "test" && !plan.Result.All {
+	if o.granularity != "package" && !plan.Result.All {
 		plan.Result, plan.Granular = narrow(ctx, o, diff, ld, in, plan.Result)
 	}
 	return plan, nil
@@ -697,6 +702,11 @@ func summary(w io.Writer, plan Plan, explain bool) {
 				n += len(t)
 			}
 			fmt.Fprintf(w, "vxtest: test granularity: %d declarations changed; %d tests in %d packages, %d packages whole, %d compile only\n", g.Changed, n, len(g.Tests), len(g.Whole), len(g.Build))
+		}
+		if explain {
+			for _, p := range slices.Sorted(maps.Keys(g.Auto)) {
+				fmt.Fprintf(w, "  %s  auto: %s\n", p, g.Auto[p])
+			}
 		}
 	}
 	if explain {
