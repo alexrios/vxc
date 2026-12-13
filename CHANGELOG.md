@@ -8,6 +8,11 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - The GitHub Action has an `install-only` input: `true` puts vxc on PATH and stops, with no golangci-lint, no lint run and no cache, for jobs that run `vxc fmt` themselves.
 
+### Fixed
+
+- The GitHub Action saves one cache per job, matrix leg and working directory instead of one per workflow run, so a second action step or a concurrent matrix leg no longer fails to reserve the key and restores its own cache.
+- The GitHub Action no longer restores a cache built for another go.sum or lint config: the bare restore-key is gone, and a restore reaches only an earlier run with the same config hash.
+
 ## [0.4.0] - 2026-12-10
 
 ### Added
