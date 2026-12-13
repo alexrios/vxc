@@ -27,8 +27,10 @@ type Trace struct {
 var ErrUnsupported = errors.New("spawntrace: tracing unavailable")
 
 const (
-	launchArg      = "spawntrace-launch"
-	launchExactArg = "spawntrace-launch-exact"
+	launchArg       = "spawntrace-launch"
+	launchExactArg  = "spawntrace-launch-exact"
+	launchNotifyArg = "spawntrace-launch-notify"
+	launchProbeArg  = "spawntrace-probe-notify"
 )
 
 // PanicError is returned by Run when the tracer panicked; the traced tree was killed and the trace is lost.
