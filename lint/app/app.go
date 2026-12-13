@@ -173,7 +173,11 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	cf.native = t.reproduced()
 	cf.explicit = *names != "" || tf.names != ""
-	cfg, deleg, err := t.loadConfig(cf, root, modRoot, errOut, os.Getenv)
+	notes := errOut
+	if timed {
+		notes = io.Discard
+	}
+	cfg, deleg, err := t.loadConfig(cf, root, modRoot, notes, os.Getenv)
 	if err != nil {
 		return err
 	}
