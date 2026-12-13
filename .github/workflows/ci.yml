@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  schedule:
+    - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       full:
@@ -17,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -36,6 +38,7 @@ jobs:
       race: ${{ steps.scope.outputs.race }}
       base: ${{ steps.scope.outputs.base }}
       cold: ${{ steps.scope.outputs.cold }}
+      heavy: ${{ steps.scope.outputs.heavy }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,19 +59,19 @@ jobs:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
         run: |
-          go=true rust=true race=true affected=all range= merged=
+          go=true rust=true race=true heavy=false affected=all range='' merged=''
           case "$EVENT" in
             pull_request) range="$BASE...$HEAD" race=$RACE_LABEL merged=$(git rev-parse --verify HEAD^1) ;;
             push)
-              race=false
-              case "$REF" in refs/tags/v*) race=true ;; esac
+              race=true heavy=true
               if [ "$REF" = refs/heads/main ] && [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
                 range="$BEFORE..$AFTER"
               fi ;;
-            workflow_dispatch) race=$FULL ;;
+            schedule) race=true heavy=true ;;
+            workflow_dispatch) race=$FULL heavy=$FULL ;;
           esac
           if [ "$FULL" = true ]; then
-            race=true range=
+            race=true heavy=true range=
           fi
           if [ -n "$range" ]; then
             if files=$(git diff --name-only --no-renames "$range") && [ -n "$files" ] \
@@ -88,7 +91,7 @@ jobs:
           if [ -n "$range" ]; then
             if files=$(git diff --name-only --no-renames "$range"); then cold=$(tools/cold-trigger.sh <<<"$files"); fi
           fi
-          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "affected=$affected"; echo "base=$merged"; echo "cold=$cold"; } | tee -a "$GITHUB_OUTPUT"
+          { echo "go=$go"; echo "rust=$rust"; echo "race=$race"; echo "heavy=$heavy"; echo "affected=$affected"; echo "base=$merged"; echo "cold=$cold"; } | tee -a "$GITHUB_OUTPUT"
       - id: shards
         shell: bash
         env:
@@ -287,7 +290,7 @@ jobs:
 
   vxtest-os:
     needs: plan
-    if: needs.plan.outputs.go == 'true'
+    if: needs.plan.outputs.go == 'true' && needs.plan.outputs.heavy == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -362,7 +365,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep, build-all, lint-bench, licence, cold-budget]
+    needs: [plan, test, test-corpus, guards, fmt-vet, vlint, vxlint, rust-parser, docs, semgrep, build-all, lint-bench, licence, cold-budget, vxtest-os]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -381,4 +384,5 @@ jobs:
                 (.key == "test" and $p.shards == "[]") or
                 (.key == "rust-parser" and $p.rust == "false") or
                 (.key == "cold-budget" and $p.cold == "false") or
+                (.key == "vxtest-os" and ($p.heavy == "false" or $p.go == "false")) or
                 ((.key | IN("test-corpus", "fmt-vet", "vlint", "vxlint", "build-all", "lint-bench")) and $p.go == "false")))))' >/dev/null
