@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -128,5 +129,50 @@ func TestResultsCheckRefusesARatioBetweenUnequalCacheStates(t *testing.T) {
 	unequal[0].invalid = "cold peer"
 	if out := checkRatioCaches(tf, unequal); len(out) != 0 {
 		t.Fatalf("a side marked invalid still refused: %v", out)
+	}
+}
+
+func TestResultsCheckRefusesAPreRenameNameWithoutACorrectionAndAnEmptyGrid(t *testing.T) {
+	old := measure.Record{ID: "a", Row: measure.Row{Date: "2026-11-22", Session: "s", Tool: "gvlint", Corpus: "c", Mode: "warm", Source: "backfill"}}
+	if got := checkRenames([]measure.Record{old}); len(got) != 1 || !strings.Contains(got[0], "no correction row") {
+		t.Fatalf("got %v", got)
+	}
+	fix := measure.Record{ID: "b", Row: measure.Row{Date: "2026-12-12", Session: "s", Tool: "vxlint", Corpus: "c", Mode: "warm", Source: "correction", Corrects: []string{"a"}, Note: "n"}}
+	if got := checkRenames([]measure.Record{old, fix}); got != nil {
+		t.Fatalf("got %v", got)
+	}
+	root := t.TempDir()
+	if got := checkGrid(root); got != nil {
+		t.Fatalf("no file: %v", got)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "docs", "benchmarks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, gridFile), []byte(`{"rows":[]}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := checkGrid(root); len(got) != 1 {
+		t.Fatalf("empty grid: %v", got)
+	}
+}
+
+func TestRowsAfterTheCoreCutoffMustBeCoreAndUsePostRenameNames(t *testing.T) {
+	base := measure.Row{Date: "2026-12-13", Session: "s", Tool: "vxlint", Corpus: "c", Mode: "warm", Source: "vxbench compare"}
+	if got := checkRecords([]measure.Record{{ID: "x", Row: base}}); len(got) == 0 || !strings.Contains(strings.Join(got, "\n"), "measure/1 core") {
+		t.Fatalf("got %v", got)
+	}
+	old := base
+	old.Tool = "gvlint"
+	if err := old.Validate(); err == nil || !strings.Contains(err.Error(), "pre-rename") {
+		t.Fatalf("err = %v", err)
+	}
+	core := base
+	core.V, core.Schema = measure.Core, measure.CoreSchema
+	if m := core.Missing(); !slices.Contains(m, "instructions") || !slices.Contains(m, "samples.peak_rss_bytes") {
+		t.Fatalf("missing = %v", m)
+	}
+	core.Debug = &measure.DebugRef{Bundle: "b"}
+	if m := core.Missing(); !slices.Contains(m, "debug.report_sha256") {
+		t.Fatalf("missing = %v", m)
 	}
 }

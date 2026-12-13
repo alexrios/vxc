@@ -80,7 +80,7 @@ Every number is read from a record of `docs/benchmarks/history.jsonl` (the id of
 - a row cites its records in `records.ours` and `records.peer`; the loader throws when an id is not in `history.jsonl` or when `wall_s`, `cpu_s` or `rss_mb` differ from the medians of those records;
 - the Record column marks `v2` (format-2 records, runnable again), `legacy` (records with no scenario, binary hash or pins) and `unbacked` (no record, on the re-measure list, with its reason in `unbacked`); the info button of a row lists the record ids, the vxc commit, the binary hashes, the cache state and the machine load.
 
-`grid.json` is validated at build time by `gridFileSchema` (zod, strict: an unknown field fails the build, naming its path). It is `{ schema: 1, generated, prices, rows, cases?, summary? }`:
+`grid.json` is optional: it is not committed until a measurement writes rows into it, and `vxbench results -check` fails a committed one with no rows. When it exists it is validated at build time by `gridFileSchema` (zod, strict: an unknown field fails the build, naming its path). It is `{ schema: 1, generated, prices, rows, cases?, summary? }`:
 
 | Field | Holds |
 |---|---|

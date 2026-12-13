@@ -90,17 +90,17 @@ Warm: the paired comparison, 20 interleaved runs after one discarded pair, seed 
 
 | Corpus | Commit | Findings | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Ratio | 95% CI | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Runs | Record |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cobra | adbc881 | 3 | 0.434 | 0.375 | 0.031 | 0.022 | 14.1x | [13.1, 16.6] |  | 0.68 | 0.02 | 120 | 14 | 20 | `fcc41d79bd` / `fa01134c5b` legacy |
-| etcd | f872eb4 | 44 | 0.743 | 0.662 | 0.032 | 0.024 | 23.3x | [21.4, 25.6] |  | 1.49 | 0.02 | 221 | 15 | 20 | `5bd27e2015` / `7e7aab4a39` legacy |
-| prometheus | 06170caae | 82 | 5.098 | 4.815 | 0.183 | 0.117 | 27.8x | [26.3, 29.7] |  | 9.26 | 0.30 | 1097 | 57 | 20 | `de3e204bcb` / `3c9c952833` legacy |
+| cobra | adbc881 | 3 | 0.434 | 0.375 | 0.031 | 0.022 | 14.1x | [13.1, 16.6] |  | 0.68 | 0.02 | 120 | 14 | 20 | `fcc41d79bd` / `fa01134c5b` legacy, corrected by `2520f56ea2` |
+| etcd | f872eb4 | 44 | 0.743 | 0.662 | 0.032 | 0.024 | 23.3x | [21.4, 25.6] |  | 1.49 | 0.02 | 221 | 15 | 20 | `5bd27e2015` / `7e7aab4a39` legacy, corrected by `2520f56ea2` |
+| prometheus | 06170caae | 82 | 5.098 | 4.815 | 0.183 | 0.117 | 27.8x | [26.3, 29.7] |  | 9.26 | 0.30 | 1097 | 57 | 20 | `de3e204bcb` / `3c9c952833` legacy, corrected by `2520f56ea2` |
 
 Generated from `history.jsonl`. `legacy`: recorded before the reproduction fields (no scenario, raw samples or pins), on the re-measure list.
 
 | Corpus | Commit | Findings | golangci-lint s | golangci-lint min s | vxlint s | vxlint min s | Ratio | 95% CI | p | golangci-lint CPU s | vxlint CPU s | golangci-lint RSS MB | vxlint RSS MB | Runs | Record |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| cobra | adbc881 |  | 10.681 | 10.605 | 0.029 | 0.029 | 362.1x |  |  | 29.56 | 0.03 | 273 | 14 | 3 | `e90f8ddf2f` / `63150028df` legacy |
-| etcd | f872eb4 |  | 31.382 | 31.029 | 0.028 | 0.025 | 1124.8x |  |  | 98.07 | 0.02 | 269 | 15 | 3 | `2aabc40c3a` / `fd2670adc4` legacy |
-| prometheus | 06170caae |  | 269.955 | 268.353 | 0.138 | 0.131 | 1961.9x |  |  | 864.16 | 0.31 | 3133 | 53 | 3 | `c1f91236e6` / `9099544485` legacy |
+| cobra | adbc881 |  | 10.681 | 10.605 | 0.029 | 0.029 | 362.1x |  |  | 29.56 | 0.03 | 273 | 14 | 3 | `e90f8ddf2f` / `63150028df` legacy, corrected by `2520f56ea2` |
+| etcd | f872eb4 |  | 31.382 | 31.029 | 0.028 | 0.025 | 1124.8x |  |  | 98.07 | 0.02 | 269 | 15 | 3 | `2aabc40c3a` / `fd2670adc4` legacy, corrected by `2520f56ea2` |
+| prometheus | 06170caae |  | 269.955 | 268.353 | 0.138 | 0.131 | 1961.9x |  |  | 864.16 | 0.31 | 3133 | 53 | 3 | `c1f91236e6` / `9099544485` legacy, corrected by `2520f56ea2` |
 
 Generated from `history.jsonl`. `legacy`: recorded before the reproduction fields (no scenario, raw samples or pins), on the re-measure list.
 
