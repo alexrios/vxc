@@ -3,6 +3,7 @@
 package app_test
 
 import (
+	"bytes"
 	"go/ast"
 	"go/parser"
 	"go/scanner"
@@ -17,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/test/app"
 )
 
 func realSources(t *testing.T, dir string) map[string]string {
@@ -78,6 +81,13 @@ func TestTestGranularityHasNoFalseNegativeOnRealRepositories(t *testing.T) {
 			}
 			byClass := map[string][3]int{}
 			_, baseline, _ := corpusRun(t, dir, []string{"./..."}, true, "-short")
+			if os.Getenv("VXTEST_REAL_LEARN") != "" {
+				var out, errOut bytes.Buffer
+				if code := app.Test(t.Context(), dir, []string{"-learn", "./...", "--", "-short"}, &out, &errOut); code != 0 {
+					t.Fatalf("learn exit %d\n%s\n%s", code, out.String(), errOut.String())
+				}
+				t.Log(strings.TrimSpace(out.String()))
+			}
 			var discarded, tried, detected, missed, ranTotal, pkgTotal, suite int
 			for _, f := range faults {
 				if detected >= want || tried >= 4*want {

@@ -27,6 +27,7 @@ type Granular struct {
 	Skipped string              `json:"skipped,omitempty"`
 	Why     map[string][]string `json:"why,omitempty"`
 	Auto    map[string]string   `json:"auto,omitempty"`
+	Learned map[string]string   `json:"learned,omitempty"`
 }
 
 var narrowBlockers = map[string]bool{"run": true, "skip": true, "bench": true, "fuzz": true, "list": true, "args": true, "fuzztime": true, "benchtime": true}
@@ -109,6 +110,7 @@ func narrow(ctx context.Context, o options, diff gitdiff.Diff, ld loaded, in sel
 	if out.Selected == nil {
 		out.Selected = []selection.Selected{}
 	}
+	g.coverage(loadCoverageMap(ctx, o, ld, diff.Root, diff.Rev), input, plan)
 	if o.granularity == "auto" {
 		writeAnalysisCost(ld.cacheDir, ld.dir, time.Since(start))
 		names := make([]string, 0, len(out.Selected))

@@ -28,6 +28,7 @@ Flags take one dash or two. `vxtest` reads `go test`'s command line: every `go t
 | `-since rev` | Compare with this revision |
 | `-all` | Run every package |
 | `-dry-run` | Print the selection only |
+| `-learn` | Run each top-level test of the clean work tree alone with coverage and keep the lines it executed; `-granularity test` or `auto` then skips the tests that never ran a changed function ([Selection](/docs/guide/test-runner/selection#learned-coverage)) |
 | `-explain` | Print why each package was selected |
 | `-format text\|json\|agent` | Dry-run output; `agent` runs the tests and prints only the failures and a JSON summary ([Coding agents](/docs/guide/test-runner/coding-agents#agent-format)) |
 | `-no-tui` | Never draw the [live view](/docs/guide/test-runner/coding-agents#live-view) |

@@ -280,3 +280,60 @@ func TestTestImportCycleStillTypesAndSelects(t *testing.T) {
 		t.Fatalf("TestH not selected: %+v", p)
 	}
 }
+
+func TestBodyOnlyChangeNamesItsBaseLines(t *testing.T) {
+	head := strings.Replace(libA, "return 1", "return 11", 1)
+	got := run(t, head, libA).Body
+	if want := []Span{{File: "x/a/a.go", Start: 6, End: 6}}; !slices.Equal(got, want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+}
+
+func TestChangesThatAreNotAFunctionBodyNameNoLines(t *testing.T) {
+	for name, head := range map[string]string{
+		"signature":  strings.Replace(libA, "func g() int { return 1 }", "func g(x ...int) int { return 1 }", 1),
+		"added func": libA + "func New() int { return 4 }\n",
+		"type":       strings.Replace(libA, "type T struct{}", "type T struct{ n int }", 1),
+		"var":        libA + "var v = 1\n",
+		"init":       libA + "func init() {}\n",
+	} {
+		if got := run(t, head, libA).Body; got != nil {
+			t.Errorf("%s: got %v want none", name, got)
+		}
+	}
+}
+
+func TestRemovedFunctionNamesNoLines(t *testing.T) {
+	if got := run(t, libA, libA+"func Gone() int { return 5 }\n").Body; got != nil {
+		t.Fatalf("got %v want none", got)
+	}
+}
+
+func TestTestFileChangeNamesNoLines(t *testing.T) {
+	head := strings.Replace(testB, "a.H()", "a.H(); a.F()", 1)
+	p := Analyze(Input{
+		Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(libA)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(head)}}}},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/b", Kind: Test, Name: "b_test.go", Base: []byte(testB), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+	})
+	if p.Body != nil {
+		t.Fatalf("got %v want none", p.Body)
+	}
+}
+
+func TestTestsThatReachAProcessSpawnAreOpaque(t *testing.T) {
+	lib := strings.Replace(libA, "package a\n", "package a\nimport \"os/exec\"\nfunc Spawn() { _ = exec.Command(\"go\", \"build\").Run() }\n", 1)
+	bTest := strings.Replace(testB, `func TestCold(`, `func TestSpawn(t *testing.T) { a.Spawn() }
+func TestCold(`, 1)
+	head := strings.Replace(lib, "return 1", "return 11", 1)
+	p := Analyze(Input{
+		Pkgs:     []Pkg{{Path: "x/a", Files: []File{{Name: "a.go", Src: []byte(head)}}}, {Path: "x/b", Files: []File{{Name: "b_test.go", Kind: Test, Src: []byte(bTest)}}}},
+		Ext:      std,
+		Changes:  []Change{{Pkg: "x/a", Name: "a.go", Base: []byte(lib), Head: []byte(head)}},
+		Universe: []string{"x/a", "x/b"},
+	})
+	if got := p.Opaque["x/b"]; !slices.Equal(got, []string{"TestSpawn"}) {
+		t.Fatalf("got %v want [TestSpawn]", got)
+	}
+}

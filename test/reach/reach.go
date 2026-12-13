@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -97,6 +98,14 @@ type Plan struct {
 	Changed int
 	Untyped []string
 	Why     map[string][]string
+	Body    []Span
+	Opaque  map[string][]string
+}
+
+// Span is a line range of a file at the base revision, named by the package import path and the file name.
+type Span struct {
+	File       string
+	Start, End int
 }
 
 type icall struct {
@@ -115,6 +124,8 @@ type node struct {
 	isFunc      bool
 	dynamic     bool
 	hash, sig   uint64
+	lines       [2]int32
+	spawn       bool
 	decl        ast.Node
 	fi          *fileInfo
 	deps        []string
@@ -214,6 +225,8 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 		switch d := d.(type) {
 		case *ast.FuncDecl:
 			n := &node{ns: fi.ns, pkg: pkg, hash: tokenHash(text(d.Pos(), d.End())), decl: d, isFunc: true}
+			n.lines = [2]int32{int32(tf.Line(d.Pos())), int32(tf.Line(d.End()))}
+			n.spawn = selfExec.Match(text(d.Pos(), d.End()))
 			n.sig = n.hash
 			if d.Body != nil {
 				n.sig = tokenHash(text(d.Pos(), d.Body.Lbrace))
@@ -259,6 +272,7 @@ func parse(fset *token.FileSet, pkg string, f File) *fileInfo {
 					}
 					for i, nm := range s.Names {
 						n := &node{ns: fi.ns, pkg: pkg, id: fi.ns + "|" + nm.Name, hash: h, sig: h, decl: s, isVar: d.Tok == token.VAR}
+						n.spawn = selfExec.Match(text(s.Pos(), s.End()))
 						n.root = call && d.Tok == token.VAR
 						if nm.Name == "_" {
 							n.id = ""
@@ -988,7 +1002,14 @@ type decls struct {
 	extra []uint64
 	vars  []string
 	code  map[string]written
+	meta  map[string]declMeta
 	bad   bool
+}
+
+type declMeta struct {
+	file  string
+	kind  Kind
+	lines [2]int32
 }
 
 type written struct {
@@ -998,7 +1019,7 @@ type written struct {
 }
 
 func (a *analysis) declsOf(pkg string, kind Kind, name string, src []byte) decls {
-	d := decls{hash: map[string]uint64{}, sig: map[string]uint64{}, code: map[string]written{}}
+	d := decls{hash: map[string]uint64{}, sig: map[string]uint64{}, code: map[string]written{}, meta: map[string]declMeta{}}
 	if src == nil {
 		return d
 	}
@@ -1016,6 +1037,7 @@ func (a *analysis) declsOf(pkg string, kind Kind, name string, src []byte) decls
 		}
 		d.hash[n.id], d.sig[n.id] = n.hash, n.sig
 		d.code[n.id] = written{n.decl, fi.aliases, pkg}
+		d.meta[n.id] = declMeta{file: name, kind: kind, lines: n.lines}
 		if _, ok := a.nodes[n.id]; !ok {
 			a.nodes[n.id] = &node{id: n.id, ns: n.ns, pkg: pkg, method: n.method}
 			if n.method != "" {
@@ -1031,6 +1053,8 @@ type diff struct {
 	wild    map[string]string
 	api     map[string]bool
 	writes  effects
+	body    []Span
+	bodyOK  bool
 }
 
 type effects struct {
@@ -1050,10 +1074,12 @@ func (e *effects) add(o effects) {
 
 func (a *analysis) changedSet() diff {
 	changed, wild, api := map[string]bool{}, map[string]string{}, map[string]bool{}
+	bodyOK := !a.in.Exec
+	var body []Span
 	type side struct{ base, head decls }
 	per := map[string]*side{}
 	fresh := func() decls {
-		return decls{hash: map[string]uint64{}, sig: map[string]uint64{}, code: map[string]written{}}
+		return decls{hash: map[string]uint64{}, sig: map[string]uint64{}, code: map[string]written{}, meta: map[string]declMeta{}}
 	}
 	vars := map[string]map[string]bool{}
 	var code []written
@@ -1077,6 +1103,7 @@ func (a *analysis) changedSet() diff {
 			for k, v := range d.hash {
 				x.into.hash[k], x.into.sig[k] = v, d.sig[k]
 				x.into.code[k] = d.code[k]
+				x.into.meta[k] = d.meta[k]
 			}
 			if vars[c.Pkg] == nil {
 				vars[c.Pkg] = map[string]bool{}
@@ -1115,12 +1142,19 @@ func (a *analysis) changedSet() diff {
 				if !ok || s.base.sig[k] != s.head.sig[k] || !a.nodes[k].isFunc {
 					api[p] = true
 				}
+				bm, hm := s.base.meta[k], s.head.meta[k]
+				if !ok || s.base.sig[k] != s.head.sig[k] || !a.nodes[k].isFunc || hm.kind != Lib || bm.kind != Lib || bm.file != hm.file || bm.lines == [2]int32{} {
+					bodyOK = false
+				} else {
+					body = append(body, Span{File: path.Join(p, bm.file), Start: int(bm.lines[0]), End: int(bm.lines[1])})
+				}
 			}
 		}
 		for k := range s.base.hash {
 			if _, ok := s.head.hash[k]; !ok {
 				changed[k] = true
 				api[p] = true
+				bodyOK = false
 				code = append(code, s.base.code[k])
 			}
 		}
@@ -1134,6 +1168,9 @@ func (a *analysis) changedSet() diff {
 	}
 	for k := range changed {
 		n := a.nodes[k]
+		if n.root || n.test || n.tmain {
+			bodyOK = false
+		}
 		if n.root {
 			wild[n.pkg] = "a package variable initializer changed"
 		}
@@ -1156,7 +1193,7 @@ func (a *analysis) changedSet() diff {
 	for _, w := range code {
 		writes.add(a.writes(w))
 	}
-	return diff{changed, wild, api, writes}
+	return diff{changed, wild, api, writes, body, bodyOK}
 }
 
 func (a *analysis) headsAll() []*fileInfo {
@@ -1486,6 +1523,10 @@ func (a *analysis) plan() Plan {
 	if a.in.Explain {
 		pl.Why["#changed"] = slices.Sorted(keys(changed))
 	}
+	if a.diff.bodyOK && len(wild) == 0 && !writes.process && len(writes.vars) == 0 && len(a.self) == 0 && !a.mixed && len(pl.Untyped) == 0 {
+		pl.Body = a.diff.body
+		pl.Opaque = a.opaque(&reach, &dyn, &cur, push, drain)
+	}
 	return pl
 }
 
@@ -1653,4 +1694,30 @@ func keys(m map[string]bool) func(func(string) bool) {
 			}
 		}
 	}
+}
+
+var selfExec = regexp.MustCompile(`os\.Executable|HELPER_PROCESS|HelperProcess|syscall\.Exec|StartProcess|"go"\s*,\s*"(build|run|install|test)"|exec\.Command(Context)?\([^)]*"go"|exec\.Command(Context)?\([^)]*os\.Args\[0\]`)
+
+func (a *analysis) opaque(reach *map[string]bool, dyn *bool, cur *string, push func(string), drain func()) map[string][]string {
+	*reach, *dyn, *cur = map[string]bool{}, false, ""
+	whole := map[string]bool{}
+	for id, n := range a.nodes {
+		if !n.spawn {
+			continue
+		}
+		push(id)
+		if n.tmain || n.root {
+			whole[n.pkg] = true
+		}
+	}
+	drain()
+	out := map[string][]string{}
+	for _, p := range a.in.Universe {
+		for _, id := range a.tests[p] {
+			if whole[p] || (*reach)[id] {
+				out[p] = append(out[p], strings.TrimPrefix(strings.TrimPrefix(id, p+"_test|"), p+"|"))
+			}
+		}
+	}
+	return out
 }

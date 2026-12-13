@@ -60,3 +60,7 @@ O vxtest calcula o hash de cada declaração de nível superior dos arquivos alt
 O que ele não consegue enxergar amplia para o pacote inteiro: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, código gerado, imports com ponto e em branco, escritas de estado, e diretivas ou comentários de `Example` alterados. `-run`, `-skip`, `-bench`, `-fuzz` e `-list` mantêm a seleção por pacote.
 
 Limites e a execução completa: [Segurança](/docs/guide/test-runner/safety).
+
+## Cobertura aprendida
+
+`vxtest -learn` roda cada teste de nível superior de uma árvore limpa sozinho, compilado com cobertura, e guarda as linhas que cada um executou, com a árvore do git e as flags do `go test` (`-tags`, `-short`) como chave. Quando uma execução posterior compara com essa árvore, com `--granularity test` ou `auto`, e toda declaração alterada é o corpo de uma função existente em arquivo que não é de teste, um teste que o grafo de chamadas seleciona só por essas funções roda apenas se executou uma delas. Um teste que falhou, foi pulado ou estourou o tempo sozinho, um teste sem entrada, um teste que alcança a criação de um processo (`go build`, `os.Executable`, processo auxiliar), uma assinatura, tipo, variável, `init`, `TestMain`, diretiva ou arquivo não Go alterado, uma função sem bloco de cobertura, ou um mapa aprendido em outra árvore ou com outras flags mantém o plano do grafo de chamadas. Arquivos de teste alterados são mantidos pelo grafo de chamadas.

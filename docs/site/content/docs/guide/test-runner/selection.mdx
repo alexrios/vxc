@@ -50,3 +50,7 @@ vxtest hashes each top-level declaration of changed files at base and head, type
 Anything it cannot see through widens to the whole package: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, generated code, dot and blank imports, state writes, and changed directives or `Example` comments. `-run`, `-skip`, `-bench`, `-fuzz` and `-list` keep the package selection.
 
 Limits and the full run: [Safety](/docs/guide/test-runner/safety).
+
+## Learned coverage
+
+`vxtest -learn` runs every top-level test of a clean work tree alone, built with coverage, and keeps the lines each one executed, keyed by the git tree and the `go test` flags (`-tags`, `-short`). When a later run compares against that tree with `--granularity test` or `auto`, and every changed declaration is the body of an existing function in a non-test file, a test that the call graph selects only through those functions runs only if it executed one of them. A test that failed, skipped or timed out alone, a test with no entry, a test that reaches a process spawn (`go build`, `os.Executable`, a helper process), a changed signature, type, variable, `init`, `TestMain`, directive or non-Go file, a function with no coverage block, or a map learned at another tree or with other flags keeps the call-graph plan. Changed test files are kept by the call graph.

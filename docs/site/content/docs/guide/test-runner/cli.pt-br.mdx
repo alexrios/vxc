@@ -33,6 +33,7 @@ As flags aceitam um traço ou dois. O `vxtest` lê a linha de comando do `go tes
 | `-base ref` | Base de merge deste ref e `HEAD` (`origin/main`) |
 | `-since rev` | Compara com esta revisão |
 | `-all` | Roda todos os pacotes |
+| `-learn` | Roda cada teste de nível superior da árvore limpa sozinho com cobertura e guarda as linhas que ele executou; `-granularity test` ou `auto` então pula os testes que nunca rodaram uma função alterada ([Seleção](/docs/guide/test-runner/selection#cobertura-aprendida)) |
 | `-dry-run` | Só imprime a seleção |
 | `-explain` | Imprime por que cada pacote foi selecionado |
 | `-format text\|json\|agent` | Saída do dry-run; `agent` roda os testes e imprime só as falhas e um resumo em JSON ([Agentes de código](/docs/guide/test-runner/coding-agents#formato-agent)) |
