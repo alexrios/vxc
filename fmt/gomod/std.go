@@ -12,8 +12,10 @@ import (
 	"github.com/versatile-sh/vxc/fmt/internal/stdlib"
 )
 
+var symbollessStd = []string{"crypto/boring", "crypto/tls/fipsonly", "runtime/msan", "runtime/race", "simd", "simd/archsimd", "time/tzdata"}
+
 // StdPackages lists the standard library import paths of the toolchain at goroot: every directory of goroot/src with a
-// non-test Go file, outside cmd, internal, vendor and testdata; without a readable goroot, the pinned x/tools table.
+// non-test Go file, outside cmd, internal, vendor and testdata; without one, the x/tools table plus its symbol-less packages.
 func StdPackages(goroot string) map[string]bool {
 	std := map[string]bool{}
 	src := filepath.Join(goroot, "src")
@@ -39,6 +41,9 @@ func StdPackages(goroot string) map[string]bool {
 	if goroot == "" || err != nil || len(std) == 0 {
 		std = map[string]bool{}
 		for p := range stdlib.PackageSymbols() {
+			std[p] = true
+		}
+		for _, p := range symbollessStd {
 			std[p] = true
 		}
 	}
