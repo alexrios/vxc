@@ -8,6 +8,7 @@
 @import './savings.css';
 @import './rail.css';
 @import './tool-stack.css';
+@import './christmas.css';
 
 @theme {
   --font-sans: 'Noto Sans', 'Noto Sans Fallback', ui-sans-serif, system-ui, sans-serif;
@@ -798,6 +799,11 @@ div:has(> a > .repo-link) > a {
 }
 .headline {
   font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+}
+@media (width < 400px) {
+  .landing-home .headline {
+    font-size: 10vw;
+  }
 }
 .display .answer,
 .headline .answer {

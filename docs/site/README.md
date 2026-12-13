@@ -2,6 +2,20 @@
 
 The documentation site of vxc, published at https://vxc.versatile.sh: a landing page and the docs, in English with a pt-BR translation.
 
+## Christmas theme
+
+Set `VXC_CHRISTMAS` in the site service environment and restart the process. The Bun server reads the mode at runtime, so the same Docker image serves all three modes. The Vite development server accepts the same variable.
+
+| Mode | Landing page in English and Portuguese |
+|---|---|
+| `off` | Always use the standard design, even on preview URLs |
+| `on` | Always show the Christmas theme |
+| `auto` or unset | Show the theme in December according to the visitor’s local calendar |
+
+In automatic mode, open `/?christmas=1` or `/pt-br?christmas=1` to preview the theme at any time. Use `?christmas=0` to compare the standard design. The choice lasts until the next full page load.
+
+The decorative train visits lint, test, build and deploy. The matching ornament lights up at each stop. The pause button stops the entire scene. Visitors who prefer reduced motion see a stationary train with all four lights on.
+
 ## Stack
 
 Fumadocs (`fumadocs-core`, `fumadocs-mdx`, `fumadocs-ui` as `@fumadocs/base-ui`) on React Router, with no server rendering: every page is prerendered to a file at build time. Tailwind 4, a static Orama search index, Bun for the scripts, the tests and the small server in `src/main.ts`. Every dependency is pinned to an exact version, and `bunfig.toml` refuses versions younger than seven days.

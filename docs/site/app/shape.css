@@ -28,6 +28,7 @@
 .bubble-word-sent {
   border-bottom-right-radius: var(--radius-word-tail);
 }
+.train-signal,
 .round {
   border-radius: var(--radius-round);
 }
