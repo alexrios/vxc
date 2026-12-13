@@ -20,3 +20,8 @@ func RunStarted(*exec.Cmd, []string, bool, func(int), func(int)) (Trace, error) 
 
 // RunExact reports ErrUnsupported without running cmd.
 func RunExact(*exec.Cmd, []string, func(int)) (Trace, error) { return Trace{}, ErrUnsupported }
+
+// RunDescendants reports ErrUnsupported without running cmd.
+func RunDescendants(*exec.Cmd, []string, func(int), func(int)) (Trace, error) {
+	return Trace{}, ErrUnsupported
+}
