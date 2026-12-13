@@ -1,9 +1,11 @@
 package build
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -107,3 +109,38 @@ func TestAWorkerThatCannotCheckTheTreeAsksForTheGoBuild(t *testing.T) {
 }
 
 func asVetError(err error) (*VetError, bool) { return errors.AsType[*VetError](err) }
+
+func TestTheWorkerRequestCarriesTheFactCacheTheRemoteAndTheTags(t *testing.T) {
+	captured := filepath.Join(t.TempDir(), "request")
+	exe, _ := fakeWorker(t, "cat >"+captured+"\necho '{\"Outcome\":{}}'")
+	facts := vxlintFacts{Dir: "/cache/vxtest/vetfacts", Remote: "https://cache.example/vxtest", Tags: []string{"integration"}}
+	b, p := fixtureBatch(t, startVxlintWith(t.Context(), exe, t.TempDir(), nil, []string{"ex/a"}, []string{"printf"}, facts))
+	if err := b.vxlintVet(p); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(captured)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got vxlintRequest
+	if err := json.Unmarshal(raw, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.CacheDir != facts.Dir || got.NoCache || got.Remote != facts.Remote || !slices.Equal(got.Tags, facts.Tags) {
+		t.Fatalf("request %+v", got)
+	}
+}
+
+func TestWithoutAFactCacheDirectoryTheWorkerRunsWithNoCache(t *testing.T) {
+	captured := filepath.Join(t.TempDir(), "request")
+	exe, _ := fakeWorker(t, "cat >"+captured+"\necho '{\"Outcome\":{}}'")
+	b, p := fixtureBatch(t, startVxlint(t.Context(), exe, t.TempDir(), nil, []string{"ex/a"}, []string{"printf"}))
+	if err := b.vxlintVet(p); err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := os.ReadFile(captured)
+	var got vxlintRequest
+	if err := json.Unmarshal(raw, &got); err != nil || !got.NoCache || got.CacheDir != "" {
+		t.Fatalf("request %s: %v; the worker must not fall back to the user cache directory", raw, err)
+	}
+}

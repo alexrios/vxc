@@ -29,6 +29,8 @@ type Vet struct {
 	Now      func() time.Time
 	Engine   string
 	Vxlint   string
+	Facts    string
+	Remote   string
 }
 
 const vetListFields = ",Dir,GoFiles,CompiledGoFiles,CgoFiles,SFiles,SysoFiles,CFiles,IgnoredGoFiles,IgnoredOtherFiles,Imports,ImportMap,Standard,Goroot,Module"

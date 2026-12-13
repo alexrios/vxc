@@ -303,7 +303,26 @@ func (t Tool) worker(stdin io.Reader, stdout io.Writer) error {
 		return errors.New("this vxlint build does not link the typed engine")
 	}
 	_, err := typedapi.RespondContext(context.Background(), stdin, stdout, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
-		return t.Host.Run(ctx, r)
+		return t.runPreferringDaemon(ctx, r)
 	})
 	return err
+}
+
+// runPreferringDaemon asks the daemon of this build when one already runs, so its facts are in memory, and runs the request in this process when none answers.
+// It never starts a daemon.
+func (t Tool) runPreferringDaemon(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+	if sock, err := socketPath(); err == nil {
+		if conn, err := dial(sock); err == nil {
+			stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
+			r.Build = typedapi.Release()
+			_ = conn.SetWriteDeadline(time.Now().Add(requestWriteTimeout))
+			o, err := typedapi.Ask(conn, idleReader{conn: conn, idle: daemonIdleTimeout}, r)
+			stop()
+			_ = conn.Close()
+			if err == nil {
+				return o, nil
+			}
+		}
+	}
+	return t.Host.Run(ctx, r)
 }
