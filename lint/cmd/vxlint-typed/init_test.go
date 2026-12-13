@@ -7,8 +7,6 @@ import (
 	"github.com/versatile-sh/vxc/kit/inittrace"
 )
 
-const initAllocsBudget = 26200
-
 func TestMain(m *testing.M) {
 	if os.Getenv(inittrace.ProbeEnv) == "1" {
 		os.Exit(0)
