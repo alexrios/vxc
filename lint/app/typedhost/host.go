@@ -166,7 +166,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		return typedapi.Outcome{}, err
 	}
 	s := res.Stats
-	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}, Uncompiled: res.Uncompiled, Broken: res.Broken, Cut: res.Cut}
+	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {

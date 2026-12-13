@@ -129,12 +129,12 @@ func (l *ledger) index(path string) *nolint.Index {
 	return nil
 }
 
-func judgeNolint(led *ledger, cfg *rules.Config, analyzers []typedapi.Entry, chosen []port.SyntaxRule, formatters []string, complete bool) []port.Finding {
+func judgeNolint(led *ledger, cfg *rules.Config, analyzers []typedapi.Entry, chosen []port.SyntaxRule, formatters []string, complete bool, broken []string) []port.Finding {
 	running := append(typedRunning(analyzers), formatters...)
 	for _, r := range chosen {
 		running = append(running, r.Name())
 	}
-	return led.judge(cfg, running, complete)
+	return led.judge(cfg, running, complete, broken)
 }
 
 func judging(cfg *rules.Config) bool {
@@ -155,7 +155,14 @@ func linterActive(cfg *rules.Config, rel string, running []string) func(string) 
 	}
 }
 
-func (l *ledger) judge(cfg *rules.Config, running []string, complete bool) []port.Finding {
+func inDirs(path string, dirs []string) bool {
+	if len(dirs) == 0 {
+		return false
+	}
+	return slices.Contains(dirs, filepath.Dir(ledgerKey(path)))
+}
+
+func (l *ledger) judge(cfg *rules.Config, running []string, complete bool, broken []string) []port.Finding {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	keys := make([]string, 0, len(l.files))
@@ -167,7 +174,7 @@ func (l *ledger) judge(cfg *rules.Config, running []string, complete bool) []por
 	for _, k := range keys {
 		t := l.files[k]
 		rel := cfg.Rel(t.path)
-		if cfg.Level(nolint.Unused, rel) == config.Off {
+		if cfg.Level(nolint.Unused, rel) == config.Off || inDirs(t.path, broken) {
 			continue
 		}
 		active := linterActive(cfg, rel, running)
