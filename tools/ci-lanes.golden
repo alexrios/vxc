@@ -1,0 +1,56 @@
+checks+go|.|ci-shards.sh rest
+checks+go|.|mise run build:all 
+checks+go|.|mise run guards:test 
+checks+go|.|mise run standalone 
+checks|.|ci-lanes.test.sh 
+checks|.|ci-parallel.test.sh 
+checks|.|ci-shards.test.sh 
+checks|.|golangci-parallel.sh 
+checks|.|mise run changes:check 
+checks|.|mise run licence 
+checks|.|mise run report:check 
+checks|.|mise run semgrep 
+checks|.|mise run site:check 
+checks|.|mise run site:drift 
+checks|.|no-binaries.sh 
+checks|.|no-decision-docs.sh 
+checks|.|node docs/benchmarks/src/verdicts.mjs --check
+checks|.|node docs/benchmarks/src/verdicts.mjs --floor --report
+checks|docs/assets/src|node readme-lint.mjs
+checks|docs/assets/src|npm ci --silent
+lint-a|.|mise run bite 
+lint-a|.|mise run debug:off 
+lint-a|.|mise run directives 
+lint-a|.|mise run fmt:check 
+lint-a|.|vxlint -full-parse -config vxc.yml cmd/vxc
+lint-a|.|vxlint -full-parse -config vxc.yml fmt
+lint-a|.|vxlint -full-parse -config vxc.yml kit
+lint-a|.|vxlint -full-parse -config vxc.yml lint
+lint-a|.|vxlint -full-parse -config vxc.yml parser
+lint-a|.|vxlint -full-parse -config vxc.yml test
+lint-a|fmt|vxlint -rules none -typed govet -no-config -tags parity .
+lint-a|fmt|vxlint -rules none -typed govet -no-config .
+lint-a|kit|vxlint -rules none -typed govet -no-config -tags parity .
+lint-a|kit|vxlint -rules none -typed govet -no-config .
+lint-a|lint|vxlint -rules none -typed govet -no-config -tags parity .
+lint-a|lint|vxlint -rules none -typed govet -no-config -tags parity,history ./internal/paritytest
+lint-a|lint|vxlint -rules none -typed govet -no-config .
+lint-a|parser|vxlint -rules none -typed govet -no-config -tags parity .
+lint-a|parser|vxlint -rules none -typed govet -no-config .
+lint-a|test|vxlint -rules none -typed govet -no-config -tags replay .
+lint-a|test|vxlint -rules none -typed govet -no-config .
+lint-b|.|vlint ./kit/... ./lint/... ./fmt/... ./parser/... ./test/...
+lint-b|.|vlint golangci -out .config/lint -check
+lint-b|bench|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|bench|vlint ./...
+lint-b|cmd/vxc|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
+lint-b|fmt|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|fmt|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
+lint-b|kit|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|kit|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
+lint-b|lint|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|lint|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
+lint-b|parser|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|parser|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
+lint-b|test|golangci-lint run --allow-parallel-runners -c ../.config/lint/.golangci.yml ./...
+lint-b|test|golangci-lint run --allow-parallel-runners -c BOX/.config/lint/.golangci-complexity.yml ./...
