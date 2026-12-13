@@ -15,6 +15,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 func fixture(t *testing.T) string {
@@ -341,5 +343,112 @@ func TestRunFilteredReportsAPrivilegedExec(t *testing.T) {
 	tr, _ := traced(t, dir, exec.Command("sh", "-c", `"$0" -V >/dev/null 2>&1`, helper))
 	if tr.Complete || !tr.Privileged {
 		t.Fatalf("got %+v", tr)
+	}
+}
+
+func TestWaitStoppedLeavesAnExitedTraceeForItsParent(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	cmd := exec.Command("/bin/true")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Ptrace: true}
+	if err := cmd.Start(); err != nil {
+		if testing.Short() {
+			t.Skip("ptrace unavailable here")
+		}
+		t.Fatal(err)
+	}
+	pid := cmd.Process.Pid
+	var ws syscall.WaitStatus
+	if _, err := syscall.Wait4(pid, &ws, 0, nil); err != nil || !ws.Stopped() {
+		t.Fatalf("exec stop: %v %v", ws, err)
+	}
+	if err := syscall.PtraceCont(pid, 0); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		got, code, err := peekPID(pid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got == pid && code == cldExited {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	got, _, err := waitStopped(pid)
+	if err != nil || got != 0 {
+		t.Fatalf("waitStopped on an exited tracee = %d, %v; want 0, nil", got, err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Fatalf("the parent could not wait for the exited tracee: %v", err)
+	}
+}
+
+func TestWaitStoppedReportsTheStopAndItsEvent(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	cmd := exec.Command("/bin/sh", "-c", "exec /bin/true")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Ptrace: true}
+	if err := cmd.Start(); err != nil {
+		if testing.Short() {
+			t.Skip("ptrace unavailable here")
+		}
+		t.Fatal(err)
+	}
+	pid := cmd.Process.Pid
+	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+	var first syscall.WaitStatus
+	if _, err := syscall.Wait4(pid, &first, 0, nil); err != nil || !first.Stopped() {
+		t.Fatalf("exec stop: %v %v", first, err)
+	}
+	if err := syscall.PtraceSetOptions(pid, syscall.PTRACE_O_TRACEEXEC); err != nil {
+		t.Fatal(err)
+	}
+	if err := syscall.PtraceCont(pid, 0); err != nil {
+		t.Fatal(err)
+	}
+	var got int
+	var ws unix.WaitStatus
+	for range 5000 {
+		var err error
+		if got, ws, err = waitStopped(pid); err != nil {
+			t.Fatal(err)
+		}
+		if got == 0 {
+			time.Sleep(time.Millisecond)
+			continue
+		}
+		if ws.TrapCause() == syscall.PTRACE_EVENT_EXEC {
+			break
+		}
+		sig := 0
+		if ws.TrapCause() < 0 {
+			sig = int(ws.StopSignal())
+		}
+		if err := syscall.PtraceCont(pid, sig); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got != pid || !ws.Stopped() || ws.TrapCause() != syscall.PTRACE_EVENT_EXEC {
+		t.Fatalf("waitStopped = %d, %v (trap cause %d); want %d, a stop with PTRACE_EVENT_EXEC", got, ws, ws.TrapCause(), pid)
+	}
+}
+
+func TestWaitedForRejectsAnExitThatWasReapedBeforeWait(t *testing.T) {
+	reaped := os.NewSyscallError("waitid", unix.ECHILD)
+	for _, c := range []struct {
+		name     string
+		complete bool
+		err      error
+		want     bool
+	}{
+		{"complete and clean", true, nil, true},
+		{"complete and failed", true, errors.New("exit status 1"), true},
+		{"reaped before wait", true, reaped, false},
+		{"incomplete", false, nil, false},
+	} {
+		if got := waitedFor(c.complete, c.err); got != c.want {
+			t.Errorf("%s: waitedFor = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
