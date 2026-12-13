@@ -53,8 +53,11 @@ func listFields(in Instrument) string {
 
 // VetError is a vet run that reported problems or could not run; go test prints it as the package's build failure.
 type VetError struct {
-	Package, Output string
+	Package, Dir, Output string
 }
+
+// Shown is the vet output with the source directory shortened against cwd, as go prints it.
+func (e *VetError) Shown(cwd string) string { return ShortenDir(e.Output, e.Dir, cwd) }
 
 // Error prints the package header go prints and the vet tool's output.
 func (e *VetError) Error() string { return "# " + e.Package + "\n" + e.Output }
@@ -426,7 +429,7 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 	out, err := combinedOutput(ctx, v.tool, l.Dir, v.env, slices.Concat(flags, []string{cfgFile}))
 	<-v.sem
 	if err != nil {
-		failed := &VetError{Package: path, Output: string(out)}
+		failed := &VetError{Package: path, Dir: l.Dir, Output: string(out)}
 		if v.forgetVanished(l, facts) {
 			return vetx{}, out, &vanishedFactsError{failed}
 		}

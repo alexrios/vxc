@@ -476,6 +476,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), reach[b]-reach[a])
 	})
 	var failed atomic.Bool
+	var failedBuilds, shownOwners sync.Map
 	go func() {
 		defer recovery.Done(ctx, func() { close(ready) })
 		var wg sync.WaitGroup
@@ -507,10 +508,14 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						}
 					})
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch)
+				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds)
 				stop()
 				var rest []*load.Package
 				for name, p := range names {
+					if v, bad := failedBuilds.Load(p.ImportPath); bad {
+						done(p, buildFailure(dir, p, v.(error), &shownOwners, rf.json, stderr))
+						continue
+					}
 					if _, err := os.Stat(filepath.Join(dst, name)); runErr == nil || err == nil {
 						send(p, dst)
 						continue
@@ -532,7 +537,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					}
 					one := filepath.Join(dst, "r"+strconv.Itoa(at[p]))
 					if os.MkdirAll(one, 0o750) == nil {
-						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p})
+						_, _ = compileTests(ctx, dir, o, rf, ldflags, one, []*load.Package{p}, nil)
 						if fileExists(filepath.Join(one, execName(p.ImportPath)+".test")) {
 							send(p, one)
 							recovered = true
@@ -649,7 +654,7 @@ func resultFor(line, pkg string) bool {
 	return false
 }
 
-func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
+func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package, failed *sync.Map) (string, error) {
 	if o.build != "go" {
 		cmdline := rf.cmdPkgs
 		if cmdline == nil {
@@ -664,7 +669,19 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 				in.Vet.Engine, in.Vet.Vxlint = o.vetEngine, o.vxlintExe
 				in.Vet.Dir, in.Vet.Now = cmp.Or(o.vetCache(), filepath.Join(dst, ".vet")), time.Now
 			}
-			if left := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in); len(left) == 0 {
+			left, failures := nativeBuild(ctx, dst, pkgs, o, o.res.workers(rf.workers, rf.pSet), in)
+			if rf.cover.run != nil || failed == nil {
+				for _, p := range pkgs {
+					if _, bad := failures[p.ImportPath]; bad {
+						left = append(left, p)
+					}
+				}
+			} else {
+				for path, err := range failures {
+					failed.Store(path, err)
+				}
+			}
+			if len(left) == 0 {
 				return "", nil
 			} else if rf.cover.run == nil || len(rf.cover.patterns) == 0 {
 				pkgs = left
@@ -1392,4 +1409,24 @@ func without(set, drop map[string]bool) map[string]bool {
 		}
 	}
 	return out
+}
+
+func buildFailure(cwd string, p *load.Package, err error, shown *sync.Map, asJSON bool, stderr io.Writer) outcome {
+	owner, text := p.ImportPath, err.Error()
+	if ce, ok := errors.AsType[*build.CompileError](err); ok {
+		owner, text = ce.Header(), ce.Shown(cwd)
+	} else if ve, ok := errors.AsType[*build.VetError](err); ok {
+		owner, text = ve.Package, ve.Shown(cwd)
+	}
+	if _, again := shown.LoadOrStore(owner, true); again {
+		text = ""
+	}
+	r := failedOutcome(p.ImportPath, owner, text, "build failed")
+	if !asJSON {
+		r.output = nil
+		if text != "" {
+			fmt.Fprint(stderr, "# "+owner+"\n"+strings.TrimSuffix(text, "\n")+"\n")
+		}
+	}
+	return r
 }
