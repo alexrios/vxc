@@ -32,6 +32,7 @@ rules:
   no-init: error
   forbid-call: "off"
   deny-import: "off"
+  silent-skip: "off"
 exclusions:
   - linters:
       - no-init

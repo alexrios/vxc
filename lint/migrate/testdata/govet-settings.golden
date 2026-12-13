@@ -23,6 +23,7 @@ rules:
   no-init: "off"
   forbid-call: "off"
   deny-import: "off"
+  silent-skip: "off"
 typed:
   - appends
   - asmdecl

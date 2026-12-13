@@ -24,6 +24,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules/maxlinelength"
 	"github.com/versatile-sh/vxc/lint/rules/namedresult"
 	"github.com/versatile-sh/vxc/lint/rules/noinit"
+	"github.com/versatile-sh/vxc/lint/rules/silentskip"
 	"github.com/versatile-sh/vxc/lint/rules/sliceremove"
 )
 
@@ -55,7 +56,7 @@ func Build(o Options) ([]port.SyntaxRule, error) {
 	policy, err6 := importpolicy.Rule{}.Configure(o.ImportPolicy)
 	long, err5 := maxlinelength.Rule{}.Configure(o.MaxLineLength)
 	rules := []port.SyntaxRule{doccomment.Rule{}, adrref.Rule{}, clockseam.Rule{}.Configure(o.ClockSeam), envroot.Rule{}.Configure(o.EnvRoot),
-		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, long, blankassign.Rule{}.Configure(o.BlankAssign), namedresult.Rule{}.Configure(o.NamedResult), policy, header, declgroups.Rule{}.Configure(o.DeclGroups)}
+		layout.Rule{}.Configure(o.Layout), noinit.Rule{}, forbid, deny, sliceremove.Rule{}, re, format, long, blankassign.Rule{}.Configure(o.BlankAssign), namedresult.Rule{}.Configure(o.NamedResult), policy, header, declgroups.Rule{}.Configure(o.DeclGroups), silentskip.Rule{}}
 	var errs []error
 	for _, e := range []*config.OptionError{{Rule: forbidcall.Name, Err: err1}, {Rule: denyimport.Name, Err: err2}, {Rule: hotregexp.Name, Err: err3}, {Rule: hotfmt.Name, Err: err4}, {Rule: maxlinelength.Name, Err: err5}, {Rule: importpolicy.Name, Err: err6}, {Rule: fileheader.Name, Err: err7}} {
 		if e.Err != nil {
