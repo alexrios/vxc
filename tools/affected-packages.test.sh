@@ -50,3 +50,14 @@ expect root-patch-selects-typed tools/staticcheck-x.patch lint '1 3 example.com/
 expect root-file-other-module NOTICE a '0 5 '
 expect root-file-unmapped docs/other.json lint '3 3 ./... '
 expect root-file-ignored README.md lint '0 3 '
+mkdir -p vx/test/build vx/test/recovery vx/test/other vx/kit/x
+printf 'module github.com/versatile-sh/vxc/test\n\ngo 1.21\n' >vx/test/go.mod
+printf 'module github.com/versatile-sh/vxc/kit\n\ngo 1.21\n' >vx/kit/go.mod
+printf 'package build\n' >vx/test/build/build.go
+printf 'package recovery\n' >vx/test/recovery/recovery.go
+printf 'package other\n' >vx/test/other/other.go
+printf 'package x\n' >vx/kit/x/x.go
+printf 'go 1.21\n\nuse (\n\t./a\n\t./b\n\t./lint\n\t./vx/test\n\t./vx/kit\n)\n' >go.work
+expect source-reader-follows-engine-source vx/test/build/build.go vx/test '2 3 github.com/versatile-sh/vxc/test/build github.com/versatile-sh/vxc/test/recovery '
+expect source-reader-follows-kit-source vx/kit/x/x.go vx/test '1 3 github.com/versatile-sh/vxc/test/recovery '
+expect source-reader-not-for-other-modules a/leaf/leaf.go vx/test '0 3 '

@@ -60,6 +60,8 @@ EOM
   case "$d" in .) echo "$best" ;; *) echo "$best/$d" ;; esac >>"$changed"
 done
 if grep -qx fallback "$changed"; then fallback; fi
+extra=$(while IFS= read -r c; do source_readers "$c"; done <"$changed")
+[ -z "$extra" ] || printf '%s\n' "$extra" >>"$changed"
 (cd "$mod" && go list -test -f '{{.ImportPath}}|{{join .Deps "|"}}' ./... >"$listf" 2>/dev/null) || fallback
 sel=$(awk -F'|' -v cf="$changed" -v af="$allf" '
   function norm(s) { if (s ~ / \[/) { sub(/ \[.*$/, "", s); sub(/_test$/, "", s) } else sub(/\.test$/, "", s); return s }
