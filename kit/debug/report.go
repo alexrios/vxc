@@ -24,8 +24,12 @@ type SpanRow struct {
 	MaxS   float64 `json:"max_s"`
 }
 
+// ReportSchema is the schema string of report.json.
+const ReportSchema = "vxc.debug.report/1"
+
 // Report is the snapshot of one run: time, CPU, memory, runtime settings, counters and spans.
 type Report struct {
+	Schema       string       `json:"schema"`
 	WallS        float64      `json:"wall_s"`
 	CPUSelfS     float64      `json:"cpu_self_s"`
 	CPUChildrenS float64      `json:"cpu_children_s"`
@@ -60,6 +64,7 @@ func snapshot() Report {
 	}
 	self, children := usage()
 	return Report{
+		Schema:       ReportSchema,
 		WallS:        since(began).Seconds(),
 		CPUSelfS:     self.cpu,
 		CPUChildrenS: children.cpu,

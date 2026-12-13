@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/versatile-sh/vxc/kit/debug/schema/event.schema.json",
+  "title": "vxc.debug.event/1",
+  "description": "One line of events.jsonl: a decision of the run (skipped, cached, selected, delegated) with its subject and reason. Additive changes keep the version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "at_s", "kind", "subject", "reason"],
+  "properties": {
+    "schema": { "const": "vxc.debug.event/1" },
+    "at_s": { "type": "number", "minimum": 0, "description": "seconds since the run began" },
+    "kind": { "type": "string", "description": "an event kind of catalog.json" },
+    "subject": { "type": "string" },
+    "reason": { "type": "string" }
+  }
+}

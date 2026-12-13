@@ -62,6 +62,7 @@ run = [
   { task = "lint:complexity" },
   { task = "directives" },
   { task = "debug:off" },
+  { task = "debug:catalog" },
 ]
 
 [tasks.lint]
@@ -77,6 +78,7 @@ run = [
   { task = "lint:complexity" },
   { task = "directives" },
   { task = "debug:off" },
+  { task = "debug:catalog" },
 ]
 
 [tasks.vet]
@@ -93,6 +95,11 @@ run = [
 description = "The debug layer costs nothing while VXC_DEBUG is unset: no call into kit/debug builds an argument outside a debug.Enabled() guard, and no recording call allocates while off"
 dir = "kit"
 run = "go test -count=1 -run 'TestDebugCallsCostNothingOff|TestOffCostCheck|TestOffAlloc' ./debug/"
+
+[tasks."debug:catalog"]
+description = "Every debug span, counter and event kind is named in kit/debug/catalog.json, and the schemas of report.json and events.jsonl match their structs; regenerate with VXC_DEBUG_CATALOG=write go test -run TestCatalog ./debug/ inside kit"
+dir = "kit"
+run = "go test -count=1 -run 'TestCatalog|TestReportSchema|TestEventSchema|TestSnapshotAndEvents' ./debug/"
 
 [tasks.directives]
 description = "Fail on any nolint or nosemgrep directive comment outside testdata and the upstream code tools/vendor-revive.sh and tools/vendor-analyzers.sh generate"
