@@ -30,6 +30,15 @@ type vxlintRequest struct {
 	Names    []string
 	Loader   string
 	Environ  []string
+	CacheDir string
+	NoCache  bool
+	Remote   string
+	Tags     []string
+}
+
+type vxlintFacts struct {
+	Dir, Remote string
+	Tags        []string
 }
 
 type vxlintFinding struct {
@@ -87,16 +96,20 @@ func vetAnalyzerNames(flags []string) []string {
 }
 
 func startVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) *vxlintRun {
+	return startVxlintWith(ctx, exe, dir, env, patterns, names, vxlintFacts{})
+}
+
+func startVxlintWith(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) *vxlintRun {
 	run := &vxlintRun{done: make(chan struct{})}
 	go func() {
 		defer recovery.Done(ctx, func() { close(run.done) })
 		run.err = errors.New("vxlint worker panicked")
-		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names)
+		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts)
 	}()
 	return run
 }
 
-func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string) ([]vxlintFinding, error) {
+func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts) ([]vxlintFinding, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, vxlintWorkerCommand)
@@ -132,7 +145,7 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		defer recovery.Done(ctx, func() { reaped <- waitErr })
 		waitErr = cmd.Wait()
 	}()
-	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env}
+	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags}
 	if err := json.NewEncoder(in).Encode(req); err != nil {
 		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
