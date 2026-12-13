@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"bytes"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -115,11 +116,45 @@ func TestTraceFileIsWrittenWithoutAKeptTestBinary(t *testing.T) {
 	}
 }
 
-func TestProfileFlagWithSeveralPackagesKeepsGoTestsError(t *testing.T) {
+func goShim(t *testing.T) string {
+	t.Helper()
+	real, err := exec.LookPath("go")
+	if err != nil {
+		t.Fatal("go is required: ", err)
+	}
+	shim, log := t.TempDir(), filepath.Join(t.TempDir(), "go.log")
+	script := "#!/bin/sh\necho \"$@\" >> " + log + "\nexec " + real + " \"$@\"\n"
+	if err := os.WriteFile(filepath.Join(shim, "go"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return log
+}
+
+func TestSeveralPackagesWithASingleTargetFlagFailAsGoTestDoesWithoutSpawningIt(t *testing.T) {
 	dir := coverRepo(t, benchModule)
-	code, _, errOut := run(t, dir, "-all", "-build", "native", "-cache", t.TempDir(), "./...", "--", "-count=1", "-cpuprofile=c.prof")
-	if code == 0 || !strings.Contains(errOut, "cannot use -cpuprofile flag with multiple packages") {
-		t.Fatalf("code %d err %q", code, errOut)
+	log := goShim(t)
+	for _, flag := range []string{"-cpuprofile=c.prof", "-memprofile=m.prof", "-blockprofile=b.prof", "-mutexprofile=x.prof", "-trace=t.out", "-fuzz=FuzzAdd", "-cpuprofile=c.prof -trace=t.out"} {
+		args := strings.Fields(flag)
+		oracle := exec.Command("go", append([]string{"test", "-count=1"}, append(args, "./...")...)...)
+		oracle.Dir = dir
+		var want bytes.Buffer
+		oracle.Stderr = &want
+		wantCode := 0
+		if err := oracle.Run(); err != nil {
+			wantCode = oracle.ProcessState.ExitCode()
+		}
+		before, _ := os.ReadFile(log)
+		code, _, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "native", "-cache", t.TempDir(), "./..."}, []string{"--", "-count=1"}, args)...)
+		if code != wantCode || !strings.Contains(errOut, want.String()) {
+			t.Errorf("%s: code %d err %q, go test: code %d err %q", flag, code, errOut, wantCode, want.String())
+		}
+		after, _ := os.ReadFile(log)
+		for line := range strings.Lines(strings.TrimPrefix(string(after), string(before))) {
+			if strings.HasPrefix(line, "test ") {
+				t.Errorf("%s: spawned go test: %q", flag, line)
+			}
+		}
 	}
 }
 
