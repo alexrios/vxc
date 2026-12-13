@@ -617,7 +617,7 @@ func (t *tracer) inRoot(pid int) bool {
 }
 
 func (t *tracer) resume(pid, sig int) {
-	if t.exact && !(t.rootFree && t.inRoot(pid)) {
+	if t.exact && (!t.rootFree || !t.inRoot(pid)) {
 		_ = unix.PtraceSyscall(pid, sig)
 		return
 	}
