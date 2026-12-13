@@ -78,6 +78,8 @@ var startTracer = func(f func()) { go f() }
 
 var afterAttach func()
 
+var onFinish func(stops int)
+
 var (
 	armed    atomic.Bool
 	disabled atomic.Bool
@@ -100,21 +102,27 @@ func Run(cmd *exec.Cmd, roots []string) (Trace, error) {
 
 // RunObserved is Run that calls exited with the command's pid once it has exited and before it is waited for.
 func RunObserved(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
-	return runObserved(cmd, roots, nil, exited, false)
+	return runObserved(cmd, roots, nil, exited, false, false)
 }
 
 // RunExact is RunObserved with no seccomp filter and so no no_new_privs: a setuid helper keeps its privilege, as under go
 // test, at the price of its process being detached (the trace is not Complete, Privileged is set).
 func RunExact(cmd *exec.Cmd, roots []string, exited func(pid int)) (Trace, error) {
-	return runObserved(cmd, roots, nil, exited, true)
+	return runObserved(cmd, roots, nil, exited, true, false)
+}
+
+// RunDescendants is RunExact that stops only for the processes the command starts, not for its own process: its own
+// reads are the test log's to record, and its syscalls are the cost that makes exact tracing of a whole test binary slow.
+func RunDescendants(cmd *exec.Cmd, roots []string, started, exited func(pid int)) (Trace, error) {
+	return runObserved(cmd, roots, started, exited, true, true)
 }
 
 // RunStarted is RunObserved, or RunExact when exact is set, that also calls started with the command's pid once it has started.
 func RunStarted(cmd *exec.Cmd, roots []string, exact bool, started, exited func(pid int)) (Trace, error) {
-	return runObserved(cmd, roots, started, exited, exact)
+	return runObserved(cmd, roots, started, exited, exact, false)
 }
 
-func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), exact bool) (Trace, error) {
+func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), exact, rootFree bool) (Trace, error) {
 	self, err := os.Executable()
 	if err != nil || !armed.Load() || disabled.Load() {
 		return Trace{}, ErrUnsupported
@@ -185,7 +193,7 @@ func runObserved(cmd *exec.Cmd, roots []string, started, exited func(pid int), e
 	rootGone := make(chan struct{})
 	tracerTid := int(binary.LittleEndian.Uint32(tidb[:]))
 	startTracer(func() {
-		trace(pid, tracerTid, roots, exact, cancelled, attached, rootGone, reaped, done, func() { _ = proc.Kill(cmd) })
+		trace(pid, tracerTid, roots, exact, rootFree, cancelled, attached, rootGone, reaped, done, func() { _ = proc.Kill(cmd) })
 	})
 	if err := <-attached; err != nil {
 		if res := <-done; res.panicked != nil {
@@ -331,10 +339,14 @@ type tracer struct {
 	root       int
 	self       int
 	exact      bool
+	rootFree   bool
+	stops      int
+	rootExecs  int
+	group      map[int]bool
 	privileged bool
 }
 
-func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, reaped <-chan struct{}, done chan<- result, kill func()) {
+func trace(pid, tid int, roots []string, exact, rootFree bool, cancelled <-chan struct{}, attached chan<- error, rootGone chan<- struct{}, reaped <-chan struct{}, done chan<- result, kill func()) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	attachedSent, rootClosed, doneSent := false, false, false
@@ -375,7 +387,7 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 	if afterAttach != nil {
 		afterAttach()
 	}
-	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact}
+	t := &tracer{roots: roots, reads: map[Read]struct{}{}, complete: true, page: uintptr(os.Getpagesize()), live: map[int]struct{}{}, root: pid, self: unix.Gettid(), exact: exact, rootFree: rootFree, group: map[int]bool{pid: true}}
 	t.serve(pid, tid, cancelled)
 	delete(t.live, pid)
 	delete(t.live, tid)
@@ -384,6 +396,9 @@ func trace(pid, tid int, roots []string, exact bool, cancelled <-chan struct{}, 
 	t.drain()
 	t.reap()
 	doneSent = true
+	if onFinish != nil {
+		onFinish(t.stops)
+	}
 	done <- t.result()
 	<-reaped
 }
@@ -569,6 +584,9 @@ func (t *tracer) handle(pid int, ws unix.WaitStatus) {
 	switch {
 	case ws.Exited() || ws.Signaled():
 		delete(t.live, pid)
+		if pid != t.root {
+			delete(t.group, pid)
+		}
 	case ws.Stopped():
 		t.live[pid] = struct{}{}
 		t.stopped(pid, ws)
@@ -582,8 +600,24 @@ func (t *tracer) result() result {
 	return result{reads: reads, complete: t.complete, privileged: t.privileged}
 }
 
+func (t *tracer) inRoot(pid int) bool {
+	if v, ok := t.group[pid]; ok {
+		return v
+	}
+	b, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/status")
+	if err != nil {
+		return false
+	}
+	_, rest, _ := strings.Cut(string(b), "\nTgid:")
+	line, _, _ := strings.Cut(rest, "\n")
+	n, err := strconv.Atoi(strings.TrimSpace(line))
+	in := err == nil && n == t.root
+	t.group[pid] = in
+	return in
+}
+
 func (t *tracer) resume(pid, sig int) {
-	if t.exact {
+	if t.exact && (!t.rootFree || !t.inRoot(pid)) {
 		_ = unix.PtraceSyscall(pid, sig)
 		return
 	}
@@ -591,6 +625,7 @@ func (t *tracer) resume(pid, sig int) {
 }
 
 func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
+	t.stops++
 	sig := int(ws.StopSignal())
 	if t.exact && sig == int(unix.SIGTRAP)|0x80 {
 		t.syscallStop(pid)
@@ -607,6 +642,12 @@ func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 	case unix.PTRACE_EVENT_FORK, unix.PTRACE_EVENT_VFORK, unix.PTRACE_EVENT_CLONE:
 		if child, err := unix.PtraceGetEventMsg(pid); err == nil {
 			t.live[int(child)] = struct{}{}
+		}
+		t.resume(pid, 0)
+	case unix.PTRACE_EVENT_EXEC:
+		if t.rootFree && t.inRoot(pid) {
+			t.rootExecs++
+			t.complete = t.complete && t.rootExecs == 1
 		}
 		t.resume(pid, 0)
 	case unix.PTRACE_EVENT_STOP:

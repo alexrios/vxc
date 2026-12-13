@@ -802,7 +802,8 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	}
 	newCmd := func() *exec.Cmd { return newCmdWith(logf, "") }
 	tk, canTrace := sp.keys[p.ImportPath]
-	canTrace = canTrace && keyed && !rf.fresh && parts == nil
+	skipTrace := prior.Privileged && prior.Untraced < privilegedUntraced
+	canTrace = canTrace && keyed && !rf.fresh && parts == nil && !skipTrace
 	var out bytes.Buffer
 	var spawned spawntrace.Trace
 	traced := false
@@ -812,11 +813,18 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	run := plain
 	if canTrace {
 		run = func(c *exec.Cmd) error {
-			t, err := spawntrace.RunStarted(c, sp.roots, exactTrace, func(int) { started(c) }, func(pid int) {
+			onStart, onExit := func(int) { started(c) }, func(pid int) {
 				if n, ok := waitedChildren(pid); ok {
 					quiet = n == 0
 				}
-			})
+			}
+			var t spawntrace.Trace
+			var err error
+			if exactTrace {
+				t, err = spawntrace.RunDescendants(c, sp.roots, onStart, onExit)
+			} else {
+				t, err = spawntrace.RunStarted(c, sp.roots, false, onStart, onExit)
+			}
 			forget(c)
 			var tracerPanic *spawntrace.PanicError
 			if errors.As(err, &tracerPanic) {
@@ -869,8 +877,11 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	}
 	if cmd != nil && cmd.ProcessState != nil {
 		entry := cost.Entry{Seconds: elapsed, CPUSeconds: cpuSeconds(cmd.ProcessState), RSSKiB: peakKiB(cmd.ProcessState), SplitFailed: splitFell || prior.SplitFailed && runErr != nil, Privileged: prior.Privileged}
-		if traced || spawned.Privileged {
+		switch {
+		case traced || spawned.Privileged:
 			entry.Privileged = spawned.Privileged
+		case skipTrace:
+			entry.Untraced = prior.Untraced + 1
 		}
 		if k, ok := recs[p.ImportPath]; ok && runErr != nil && ctx.Err() == nil {
 			entry.FailedKey = k.String()
@@ -940,6 +951,8 @@ func put(store resultcache.Results, co *concurrent, self *running, stderr io.Wri
 	}
 	return ok
 }
+
+const privilegedUntraced = 8
 
 var errUntraced = errors.New("spawn tracing unavailable")
 

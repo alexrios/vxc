@@ -22,7 +22,7 @@ import (
 )
 
 // Entry is the last measured run of one package: wall and CPU seconds, peak resident KiB, the source key of a failed run,
-// whether a split run failed and, for a package that ran a setuid binary under the spawn tracer, Privileged.
+// whether a split run failed and, for a package that ran a setuid binary under the spawn tracer, Privileged and how many runs since then went untraced (Untraced).
 type Entry struct {
 	Seconds     float64 `json:"seconds"`
 	CPUSeconds  float64 `json:"cpu_seconds,omitempty"`
@@ -30,6 +30,7 @@ type Entry struct {
 	FailedKey   string  `json:"failed_key,omitempty"`
 	SplitFailed bool    `json:"split_failed,omitempty"`
 	Privileged  bool    `json:"privileged,omitempty"`
+	Untraced    int     `json:"untraced,omitempty"`
 }
 
 // TestEntry is what the runs of one test recorded: the last wall seconds and how many runs passed and failed.
