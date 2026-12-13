@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/test/build"
 )
@@ -22,12 +23,17 @@ type vetSet struct {
 	GorootOff []string
 }
 
-var (
-	defaultVetBlock = regexp.MustCompile(`(?m)^\s*"-([a-z]+)",`)
-	gorootOffFlag   = regexp.MustCompile(`"(-[a-z]+=false)"`)
-	vetHelpLine     = regexp.MustCompile(`^\s+([a-z]+)\s`)
-	legacyName      = regexp.MustCompile(`"([a-z]+)":\s+"([a-z]+)",`)
-)
+type vetPatterns struct{ defaultBlock, gorootOff, helpLine, legacy, versionChars *regexp.Regexp }
+
+var vetRegexps = sync.OnceValue(func() vetPatterns {
+	return vetPatterns{
+		defaultBlock: regexp.MustCompile(`(?m)^\s*"-([a-z]+)",`),
+		gorootOff:    regexp.MustCompile(`"(-[a-z]+=false)"`),
+		helpLine:     regexp.MustCompile(`^\s+([a-z]+)\s`),
+		legacy:       regexp.MustCompile(`"([a-z]+)":\s+"([a-z]+)",`),
+		versionChars: regexp.MustCompile(`[^A-Za-z0-9._-]`),
+	}
+})
 
 func parseDefaultVet(testGo string) ([]string, error) {
 	_, block, ok := strings.Cut(testGo, "var defaultVetFlags = []string{")
@@ -36,7 +42,7 @@ func parseDefaultVet(testGo string) ([]string, error) {
 	}
 	block, _, _ = strings.Cut(block, "\n}")
 	var out []string
-	for _, m := range defaultVetBlock.FindAllStringSubmatch(block, -1) {
+	for _, m := range vetRegexps().defaultBlock.FindAllStringSubmatch(block, -1) {
 		out = append(out, m[1])
 	}
 	if len(out) == 0 {
@@ -52,7 +58,7 @@ func parseGorootOff(execGo string) ([]string, error) {
 	}
 	block, _, _ = strings.Cut(block, "\n\t}\n")
 	var out []string
-	for _, m := range gorootOffFlag.FindAllStringSubmatch(block, -1) {
+	for _, m := range vetRegexps().gorootOff.FindAllStringSubmatch(block, -1) {
 		out = append(out, m[1])
 	}
 	return out, nil
@@ -62,7 +68,7 @@ func parseLegacyNames(flagsGo string) map[string]string {
 	_, block, _ := strings.Cut(flagsGo, "var vetLegacyFlags = map[string]string{")
 	block, _, _ = strings.Cut(block, "\n}")
 	out := map[string]string{}
-	for _, m := range legacyName.FindAllStringSubmatch(block, -1) {
+	for _, m := range vetRegexps().legacy.FindAllStringSubmatch(block, -1) {
 		out[m[1]] = m[2]
 	}
 	return out
@@ -72,7 +78,7 @@ func parseVetHelp(help string) []string {
 	_, list, _ := strings.Cut(help, "Registered analyzers:")
 	var out []string
 	for l := range strings.SplitSeq(list, "\n") {
-		if m := vetHelpLine.FindStringSubmatch(l); m != nil {
+		if m := vetRegexps().helpLine.FindStringSubmatch(l); m != nil {
 			out = append(out, m[1])
 		}
 	}
@@ -118,8 +124,6 @@ func deriveVetSet(ctx context.Context, dir, goroot, version string) (vetSet, err
 	return set, nil
 }
 
-var unsafeVersionChars = regexp.MustCompile(`[^A-Za-z0-9._-]`)
-
 func vetSetPath(env environment, version string) string {
 	if strings.Contains(version, "devel") {
 		return ""
@@ -128,7 +132,7 @@ func vetSetPath(env environment, version string) string {
 	if cache == "" {
 		return ""
 	}
-	return filepath.Join(cache, "vetset", unsafeVersionChars.ReplaceAllString(version, "_")+".json")
+	return filepath.Join(cache, "vetset", vetRegexps().versionChars.ReplaceAllString(version, "_")+".json")
 }
 
 func toolchainVetSet(ctx context.Context, dir string) (vetSet, error) {
