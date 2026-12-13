@@ -21,6 +21,8 @@ type Batch struct {
 	deps  map[string]listed
 	tests func() (map[string]listed, error)
 
+	vx *vxlintRun
+
 	vetOnce sync.Once
 	vetter  *vetter
 	vetErr  error
@@ -42,6 +44,13 @@ func Resolve(ctx context.Context, dir string, env []string, in Instrument, pkgs 
 	}()
 	e := sync.OnceValue(func() envResult { return <-envc })
 	b := &Batch{deps: map[string]listed{}, tests: func() (map[string]listed, error) { return nil, nil }}
+	if in.Vet != nil && in.Vet.Engine == vxlintEngine && in.Vet.Vxlint != "" {
+		paths := make([]string, len(pkgs))
+		for i, p := range pkgs {
+			paths[i] = p.ImportPath
+		}
+		b.vx = startVxlint(ctx, in.Vet.Vxlint, dir, env, paths, vetAnalyzerNames(in.Vet.Flags))
+	}
 	plain := in.Cover == nil && !in.Fuzz
 	finish := func() (*Batch, error) {
 		r := e()
