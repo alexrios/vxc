@@ -197,7 +197,7 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		_ = in.Close()
 	} else {
 		go func() {
-			defer in.Close()
+			defer recovery.Done(ctx, func() { _ = in.Close() })
 			select {
 			case files := <-exports:
 				if len(files) > 0 {

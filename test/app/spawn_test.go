@@ -318,7 +318,8 @@ func TestASetuidHelperRerunRunsWithoutNoNewPrivsAndIsRememberedFromThenOn(t *tes
 	git(t, dir, "init", "-q", "-b", "main")
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "base")
-	args := []string{"-all", "-cache", t.TempDir()}
+	cache := t.TempDir()
+	args := []string{"-all", "-cache", cache}
 	runs := func() int {
 		b, _ := os.ReadFile(counter)
 		return strings.Count(string(b), "run")
@@ -337,6 +338,23 @@ func TestASetuidHelperRerunRunsWithoutNoNewPrivsAndIsRememberedFromThenOn(t *tes
 			t.Fatalf("rerun %d ran the test %d times: once the package is known to run a setuid helper it must run once", i, got)
 		}
 	}
+	if !bookHolds(t, cache, `"untraced":`) {
+		t.Fatal("a package known to run a setuid helper must run untraced, which its cost entry counts: a trace of it is never complete and keys nothing")
+	}
+}
+
+func bookHolds(t *testing.T, dir, want string) bool {
+	t.Helper()
+	found := false
+	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".json") {
+			if b, err := os.ReadFile(p); err == nil && strings.Contains(string(b), want) {
+				found = true
+			}
+		}
+		return nil
+	})
+	return found
 }
 
 func TestSpawnerIsKeyedByItsTraceOutsideGit(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -172,7 +173,7 @@ func TestTraceReturnsItsThreadToTheScheduler(t *testing.T) {
 		err := sleeper.Start()
 		runtime.UnlockOSThread()
 		attached, done := make(chan error, 1), make(chan result, 1)
-		trace(0, 0, nil, false, nil, attached, make(chan struct{}), make(chan struct{}), done, func() {})
+		trace(0, 0, nil, false, false, nil, attached, make(chan struct{}), make(chan struct{}), done, func() {})
 		started <- err
 	}()
 	if err := <-started; err != nil {
@@ -450,5 +451,76 @@ func TestWaitedForRejectsAnExitThatWasReapedBeforeWait(t *testing.T) {
 		if got := waitedFor(c.complete, c.err); got != c.want {
 			t.Errorf("%s: waitedFor = %v, want %v", c.name, got, c.want)
 		}
+	}
+}
+
+func stormCmd(t *testing.T, dir string, env string) *exec.Cmd {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), env+"="+dir)
+	cmd.Dir = dir
+	return cmd
+}
+
+func countStops(t *testing.T) *atomic.Int64 {
+	t.Helper()
+	var n atomic.Int64
+	onFinish = func(stops int) { n.Store(int64(stops)) }
+	t.Cleanup(func() { onFinish = nil })
+	return &n
+}
+
+func TestRunDescendantsDoesNotStopForTheSyscallsOfItsOwnProcess(t *testing.T) {
+	dir := fixture(t)
+	stops := countStops(t)
+	tr, err := RunDescendants(stormCmd(t, dir, stormEnv), []string{dir}, nil, nil)
+	if testing.Short() || errors.Is(err, ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	if err != nil || !tr.Complete || tr.Privileged || !has(tr, "open", dir+"/a.txt") {
+		t.Fatalf("err %v trace %+v", err, tr)
+	}
+	if got := stops.Load(); got > stormStatCalls/4 {
+		t.Fatalf("%d stops for a process that made %d syscalls of its own", got, stormStatCalls)
+	}
+	exact := countStops(t)
+	if _, err := RunExact(stormCmd(t, dir, stormEnv), []string{dir}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if exact.Load() < stormStatCalls {
+		t.Fatalf("exact tracing made %d stops, the storm was not measured", exact.Load())
+	}
+}
+
+func TestRunDescendantsListsTheSameReadsOfTheChildrenAsTheExactMode(t *testing.T) {
+	dir := fixture(t)
+	script := "cat a.txt; /bin/sh -c 'cat sub/b.txt'; ./script.sh >/dev/null"
+	want, err := tracedExact(t, dir, exec.Command("sh", "-c", script))
+	if err != nil || !want.Complete {
+		t.Fatalf("err %v complete %v", err, want.Complete)
+	}
+	cmd := exec.Command("sh", "-c", script)
+	cmd.Dir = dir
+	got, err := RunDescendants(cmd, []string{dir}, nil, nil)
+	if err != nil || !got.Complete || got.Privileged {
+		t.Fatalf("err %v trace %+v", err, got)
+	}
+	if !slices.Equal(got.Reads, want.Reads) {
+		t.Fatalf("reads differ: descendants %v, exact %v", got.Reads, want.Reads)
+	}
+}
+
+func TestRunDescendantsIsNotCompleteWhenItsOwnProcessExecsAnotherImage(t *testing.T) {
+	dir := fixture(t)
+	tr, err := RunDescendants(stormCmd(t, dir, reexecEnv), []string{dir}, nil, nil)
+	if testing.Short() || errors.Is(err, ErrUnsupported) {
+		t.Skip("ptrace unavailable here")
+	}
+	if err != nil || tr.Complete {
+		t.Fatalf("err %v trace %+v: a process that replaces its own image after the launch exec hides what the new image read", err, tr)
 	}
 }
