@@ -485,6 +485,10 @@ func goEnv(ctx context.Context, dir string, env []string, keys ...string) (map[s
 }
 
 func list(ctx context.Context, dir string, env []string, fields string, args []string) ([]listed, error) {
+	return listAs[listed](ctx, dir, env, fields, args)
+}
+
+func listAs[T any](ctx context.Context, dir string, env []string, fields string, args []string) ([]T, error) {
 	head := []string{"list", "-e", "-buildvcs=false", "-json=" + fields}
 	if strings.Contains(fields, "CompiledGoFiles") {
 		head = append(head, "-compiled")
@@ -497,10 +501,10 @@ func list(ctx context.Context, dir string, env []string, fields string, args []s
 	if err != nil {
 		return nil, fmt.Errorf("%w: go list: %w: %s", ErrUnsupported, err, strings.TrimSpace(stderr.String()))
 	}
-	var all []listed
+	var all []T
 	dec := json.NewDecoder(bytes.NewReader(out))
 	for {
-		var l listed
+		var l T
 		if err := dec.Decode(&l); errors.Is(err, io.EOF) {
 			return all, nil
 		} else if err != nil {

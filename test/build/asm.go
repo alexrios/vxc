@@ -15,6 +15,7 @@ import (
 type asmUnit struct {
 	pkg, dir, obj               string
 	sfiles, syso, tags, objects []string
+	std                         bool
 }
 
 func (u asmUnit) complete() bool { return len(u.sfiles)+len(u.syso)+len(u.objects) == 0 }
@@ -24,6 +25,9 @@ func (u asmUnit) hdr() string { return filepath.Join(u.obj, "go_asm.h") }
 func (c compiler) asmArgs(u asmUnit, env map[string]string) []string {
 	goos, goarch := env["GOOS"], env["GOARCH"]
 	args := []string{"-p", u.pkg, "-trimpath", c.trimpath(u.pkg, u.obj), "-I", u.obj, "-I", filepath.Join(env["GOROOT"], "pkg", "include"), "-D", "GOOS_" + goos, "-D", "GOARCH_" + goarch}
+	if u.std {
+		args = append(args, "-std")
+	}
 	return slices.Concat(args, c.user.asm, archDefines(goarch, env))
 }
 

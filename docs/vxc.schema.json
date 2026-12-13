@@ -319,10 +319,11 @@
           ]
         },
         "build": {
-          "description": "How test binaries are built: go test -c, or native (vxtest compiles and links them itself; packages it cannot build yet use go test -c). Default: go. Configurable; one of go, native.",
+          "description": "How test binaries are built: go test -c, native (vxtest compiles and links them itself; packages it cannot build yet use go test -c), or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native). Default: go. Configurable; one of go, native, scheduled.",
           "enum": [
             "go",
-            "native"
+            "native",
+            "scheduled"
           ]
         },
         "all": {

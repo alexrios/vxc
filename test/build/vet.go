@@ -86,6 +86,7 @@ type vetter struct {
 	env       []string
 	goVersion string
 	deps      map[string]listed
+	export    func(name string, l listed) string
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
@@ -251,6 +252,13 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 	return res, errors.Join(errs...)
 }
 
+func (v *vetter) exportOf(name string, l listed) string {
+	if v.export == nil {
+		return l.Export
+	}
+	return v.export(name, l)
+}
+
 func (v *vetter) exportSum(archive string) (string, error) { return sharedExportSum(archive) }
 
 func plain(path string) string {
@@ -282,7 +290,7 @@ func (v *vetter) config(l listed, path string, over map[string]string) (vetConfi
 	}
 	for _, imp := range imports {
 		d := v.deps[imp]
-		file := cmp.Or(over[imp], over[variantKey(plain(imp))], d.Export)
+		file := cmp.Or(over[imp], over[variantKey(plain(imp))], v.exportOf(imp, d))
 		switch {
 		case imp == "unsafe":
 		case file == "":
@@ -565,6 +573,9 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 			}
 		}
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
+		if b.vetter != nil {
+			b.vetter.export = b.export
+		}
 	})
 	return b.vetter, b.vetErr
 }

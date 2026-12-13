@@ -105,7 +105,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		rf.test = append(rf.test, "-test.outputdir="+rf.extra.outdir)
 	}
 	if rf.extra.fuzz != "" {
-		if len(pkgs) == 0 || o.build != "native" {
+		if len(pkgs) == 0 || o.build == "go" {
 			fmt.Fprintln(stderr, "vxtest: warning: -fuzz runs natively only for one package with -build native; running go test")
 			return goTest(ctx, dir, o, importPaths(pkgs), stdout, stderr)
 		}
@@ -646,7 +646,7 @@ func resultFor(line, pkg string) bool {
 }
 
 func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflags []string, dst string, pkgs []*load.Package) (string, error) {
-	if o.build == "native" {
+	if o.build != "go" {
 		cmdline := rf.cmdPkgs
 		if cmdline == nil {
 			cmdline = importPaths(pkgs)
