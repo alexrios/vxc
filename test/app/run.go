@@ -459,6 +459,9 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	}
 	defer os.RemoveAll(bins)
 	bin := make([]string, len(missed))
+	for _, p := range missed {
+		phase(p.ImportPath, "planned")
+	}
 	ready := make(chan int, len(missed))
 	at := map[*load.Package]int{}
 	var link []*load.Package
@@ -505,6 +508,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 					defer mu.Unlock()
 					if i := at[p]; !sent[i] {
 						sent[i], bin[i] = true, filepath.Join(dst, execName(p.ImportPath)+".test")
+						phase(p.ImportPath, "ready")
 						ready <- i
 					}
 				}
@@ -587,6 +591,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	co := &concurrent{}
 	book.Stream(importPaths(missed), ready, rf.workers, o.res.memBudgetKiB(), func(i int) {
 		p := missed[i]
+		phase(p.ImportPath, "test_start")
 		o.ui.start(p.ImportPath)
 		prf, ks, psp := rf, keys, sp
 		k, linked := links[p.ImportPath]
@@ -624,6 +629,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 				fmt.Fprintln(stderr, "vxtest: warning: test binary cache:", err)
 			}
 		}
+		phase(p.ImportPath, "test_done")
 		done(p, r)
 	})
 	co.flush()

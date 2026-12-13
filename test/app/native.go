@@ -109,6 +109,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	failed := map[string]error{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	phase("-", "resolve_start")
 	for dir, members := range groups {
 		wg.Go(func() {
 			defer recovery.Catch(ctx)
@@ -125,6 +126,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		})
 	}
 	wg.Wait()
+	phase("-", "resolve_end")
 	gate := make(chan struct{}, max(1, workers))
 	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
@@ -198,8 +200,10 @@ func buildNative(ctx context.Context, dst string, p build.Package, env []string,
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
 	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in}
+	phase(p.ImportPath, "build_start")
 	if err := build.Build(ctx, req); err != nil {
 		return err
 	}
+	phase(p.ImportPath, "build_end")
 	return os.Rename(bin, filepath.Join(dst, execName(p.ImportPath)+".test"))
 }
