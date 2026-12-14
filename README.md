@@ -207,7 +207,7 @@ Write a rule: [docs/rules/authoring.md](docs/rules/authoring.md). Reproduce the 
 | `-cache-dir`, `-no-cache` | `vxc` in the user cache directory | Where the cache of both tiers lives (`lint/`, `typed/`), or run without it |
 | `-delegate` | on | When vxlint runs a `.golangci.yml` directly, run golangci-lint for the enabled linters vxlint has nothing for and merge their findings; `-delegate=false` skips them |
 | `-physical-positions` | off | Report a finding where the file holds it, not at the position a `//line` directive names; golangci-lint reports the directive position, which is the default here |
-| `-fail-unreadable` | off | Exit 2 on a Go file without read permission; by default it is skipped silently, as golangci-lint does |
+| `-fail-unreadable` | off | Exit 2 on a Go file without read permission. By default vxlint silently skips the file. |
 | `-ignore-nolint` | off | Report what `//nolint` directives would silence, to compare with `go vet` or `staticcheck`, which do not read them |
 | `-timings` | off | Print the calls and the time of each syntax rule and phase (load, parse, bodies) to stderr, to see where a run spends its time; use it with `-no-cache`, since files replayed from the cache run no rule |
 | `-remote-cache` | none | A shared typed cache behind the local one: `http(s)://host/prefix` (`vxlint cache-server`, token in `VXC_CACHE_TOKEN`) or `s3://bucket/prefix`; only trusted runs should write it ([threat model](docs/configuration.md#where-the-typed-engine-runs)) |

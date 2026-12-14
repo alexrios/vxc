@@ -24,9 +24,15 @@ Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxl
 
 The new-code flags (`-new-from-rev`, `-new-from-patch` and the others) read a patch line of any length. golangci-lint's filter, golangci/revgrep v0.8.0, reads the patch with a 4,096-byte line buffer and skips the pieces of a longer line, so an added line of 4,096 bytes or more is not new for it and its findings are dropped. `vxlint` counts that line as new. `mise run parity-diff` skips such files and prints how many it skipped (8 file diffs in prometheus's last 300 non-merge commits).
 
+## unreadable-file
+
+In `matrix/unreadable-file`, the user can read `a.go` but cannot open `b.go`. By default `vxlint` skips `b.go` and exits 0. With an empty issue cache, golangci-lint 2.15.0 reports `a.go:1: : open b.go: permission denied` as a `typecheck` finding and exits 1.
+
+`go list` reports the open error and leaves `b.go` out of the compiled and ignored files. golangci-lint hashes those files but omits the load error. A clean result cached for the same package with only `a.go` therefore makes it skip analysis and exit 0. Both unreadable-file scenarios give golangci-lint a fresh cache so the result is independent of run order.
+
 ## fail-unreadable
 
-Status: an explicit option, off by default. By default `vxlint` skips a `.go` file without read permission silently, exits 0 and reports nothing for it, as golangci-lint 2.15.0 does. With `-fail-unreadable` it exits 2 with the open error, because a clean exit would claim a check that did not happen. Scenario `matrix/unreadable-file-strict` pins the option; `matrix/unreadable-file` pins the default.
+With `-fail-unreadable`, `vxlint` reports the open error and exits 2. Scenario `matrix/unreadable-file-strict` pins this option against the same `typecheck` finding and exit 1 described under [unreadable-file](#unreadable-file).
 
 ## patch-path-forms
 

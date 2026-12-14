@@ -39,6 +39,8 @@ type Table struct {
 	Enable map[string][]string
 	// Generated sets linters.exclusions.generated for the points under a path prefix, by the prefix.
 	Generated map[string]string
+	// Output selects a peer output format by point ID for findings whose details text output omits.
+	Output map[string]string
 	// Cases are recordings of settings no point of the schema reaches, by name: a value of another YAML type, a null
 	// item, a value the default hides, an import only the peer's own tables tell apart, a setting the peer drops.
 	Cases map[string]Case
@@ -55,18 +57,20 @@ type Case struct {
 }
 
 // Extra is what the configuration holds besides the linter and its settings: the linters enabled next to it and the
-// linters.exclusions.generated mode.
+// linters.exclusions.generated mode and the output format (text by default).
 type Extra struct {
 	Also      []string
 	Generated string
+	Output    string
 }
 
 func under(path, prefix string) bool {
 	return path == prefix || strings.HasPrefix(path, prefix+".") || strings.HasPrefix(path, prefix+"[]")
 }
 
-func (t Table) extra(path string) Extra {
-	var e Extra
+func (t Table) extra(p Point) Extra {
+	path := p.Path
+	e := Extra{Output: t.Output[p.ID]}
 	for prefix, names := range t.Enable {
 		if under(path, prefix) {
 			e.Also = append(e.Also, names...)
@@ -324,6 +328,9 @@ func Config(l Linter, extra Extra, settings map[string]any) string {
 	} else {
 		fmt.Fprintf(&b, "formatters:\n  enable: [%s]\n", l.Name)
 		writeSettings(&b, l.Name, settings)
+	}
+	if extra.Output != "" {
+		fmt.Fprintf(&b, "output:\n  formats:\n    %s:\n      path: stdout\n", extra.Output)
 	}
 	b.WriteString("issues:\n  max-issues-per-linter: 0\n  max-same-issues: 0\n")
 	return b.String()

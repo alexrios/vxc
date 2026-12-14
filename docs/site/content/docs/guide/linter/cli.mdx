@@ -23,7 +23,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-daemon` |  | the same as -typed-engine daemon |
 | `-delegate` |  | when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for (default true) |
 | `-explain-config` |  | print which configuration file the run uses |
-| `-fail-unreadable` |  | exit 2 on a Go file without read permission |
+| `-fail-unreadable` |  | exit 2 on a Go file without read permission (default: skip silently) |
 | `-format` | `string` | text, json, sarif, github (default "text") |
 | `-full-parse` |  | parse every function body into the tree |
 | `-ignore-nolint` |  | report what //nolint directives would silence |

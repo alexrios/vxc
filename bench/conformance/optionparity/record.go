@@ -244,7 +244,7 @@ func (t Table) isDefault(p Point) bool {
 func (r *Recorder) point(ctx context.Context, l Linter, t Table, fx fixture, pkgs []string, p Point) (outcome, error) {
 	probes := t.Probes(p, pkgs)
 	all := fx.names()
-	extra := t.extra(p.Path)
+	extra := t.extra(p)
 	ambiguous, weak := false, false
 	for _, pr := range probes {
 		base, err := r.loose(ctx, l, extra, pr.Base, fx, all)
@@ -325,7 +325,9 @@ func byUnit(o Result) map[string][]string {
 	for _, l := range o.Lines() {
 		if m := issueHead.FindStringSubmatch(l); m != nil {
 			unit, _, _ = strings.Cut(m[1], "/")
-		} else if summaryLine.MatchString(l) {
+		} else if m := fileHead.FindStringSubmatch(l); m != nil {
+			unit, _, _ = strings.Cut(m[1], "/")
+		} else if summaryLine.MatchString(l) || strings.TrimSpace(l) == "</file>" {
 			unit = ""
 			continue
 		}
@@ -339,6 +341,8 @@ func byUnit(o Result) map[string][]string {
 	}
 	return out
 }
+
+var fileHead = regexp.MustCompile(`^\s*<file name="([^"]+)">`)
 
 var summaryLine = regexp.MustCompile(`^(\d+ issues?:|\* \S+: \d+)$`)
 
@@ -510,7 +514,12 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 		return Result{}, err
 	}
 	env := append(conformance.Env(base, &conformance.Scenario{}), "GOLANGCI_LINT_CACHE="+filepath.Join(dir, "cache"))
-	run := exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
+	var run *exec.Cmd
+	if formatsSet(fs) {
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "./...")
+	} else {
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
+	}
 	run.Dir, run.Env, run.WaitDelay = work, env, time.Second
 	o, err := peer(ctx, run)
 	if err != nil || !format || o.Class() == conformance.Errored {
@@ -530,6 +539,11 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 	return o, err
 }
 
+func formatsSet(fs []txtar.File) bool {
+	i := slices.IndexFunc(fs, func(f txtar.File) bool { return f.Name == ".golangci.yml" })
+	return i >= 0 && bytes.Contains(fs[i].Data, []byte("\noutput:\n"))
+}
+
 func peer(ctx context.Context, cmd *exec.Cmd) (Result, error) {
 	o, err := capture(cmd)
 	switch {
@@ -541,13 +555,24 @@ func peer(ctx context.Context, cmd *exec.Cmd) (Result, error) {
 	return o, nil
 }
 
+func placeholder(out, work string) string {
+	out = strings.ReplaceAll(out, work, "<dir>")
+	if real, err := filepath.EvalSymlinks(work); err == nil && real != work {
+		out = strings.ReplaceAll(out, real, "<dir>")
+	}
+	return out
+}
+
 var logStamp = regexp.MustCompile(`(?m)^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} `)
 
 func capture(cmd *exec.Cmd) (Result, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
-	o := Result{Stdout: stdout.String(), Stderr: logStamp.ReplaceAllString(stderr.String(), "0000/00/00 00:00:00 ")}
+	o := Result{
+		Stdout: placeholder(stdout.String(), cmd.Dir),
+		Stderr: placeholder(logStamp.ReplaceAllString(stderr.String(), "0000/00/00 00:00:00 "), cmd.Dir),
+	}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee) && ee.ExitCode() < 0:

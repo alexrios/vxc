@@ -290,9 +290,6 @@ func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string
 			return r, "", err
 		}
 	}
-	r.Stdout = strings.ReplaceAll(r.Stdout, dir, "<dir>")
-	r.Stderr = strings.ReplaceAll(r.Stderr, dir, "<dir>")
-	r.FmtStderr = strings.ReplaceAll(r.FmtStderr, dir, "<dir>")
 	started, err := os.ReadFile(log)
 	if err != nil && !os.IsNotExist(err) {
 		return r, "", err

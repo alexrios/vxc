@@ -339,7 +339,7 @@ var Probes = map[string]Table{
 			"rules.*.list-mode": {"allow": []any{"compress/gzip"}, "deny": []any{map[string]any{"pkg": "compress", "desc": "nope"}}},
 		},
 		Values: map[string][]any{
-			"rules.*.allow[]":     {"$gostd", "log", "compress"},
+			"rules.*.allow[]":     {"log", "$gostd", "compress"},
 			"rules.*.deny[].pkg":  {"log", "compress", "fmt"},
 			"rules.*.deny[].desc": {"nope", "don't use it"},
 			"rules.*.files[]":     {"$test", "!$test", "!**/*_ignore_file_rules.go", "$all"},

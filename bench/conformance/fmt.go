@@ -147,7 +147,7 @@ func GolangciFmt(base []string, peer, config string, version func(ctx context.Co
 			if err := os.WriteFile(cfg, []byte(config), 0o600); err != nil {
 				return Observation{}, err
 			}
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(dir, s))
 			o, _, err := formattedWith(s, func(f string) (ran, error) {
 				r, err := command(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg, f)
 				if err != nil || r.exit != 0 {
@@ -173,7 +173,7 @@ func GolangciFmtFolder(base []string, peer string, version func(ctx context.Cont
 		Name:    peer,
 		Version: version,
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(dir, s))
 			o, _, err := formattedWith(s, func(f string) (ran, error) {
 				r, err := command(ctx, dir, env, "golangci-lint", "fmt", f)
 				if err != nil || r.exit != 0 {

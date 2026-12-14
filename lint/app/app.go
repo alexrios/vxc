@@ -131,7 +131,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
 	physical := fs.Bool("physical-positions", false, "report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position)")
-	failUnreadable := fs.Bool("fail-unreadable", false, "exit 2 on a Go file without read permission; golangci-lint skips it silently, which is the default")
+	failUnreadable := fs.Bool("fail-unreadable", false, "exit 2 on a Go file without read permission (default: skip silently)")
 	timings := fs.Bool("timings", false, "print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache)")
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }

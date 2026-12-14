@@ -1,4 +1,4 @@
-Packages that import standard library packages, in a package and in a test file.
+Standard library and local imports in source and test files.
 -- imports/imports.go --
 package imports
 
@@ -52,3 +52,24 @@ func F() {
 	fmt.Println("a")
 	log.Println("b")
 }
+-- local/local.go --
+package local
+
+import (
+	"compress/gzip"
+	"log"
+
+	"example.com/m/x-local/settings"
+)
+
+func Level() int {
+	if settings.Fast {
+		log.Print("fast compression")
+		return gzip.BestSpeed
+	}
+	return gzip.DefaultCompression
+}
+-- local/settings/settings.go --
+package settings
+
+var Fast bool
