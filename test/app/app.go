@@ -48,6 +48,7 @@ type options struct {
 	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
+	natShare                                                                                                                  *nativeShare
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources
@@ -516,6 +517,7 @@ type loaded struct {
 	cacheDir string
 	dir      string
 	environ  []string
+	cfg      load.Config
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -544,7 +546,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx)}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg}, nil
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {
@@ -595,7 +597,7 @@ func resolveLinks(p string) string {
 	return p
 }
 
-var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE"}, saltEnv...)
+var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOTOOLDIR", "GOENV"}, saltEnv...)
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
 	key, cacheable := goEnvKey(envFrom(ctx), dir)
