@@ -151,7 +151,9 @@ jobs:
           key: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
           restore-keys: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-
       - name: Build vtc at the pinned commit
-        run: GOWORK=off mise exec -- go build -C .vtc-src -o "$RUNNER_TEMP/bin/shinsoku" ./cmd/shinsoku
+        run: |
+          GOWORK=off mise exec -- go build -C .vtc-src -o "$RUNNER_TEMP/bin/shinsoku" ./cmd/shinsoku
+          rm -rf .vtc-src
       - name: Plan every test of every module, balanced by the times of earlier runs
         id: plan
         env:
