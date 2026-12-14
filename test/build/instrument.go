@@ -30,6 +30,7 @@ type Instrument struct {
 	Cwd       string
 	Cmdline   []string
 	Vet       *Vet
+	Overlay   map[string]string
 }
 
 // Cover is go test's coverage setup: Mode, the -coverpkg Patterns (none covers only the tested package) and the

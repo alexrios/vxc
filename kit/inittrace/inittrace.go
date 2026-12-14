@@ -25,6 +25,11 @@ type Work struct {
 // Samples is how many times Measure starts the binary: a few package inits allocate one or two more than their least on some runs, and the least of Samples runs is the same on every call.
 const Samples = 15
 
+// Less reports whether a is a smaller measurement than b: fewer allocations, and on equal allocations fewer bytes, because a package init that sizes one allocation by the random hash seed (go/types does, by 16 bytes in about 1 run in 5000) leaves the allocations equal and the bytes apart.
+func Less(a, b Work) bool {
+	return a.Allocs < b.Allocs || (a.Allocs == b.Allocs && a.Bytes < b.Bytes)
+}
+
 // Seeded lists the package inits whose allocations depend on the random hash seed of the process, not on the binary: Parse leaves them out.
 var Seeded = []string{"internal/godebug"}
 
@@ -32,7 +37,7 @@ var Seeded = []string{"internal/godebug"}
 const Margin = 6
 
 // Measure starts the test binary exe in environ plus GODEBUG=inittrace=1 and ProbeEnv=1 Samples times and returns the
-// run with the fewest allocations, summing every package init of it, the standard library included.
+// run with the fewest allocations (the fewest bytes among equals), summing every package init of it, the standard library included.
 func Measure(ctx context.Context, exe string, environ []string) (Work, error) {
 	var best Work
 	for i := range Samples {
@@ -40,7 +45,7 @@ func Measure(ctx context.Context, exe string, environ []string) (Work, error) {
 		if err != nil {
 			return Work{}, err
 		}
-		if i == 0 || w.Allocs < best.Allocs {
+		if i == 0 || Less(w, best) {
 			best = w
 		}
 	}

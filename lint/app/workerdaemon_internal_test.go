@@ -28,6 +28,7 @@ func daemonSocket(t *testing.T) string {
 	if err := os.MkdirAll(filepath.Dir(sock), 0o700); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { _ = os.Remove(sock) })
 	return sock
 }
 

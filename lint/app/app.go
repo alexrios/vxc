@@ -483,6 +483,10 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(out, name, Version())
 		return 0
 	}
+	if len(args) == 1 && args[0] == "-vet-protocol" {
+		fmt.Fprintln(out, VetProtocol)
+		return 0
+	}
 	if _, err := memory.Apply(os.Getenv, memory.Config{}, DefaultMemory); err != nil {
 		fmt.Fprintln(errOut, err)
 		return 2

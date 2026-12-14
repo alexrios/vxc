@@ -67,6 +67,7 @@ type vxlintReply struct {
 type vxlintRun struct {
 	done     chan struct{}
 	findings []vxlintFinding
+	broken   map[string]bool
 	err      error
 	exports  chan map[string]string
 	provided sync.Once
@@ -148,12 +149,17 @@ func startVxlintWith(ctx context.Context, exe, dir string, env []string, pattern
 	go func() {
 		defer recovery.Done(ctx, func() { close(run.done) })
 		run.err = errors.New("vxlint worker panicked")
-		run.findings, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts, run.exports)
+		var broken []string
+		run.findings, broken, run.err = askVxlint(ctx, exe, dir, env, patterns, names, facts, run.exports)
+		run.broken = make(map[string]bool, len(broken))
+		for _, b := range broken {
+			run.broken[b] = true
+		}
 	}()
 	return run
 }
 
-func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts, exports <-chan map[string]string) ([]vxlintFinding, error) {
+func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, names []string, facts vxlintFacts, exports <-chan map[string]string) ([]vxlintFinding, []string, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, exe, vxlintWorkerCommand)
@@ -162,14 +168,14 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 	cmd.Stderr = &stderr
 	in, err := cmd.StdinPipe()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
+		return nil, nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
 	reaped := make(chan error, 1)
 	replies := make(chan vxlintReply, 4)
@@ -191,7 +197,7 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 	}()
 	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags, ExportsLate: exports != nil}
 	if err := json.NewEncoder(in).Encode(req); err != nil {
-		return nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
+		return nil, nil, fmt.Errorf("vxlint worker %s: %w", exe, err)
 	}
 	if exports == nil {
 		_ = in.Close()
@@ -213,24 +219,24 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		select {
 		case r, ok := <-replies:
 			if !ok {
-				return nil, exited(exe, <-reaped, &stderr)
+				return nil, nil, exited(exe, <-reaped, &stderr)
 			}
 			if r.Beat {
 				silence.Reset(workerSilence)
 				continue
 			}
 			if r.Err != "" {
-				return nil, fmt.Errorf("%w: vxlint worker: %s", ErrUnsupported, r.Err)
+				return nil, nil, fmt.Errorf("%w: vxlint worker: %s", ErrUnsupported, r.Err)
 			}
-			if len(r.Outcome.Errors) > 0 || len(r.Outcome.Broken) > 0 {
-				return nil, fmt.Errorf("%w: vxlint could not check the packages: %s", ErrUnsupported, strings.Join(append(r.Outcome.Errors, r.Outcome.Broken...), "; "))
+			if len(r.Outcome.Errors) > 0 {
+				return nil, nil, fmt.Errorf("%w: vxlint could not check the packages: %s", ErrUnsupported, strings.Join(r.Outcome.Errors, "; "))
 			}
-			return r.Outcome.Findings, nil
+			return r.Outcome.Findings, r.Outcome.Broken, nil
 		case <-silence.C:
 			cancel()
-			return nil, fmt.Errorf("vxlint worker %s went silent for %s and was stopped", exe, workerSilence)
+			return nil, nil, fmt.Errorf("vxlint worker %s went silent for %s and was stopped", exe, workerSilence)
 		case <-ctx.Done():
-			return nil, ctx.Err()
+			return nil, nil, ctx.Err()
 		}
 	}
 }
@@ -244,6 +250,24 @@ func exited(exe string, waitErr error, stderr *tail) error {
 		msg += ": " + s
 	}
 	return fmt.Errorf("vxlint worker %s %s", exe, msg)
+}
+
+func (r *vxlintRun) anyBroken() error {
+	<-r.done
+	for name := range r.broken {
+		return fmt.Errorf("%w: vxlint could not check %s", ErrUnsupported, name)
+	}
+	return nil
+}
+
+func (r *vxlintRun) brokenUnder(target string, deps []string) error {
+	<-r.done
+	for _, name := range append([]string{target}, deps...) {
+		if r.broken[name] {
+			return fmt.Errorf("%w: vxlint could not check %s, which %s needs", ErrUnsupported, name, target)
+		}
+	}
+	return nil
 }
 
 func (r *vxlintRun) findingsOf(files map[string]bool, rules []string) ([]vxlintFinding, error) {
@@ -324,6 +348,9 @@ func (b *Batch) vxlintVet(p Package) error {
 	var errs []error
 	for _, t := range targets {
 		l := deps[t]
+		if err := b.vx.brokenUnder(t, l.Deps); err != nil {
+			return err
+		}
 		files := map[string]bool{}
 		for _, f := range vetGoFiles(l) {
 			files[f] = true

@@ -22,7 +22,7 @@ usage: vxtest [flags and go test flags] [packages]
   -format string
     	dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line (default "text")
   -granularity string
-    	what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration) (default "package")
+    	what selection keeps: auto (only the tests that reach a changed declaration, for the packages whose recorded run time is worth the analysis), test (always those tests) or package (every test of a selected package, as go test) (default "package")
   -ignore value
     	glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree
   -junit string
@@ -60,4 +60,4 @@ usage: vxtest [flags and go test flags] [packages]
   -vet string
     	go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs) (default "on")
   -vet-engine string
-    	configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "go")
+    	configurable: which engine runs vet: auto (vxlint when its binary is found, else go), go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file (default "auto")

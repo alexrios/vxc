@@ -773,3 +773,8 @@ and SetFailedBuild methods and the FailedBuild field removed. test/app/test2json
 (same licence). vxtest runs it in process instead of building and running the test2json tool.
 test/app/test2json/encode.go follows the string, float and time encoding of encoding/json and time.Time.MarshalJSON of the Go distribution
 (go1.27.3, https://go.dev/LICENSE, BSD 3-Clause, Copyright 2010 The Go Authors) so that its output is the same bytes.
+
+test/gocache/hash.go, test/gocache/buildid.go, test/gocache/cache.go, test/gocache/action.go and test/gocache/cgo.go are derived from cmd/go/internal/work
+(buildActionID, updateBuildID, gccToolID), cmd/go/internal/cache and cmd/internal/buildid of the Go distribution (go1.27.3, https://go.dev/LICENSE,
+BSD 3-Clause, Copyright 2009 The Go Authors): the compile action ID, the build ID rewrite and the GOCACHE entry format, so that vxtest finds and
+stores objects under the same keys as the go command.

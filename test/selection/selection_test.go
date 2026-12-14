@@ -58,6 +58,8 @@ var fixture = map[string]string{
 	"docs/guide.md":             "guide\n",
 	".github/workflows/ci.yml":  "on: push\n",
 	"testdata/shared/case.json": "{}\n",
+	"sub/go.mod":                "module example.com/sub\n\ngo 1.22\n",
+	"sub/s.go":                  "package s\n",
 }
 
 func setup(t *testing.T) (string, []*load.Package, []*load.Package) {
@@ -99,6 +101,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 		outsideAll bool
 		inputs     map[string][]string
 		bumps      []string
+		unrecorded []string
 		want       []string
 		class      selection.Class
 	}{
@@ -118,6 +121,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "rename is a deletion and an addition", changed: []string{"h/h.go"}, deleted: []string{"h/old.go"}, want: []string{"h", "k"}, class: selection.Go},
 		{name: "go.mod selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "vendor tree selects all", changed: []string{"vendor/modules.txt"}, want: all, class: selection.Module},
+		{name: "Go file of a nested module no package depends on selects nothing", changed: []string{"sub/s.go"}, want: []string{}, class: selection.Outside},
 		{name: "deleted package directory selects all", deleted: []string{"z/z.go"}, want: all, class: selection.Orphan},
 		{name: "file outside every package selects nothing by default", changed: []string{"docs/guide.md"}, want: []string{}, class: selection.Outside},
 		{name: "dot directory is outside even with a package at the root", changed: []string{".github/workflows/ci.yml"}, want: []string{}, class: selection.Outside},
@@ -125,6 +129,9 @@ func TestSelectByTriggerClass(t *testing.T) {
 		{name: "a file a test reads selects that test", changed: []string{"docs/guide.md"}, inputs: map[string][]string{"docs": {"example.com/m/h"}}, want: []string{"h"}, class: selection.Outside},
 		{name: "pure require bump selects the importers of the bumped module", changed: []string{"go.mod", "go.sum"}, bumps: []string{"example.com/m/a"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Require},
 		{name: "go.sum change alone selects the importers of the changed modules", changed: []string{"go.sum"}, bumps: []string{"example.com/m/a"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e"}, class: selection.Require},
+		{name: "go.sum change that touches no used module selects nothing, spawners included", changed: []string{"go.sum"}, bumps: []string{}, unrecorded: []string{"example.com/m/d", "example.com/m/e2e"}, want: []string{}, class: selection.Require},
+		{name: "go.sum change of a used module still selects the unrecorded packages", changed: []string{"go.sum"}, bumps: []string{"example.com/m/a"}, unrecorded: []string{"example.com/m/h"}, want: []string{"a", "b", "c", "cmd/srv", "d", "e2e", "h"}, class: selection.Require},
+		{name: "a non-module file still selects the unrecorded packages", changed: []string{"docs/guide.md"}, unrecorded: []string{"example.com/m/h"}, want: []string{"h"}, class: selection.Outside},
 		{name: "go.mod change that is not a pure bump selects all", changed: []string{"go.mod"}, want: all, class: selection.Module},
 		{name: "ignored file selects nothing", changed: []string{"docs/guide.md"}, ignore: []string{"*.md"}, want: []string{}, class: selection.Ignored},
 		{name: "ignored tree", changed: []string{"docs/guide.md"}, ignore: []string{"docs/**"}, want: []string{}, class: selection.Ignored},
@@ -137,7 +144,7 @@ func TestSelectByTriggerClass(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			in := selection.Input{Root: root, Packages: pkgs, Universe: universe, Ignore: tc.ignore, OutsideAll: tc.outsideAll, TestInputs: map[string][]string{}}
+			in := selection.Input{Root: root, Packages: pkgs, Universe: universe, Ignore: tc.ignore, OutsideAll: tc.outsideAll, TestInputs: map[string][]string{}, Unrecorded: tc.unrecorded}
 			for rel, readers := range tc.inputs {
 				in.TestInputs[filepath.Join(root, rel)] = readers
 			}

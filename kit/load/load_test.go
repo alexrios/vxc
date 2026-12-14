@@ -470,3 +470,25 @@ func TestLoadCacheSeesEveryEditOfAMutableDirectory(t *testing.T) {
 		})
 	}
 }
+
+func TestLoadRecordsTheImportMapOfVendoredStandardImports(t *testing.T) {
+	cfg := config(t, tree{
+		"go.mod": modMain,
+		"a/a.go": "package a\n\nimport _ \"net/http\"\n",
+	}, depCache)
+	res, err := load.Load(cfg, "./...")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkgs := byPath(res)
+	http := pkgs["net/http"]
+	if http == nil {
+		t.Fatal("net/http was not loaded")
+	}
+	if got := http.ImportMap["golang.org/x/net/http/httpguts"]; got != "vendor/golang.org/x/net/http/httpguts" {
+		t.Errorf("ImportMap = %v, want the vendored path for golang.org/x/net/http/httpguts", http.ImportMap)
+	}
+	if len(pkgs["example.com/m/a"].ImportMap) != 0 {
+		t.Errorf("a module package without renamed imports must have no ImportMap: %v", pkgs["example.com/m/a"].ImportMap)
+	}
+}

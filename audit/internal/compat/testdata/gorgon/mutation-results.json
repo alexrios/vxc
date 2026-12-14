@@ -1,0 +1,282 @@
+{
+  "summary": {
+    "killed": 13,
+    "survived": 17,
+    "untested": 0,
+    "timeout": 0,
+    "compile_errors": 0,
+    "runtime_errors": 0,
+    "total_errors": 0,
+    "invalid": 0,
+    "total": 30,
+    "score": 43.333333333333336
+  },
+  "mutants": [
+    {
+      "id": 1,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 3,
+      "column": 12
+    },
+    {
+      "id": 2,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 3,
+      "column": 15
+    },
+    {
+      "id": 3,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 3,
+      "column": 19
+    },
+    {
+      "id": 4,
+      "status": "killed",
+      "operator": "if_condition_false",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 5,
+      "status": "killed",
+      "operator": "negate_condition",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 6,
+      "status": "killed",
+      "operator": "if_condition_true",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 7,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 5
+    },
+    {
+      "id": 8,
+      "status": "killed",
+      "operator": "condition_negation",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 7,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 9,
+      "status": "survived",
+      "operator": "boundary_value",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 7
+    },
+    {
+      "id": 10,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 4,
+      "column": 9
+    },
+    {
+      "id": 11,
+      "status": "killed",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 5,
+      "column": 10,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 12,
+      "status": "killed",
+      "operator": "if_condition_false",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 13,
+      "status": "killed",
+      "operator": "negate_condition",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 14,
+      "status": "killed",
+      "operator": "if_condition_true",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 2,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 15,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 5
+    },
+    {
+      "id": 16,
+      "status": "killed",
+      "operator": "condition_negation",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 7,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 17,
+      "status": "survived",
+      "operator": "boundary_value",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 7
+    },
+    {
+      "id": 18,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 7,
+      "column": 9
+    },
+    {
+      "id": 19,
+      "status": "killed",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 8,
+      "column": 10,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 20,
+      "status": "killed",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 10,
+      "column": 9,
+      "killed_by": "TestClamp",
+      "error": "exit status 1"
+    },
+    {
+      "id": 21,
+      "status": "killed",
+      "operator": "loop_break_first",
+      "file": "@DIR@/calc.go",
+      "line": 15,
+      "column": 2,
+      "killed_by": "TestSum",
+      "error": "exit status 1"
+    },
+    {
+      "id": 22,
+      "status": "killed",
+      "operator": "loop_body_removal",
+      "file": "@DIR@/calc.go",
+      "line": 15,
+      "column": 2,
+      "killed_by": "TestSum",
+      "error": "exit status 1"
+    },
+    {
+      "id": 23,
+      "status": "survived",
+      "operator": "assignment_operator",
+      "file": "@DIR@/calc.go",
+      "line": 16,
+      "column": 9
+    },
+    {
+      "id": 24,
+      "status": "survived",
+      "operator": "sign_toggle",
+      "file": "@DIR@/calc.go",
+      "line": 22,
+      "column": 9
+    },
+    {
+      "id": 25,
+      "status": "survived",
+      "operator": "inc_dec_flip",
+      "file": "@DIR@/calc.go",
+      "line": 26,
+      "column": 3
+    },
+    {
+      "id": 26,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 30,
+      "column": 15
+    },
+    {
+      "id": 27,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 30,
+      "column": 18
+    },
+    {
+      "id": 28,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 31,
+      "column": 9
+    },
+    {
+      "id": 29,
+      "status": "survived",
+      "operator": "arithmetic_flip",
+      "file": "@DIR@/calc.go",
+      "line": 31,
+      "column": 11
+    },
+    {
+      "id": 30,
+      "status": "survived",
+      "operator": "variable_replacement",
+      "file": "@DIR@/calc.go",
+      "line": 31,
+      "column": 13
+    }
+  ]
+}

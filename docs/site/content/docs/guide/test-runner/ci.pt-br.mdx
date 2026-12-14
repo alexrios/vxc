@@ -67,11 +67,11 @@ Publique a execução no painel do CI e no backend de tracing com [`--junit`, `-
 
 Uma exportação que falha imprime um aviso e nunca muda o código de saída. No GitHub Actions os spans levam `ci.provider`, `ci.run_id`, `ci.job` e `vcs.revision`, então uma execução lenta leva de volta à sua execução do workflow.
 
-{/* i18n-section:5ee82980baf5 */}
+{/* i18n-section:f666bd279c50 */}
 
 ## GitHub Actions
 
-`versatile-sh/vxc/test/action` substitui `go test ./...` em um único passo. Ela instala o Go, instala o vxtest, restaura e salva os caches dele, roda os testes que a mudança pode afetar e escreve a seleção e as falhas no resumo do job. Pull requests selecionam contra o commit base; os outros eventos rodam todos os pacotes.
+`versatile-sh/vxc/test/action` substitui `go test ./...` em um único passo. Ela instala o Go, instala o vxtest, restaura e salva os caches dele, roda os testes que a mudança pode afetar e escreve a seleção e as falhas no resumo do job. Pull requests selecionam contra o commit base; os outros eventos rodam todos os pacotes, e uma execução agendada é a rede de segurança: `go test -count=1` puro sobre todos os pacotes, sem cache de resultado e sem seleção por teste.
 
 ```yaml title=".github/workflows/test.yml"
 on:

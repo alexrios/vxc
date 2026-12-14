@@ -1,9 +1,8 @@
 tool: vxlint
 peers: golangci-lint
 category: finding
-tags: config unapplied read-through
-summary: a five-minute run.timeout preserves the finding with no warning from vxlint
-expect.vxlint:
+tags: config read-through
+summary: run.timeout is set: the findings are the same and vxlint applies the timeout as golangci-lint does
 -- go.mod --
 module example.com/m
 

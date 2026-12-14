@@ -10,6 +10,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,6 +49,7 @@ type options struct {
 	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
+	natShare                                                                                                                  *nativeShare
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources
@@ -363,7 +365,7 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 	if c := o.cacheRoot(); c != "" && !filepath.IsAbs(c) {
 		return o, fmt.Errorf("cache directory %q (-cache, VXTEST_CACHE or the config file) is not an absolute path", c)
 	}
-	if err := o.resolveVetEngine(); err != nil {
+	if err := o.resolveVetEngine(ctx, stderr); err != nil {
 		return o, err
 	}
 	if o.cpuset != "" {
@@ -390,14 +392,14 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 		return o, fmt.Errorf("unknown -vet %q: on, off or auto", o.vet)
 	case o.format != "text" && o.format != "json" && o.format != "agent":
 		return o, fmt.Errorf("unknown format %q: text, json or agent", o.format)
-	case o.granularity != "package" && o.granularity != "test":
-		return o, fmt.Errorf("unknown -granularity %q: package or test", o.granularity)
+	case o.granularity != "package" && o.granularity != "test" && o.granularity != "auto":
+		return o, fmt.Errorf("unknown -granularity %q: package, test or auto", o.granularity)
 	case o.outside != "all" && o.outside != "none":
 		return o, fmt.Errorf("unknown -outside %q: all or none", o.outside)
 	case o.build != "go" && o.build != "native" && o.build != "scheduled":
 		return o, fmt.Errorf("unknown -build %q: go, native or scheduled", o.build)
 	case o.vetEngine != "go" && o.vetEngine != "vxlint":
-		return o, fmt.Errorf("unknown -vet-engine %q: go or vxlint", o.vetEngine)
+		return o, fmt.Errorf("unknown -vet-engine %q: auto, go or vxlint", o.vetEngine)
 	}
 	return o, nil
 }
@@ -407,7 +409,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.SetOutput(stderr)
 	fs.StringVar(&o.base, "base", "origin/main", "compare with the merge base of this ref and HEAD")
 	fs.StringVar(&o.since, "since", "", "compare with this revision directly instead of a merge base")
-	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration)")
+	fs.StringVar(&o.granularity, "granularity", "package", "what selection keeps: auto (only the tests that reach a changed declaration, for the packages whose recorded run time is worth the analysis), test (always those tests) or package (every test of a selected package, as go test)")
 	fs.BoolVar(&o.all, "all", false, "run every package, no selection")
 	fs.BoolVar(&o.dry, "dry-run", false, "print the selection and do not run go test")
 	fs.StringVar(&o.format, "format", "text", "dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line")
@@ -431,7 +433,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
-	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "go"), "configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
+	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "auto"), "configurable: which engine runs vet: auto (vxlint when its binary is found, else go), go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {
@@ -500,7 +502,7 @@ func choose(ctx context.Context, dir string, o options) (Plan, error) {
 		in.Changes[i].Path = filepath.Join(in.Root, strings.TrimPrefix(c.Path, diff.Root))
 	}
 	plan.Result = selection.Select(in)
-	if o.granularity == "test" && !plan.Result.All {
+	if o.granularity != "package" && !plan.Result.All {
 		plan.Result, plan.Granular = narrow(ctx, o, diff, ld, in, plan.Result)
 	}
 	return plan, nil
@@ -703,6 +705,11 @@ func summary(w io.Writer, plan Plan, explain bool) {
 				n += len(t)
 			}
 			fmt.Fprintf(w, "vxtest: test granularity: %d declarations changed; %d tests in %d packages, %d packages whole, %d compile only\n", g.Changed, n, len(g.Tests), len(g.Whole), len(g.Build))
+		}
+		if explain {
+			for _, p := range slices.Sorted(maps.Keys(g.Auto)) {
+				fmt.Fprintf(w, "  %s  auto: %s\n", p, g.Auto[p])
+			}
 		}
 	}
 	if explain {

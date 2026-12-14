@@ -384,12 +384,11 @@ func unappliedKeyScenarios() []gen {
 	src := "package m\n\nfunc init() {}\n"
 	var out []gen
 	for _, c := range []struct{ name, key, body, summary string }{
-		{"run-timeout", "run", "  timeout: 5m\n", "a five-minute run.timeout preserves the finding with no warning from vxlint"},
-		{"run-timeout-0s", "run", "  timeout: 0s\n", "a zero run.timeout disables the limit with no warning from vxlint"},
+		{"run-timeout", "run", "  timeout: 5m\n", "run.timeout is set: the findings are the same and vxlint applies the timeout as golangci-lint does"},
+		{"run-timeout-0s", "run", "  timeout: 0s\n", "run.timeout at zero: the findings are the same and neither tool applies a deadline"},
 	} {
-		g := golangci("unapplied/"+c.name, Finding, "config unapplied read-through", "", c.summary, "a.go", src,
+		g := golangci("unapplied/"+c.name, Finding, "config read-through", "", c.summary, "a.go", src,
 			".golangci.yml", "version: \"2\"\n"+c.key+":\n"+c.body+"linters:\n  default: none\n  enable: [gochecknoinits]\n")
-		g.expect = []string{"vxlint:"}
 		out = append(out, g)
 	}
 	return out

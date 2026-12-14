@@ -226,3 +226,13 @@ func TestSourceTreesNameEveryModuleOfTheCheckout(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkOnlyRunsIgnoreThePinningOfTheMachineThatMeasures(t *testing.T) {
+	sc := Scenario{CPUs: "4094", ASLROff: true}
+	cmd := measure.Command{Argv: []string{"true"}}
+	suite := measure.Suite{Dir: t.TempDir(), Memory: "3G"}
+	_, w, _, _, err := oneRun(suite, cmd, sc, suite.Dir, true)
+	if err != nil || w.Exit != 0 || w.OutputLines != 0 {
+		t.Fatalf("a work-only run was pinned to cpu 4094: %+v, %v", w, err)
+	}
+}

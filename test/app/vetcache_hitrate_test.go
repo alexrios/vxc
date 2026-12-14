@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-func cacheEntries(t *testing.T, goCache string) map[string]bool {
+func cacheEntries(t *testing.T, goCache, engine string) map[string]bool {
 	t.Helper()
 	out := map[string]bool{}
-	for _, pattern := range []string{filepath.Join("vet", "*.vetx"), filepath.Join("obj", "*", "*.a")} {
+	for _, pattern := range []string{vetFactsGlob(engine), filepath.Join("obj", "*", "*.a")} {
 		files, err := filepath.Glob(filepath.Join(goCache, "vxtest", pattern))
 		if err != nil {
 			t.Fatal(err)
@@ -28,7 +28,7 @@ func newEntries(before, after map[string]bool) (vet, objects int) {
 		if before[f] {
 			continue
 		}
-		if strings.HasSuffix(f, ".vetx") {
+		if !strings.Contains(f, string(filepath.Separator)+"obj"+string(filepath.Separator)) {
 			vet++
 		} else {
 			objects++
@@ -50,6 +50,15 @@ func chain(a string) map[string]string {
 }
 
 func TestABodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, engine string) {
+		t.Helper()
+		aBodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t, engine)
+	})
+}
+
+func aBodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t *testing.T, engine string) {
+	t.Helper()
+	bodyVet := 0
 	cases := []struct {
 		name   string
 		edit   string
@@ -57,8 +66,19 @@ func TestABodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t
 		object func(int) bool
 	}{
 		{"no edit", "package a\n\n//go:noinline\nfunc A() int { return 1 }\n", func(n int) bool { return n == 0 }, func(n int) bool { return n == 0 }},
-		{"a function body", "package a\n\n//go:noinline\nfunc A() int {\n\tn := 1\n\tn += 1\n\treturn n\n}\n", func(n int) bool { return n == 3 }, func(n int) bool { return n == 0 }},
-		{"an exported signature", "package a\n\n//go:noinline\nfunc A() int { return 1 }\n\nfunc Added(n int) int { return n }\n", func(n int) bool { return n >= 6 }, func(n int) bool { return true }},
+		{"a function body", "package a\n\n//go:noinline\nfunc A() int {\n\tn := 1\n\tn += 1\n\treturn n\n}\n", func(n int) bool {
+			bodyVet = n
+			if engine == "vxlint" {
+				return n > 0
+			}
+			return n == 3
+		}, func(n int) bool { return n == 0 }},
+		{"an exported signature", "package a\n\n//go:noinline\nfunc A() int { return 1 }\n\nfunc Added(n int) int { return n }\n", func(n int) bool {
+			if engine == "vxlint" {
+				return n > bodyVet
+			}
+			return n >= 6
+		}, func(n int) bool { return true }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -71,7 +91,7 @@ func TestABodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t
 			if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", t.TempDir(), "./..."); code != 0 {
 				t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
 			}
-			before := cacheEntries(t, goCache)
+			before := cacheEntries(t, goCache, engine)
 			old := time.Now().Add(-time.Hour)
 			for f := range before {
 				if err := os.Chtimes(f, old, old); err != nil {
@@ -90,7 +110,7 @@ func TestABodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t
 					t.Errorf("%s did not pass after the edit: %q", p, out)
 				}
 			}
-			vet, objects := newEntries(before, cacheEntries(t, goCache))
+			vet, objects := newEntries(before, cacheEntries(t, goCache, engine))
 			if !tc.vet(vet) || !tc.object(objects) {
 				t.Fatalf("%s: %d vet fact(s) and %d object(s) were recomputed", tc.name, vet, objects)
 			}

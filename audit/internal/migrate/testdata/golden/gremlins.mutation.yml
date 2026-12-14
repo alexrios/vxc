@@ -1,0 +1,16 @@
+name: mutation
+on: [push]
+env:
+  GREMLINS_UNLEASH_TIMEOUT_MIN: 7s
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.8.0
+      - uses: go-gremlins/gremlins-action@9dc8e981be89dbf79258cdd1400c54e762c770fe
+      - name: Run gremlins
+        run: vxaudit -mutate -operators boundary,arith,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags x -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 -fail-under 0.8 ./pkg/...
+      - run: |
+          vxaudit -mutate -operators boundary,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags integration,e2e -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 ./...
+      - run: gremlins --help
