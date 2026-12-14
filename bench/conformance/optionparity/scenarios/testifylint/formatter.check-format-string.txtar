@@ -560,3 +560,13 @@ x-formatter/a.go:18:2: formatter: assert.Equalf format %d reads arg #1, but call
 	^
 4 issues:
 * testifylint: 4
+-- @defaults --
+exit: 1
+x-formatter/a.go:13:2: formatter: remove unnecessary fmt.Sprintf (testifylint)
+	assert.Equal(t, 1, 2, fmt.Sprintf("msg %d", 1))
+	^
+x-formatter/a.go:17:2: require-error: for error assertions use require (testifylint)
+	assert.Error(t, err, "Parse(%v) should fail.", 1)
+	^
+2 issues:
+* testifylint: 2

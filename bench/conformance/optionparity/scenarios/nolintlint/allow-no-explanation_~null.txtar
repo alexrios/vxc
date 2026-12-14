@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-narangolint/n.go:4:11: directive `//nolint:arangolint` should provide explanation such as `//nolint:arangolint // this is why` (nolintlint)
+	return 1 //nolint:arangolint
+	         ^
+1 issues:
+* nolintlint: 1

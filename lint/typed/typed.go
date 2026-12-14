@@ -24,7 +24,6 @@ import (
 
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
 
@@ -38,8 +37,6 @@ type Levers struct {
 	CriticalPath      bool
 	ScopedFacts       bool
 	SharedImports     bool
-	Native            bool
-	NativeIR          bool
 	VendorDeps        bool
 	PrintfScan        bool
 	ExportData        bool
@@ -51,14 +48,13 @@ const DefaultBudget = 4 << 20
 // BudgetFor returns the source size of packages checked at once under a soft memory limit: a 1024th of it, at least DefaultBudget.
 func BudgetFor(limit int64) int64 { return max(DefaultBudget, limit>>10) }
 
-// AllLevers returns every lever on by default: all of them except NativeIR, the opt-in that also runs the checks of
-// native.AwaitingFlip on their ports.
+// AllLevers returns the default engine optimisations.
 func AllLevers() Levers {
-	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, Native: true, VendorDeps: true, PrintfScan: true, ExportData: true}
+	return Levers{SignatureOnlyDeps: true, Cutoff: true, Prefilter: true, CriticalPath: true, ScopedFacts: true, SharedImports: true, VendorDeps: true, PrintfScan: true, ExportData: true}
 }
 
 // Options configures one run: Cwd is where the go command resolves a relative -overlay (the process's directory when empty), a nil Store runs without a cache, DepStore keeps GOROOT and module packages apart, Version and Settings salt every key.
-// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Hosted names ported checks kept hosted; Exports, when set, returns the go command's export data files once known (nil before), which unchanged dependencies load from.
+// SkipOnIllTyped stops analysing once a root fails to type-check; Budget caps the source checked at once (0: none); Exports, when set, returns the go command's export data files once known (nil before), which unchanged dependencies load from.
 type Options struct {
 	Dir            string
 	Cwd            string
@@ -73,15 +69,14 @@ type Options struct {
 	Budget         int64
 	Universe       *Universe
 	Settings       string
-	Hosted         []string
 	Staticcheck    *config.Config
 	Exports        func() ExportFiles
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
 
-	goMod   string
-	overlay map[string]string
+	rootSalt string
+	overlay  map[string]string
 }
 
 // Stats counts what a run did: packages, roots, type-checks, cache hits and pre-filter reductions.
@@ -117,7 +112,6 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if len(opts.Analyzers) == 0 {
 		return Result{}, errors.New("no typed analyzer selected")
 	}
-	opts.Analyzers, opts.Settings = ported(opts)
 	if opts.Staticcheck != nil {
 		opts.Settings += fmt.Sprintf(";staticcheck:%+v", *opts.Staticcheck)
 	}
@@ -135,7 +129,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 			p.Sums = nil
 		}
 	}
-	opts.goMod = goModSalt(pkgs, opts.Analyzers)
+	opts.rootSalt = goModSalt(pkgs, opts.Analyzers)
 	memo, memoOK := cache.Key{}, false
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)
@@ -163,7 +157,11 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	defer g.stopBackgroundExport()
-	if errs := g.compileCgo(ctx); len(errs) > 0 {
+	errs, fatal := g.compileCgo(ctx)
+	if fatal != nil {
+		return Result{}, fatal
+	}
+	if len(errs) > 0 {
 		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, nil
 	}
 	workers := opts.Workers
@@ -328,7 +326,7 @@ func cgoImplicit(p *Package) []string {
 	return out
 }
 
-func (g *graph) compileCgo(ctx context.Context) []error {
+func (g *graph) compileCgo(ctx context.Context) ([]error, error) {
 	var need, deps []*node
 	for _, n := range g.nodes {
 		switch {
@@ -342,19 +340,19 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 		}
 	}
 	if len(need) == 0 && len(deps) == 0 {
-		return nil
+		return nil, nil
 	}
 	c, ok := g.opts.Loader.(Compiler)
 	if !ok {
 		if len(need) == 0 {
-			return nil
+			return nil, nil
 		}
-		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}
+		return []error{fmt.Errorf("%s: cgo files need the cgo preprocessor, which this loader cannot run; set CGO_ENABLED=0 to check the pure Go files", need[0].pkg.ID)}, nil
 	}
 	nodes := append(need[:len(need):len(need)], deps...)
 	required := len(need) > 0
 	if err := g.exportCgoImports(ctx, nodes); err != nil {
-		return []error{err}
+		return nil, err
 	}
 	cc, ok := plainCgoCompiler(g.opts.Loader)
 	if ok && g.opts.NoTests {
@@ -380,15 +378,15 @@ func (g *graph) compileCgo(ctx context.Context) []error {
 			plain = append(plain, n)
 		}
 	}
-	if errs := g.compileCgoBatch(ctx, plain, required, cc.CompileWithoutTests); len(errs) > 0 {
-		return errs
+	if errs, err := g.compileCgoBatch(ctx, plain, required, cc.CompileWithoutTests); len(errs) > 0 || err != nil {
+		return errs, err
 	}
 	return g.compileCgoBatch(ctx, withTests, required, c.Compile)
 }
 
-func (g *graph) compileCgoBatch(ctx context.Context, nodes []*node, required bool, compile func(context.Context, string, []string) (map[string][]string, error)) []error {
+func (g *graph) compileCgoBatch(ctx context.Context, nodes []*node, required bool, compile func(context.Context, string, []string) (map[string][]string, error)) ([]error, error) {
 	if len(nodes) == 0 {
-		return nil
+		return nil, nil
 	}
 	var paths []string
 	for _, n := range nodes {
@@ -399,11 +397,14 @@ func (g *graph) compileCgoBatch(ctx context.Context, nodes []*node, required boo
 	compiled, err := compile(ctx, g.opts.Dir, paths)
 	var failed *CompileError
 	if err != nil && !errors.As(err, &failed) {
+		if fatal := compileFailure(err); fatal != nil {
+			return nil, fatal
+		}
 		if !required {
 			g.uncompiled = true
-			return nil
+			return nil, nil
 		}
-		return []error{fmt.Errorf("cgo preprocessing: %w", err)}
+		return []error{fmt.Errorf("cgo preprocessing: %w", err)}, nil
 	}
 	var errs []error
 	for _, n := range nodes {
@@ -423,7 +424,7 @@ func (g *graph) compileCgoBatch(ctx context.Context, nodes []*node, required boo
 		g.uncompiled = true
 		g.noCgo = append(g.noCgo, n.pkg.ID)
 	}
-	return errs
+	return errs, nil
 }
 
 type stdCgo struct {
@@ -481,7 +482,7 @@ func (g *graph) contextcheckScope(pkgs []*Package) func(string) bool {
 			linted = append(linted, p.Path())
 		}
 	}
-	return host.ContextcheckScope(linted)
+	return ContextcheckScope(linted)
 }
 
 func (g *graph) planOutOfScope(n *node) {

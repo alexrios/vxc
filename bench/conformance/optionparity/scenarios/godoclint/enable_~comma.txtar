@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint enable[] decoded as golangci-lint does: "pkg-doc,single-pkg-doc"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable: pkg-doc,single-pkg-doc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-require_pkg_doc_good/with_godoc.go --
+// some header
+
+// this package has a godoc.
+package good
+-- repo-go1.22-require_pkg_doc_good/without_godoc.go --
+// some header
+
+package good
+-- repo-go1.22-require_pkg_doc_good/without_godoc_test.go --
+// some header
+
+package good_test
+-- @recorded --
+exit: 1
+repo-go1.22-require_pkg_doc_good/with_godoc.go:3:1: package godoc should start with "Package good " (godoclint)
+// this package has a godoc.
+^
+1 issues:
+* godoclint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.22-require_pkg_doc_good/with_godoc.go:3:1: package godoc should start with "Package good " (godoclint)
+// this package has a godoc.
+^
+1 issues:
+* godoclint: 1
+-- @defaults --
+exit: 1
+repo-go1.22-require_pkg_doc_good/with_godoc.go:3:1: package godoc should start with "Package good " (godoclint)
+// this package has a godoc.
+^
+1 issues:
+* godoclint: 1

@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-oneline/oneline.go:6:27: arguments should be put on separate lines (sloglint)
+	slog.Info("msg", "a", 1, "b", 2)
+	                         ^
+1 issues:
+* sloglint: 1

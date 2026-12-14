@@ -1,0 +1,6 @@
+iotamixing per_individual/invalid_iota_decl_above.go:4:2..0: "InvalidIotaDeclAboveAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""
+iotamixing per_individual/invalid_iota_decl_below.go:7:2..0: "InvalidIotaDeclBelowAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""
+iotamixing per_individual/invalid_iota_decl_between.go:6:2..0: "InvalidIotaDeclBetweenAnything is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""
+iotamixing per_individual/invalid_iota_decl_multiple.go:4:2..0: "InvalidIotaDeclMultipleAbove is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""
+iotamixing per_individual/invalid_iota_decl_multiple.go:7:2..0: "InvalidIotaDeclMultipleBetween is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""
+iotamixing per_individual/invalid_iota_decl_multiple.go:9:2..0: "InvalidIotaDeclMultipleBelow is a const with r-val in same const block as iota. keep iotas in separate const blocks" category="" url=""

@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA1019 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1019
+          - -SA1019
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-files/files.go --
+package files
+
+import (
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+)
+
+func files(s io.Seeker, err error) {
+	exec.Command("ls arg1")
+	s.Seek(io.SeekStart, 0)
+	signal.Ignore(syscall.SIGKILL)
+	signal.Notify(make(chan os.Signal), os.Interrupt)
+	_ = syscall.StringByteSlice("")
+	_ = errors.Is(os.ErrNotExist, err)
+	os.OpenFile("", 0, 644)
+
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-files/files.go:13:15: SA1005: first argument to exec.Command looks like a shell command, but a program name or path are expected (staticcheck)
+	exec.Command("ls arg1")
+	             ^
+x-files/files.go:14:2: SA1013: the first argument of io.Seeker is the offset, but an io.Seek* constant is being used instead (staticcheck)
+	s.Seek(io.SeekStart, 0)
+	^
+x-files/files.go:15:16: SA1016: syscall.SIGKILL cannot be trapped (did you mean syscall.SIGTERM?) (staticcheck)
+	signal.Ignore(syscall.SIGKILL)
+	              ^
+x-files/files.go:16:16: SA1017: the channel used with signal.Notify should be buffered (staticcheck)
+	signal.Notify(make(chan os.Signal), os.Interrupt)
+	              ^
+x-files/files.go:17:6: SA1019: syscall.StringByteSlice has been deprecated since Go 1.1: Use ByteSliceFromString instead. (staticcheck)
+	_ = syscall.StringByteSlice("")
+	    ^
+x-files/files.go:18:6: SA1032: arguments have the wrong order (staticcheck)
+	_ = errors.Is(os.ErrNotExist, err)
+	    ^
+x-files/files.go:19:21: SA9002: file mode '644' evaluates to 01204; did you mean '0644'? (staticcheck)
+	os.OpenFile("", 0, 644)
+	                   ^
+7 issues:
+* staticcheck: 7
+-- @defaults --
+exit: 0
+0 issues.

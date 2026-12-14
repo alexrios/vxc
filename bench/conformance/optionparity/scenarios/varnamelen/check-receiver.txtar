@@ -51,3 +51,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-receiver/receiver.go:7:7: parameter name 'r' is too short for the scope of its usage (varnamelen)
+func (r R) M() {
+      ^
+1 issues:
+* varnamelen: 1

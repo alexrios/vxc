@@ -1,0 +1,56 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity ireturn
+summary: ireturn reject[] decoded as golangci-lint does: [null, generic]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ireturn]
+  settings:
+    ireturn:
+      reject:
+          - null
+          - generic
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-ireturn/ireturn.go --
+//golangcitest:args -Eireturn
+package testdata
+
+type (
+	IreturnDoer interface{ Do() }
+	ireturnDoer struct{}
+)
+
+func New() IreturnDoer     { return new(ireturnDoer) } // want `New returns interface \(command-line-arguments.IreturnDoer\)`
+func (d *ireturnDoer) Do() { /*...*/ }
+
+func Newer() *ireturnDoer { return new(ireturnDoer) }
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ireturn]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-ireturn/ireturn.go:9:1: New returns interface (example.com/m/up-ireturn.IreturnDoer) (ireturn)
+func New() IreturnDoer     { return new(ireturnDoer) } // want `New returns interface \(command-line-arguments.IreturnDoer\)`
+^
+1 issues:
+* ireturn: 1
+-- @defaults --
+exit: 0
+0 issues.

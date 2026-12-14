@@ -1,0 +1,18 @@
+
+require (
+	github.com/pfx/exact v1.0.0
+	github.com/pfx/deep/one v1.0.0
+	github.com/pfx/other v1.0.0
+	github.com/rx/one v1.0.0
+	github.com/rx/three v1.0.0
+	github.com/casemod/x v1.0.0
+	github.com/free/lib v1.0.0
+)
+
+replace github.com/pfx/exact => ./stub/github.com_pfx_exact
+replace github.com/pfx/deep/one => ./stub/github.com_pfx_deep_one
+replace github.com/pfx/other => ./stub/github.com_pfx_other
+replace github.com/rx/one => ./stub/github.com_rx_one
+replace github.com/rx/three => ./stub/github.com_rx_three
+replace github.com/casemod/x => ./stub/github.com_casemod_x
+replace github.com/free/lib => ./stub/github.com_free_lib

@@ -114,3 +114,6 @@ x-usekitlog/a.go:7:12: odd number of arguments passed as key-value pairs for log
 	          ^
 2 issues:
 * loggercheck: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,9 +1,10 @@
-// Package testifylint ports github.com/Antonboom/testifylint checker by checker.
-// Configure answers with the hosted analyzer while an enabled checker is unported.
+// Package testifylint ports github.com/Antonboom/testifylint v1.6.4.
 package testifylint
 
 import (
+	"fmt"
 	"go/ast"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
-	"github.com/versatile-sh/vxc/lint/host"
+	"github.com/versatile-sh/vxc/lint/typed/native/testifylint/checkers"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -50,12 +51,6 @@ var registry = []checkerMeta{
 	{"suite-thelper", false},
 }
 
-var ported = map[string]func(s typedapi.TestifylintSettings) Checker{
-	"bool-compare": func(s typedapi.TestifylintSettings) Checker {
-		return boolCompare{ignoreCustomTypes: s.BoolCompare.IgnoreCustomTypes}
-	},
-}
-
 // Analyzer is the default testifylint analyzer.
 var Analyzer = mustConfigure()
 
@@ -71,24 +66,79 @@ func mustConfigure() *analysis.Analyzer {
 func Configure(m map[string]any) (*analysis.Analyzer, error) {
 	s, err := decode(m)
 	if err != nil {
-		return hosted(m)
+		return nil, err
 	}
-	enabled := enabledCheckers(s)
-	for _, name := range enabled {
-		if _, ok := ported[name]; !ok {
-			return hosted(m)
-		}
+	if err := validate(s); err != nil {
+		return nil, fmt.Errorf("testifylint settings: %w", err)
 	}
-	return build(s, enabled), nil
+	if err := checkerSelection(s); err != nil {
+		return nil, fmt.Errorf("testifylint settings: %w", &typedapi.TestifylintError{Err: err})
+	}
+	return build(s, enabledCheckers(s)), nil
 }
 
-func hosted(m map[string]any) (*analysis.Analyzer, error) {
-	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == linterName })
-	if len(m) == 0 {
-		a := *host.Linters[i].Analyzer
-		return &a, nil
+func checkerNames(values []string) []string {
+	var names []string
+	for _, value := range values {
+		names = append(names, strings.Split(value, ",")...)
 	}
-	return host.Linters[i].Configure(m)
+	return names
+}
+
+func validate(s typedapi.TestifylintSettings) error {
+	enable, disable := checkerNames(s.Enable), checkerNames(s.Disable)
+	for _, list := range [][]string{enable, disable} {
+		for _, name := range list {
+			if !known(name) {
+				return fmt.Errorf("unknown checker %q", name)
+			}
+		}
+	}
+	if s.ExpectedActual.Pattern != "" {
+		if _, err := regexp.Compile(s.ExpectedActual.Pattern); err != nil {
+			return err
+		}
+	}
+	if s.RequireError.FnPattern != "" {
+		if _, err := regexp.Compile(s.RequireError.FnPattern); err != nil {
+			return err
+		}
+	}
+	if s.SuiteExtraAssertCall.Mode != "" {
+		if _, err := suiteMode(s.SuiteExtraAssertCall.Mode); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkerSelection(s typedapi.TestifylintSettings) error {
+	enable, disable := checkerNames(s.Enable), checkerNames(s.Disable)
+	switch {
+	case s.EnableAll && s.DisableAll:
+		return fmt.Errorf("build checkers: enable-all and disable-all options must not be combined")
+	case s.EnableAll && len(enable) > 0:
+		return fmt.Errorf("build checkers: enable-all and enable options must not be combined")
+	case s.DisableAll && len(disable) > 0:
+		return fmt.Errorf("build checkers: disable-all and disable options must not be combined")
+	case s.DisableAll && len(enable) == 0:
+		return fmt.Errorf("build checkers: all checkers were disabled, but no one checker was enabled: at least one must be enabled")
+	}
+	for _, name := range disable {
+		if slices.Contains(enable, name) {
+			return fmt.Errorf("build checkers: checker %q disabled and enabled at one moment", name)
+		}
+	}
+	return nil
+}
+
+func known(name string) bool {
+	for _, c := range registry {
+		if c.name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func enabledCheckers(s typedapi.TestifylintSettings) []string {
@@ -131,12 +181,6 @@ func enabledCheckers(s typedapi.TestifylintSettings) []string {
 }
 
 func build(s typedapi.TestifylintSettings, enabled []string) *analysis.Analyzer {
-	var regular []RegularChecker
-	for _, name := range enabled {
-		if c, ok := ported[name](s).(RegularChecker); ok {
-			regular = append(regular, c)
-		}
-	}
 	return &analysis.Analyzer{
 		Name:     linterName,
 		Doc:      "Checks usage of github.com/stretchr/testify.",
@@ -147,8 +191,9 @@ func build(s typedapi.TestifylintSettings, enabled []string) *analysis.Analyzer 
 			if !ok {
 				return nil, nil
 			}
+			regular, advanced := checkersFor(s, enabled)
 			insp.Preorder([]ast.Node{(*ast.CallExpr)(nil)}, func(node ast.Node) {
-				call := newCallMeta(pass, node.(*ast.CallExpr))
+				call := checkers.NewCallMeta(pass, node.(*ast.CallExpr))
 				if call == nil {
 					return
 				}
@@ -159,9 +204,75 @@ func build(s typedapi.TestifylintSettings, enabled []string) *analysis.Analyzer 
 					}
 				}
 			})
+			for _, c := range advanced {
+				for _, d := range c.Check(pass, insp) {
+					pass.Report(d)
+				}
+			}
 			return nil, nil
 		},
 	}
+}
+
+func checkersFor(s typedapi.TestifylintSettings, enabled []string) ([]checkers.RegularChecker, []checkers.AdvancedChecker) {
+	var regular []checkers.RegularChecker
+	var advanced []checkers.AdvancedChecker
+	for _, name := range enabled {
+		ch, ok := checkers.Get(name)
+		if !ok {
+			continue
+		}
+		switch c := ch.(type) {
+		case *checkers.BoolCompare:
+			c.SetIgnoreCustomTypes(s.BoolCompare.IgnoreCustomTypes)
+		case *checkers.ExpectedActual:
+			if s.ExpectedActual.Pattern != "" {
+				c.SetExpVarPattern(regexp.MustCompile(s.ExpectedActual.Pattern))
+			}
+		case *checkers.Formatter:
+			c.SetCheckFormatString(orBool(s.Formatter.CheckFormatString, true))
+			c.SetRequireFFuncs(s.Formatter.RequireFFuncs)
+			c.SetRequireStringMsg(orBool(s.Formatter.RequireStringMsg, false))
+		case *checkers.GoRequire:
+			c.SetIgnoreHTTPHandlers(s.GoRequire.IgnoreHTTPHandlers)
+		case *checkers.RequireError:
+			if s.RequireError.FnPattern != "" {
+				c.SetFnPattern(regexp.MustCompile(s.RequireError.FnPattern))
+			}
+		case *checkers.SuiteExtraAssertCall:
+			if s.SuiteExtraAssertCall.Mode != "" {
+				mode, err := suiteMode(s.SuiteExtraAssertCall.Mode)
+				if err == nil {
+					c.SetMode(mode)
+				}
+			}
+		}
+		switch casted := ch.(type) {
+		case checkers.RegularChecker:
+			regular = append(regular, casted)
+		case checkers.AdvancedChecker:
+			advanced = append(advanced, casted)
+		}
+	}
+	return regular, advanced
+}
+
+func suiteMode(mode string) (checkers.SuiteExtraAssertCallMode, error) {
+	switch mode {
+	case "remove":
+		return checkers.SuiteExtraAssertCallModeRemove, nil
+	case "require":
+		return checkers.SuiteExtraAssertCallModeRequire, nil
+	default:
+		return 0, fmt.Errorf("unexpected suite-extra-assert-call mode %q", mode)
+	}
+}
+
+func orBool(v *bool, def bool) bool {
+	if v == nil {
+		return def
+	}
+	return *v
 }
 
 func decode(m map[string]any) (typedapi.TestifylintSettings, error) {

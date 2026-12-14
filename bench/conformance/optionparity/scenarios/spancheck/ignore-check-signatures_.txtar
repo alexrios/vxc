@@ -164,3 +164,6 @@ x-helper/a.go:22:3: return can be reached without calling span.SetStatus (spanch
 		^
 2 issues:
 * spancheck: 2
+-- @defaults --
+exit: 0
+0 issues.

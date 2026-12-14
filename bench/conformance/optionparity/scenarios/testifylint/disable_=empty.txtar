@@ -550,3 +550,10 @@ x-empty/a.go:13:2: empty: use assert.Empty (testifylint)
 	^
 3 issues:
 * testifylint: 3
+-- @defaults --
+exit: 1
+x-empty/a.go:12:2: expected-actual: need to reverse actual and expected values (testifylint)
+	assert.Equal(t, len(arr), 0)
+	^
+1 issues:
+* testifylint: 1

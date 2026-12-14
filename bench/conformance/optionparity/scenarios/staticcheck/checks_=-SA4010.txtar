@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA4010 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA4010
+          - -SA4010
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-assign/assign.go --
+package assign
+
+type value struct{ n int }
+
+func (v value) set(x int, gen func() int) {
+	v.n = 1
+	y := gen()
+	y = gen()
+	x = gen()
+	print(x, y)
+	x = x
+	var s []int
+	for i := 0; i < x; i++ {
+		s = append(s, i)
+	}
+}
+
+func (v value) Write(b []byte) (int, error) {
+	b[0] = 0
+	return len(b), nil
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-assign/assign.go:5:20: SA4009: argument x is overwritten before first use (staticcheck)
+func (v value) set(x int, gen func() int) {
+                   ^
+x-assign/assign.go:6:2: SA4005: ineffective assignment to field value.n (staticcheck)
+	v.n = 1
+	^
+x-assign/assign.go:7:2: SA4006: this value of y is never used (staticcheck)
+	y := gen()
+	^
+x-assign/assign.go:9:2: SA4009(related information): assignment to x (staticcheck)
+	x = gen()
+	^
+x-assign/assign.go:11:2: SA4018: self-assignment of x to x (staticcheck)
+	x = x
+	^
+x-assign/assign.go:14:7: SA4010: this result of append is never used, except maybe in other appends (staticcheck)
+		s = append(s, i)
+		    ^
+x-assign/assign.go:19:2: SA1023: io.Writer.Write must not modify the provided buffer, not even temporarily (staticcheck)
+	b[0] = 0
+	^
+7 issues:
+* staticcheck: 7
+-- @defaults --
+exit: 0
+0 issues.

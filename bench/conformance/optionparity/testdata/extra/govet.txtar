@@ -1,0 +1,179 @@
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- atomic/atomic.go --
+package atomic
+
+import (
+	"sync"
+	"sync/atomic"
+)
+
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+	*p = atomic.AddInt32(p, 1)
+	go func() {
+		wg.Add(1)
+		wg.Done()
+	}()
+}
+-- cgo/cgo.go --
+package cgo
+
+// void f(void *ptr) {}
+import "C"
+import "unsafe"
+
+func check() {
+	var s []int
+	C.f(unsafe.Pointer(&s))
+}
+-- flags/flags.go --
+package flags
+
+func logf(format string, args ...any) {}
+
+func test() {
+	logf("%s", 1)
+}
+-- methods/methods.go --
+package methods
+
+import (
+	"errors"
+	"reflect"
+)
+
+type value int
+
+func (value) ReadByte() byte { return 0 }
+
+type left interface{ Get() int }
+type right interface{ Get() bool }
+
+func check(v left, x, y error, a, b reflect.Value) {
+	_ = v.(right)
+	var target int
+	errors.As(x, &target)
+	reflect.DeepEqual(x, y)
+	_ = a == b
+}
+-- nested/nested.go --
+package nested
+
+import "unsafe"
+
+type padded struct {
+	b bool
+	x int
+	c bool
+}
+type tagged struct {
+	Field int `json:abc`
+}
+
+func check(n int, a uintptr) {
+	if n > 0 {
+		n := 1
+		print(n)
+	}
+	print(n)
+	_ = unsafe.Pointer(a)
+	var p *int
+	print(*p)
+}
+-- nilfunc/nilfunc.go --
+package nilfunc
+
+func run() {}
+
+var missing = run == nil
+-- simple/simple.go --
+package simple
+
+func write() {
+	var a [5]int
+	a[1] = 3
+}
+
+func run(a []int, n int, b bool) {
+	_ = append(a)
+	n = n
+	_ = b && b
+	_ = n << 64
+	_ = string(n)
+	return
+	print(n)
+}
+-- stdlib/stdlib.go --
+package stdlib
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"sort"
+	"time"
+)
+
+func check(ctx context.Context, n int) {
+	fmt.Printf("%s", n)
+	fmt.Sprintf("%d", n)
+	slog.Info("value", "key")
+	ch := make(chan os.Signal)
+	signal.Notify(ch, os.Interrupt)
+	json.Unmarshal(nil, n)
+	time.Now().Format("2006-02-01")
+	sort.Slice(n, nil)
+	_, _ = context.WithCancel(ctx)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	_ = os.Root{}
+	defer fmt.Println(time.Since(time.Now()))
+}
+-- tags/tags.go --
+package tags
+
+//go:fix inline
+func One() int { return 1 }
+
+func call() {
+	// +build linux
+	One()
+}
+
+//go:debug panicnil=1
+-- testing/main_test.go --
+package checks
+
+import "testing"
+
+func Testbad(t *testing.T) {
+	go func() { t.Fatal("oops") }()
+}
+
+func repeat(xs []int) {
+	for _, x := range xs {
+		go func() { print(x) }()
+	}
+}
+-- web/web.go --
+package web
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+)
+
+func web(h string, mux *http.ServeMux) {
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	mux.Handle("GET /items/{id}", nil)
+	resp, err := http.Get(h)
+	defer resp.Body.Close()
+	if err != nil {
+		panic(err)
+	}
+}

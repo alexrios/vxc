@@ -1,14 +1,10 @@
 diff -ruN a/adjacency/adjcmartix.go b/adjacency/adjcmartix.go
 --- a/adjacency/adjcmartix.go	2026-11-26 01:33:31.980118181 -0300
 +++ b/adjacency/adjcmartix.go	2026-11-26 01:33:55.263112317 -0300
-@@ -5,6 +5,7 @@
- import (
- 	"encoding/json"
+@@ -7,2 +7,3 @@
  	"log"
 +	"sync"
  
- 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/data"
- )
 @@ -17,15 +18,15 @@
  }
  
@@ -37,14 +33,10 @@ diff -ruN a/adjacency/adjcmartix.go b/adjacency/adjcmartix.go
 diff -ruN a/entropy/entropyCalculator.go b/entropy/entropyCalculator.go
 --- a/entropy/entropyCalculator.go	2026-11-26 01:33:31.988476197 -0300
 +++ b/entropy/entropyCalculator.go	2026-11-26 01:33:55.263675847 -0300
-@@ -5,6 +5,7 @@
- import (
- 	"math"
+@@ -7,2 +7,3 @@
  	"regexp"
 +	"sync"
  	"unicode"
- 
- 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/adjacency"
 @@ -19,11 +20,13 @@
  )
  
@@ -79,14 +71,10 @@ diff -ruN a/entropy/entropyCalculator.go b/entropy/entropyCalculator.go
 diff -ruN a/frequency/frequency.go b/frequency/frequency.go
 --- a/frequency/frequency.go	2026-11-26 01:33:31.988779820 -0300
 +++ b/frequency/frequency.go	2026-11-26 01:33:55.263775094 -0300
-@@ -5,6 +5,7 @@
- import (
- 	"encoding/json"
+@@ -7,2 +7,3 @@
  	"log"
 +	"sync"
  
- 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/data"
- )
 @@ -16,21 +17,21 @@
  }
  
@@ -121,14 +109,10 @@ diff -ruN a/frequency/frequency.go b/frequency/frequency.go
 diff -ruN a/matching/matching.go b/matching/matching.go
 --- a/matching/matching.go	2026-11-26 01:33:31.989051974 -0300
 +++ b/matching/matching.go	2026-11-26 01:33:55.264460719 -0300
-@@ -4,6 +4,7 @@
- 
- import (
+@@ -6,2 +6,3 @@
  	"sort"
 +	"sync"
  
- 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/adjacency"
- 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go/frequency"
 @@ -17,18 +18,13 @@
  	l33tTable          adjacency.Graph
  
@@ -195,3 +179,79 @@ diff -ruN a/data/bindata.go b/data/bindata.go
  	if err != nil {
  		return err
  	}
+--- a/matching/dateMatchers.go
++++ b/matching/dateMatchers.go
+@@ -7,4 +7,5 @@
+ 	"strconv"
+ 	"strings"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/internal/upstream/ccojocar/zxcvbn-go/entropy"
+@@ -18,7 +19,13 @@
+ 
+ var (
+-	dateRxYearSuffix    = regexp.MustCompile(`((\d{1,2})(\s|-|\/|\\|_|\.)(\d{1,2})(\s|-|\/|\\|_|\.)(19\d{2}|200\d|201\d|\d{2}))`)
+-	dateRxYearPrefix    = regexp.MustCompile(`((19\d{2}|200\d|201\d|\d{2})(\s|-|/|\\|_|\.)(\d{1,2})(\s|-|/|\\|_|\.)(\d{1,2}))`)
+-	dateWithOutSepMatch = regexp.MustCompile(`\d{4,8}`)
++	dateRxYearSuffix = sync.OnceValue(func() *regexp.Regexp {
++		return regexp.MustCompile(`((\d{1,2})(\s|-|\/|\\|_|\.)(\d{1,2})(\s|-|\/|\\|_|\.)(19\d{2}|200\d|201\d|\d{2}))`)
++	})
++	dateRxYearPrefix = sync.OnceValue(func() *regexp.Regexp {
++		return regexp.MustCompile(`((19\d{2}|200\d|201\d|\d{2})(\s|-|/|\\|_|\.)(\d{1,2})(\s|-|/|\\|_|\.)(\d{1,2}))`)
++	})
++	dateWithOutSepMatch = sync.OnceValue(func() *regexp.Regexp {
++		return regexp.MustCompile(`\d{4,8}`)
++	})
+ )
+ 
+@@ -72,6 +79,6 @@
+ 	var matches []match.DateMatch
+ 
+-	for _, v := range dateRxYearSuffix.FindAllString(password, len(password)) {
+-		splitV := dateRxYearSuffix.FindAllStringSubmatch(v, len(v))
++	for _, v := range dateRxYearSuffix().FindAllString(password, len(password)) {
++		splitV := dateRxYearSuffix().FindAllStringSubmatch(v, len(v))
+ 		i := strings.Index(password, v)
+ 		j := i + len(v)
+@@ -83,6 +90,6 @@
+ 	}
+ 
+-	for _, v := range dateRxYearPrefix.FindAllString(password, len(password)) {
+-		splitV := dateRxYearPrefix.FindAllStringSubmatch(v, len(v))
++	for _, v := range dateRxYearPrefix().FindAllString(password, len(password)) {
++		splitV := dateRxYearPrefix().FindAllStringSubmatch(v, len(v))
+ 		i := strings.Index(password, v)
+ 		j := i + len(v)
+@@ -141,5 +148,5 @@
+ // TODO Has issues with 6 digit dates
+ func dateWithoutSepMatchHelper(password string) (matches []match.DateMatch) {
+-	for _, v := range dateWithOutSepMatch.FindAllString(password, len(password)) {
++	for _, v := range dateWithOutSepMatch().FindAllString(password, len(password)) {
+ 		i := strings.Index(password, v)
+ 		j := i + len(v)
+--- a/entropy/entropyCalculator.go
++++ b/entropy/entropyCalculator.go
+@@ -21,8 +21,12 @@
+ 
+ var (
+-	startUpperRx = regexp.MustCompile(`^[A-Z][^A-Z]+$`)
+-	endUpperRx   = regexp.MustCompile(`^[^A-Z]+[A-Z]$'`)
+-	allUpperRx   = regexp.MustCompile(`^[A-Z]+$`)
+-	keyPad       = sync.OnceValues(func() (int, float64) {
++	upperCasePatterns = sync.OnceValue(func() []*regexp.Regexp {
++		return []*regexp.Regexp{
++			regexp.MustCompile(`^[A-Z][^A-Z]+$`),
++			regexp.MustCompile(`^[^A-Z]+[A-Z]$'`),
++			regexp.MustCompile(`^[A-Z]+$`),
++		}
++	})
++	keyPad = sync.OnceValues(func() (int, float64) {
+ 		g := adjacency.GraphMap()["keypad"]
+ 		return len(g.Graph), g.CalculateAvgDegree()
+@@ -57,5 +61,5 @@
+ 	// allcaps and end-capitalized are common enough too, underestimate as 1 extra bit to be safe.
+ 
+-	for _, matcher := range []*regexp.Regexp{startUpperRx, endUpperRx, allUpperRx} {
++	for _, matcher := range upperCasePatterns() {
+ 		if matcher.MatchString(word) {
+ 			return float64(1)

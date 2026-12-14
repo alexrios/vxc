@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity importas
+summary: importas no-unaliased is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [importas]
+  settings:
+    importas:
+      alias:
+          - alias: fff
+            pkg: fmt
+      no-unaliased: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ias/one/one.go --
+package one
+
+import (
+	fff "fmt"
+	wrong "os"
+)
+
+func F() {
+	fff.Println(wrong.Args)
+}
+-- x-ias/two/two.go --
+package two
+
+import (
+	"fmt"
+	str "strings"
+)
+
+func F() {
+	fmt.Println(str.ToUpper("a"))
+}
+-- @recorded --
+exit: 1
+x-ias/two/two.go:4:2: import "fmt" imported without alias but must be with alias "fff" according to config (importas)
+	"fmt"
+	^
+1 issues:
+* importas: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [importas]
+  settings:
+    importas:
+      alias:
+          - alias: fff
+            pkg: fmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-ias/two/two.go:4:2: import "fmt" imported without alias but must be with alias "fff" according to config (importas)
+	"fmt"
+	^
+1 issues:
+* importas: 1

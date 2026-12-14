@@ -1,0 +1,80 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity embeddedstructfieldcheck
+summary: embeddedstructfieldcheck empty-line is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [embeddedstructfieldcheck]
+  settings:
+    embeddedstructfieldcheck:
+      empty-line: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-fix-go1.24-block-comments/block-comments.go --
+// https://github.com/manuelarte/embeddedstructfieldcheck/issues/21
+package block_comments
+
+import "time"
+
+type BlockComments struct {
+	time.Time
+
+	/**
+	 * Other important fields
+	 */
+
+	// the version
+	version int
+
+	// other field
+	name string
+}
+
+type MoreComments struct {
+	time.Time
+
+	// some fields
+
+	// the version
+	version int
+
+	// other field
+	name string
+
+	// some other fields
+
+	// myfield
+	age int
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [embeddedstructfieldcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-fix-go1.24-block-comments/block-comments.go:7:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)
+	time.Time
+	^
+repo-fix-go1.24-block-comments/block-comments.go:21:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)
+	time.Time
+	^
+2 issues:
+* embeddedstructfieldcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

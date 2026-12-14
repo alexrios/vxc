@@ -1,0 +1,72 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA1021 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1021
+          - -SA1021
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-network/network.go --
+package network
+
+import (
+	"bytes"
+	"context"
+	"net"
+	"net/url"
+)
+
+func run(ctx context.Context, u *url.URL, a, b net.IP) {
+	url.Parse(":")
+	u.Query().Add("", "")
+	context.WithCancel(nil)
+	context.WithValue(ctx, "key", nil)
+	bytes.Equal(a, b)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-network/network.go:11:12: SA1007: ":" is not a valid URL: parse ":": missing protocol scheme (staticcheck)
+	url.Parse(":")
+	          ^
+x-network/network.go:12:2: SA4027: (*net/url.URL).Query returns a copy, modifying it doesn't change the URL (staticcheck)
+	u.Query().Add("", "")
+	^
+x-network/network.go:13:21: SA1012: do not pass a nil Context, even if a function permits it; pass context.TODO if you are unsure about which Context to use (staticcheck)
+	context.WithCancel(nil)
+	                   ^
+x-network/network.go:14:25: SA1029: should not use built-in type string as key for value; define your own type to avoid collisions (staticcheck)
+	context.WithValue(ctx, "key", nil)
+	                       ^
+x-network/network.go:15:2: SA1021: use net.IP.Equal to compare net.IPs, not bytes.Equal (staticcheck)
+	bytes.Equal(a, b)
+	^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 0
+0 issues.

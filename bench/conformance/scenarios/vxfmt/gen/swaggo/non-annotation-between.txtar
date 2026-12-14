@@ -1,0 +1,19 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: a plain line between annotations splits the alignment only inside the same group
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Summary  Get
+// plain text
+// @Param   id   path  int  true  "x"
+func Handler(w http.ResponseWriter, r *http.Request) {}

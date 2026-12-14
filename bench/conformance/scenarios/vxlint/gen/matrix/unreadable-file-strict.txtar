@@ -6,8 +6,9 @@ rules: no-init
 args: -fail-unreadable
 unreadablefile: b.go
 diverge: golangci-lint=fail-unreadable
-class: vxlint=error golangci-lint=clean
+class: vxlint=error golangci-lint=findings
 summary: vxlint -fail-unreadable: a file without read permission is an error
+expect.vxlint: open b.go: permission denied
 -- go.mod --
 module example.com/m
 

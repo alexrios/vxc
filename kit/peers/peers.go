@@ -113,6 +113,7 @@ var embeddedModules = map[string]string{
 	"goimports":   "golang.org/x/tools",
 	"gci":         "github.com/daixiang0/gci",
 	"golines":     "github.com/golangci/golines",
+	"swaggo":      "github.com/golangci/swaggoswag",
 	"revive":      "github.com/mgechev/revive",
 	"staticcheck": "honnef.co/go/tools",
 }

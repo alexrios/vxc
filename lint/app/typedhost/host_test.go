@@ -17,7 +17,6 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
-	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -33,18 +32,11 @@ func TestLeversAreTheSwitches(t *testing.T) {
 	}
 }
 
-func TestTypedOffKeepsPortedChecksHosted(t *testing.T) {
-	check := typed.Ported()[0]
-	one, err := tune([]string{typedapi.HostedPrefix + check, "cutoff"})
-	if err != nil || !slices.Equal(one.hosted, []string{check}) || !one.levers.Native || one.levers.Cutoff {
-		t.Fatalf("native:%s: %+v, %v", check, one, err)
-	}
-	all, err := tune([]string{"native"})
-	if err != nil || all.levers.Native || len(all.hosted) != 0 {
-		t.Fatalf("native: %+v, %v", all, err)
-	}
-	if _, err := tune([]string{typedapi.HostedPrefix + "printf"}); err == nil || !strings.Contains(err.Error(), "printf is no ported check") {
-		t.Fatalf("native:printf: %v", err)
+func TestTypedOffRejectsHostedSelection(t *testing.T) {
+	for _, name := range []string{"native", "native:S1038", "native:errcheck"} {
+		if _, err := tune([]string{name}); err == nil || !strings.Contains(err.Error(), "unknown lever") {
+			t.Fatalf("%s: %v", name, err)
+		}
 	}
 }
 

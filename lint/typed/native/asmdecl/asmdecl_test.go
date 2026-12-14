@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/asmdecl/asmdecl_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/asmdecl/asmdecl_test.go; DO NOT EDIT.
 
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -38,12 +38,4 @@ func Test(t *testing.T) {
 			analysistest.Run(t, testdata, asmdecl.Analyzer, "a")
 		})
 	}
-}
-
-func TestWasm32(t *testing.T) {
-
-	t.Setenv("GOOS", "wasip1")
-	t.Setenv("GOARCH", "wasm")
-	t.Setenv("GOFLAGS", "-tags=wasm32")
-	analysistest.Run(t, analysistest.TestData(), asmdecl.Analyzer, "wasm32")
 }

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typeparams/coretype_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typeparams/coretype_test.go; DO NOT EDIT.
 
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -43,12 +43,6 @@ func TestCoreType(t *testing.T) {
 	type S interface{ Foo() ; ~int }
 
 	type T interface{chan int|interface{chan int}|<-chan int}
-
-	type Chan1 chan int
-	type Chan2 chan int
-	type U interface{Chan1|Chan2|<-chan int}
-	type V interface{Chan1|<-chan int|Chan2}
-	type W interface{Chan1|Chan2|chan float32}
 `
 
 	fset := token.NewFileSet()
@@ -88,9 +82,6 @@ func TestCoreType(t *testing.T) {
 		{"R", "int"},
 		{"S", "int"},
 		{"T", "<-chan int"},
-		{"U", "<-chan int"},
-		{"V", "<-chan int"},
-		{"W", "<nil>"},
 	} {
 
 		tv, err := types.Eval(fset, pkg, 0, test.expr)

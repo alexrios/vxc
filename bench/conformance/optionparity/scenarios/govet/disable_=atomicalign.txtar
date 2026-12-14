@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=atomicalign is default
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - atomicalign
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nilfunc/nilfunc.go --
+package nilfunc
+
+func run() {}
+
+var missing = run == nil
+-- @recorded --
+exit: 1
+x-nilfunc/nilfunc.go:5:15: nilfunc: comparison of function run == nil is always false (govet)
+var missing = run == nil
+              ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-nilfunc/nilfunc.go:5:15: nilfunc: comparison of function run == nil is always false (govet)
+var missing = run == nil
+              ^
+1 issues:
+* govet: 1
+-- @defaults --
+exit: 1
+x-nilfunc/nilfunc.go:5:15: nilfunc: comparison of function run == nil is always false (govet)
+var missing = run == nil
+              ^
+1 issues:
+* govet: 1

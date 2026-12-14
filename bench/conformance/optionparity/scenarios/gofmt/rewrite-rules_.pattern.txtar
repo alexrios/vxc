@@ -54,3 +54,14 @@ exit: 3
 -- @base/stderr --
 level=warning msg="[runner] Can't run linter goanalysis_metalinter: gofmt: error while running gofmt: parsing pattern \"\" at 1:1: expected operand, found 'EOF'\n"
 level=error msg="Running error: can't run linter goanalysis_metalinter\ngofmt: error while running gofmt: parsing pattern \"\" at 1:1: expected operand, found 'EOF'\n"
+-- @defaults --
+exit: 1
+x-rewrite/rewrite.go:3:1: File is not properly formatted (gofmt)
+func F() interface{} { return nil }
+^
+1 issues:
+* gofmt: 1
+-- @defaults/fmt/x-rewrite/rewrite.go --
+package rewrite
+
+func F() any { return nil }

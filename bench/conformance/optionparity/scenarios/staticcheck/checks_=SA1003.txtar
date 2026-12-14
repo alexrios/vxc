@@ -1,0 +1,80 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA1003 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1003
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-encode/encode.go --
+package encode
+
+import (
+	"encoding/ascii85"
+	"encoding/binary"
+	"encoding/json"
+)
+
+type hidden struct{ a int }
+
+func encode(b []byte) {
+	binary.Write(nil, binary.LittleEndian, "hello")
+	json.Unmarshal(b, 1)
+	json.Marshal(make(chan int))
+	ascii85.Encode(b, b)
+	json.Marshal(hidden{})
+}
+-- @recorded --
+exit: 1
+x-encode/encode.go:12:41: SA1003: value of type string cannot be used with binary.Write (staticcheck)
+	binary.Write(nil, binary.LittleEndian, "hello")
+	                                       ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-encode/encode.go:12:41: SA1003: value of type string cannot be used with binary.Write (staticcheck)
+	binary.Write(nil, binary.LittleEndian, "hello")
+	                                       ^
+x-encode/encode.go:13:20: SA1014: json.Unmarshal expects to unmarshal into a pointer, but the provided value is not a pointer (staticcheck)
+	json.Unmarshal(b, 1)
+	                  ^
+x-encode/encode.go:14:15: SA1026: trying to marshal unsupported type chan int (staticcheck)
+	json.Marshal(make(chan int))
+	             ^
+x-encode/encode.go:15:17: SA1031: overlapping dst and src (staticcheck)
+	ascii85.Encode(b, b)
+	               ^
+x-encode/encode.go:16:15: SA9005: struct type 'example.com/m/x-encode.hidden' doesn't have any exported fields, nor custom marshaling (staticcheck)
+	json.Marshal(hidden{})
+	             ^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 1
+x-encode/encode.go:12:41: SA1003: value of type string cannot be used with binary.Write (staticcheck)
+	binary.Write(nil, binary.LittleEndian, "hello")
+	                                       ^
+1 issues:
+* staticcheck: 1

@@ -199,3 +199,8 @@ repo-default_config-assign/assign.go:75:2: missing whitespace above this line (i
 	^
 14 issues:
 * wsl_v5: 14
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+7 issues:
+* wsl_v5: 7

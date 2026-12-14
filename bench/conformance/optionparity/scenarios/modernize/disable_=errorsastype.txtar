@@ -51,3 +51,6 @@ repo-errorsastype-dotimport/a.go:10:5: errorsastype: errors.As can be simplified
 	   ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

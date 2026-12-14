@@ -1,0 +1,72 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=ifaceassert is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - ifaceassert
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-methods/methods.go --
+package methods
+
+import (
+	"errors"
+	"reflect"
+)
+
+type value int
+
+func (value) ReadByte() byte { return 0 }
+
+type left interface{ Get() int }
+type right interface{ Get() bool }
+
+func check(v left, x, y error, a, b reflect.Value) {
+	_ = v.(right)
+	var target int
+	errors.As(x, &target)
+	reflect.DeepEqual(x, y)
+	_ = a == b
+}
+-- @recorded --
+exit: 1
+x-methods/methods.go:16:9: ifaceassert: impossible type assertion: no type can implement both example.com/m/x-methods.left and example.com/m/x-methods.right (conflicting types for Get method) (govet)
+	_ = v.(right)
+	       ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-methods/methods.go:16:9: ifaceassert: impossible type assertion: no type can implement both example.com/m/x-methods.left and example.com/m/x-methods.right (conflicting types for Get method) (govet)
+	_ = v.(right)
+	       ^
+1 issues:
+* govet: 1

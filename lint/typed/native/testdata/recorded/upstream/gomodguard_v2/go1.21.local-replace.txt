@@ -1,0 +1,1 @@
+gomodguard_v2 p.go:4:8..0: "import of package `github.com/loc/unused/sub` is blocked because the module has a local replace directive." category="" url=""

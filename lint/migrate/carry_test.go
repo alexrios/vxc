@@ -214,3 +214,48 @@ func TestV1SettingsAreCarriedAsGolangciLintMigrateConvertsThem(t *testing.T) {
 		t.Errorf("Lost() = %v, want the partial unused", res.Lost())
 	}
 }
+
+func TestDelegatedGovetLeavesNoTypedConfiguration(t *testing.T) {
+	for _, settings := range []string{"shadow: {strict: true}", "printf: {funcs: [logf]}, shadow: {strict: true}"} {
+		res, _ := migrated(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n  settings:\n    govet:\n      settings: {"+settings+"}\n")
+		count := 0
+		for _, it := range res.Items {
+			if it.Linter == "govet" {
+				count++
+				if it.Status != Unsupported {
+					t.Errorf("delegated govet also recorded as %s", it.Status)
+				}
+			}
+		}
+		if count != 1 || !slices.Equal(res.Delegate, []string{"govet"}) || strings.Contains(res.Config, "typed:") || strings.Contains(res.Config, "typed-options:") {
+			t.Errorf("items %+v, delegate %v, config:\n%s", res.Items, res.Delegate, res.Config)
+		}
+	}
+}
+
+func TestGovetReadThroughValidatesSettingsAfterVersionSelection(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/m\n\ngo 1.22\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ run, settings, want string }{
+		{"", "loopclosure: {unknown: true}", "must be valid analyzer name"},
+		{"run: {go: \"1.21\"}\n", "loopclosure: {unknown: true}", "analyzer doesn't have settings"},
+		{"", "printf: {funcs: [logf]}", ""},
+		{"", "printf: {unknown: true}", "valid settings: [funcs]"},
+		{"", "copylocks: {unknown: true}", "analyzer doesn't have settings"},
+	} {
+		cfg := "version: \"2\"\n" + tc.run + "linters:\n  default: none\n  enable: [govet]\n  settings:\n    govet:\n      settings: {" + tc.settings + "}\n"
+		if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(cfg), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, ok, err := Golangci(dir, dir)
+		if tc.want == "" {
+			if err != nil || !ok {
+				t.Errorf("%s: read-through failed: %v", cfg, err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "failed to pre-run govet") {
+			t.Errorf("%s: got %v, want a govet configuration error containing %q", cfg, err, tc.want)
+		}
+	}
+}

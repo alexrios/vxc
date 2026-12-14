@@ -1,0 +1,69 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl
+summary: wsl force-case-trailing-whitespace is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+  settings:
+    wsl:
+      force-case-trailing-whitespace: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-cases/cases.go --
+package cases
+
+func switchOn(n int) {
+	switch n {
+	case 1:
+		print(n)
+		print(n)
+	case 2:
+		print(n)
+	}
+}
+-- @recorded --
+exit: 1
+x-cases/cases.go:7:3: case block should end with newline at this size (wsl)
+		print(n)
+		^
+1 issues:
+* wsl: 1
+-- @recorded/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      case-max-lines: 1\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @base/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"
+-- @defaults --
+exit: 1
+x-cases/cases.go:7:3: case block should end with newline at this size (wsl)
+		print(n)
+		^
+1 issues:
+* wsl: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      case-max-lines: 1\n"

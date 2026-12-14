@@ -1,0 +1,4 @@
+dupl copies/a.go:1:1..0: "1-19 lines are duplicate of `copies/b.go:1-19`" category="vxc:line-only:lines:19" url=""
+dupl copies/b.go:1:1..0: "1-19 lines are duplicate of `copies/a.go:1-19`" category="vxc:line-only:lines:19" url=""
+dupl varied/v.go:1:1..0: "1-42 lines are duplicate of `varied/w.go:1-42`" category="vxc:line-only:lines:42" url=""
+dupl varied/w.go:1:1..0: "1-42 lines are duplicate of `varied/v.go:1-42`" category="vxc:line-only:lines:42" url=""

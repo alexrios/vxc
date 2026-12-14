@@ -1,0 +1,1 @@
+funcorder function-order/exported_after_unexported.go:5:1..0: "unexported function \"helper\" should be placed after the exported function \"PublicFunc\"" category="" url="https://github.com/manuelarte/funcorder?tab=readme-ov-file#check-exported-functions-are-placed-before-unexported-functions"

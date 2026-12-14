@@ -114,9 +114,29 @@ linters:
       - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
         linters: [misspell]
       # importas is the name of a linter, not a misspelling of imports.
-      - path: '(^|/)(host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
+      - path: '(^|/)(app/linters(_test)?|host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typed/internal/oracletest/oracle|typed/native/(importas/importas|native)|typedapi/(catalog|settings|settings_importas)|output/golangci_linters|conformance/optionparity/tables)\.go$'
         linters: [misspell]
         text: '`importas` is a misspelling'
+      # ineffassign is ported with the go/ast.Object resolution upstream uses, so the port decides as upstream does; typed objects would change its findings.
+      - path: '(^|/)typed/native/ineffassign/ineffassign\.go$'
+        linters: [staticcheck]
+        text: 'SA1019: go/ast.Object'
+      # These revive rules compare parser object identities just as upstream does, including unresolved identifiers.
+      - path: '(^|/)typed/native/revive/rules/(datarace|import_shadowing|range_val_address)\.go$'
+        linters: [staticcheck]
+        text: 'SA1019: go/ast\.Object'
+      # These functions keep the spelling of go-critic's httpNoBody, returnAfterHttpError and sqlQuery checks.
+      - path: '(^|/)typed/native/gocritic/(rgstdlib|rgsync|sqlquery)\.go$'
+        linters: [revive, staticcheck]
+        text: '(var-naming|ST1003): func (checkHttpNoBody|checkReturnAfterHttpError|newSqlQuery) '
+      # Ruleguard uses log.Printf upstream and changing loggers would change the warnings on stderr.
+      - path: '(^|/)typed/native/gocritic/ruleguard\.go$'
+        linters: [depguard]
+        text: "import 'log' is not allowed from list 'one-logger'"
+      # Spancheck must use the standard logger to reproduce golangci-lint warnings. Its tests capture that logger.
+      - path: '(^|/)(typed/native/spancheck/(spancheck|warnings_test)|app/typedhost/spancheck_test)\.go$'
+        linters: [depguard]
+        text: "import 'log' is not allowed from list 'one-logger'"
       # A nil pattern means no pattern, a nil check result means nothing to check, and a nil staticcheck config means the run keeps reading staticcheck.conf files.
       - path: '(^|/)(host/gomoddirectives|typed/staticcheck|app/check)\.go$'
         linters: [nilnil]

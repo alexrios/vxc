@@ -1,0 +1,62 @@
+diff -ruN a/analyzers/util.go b/analyzers/util.go
+--- a/analyzers/util.go
++++ b/analyzers/util.go
+@@ -211,6 +211,7 @@
+ 
+ 	return &issue.Issue{
+ 		RuleID:     analyzerID,
++		Pos:        pos,
+ 		File:       file.Name(),
+ 		Line:       strconv.Itoa(line),
+ 		Col:        strconv.Itoa(col),
+diff -ruN a/issue/issue.go b/issue/issue.go
+--- a/issue/issue.go
++++ b/issue/issue.go
+@@ -135,6 +135,7 @@
+ 	NoSec        bool              `json:"nosec"`             // true if the issue is nosec
+ 	Suppressions []SuppressionInfo `json:"suppressions"`      // Suppression info of the issue
+ 	Autofix      string            `json:"autofix,omitempty"` // Proposed auto fix the issue
++	Pos          token.Pos         `json:"-"`                 // Position of the node the issue is reported at
+ }
+ 
+ // SuppressionInfo object is to record the kind and the justification that used
+@@ -225,6 +226,9 @@
+ 
+ // New creates a new Issue
+ func New(fobj *token.File, node ast.Node, ruleID, desc string, severity, confidence Score) *Issue {
++	if fobj == nil {
++		return &Issue{}
++	}
+ 	name := fobj.Name()
+ 	var line string
+ 	var col string
+@@ -237,6 +241,10 @@
+ 		col = strconv.Itoa(fobj.Position(node.Pos()).Column)
+ 	}
+ 
++	pos := token.NoPos
++	if node != nil {
++		pos = node.Pos()
++	}
+ 	var code string
+ 	if node == nil {
+ 		code = "invalid AST node provided"
+@@ -252,6 +260,7 @@
+ 	}
+ 
+ 	return &Issue{
++		Pos:        pos,
+ 		File:       name,
+ 		Line:       line,
+ 		Col:        col,
+diff -ruN a/taint/analyzer.go b/taint/analyzer.go
+--- a/taint/analyzer.go
++++ b/taint/analyzer.go
+@@ -117,6 +117,7 @@
+ 
+ 	return &issue.Issue{
+ 		RuleID:     analyzerID,
++		Pos:        pos,
+ 		File:       file.Name(),
+ 		Line:       strconv.Itoa(line),
+ 		Col:        strconv.Itoa(col),

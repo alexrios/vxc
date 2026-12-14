@@ -49,3 +49,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-unread/unread.go:6:23: response body must be closed and consumed (bodyclose)
+	resp, err := http.Get(url)
+	                     ^
+1 issues:
+* bodyclose: 1

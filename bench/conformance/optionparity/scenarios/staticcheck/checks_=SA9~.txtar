@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA9* is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA9*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-numeric/numeric.go --
+package numeric
+
+import "math/rand"
+
+func numbers(x int, n uint8) {
+	_ = 2 / 3
+	_ = -0.0
+	_ = x % 1
+	_ = rand.Intn(1)
+	n <<= 8
+	print(n)
+}
+-- @recorded --
+exit: 1
+x-numeric/numeric.go:10:2: SA9006: shifting 8-bit value by 8 bits will always clear it (staticcheck)
+	n <<= 8
+	^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-numeric/numeric.go:6:6: SA4025: the integer division '2 / 3' results in zero (staticcheck)
+	_ = 2 / 3
+	    ^
+x-numeric/numeric.go:7:6: SA4026: in Go, the floating-point literal '-0.0' is the same as '0.0', it does not produce a negative zero (staticcheck)
+	_ = -0.0
+	    ^
+x-numeric/numeric.go:8:6: SA4028: x % 1 is always zero (staticcheck)
+	_ = x % 1
+	    ^
+x-numeric/numeric.go:9:6: SA4030: math/rand.Intn(n) generates a random value 0 <= x < n; that is, the generated values don't include n; rand.Intn(1) therefore always returns 0 (staticcheck)
+	_ = rand.Intn(1)
+	    ^
+x-numeric/numeric.go:10:2: SA9006: shifting 8-bit value by 8 bits will always clear it (staticcheck)
+	n <<= 8
+	^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 1
+x-numeric/numeric.go:10:2: SA9006: shifting 8-bit value by 8 bits will always clear it (staticcheck)
+	n <<= 8
+	^
+1 issues:
+* staticcheck: 1

@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-cuddlegroup/a.go:6:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if a > b {
+	^
+1 issues:
+* wsl_v5: 1

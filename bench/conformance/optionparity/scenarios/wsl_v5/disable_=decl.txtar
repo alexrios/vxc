@@ -53,3 +53,6 @@ x-cuddledecl/cuddledecl.go:5:2: missing whitespace above this line (never cuddle
 	^
 1 issues:
 * wsl_v5: 1
+-- @defaults --
+exit: 0
+0 issues.

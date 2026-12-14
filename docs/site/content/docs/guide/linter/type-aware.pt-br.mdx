@@ -14,13 +14,13 @@ status: available
 vxlint -rules none -typed all ./...
 ```
 
-{/* i18n-section:7031d103e563 */}
+{/* i18n-section:4a3094ee4c1c */}
 
 ## O que roda
 
 `-typed` aceita um linter ou um grupo: `govet` (os passes que o `govet` do golangci-lint roda por padrão), `staticcheck` (suas verificações SA, S, ST e QF padrão) ou `versatile` (`errstring`, `noskipenv`). Todo outro linter roda sob o nome que tem no golangci-lint. `//nolint:govet` e `//nolint:staticcheck` silenciam seus grupos.
 
-A tabela de [cobertura de linters](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) dá a cada linter um status: native (reimplementado, mesmos achados), hosted (código upstream, sem modificação), partial ou missing (repassado ao golangci-lint quando instalado). Testes de paridade comparam cada achado com o original em cobra, etcd e prometheus. `-typed-off native` roda as portas nos analisadores hospedados: [CLI](/docs/guide/linter/cli).
+Os comandos usam os analisadores nativos da [tabela de cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md). Os testes de paridade comparam os resultados com os analisadores originais. A [referência da CLI](/docs/guide/linter/cli) lista as otimizações que `-typed-off` pode desativar para medição.
 
 {/* i18n-section:fc670f92db5f */}
 

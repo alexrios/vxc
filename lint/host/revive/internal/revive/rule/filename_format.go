@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
@@ -52,7 +53,9 @@ func (*FilenameFormatRule) Name() string {
 	return "filename-format"
 }
 
-var defaultFormat = regexp.MustCompile(`^[_A-Za-z0-9][_A-Za-z0-9-]*\.go$`)
+var defaultFormat = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^[_A-Za-z0-9][_A-Za-z0-9-]*\.go$`)
+})
 
 var _ lint.ConfigurableRule = (*FilenameFormatRule)(nil)
 
@@ -62,7 +65,7 @@ var _ lint.ConfigurableRule = (*FilenameFormatRule)(nil)
 func (r *FilenameFormatRule) Configure(arguments lint.Arguments) error {
 	argsCount := len(arguments)
 	if argsCount == 0 {
-		r.format = defaultFormat
+		r.format = defaultFormat()
 		return nil
 	}
 

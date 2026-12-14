@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-param/param.go:3:8: var a is unused (unused)
+func f(a int) {}
+       ^
+1 issues:
+* unused: 1

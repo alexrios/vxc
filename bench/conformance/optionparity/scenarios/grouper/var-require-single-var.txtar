@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-varsingle/a.go:7:1: should only use a single global 'var' declaration, 2 found (grouper)
+var (
+^
+1 issues:
+* grouper: 1

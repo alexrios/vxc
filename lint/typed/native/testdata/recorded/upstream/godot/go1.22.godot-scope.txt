@@ -1,0 +1,3 @@
+godot example.com/check: both analyzers fail: panic: runtime error: slice bounds out of range [:18] with length 14
+godot get/main.go:48:1..987: "Sentence should start with a capital letter" category="" url="" fix "" [get/main.go:48:1..987 -> "func Example() { // Top level inline comment [INLINE]"]
+godot line/main.go:9:1..279: "Sentence should start with a capital letter" category="" url="" fix "" [line/main.go:9:1..279 -> "//Line main.tpl:100"]

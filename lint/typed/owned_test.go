@@ -15,7 +15,7 @@ func TestOwnedLintersHaveNoHostedTwin(t *testing.T) {
 		if slices.ContainsFunc(host.Linters, func(h host.Linter) bool { return h.Name == name }) {
 			t.Errorf("%s is owned by vxc and still hosted", name)
 		}
-		if r := Registry[name]; r.Analyzer != l.Analyzer || r.Native != nil || r.Linter != name || r.Configure == nil {
+		if r := Registry[name]; r.Analyzer != l.Analyzer || r.Linter != name || r.Configure == nil {
 			t.Errorf("%s: the registry does not run the owned port under its linter name", name)
 		}
 	}

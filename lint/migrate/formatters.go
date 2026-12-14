@@ -13,7 +13,7 @@ func (p *plan) formatterExclusions(d *doc, m map[string]any, source string) {
 				d.err = fmt.Errorf("%s: error in exclude rule #%d: invalid path regex: %w", d.path, i, err)
 			}
 		}
-		p.add(source, "formatters.exclusions.paths", "", Migrated, "applied by vxfmt, or by the golangci-lint run vxlint delegates formatters to")
+		p.add(source, "formatters.exclusions.paths", "", Migrated, "applied by vxfmt and by vxlint when reading the original config")
 	}
 	for _, k := range []string{"generated", "warn-unused"} {
 		if ex[k] != nil {

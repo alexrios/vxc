@@ -86,3 +86,23 @@ import (
 )
 
 var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)
+-- @defaults --
+exit: 1
+x-thirdparty/thirdparty.go:7:1: File is not properly formatted (gci)
+	"example.com/m/x-thirdparty/a"
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-thirdparty/thirdparty.go --
+package thirdparty
+
+import (
+	"fmt"
+	"github.com/example/lib"
+	"golang.org/x/example/pkg"
+	"os"
+
+	"example.com/m/x-thirdparty/a"
+)
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)

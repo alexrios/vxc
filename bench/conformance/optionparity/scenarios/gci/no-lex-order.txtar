@@ -84,3 +84,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-orders/orders.go:6:1: File is not properly formatted (gci)
+	"example.com/m/x-orders/a"
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-orders/orders.go --
+package orders
+
+import (
+	"fmt"
+
+	"example.com/m/x-orders/b"
+
+	"example.com/m/x-orders/a"
+)
+
+var _ = fmt.Sprint(a.V + b.V)

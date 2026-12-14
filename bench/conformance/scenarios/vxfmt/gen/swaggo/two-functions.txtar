@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: each comment group aligns by itself
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// A godoc
+// @Summary  A
+// @Description  long   description
+func A() {}
+
+// B godoc
+// @Description  B
+// @ID  b
+func B() {}

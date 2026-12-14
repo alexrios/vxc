@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/asmdecl/asmdecl.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/asmdecl/asmdecl.go; DO NOT EDIT.
 
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -49,15 +49,15 @@ type asmArch struct {
 	bigEndian bool
 	stack     string
 	lr        bool
-	retPCSize int
 
 	retRegs []string
 
 	writeResult []string
 
-	sizes   types.Sizes
-	intSize int
-	ptrSize int
+	sizes    types.Sizes
+	intSize  int
+	ptrSize  int
+	maxAlign int
 }
 
 type asmFunc struct {
@@ -90,7 +90,6 @@ var (
 	asmArchRISCV64  = asmArch{name: "riscv64", bigEndian: false, stack: "SP", lr: true, retRegs: []string{"X10", "F10"}, writeResult: []string{"ECALL"}}
 	asmArchS390X    = asmArch{name: "s390x", bigEndian: true, stack: "R15", lr: true}
 	asmArchWasm     = asmArch{name: "wasm", bigEndian: false, stack: "SP", lr: false}
-	asmArchWasm32   = asmArch{name: "wasm32", bigEndian: false, stack: "SP", lr: false, retPCSize: 8}
 	asmArchLoong64  = asmArch{name: "loong64", bigEndian: false, stack: "R3", lr: true, retRegs: []string{"R4", "F0"}, writeResult: []string{"SYSCALL"}}
 
 	arches = []*asmArch{
@@ -107,26 +106,17 @@ var (
 		&asmArchRISCV64,
 		&asmArchS390X,
 		&asmArchWasm,
-		&asmArchWasm32,
 		&asmArchLoong64,
 	}
 )
 
-func isWasm(arch string) bool {
-	return arch == "wasm" || arch == "wasm32"
-}
-
 var (
-	asmPlusBuild, asmTEXT, asmDATA, asmNamedFP, asmUnnamedFP, asmSP, asmOpcode, asmWasmOpcode, ppc64Suff, abiSuff *regexp.Regexp
+	asmPlusBuild, asmTEXT, asmDATA, asmNamedFP, asmUnnamedFP, asmSP, asmOpcode, ppc64Suff, abiSuff *regexp.Regexp
 )
 
 var setup = sync.OnceFunc(func() {
 	for _, arch := range arches {
 		arch.sizes = types.SizesFor("gc", arch.name)
-		if arch.sizes == nil && arch.name == "wasm32" {
-
-			arch.sizes = types.SizesFor("gc", "amd64p32")
-		}
 		if arch.sizes == nil {
 
 			arch.sizes = types.SizesFor("gc", "amd64")
@@ -134,9 +124,7 @@ var setup = sync.OnceFunc(func() {
 		}
 		arch.intSize = int(arch.sizes.Sizeof(types.Typ[types.Int]))
 		arch.ptrSize = int(arch.sizes.Sizeof(types.Typ[types.UnsafePointer]))
-		if arch.retPCSize == 0 {
-			arch.retPCSize = arch.intSize
-		}
+		arch.maxAlign = int(arch.sizes.Alignof(types.Typ[types.Int64]))
 	}
 	re := regexp.MustCompile
 	asmPlusBuild = re(`//\s+\+build\s+([^\n]+)`)
@@ -146,7 +134,6 @@ var setup = sync.OnceFunc(func() {
 	asmUnnamedFP = re(`[^+\-0-9](([0-9]+)\(FP\))`)
 	asmSP = re(`[^+\-0-9](([0-9]+)\(([A-Z0-9]+)\))`)
 	asmOpcode = re(`^\s*(?:[A-Z0-9a-z_]+:)?\s*([A-Z]+)\s*([^,]*)(?:,\s*(.*))?`)
-	asmWasmOpcode = re(`^\s*(?:[A-Z0-9a-z_]+:)?\s*([A-Za-z][A-Za-z0-9]*)\s*([^,]*)(?:,\s*(.*))?`)
 	ppc64Suff = re(`([BHWD])(ZU|Z|U|BR)?$`)
 	abiSuff = re(`^(.+)<(ABI.+)>$`)
 })
@@ -298,7 +285,7 @@ Files:
 					}
 				}
 				localSize, _ = strconv.Atoi(m[4])
-				localSize += archDef.retPCSize
+				localSize += archDef.intSize
 				if archDef.lr && !strings.Contains(flag, "NOFRAME") {
 
 					localSize += archDef.intSize
@@ -342,7 +329,7 @@ Files:
 				continue
 			}
 
-			if isWasm(arch) && strings.Contains(line, "CallImport") {
+			if arch == "wasm" && strings.Contains(line, "CallImport") {
 
 				haveRetArg = true
 			}
@@ -614,7 +601,7 @@ func asmParseDecl(pass *analysis.Pass, decl *ast.FuncDecl) map[string]*asmFunc {
 		offset = 0
 		addParams(decl.Type.Params.List, false)
 		if decl.Type.Results != nil && len(decl.Type.Results.List) > 0 {
-			offset += -offset & (arch.ptrSize - 1)
+			offset += -offset & (arch.maxAlign - 1)
 			addParams(decl.Type.Results.List, true)
 		}
 		fn.size = offset
@@ -625,11 +612,7 @@ func asmParseDecl(pass *analysis.Pass, decl *ast.FuncDecl) map[string]*asmFunc {
 }
 
 func asmCheckVar(badf func(string, ...any), fn *asmFunc, line, expr string, off int, v *asmVar, archDef *asmArch) {
-	opcode := asmOpcode
-	if isWasm(fn.arch.name) {
-		opcode = asmWasmOpcode
-	}
-	m := opcode.FindStringSubmatch(line)
+	m := asmOpcode.FindStringSubmatch(line)
 	if m == nil {
 		if !strings.HasPrefix(strings.TrimSpace(line), "//") {
 			badf("cannot find assembly opcode")
@@ -741,17 +724,6 @@ func asmCheckVar(badf func(string, ...any), fn *asmFunc, line, expr string, off 
 			case "MOVW", "MOVWZ", "FMOVS":
 				src = 4
 			case "MOVD", "FMOVD":
-				src = 8
-			}
-		case "wasm", "wasm32":
-			switch op {
-			case "MOVB", "I32Load8S", "I32Load8U", "I64Load8S", "I64Load8U", "I32Store8", "I64Store8":
-				src = 1
-			case "MOVH", "I32Load16S", "I32Load16U", "I64Load16S", "I64Load16U", "I32Store16", "I64Store16":
-				src = 2
-			case "MOVW", "I32Load", "I64Load32S", "I64Load32U", "F32Load", "I32Store", "I64Store32", "F32Store":
-				src = 4
-			case "MOVD", "I64Load", "F64Load", "I64Store", "F64Store":
 				src = 8
 			}
 		}

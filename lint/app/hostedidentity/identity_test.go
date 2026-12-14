@@ -4,7 +4,6 @@ package hostedidentity_test
 
 import (
 	"bytes"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -14,6 +13,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/internal/hostedcase"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
+	"github.com/versatile-sh/vxc/lint/typed"
 )
 
 var knownDivergences = map[string]string{}
@@ -84,28 +84,17 @@ func TestHostedIdentity(t *testing.T) {
 	}
 }
 
-func TestEveryHostedLinterHasAnIdentityCase(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "coverage", "golangci.json"))
-	if err != nil {
-		t.Fatal(err)
+func TestEveryPortedLinterHasAnIdentityCase(t *testing.T) {
+	linters := map[string]bool{}
+	for _, name := range typed.Ported() {
+		linters[typed.Registry[name].Linter] = true
 	}
-	var cov struct {
-		Linters []struct{ Name, Status string }
+	if len(linters) == 0 {
+		t.Fatal("no ported linter in the typed registry")
 	}
-	if err := json.Unmarshal(raw, &cov); err != nil {
-		t.Fatal(err)
-	}
-	hosted := 0
-	for _, l := range cov.Linters {
-		if l.Status != "hosted" {
-			continue
+	for name := range linters {
+		if _, err := os.Stat(filepath.Join("..", "testdata", "identity", name+".txtar")); err != nil {
+			t.Errorf("ported linter %s has no testdata/identity/%s.txtar: %v", name, name, err)
 		}
-		hosted++
-		if _, err := os.Stat(filepath.Join("..", "testdata", "identity", l.Name+".txtar")); err != nil {
-			t.Errorf("hosted linter %s has no testdata/identity/%s.txtar", l.Name, l.Name)
-		}
-	}
-	if hosted == 0 {
-		t.Fatal("no hosted linter found in coverage/golangci.json")
 	}
 }

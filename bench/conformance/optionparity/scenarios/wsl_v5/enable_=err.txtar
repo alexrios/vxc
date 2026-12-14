@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-with_config-err_only/err_only.go:7:1: unnecessary whitespace (err) (wsl_v5)
+
+^
+1 issues:
+* wsl_v5: 1

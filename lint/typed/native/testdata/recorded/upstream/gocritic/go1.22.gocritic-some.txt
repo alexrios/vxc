@@ -1,0 +1,46 @@
+gocritic appendAssign/negative_tests.go:39:14..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [appendAssign/negative_tests.go:39:14..673 -> "xs"]
+gocritic appendAssign/negative_tests.go:60:16..0: "unslice: could simplify (*xs)[:] to (*xs)" category="" url="" fix "" [appendAssign/negative_tests.go:60:16..1515 -> "(*xs)"]
+gocritic appendAssign/negative_tests.go:83:15..0: "unslice: could simplify v2[:] to v2" category="" url="" fix "" [appendAssign/negative_tests.go:83:15..2080 -> "v2"]
+gocritic appendAssign/positive_tests.go:10:7..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:13:14..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:15:26..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:15:33..0: "unslice: could simplify ys[:] to ys" category="" url="" fix "" [appendAssign/positive_tests.go:15:33..822 -> "ys"]
+gocritic appendAssign/positive_tests.go:22:17..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:24:17..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:28:16..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:33:8..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:35:9..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:39:8..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic appendAssign/positive_tests.go:8:7..0: "appendAssign: append result not assigned to the same slice" category="" url=""
+gocritic elseif/positive_tests.go:18:10..0: "elseif: can replace 'else {if cond {}}' with 'else if cond {}'" category="" url=""
+gocritic elseif/positive_tests.go:8:9..0: "elseif: can replace 'else {if cond {}}' with 'else if cond {}'" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:12:2..0: "typeSwitchVar: 2 cases can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:28:2..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:48:2..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:63:3..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:71:3..0: "typeSwitchVar: 2 cases can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:79:3..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:89:2..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:92:3..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic typeSwitchVar/positive_tests.go:95:4..0: "typeSwitchVar: 1 case can benefit from type switch with assignment" category="" url=""
+gocritic unslice/positive_tests.go:11:6..0: "unslice: could simplify xs[:][:] to xs[:]" category="" url="" fix "" [unslice/positive_tests.go:11:6..351 -> "xs[:]"]
+gocritic unslice/positive_tests.go:11:6..0: "unslice: could simplify xs[:][:][:] to xs[:][:]" category="" url="" fix "" [unslice/positive_tests.go:11:6..354 -> "xs[:][:]"]
+gocritic unslice/positive_tests.go:18:6..0: "unslice: could simplify s[:] to s" category="" url="" fix "" [unslice/positive_tests.go:18:6..621 -> "s"]
+gocritic unslice/positive_tests.go:22:6..0: "unslice: could simplify s[:] to s" category="" url="" fix "" [unslice/positive_tests.go:22:6..819 -> "s"]
+gocritic unslice/positive_tests.go:22:6..0: "unslice: could simplify s[:][:] to s[:]" category="" url="" fix "" [unslice/positive_tests.go:22:6..822 -> "s[:]"]
+gocritic unslice/positive_tests.go:27:6..0: "unslice: could simplify s[:] to s" category="" url="" fix "" [unslice/positive_tests.go:27:6..1113 -> "s"]
+gocritic unslice/positive_tests.go:27:6..0: "unslice: could simplify s[:][:] to s[:]" category="" url="" fix "" [unslice/positive_tests.go:27:6..1116 -> "s[:]"]
+gocritic unslice/positive_tests.go:27:6..0: "unslice: could simplify s[:][:][:] to s[:][:]" category="" url="" fix "" [unslice/positive_tests.go:27:6..1119 -> "s[:][:]"]
+gocritic unslice/positive_tests.go:36:15..0: "unslice: could simplify ys[:] to ys" category="" url="" fix "" [unslice/positive_tests.go:36:15..1487 -> "ys"]
+gocritic unslice/positive_tests.go:36:8..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:36:8..1480 -> "xs"]
+gocritic unslice/positive_tests.go:41:7..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:41:7..1718 -> "xs"]
+gocritic unslice/positive_tests.go:46:7..0: "unslice: could simplify xs[0][:] to xs[0]" category="" url="" fix "" [unslice/positive_tests.go:46:7..1915 -> "xs[0]"]
+gocritic unslice/positive_tests.go:51:7..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:51:7..2110 -> "xs"]
+gocritic unslice/positive_tests.go:56:7..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:56:7..2301 -> "xs"]
+gocritic unslice/positive_tests.go:60:7..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:60:7..2509 -> "xs"]
+gocritic unslice/positive_tests.go:60:7..0: "unslice: could simplify xs[:][:] to xs[:]" category="" url="" fix "" [unslice/positive_tests.go:60:7..2512 -> "xs[:]"]
+gocritic unslice/positive_tests.go:65:7..0: "unslice: could simplify xs[:] to xs" category="" url="" fix "" [unslice/positive_tests.go:65:7..2818 -> "xs"]
+gocritic unslice/positive_tests.go:65:7..0: "unslice: could simplify xs[:][:] to xs[:]" category="" url="" fix "" [unslice/positive_tests.go:65:7..2821 -> "xs[:]"]
+gocritic unslice/positive_tests.go:65:7..0: "unslice: could simplify xs[:][:][:] to xs[:][:]" category="" url="" fix "" [unslice/positive_tests.go:65:7..2824 -> "xs[:][:]"]
+gocritic unslice/positive_tests.go:70:7..0: "unslice: could simplify xs[\"0\"][0][:] to xs[\"0\"][0]" category="" url="" fix "" [unslice/positive_tests.go:70:7..3153 -> "xs[\"0\"][0]"]
+gocritic unslice/positive_tests.go:7:6..0: "unslice: could simplify xs[:][:] to xs[:]" category="" url="" fix "" [unslice/positive_tests.go:7:6..125 -> "xs[:]"]

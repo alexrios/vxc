@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA2003 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA2003
+          - -SA2003
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-sync/sync.go --
+package locking
+
+import "sync"
+
+func lock(wg *sync.WaitGroup, x *sync.Mutex, p *sync.Pool, s []int) {
+	go func() {
+		wg.Add(1)
+		print(1)
+	}()
+	x.Lock()
+	x.Unlock()
+	x.Lock()
+	defer x.Lock()
+	p.Put(s)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-sync/sync.go:7:3: SA2000: should call wg.Add(1) before starting the goroutine to avoid a race (staticcheck)
+		wg.Add(1)
+		^
+x-sync/sync.go:11:2: SA2001: empty critical section (staticcheck)
+	x.Unlock()
+	^
+x-sync/sync.go:13:2: SA2003: deferring Lock right after having locked already; did you mean to defer Unlock? (staticcheck)
+	defer x.Lock()
+	^
+x-sync/sync.go:14:8: SA6002: argument should be pointer-like to avoid allocations (staticcheck)
+	p.Put(s)
+	      ^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

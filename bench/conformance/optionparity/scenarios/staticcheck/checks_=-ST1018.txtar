@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-ST1018 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1018
+          - -ST1018
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-style/style.go --
+package style
+
+func order(n int) {
+	switch n {
+	case 1:
+	default:
+	case 2:
+	}
+}
+
+var hidden = "zero​width"
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-style/style.go:6:2: ST1015: default case should be first or last in switch statement (staticcheck)
+	default:
+	^
+x-style/style.go:11:14: ST1018: string literal contains the Unicode format character U+200B, consider using the '\u200b' escape sequence instead (staticcheck)
+var hidden = "zero​width"
+             ^
+2 issues:
+* staticcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

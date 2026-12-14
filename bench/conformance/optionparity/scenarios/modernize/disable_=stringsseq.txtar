@@ -94,3 +94,6 @@ repo-fieldsseq/fieldsseq.go:30:12: stringsseq: Ranging over FieldsSeq is more ef
 		         ^
 5 issues:
 * modernize: 5
+-- @defaults --
+exit: 0
+0 issues.

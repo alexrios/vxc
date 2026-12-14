@@ -1,0 +1,6 @@
+copylocks Lock/Lock.go:10:16..98: "byValue passes lock by value: example.com/Lock.guarded contains sync.Mutex" category="" url=""
+copylocks Lock/Lock.go:19:7..236: "assignment copies lock value to h: example.com/Lock.guarded contains sync.Mutex" category="" url=""
+copylocks Lock/Lock.go:20:6..289: "assignment copies lock value to _: example.com/Lock.guarded contains sync.Mutex" category="" url=""
+copylocks Lock/Lock.go:24:9..0: "range var g copies lock: example.com/Lock.guarded contains sync.Mutex" category="" url=""
+copylocks Lock/Lock.go:30:10..482: "call of byValue copies lock value: example.com/Lock.guarded contains sync.Mutex" category="" url=""
+copylocks Lock/Lock.go:33:14..560: "wait passes lock by value: sync.WaitGroup contains sync.noCopy" category="" url=""

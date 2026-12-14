@@ -1,0 +1,203 @@
+Single-rule fixtures for the gosec rules whose findings share a line with another rule in the oracle fixtures, or need a
+stub of golang.org/x/crypto to type-check, and a go directive below 1.22 so G601 runs.
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- g106/a.go --
+package main
+
+import "golang.org/x/crypto/ssh"
+
+func f() {
+	_ = ssh.InsecureIgnoreHostKey()
+}
+-- g109/a.go --
+package main
+
+import (
+	"math"
+	"strconv"
+)
+
+func f() {
+	n, _ := strconv.Atoi("1")
+	if n < math.MaxInt32 && n > math.MinInt32 {
+		_ = int32(n)
+	}
+}
+-- g304/a.go --
+package main
+
+import "os"
+
+func f(p string) {
+	_, _ = os.Open(p)
+}
+-- g306/a.go --
+package main
+
+import "os"
+
+func f() {
+	_ = os.WriteFile("f", nil, 0o644)
+}
+-- g307/a.go --
+package main
+
+import "os"
+
+func f() {
+	_, _ = os.Create("f")
+}
+-- g406/a.go --
+package main
+
+import "golang.org/x/crypto/md4"
+
+func f() {
+	_ = md4.New()
+}
+-- g507/a.go --
+package main
+
+import "golang.org/x/crypto/ripemd160"
+
+func f() {
+	_ = ripemd160.New()
+}
+-- g702/a.go --
+package main
+
+import (
+	"os"
+	"os/exec"
+)
+
+func f() {
+	_ = exec.Command("sh", "-c", os.Args[1])
+}
+-- g701/a.go --
+package main
+
+import (
+	"database/sql"
+	"os"
+)
+
+func f(db *sql.DB) {
+	_, _ = db.Query(os.Args[1])
+}
+-- g601/a.go --
+package main
+
+var vector []*string
+
+func f() {
+	for _, item := range []string{"A", "B"} {
+		vector = append(vector, &item)
+	}
+}
+-- g408/a.go --
+package main
+
+// Mock ssh types for testing
+type PublicKey interface {
+	Marshal() []byte
+}
+
+type ConnMetadata interface {
+	User() string
+}
+
+type Permissions struct {
+	Extensions map[string]string
+}
+
+type ServerConfig struct {
+	PublicKeyCallback func(ConnMetadata, PublicKey) (*Permissions, error)
+}
+
+var lastKey PublicKey
+
+func setupServer() {
+	config := &ServerConfig{}
+	config.PublicKeyCallback = func(conn ConnMetadata, key PublicKey) (*Permissions, error) { //@ diag("G408: Stateful misuse of ssh.PublicKeyCallback leading to auth bypass")
+		lastKey = key
+		return &Permissions{}, nil
+	}
+	_ = config
+}
+-- g303/a.go --
+package main
+
+import "os"
+
+func f() {
+	_ = os.WriteFile("/tmp/f", nil, 0o600)
+}
+-- g305/a.go --
+package main
+
+import (
+	"archive/zip"
+	"path/filepath"
+)
+
+func f(z *zip.File) {
+	_ = filepath.Join("d", z.Name)
+}
+-- g704/a.go --
+package main
+
+import (
+	"net/http"
+	"os"
+)
+
+func f() {
+	req, _ := http.NewRequest("GET", os.Args[1], nil)
+	_, _ = http.DefaultClient.Do(req)
+}
+-- g201/a.go --
+package main
+
+import (
+	"database/sql"
+	"fmt"
+)
+
+func f(db *sql.DB, n string) {
+	q := fmt.Sprintf("SELECT * FROM t WHERE n = '%s'", n)
+	_, _ = db.Query(q)
+}

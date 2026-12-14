@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-typeparam/typeparam.go:5:8: type parameter name 'T' is too short for the scope of its usage (varnamelen)
+func F[T any](value T) {
+       ^
+1 issues:
+* varnamelen: 1

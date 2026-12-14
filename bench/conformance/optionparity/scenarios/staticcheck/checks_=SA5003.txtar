@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA5003 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA5003
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-forever/forever.go --
+package forever
+
+func spin() {
+	for {
+	}
+}
+func hold() {
+	for {
+		defer println()
+	}
+}
+func poll(ch chan int) {
+	for {
+		select {
+		case <-ch:
+			print(1)
+		default:
+		}
+	}
+}
+-- @recorded --
+exit: 1
+x-forever/forever.go:9:3: SA5003: defers in this infinite loop will never run (staticcheck)
+		defer println()
+		^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-forever/forever.go:4:2: SA5002: this loop will spin, using 100% CPU (staticcheck)
+	for {
+	^
+x-forever/forever.go:9:3: SA5003: defers in this infinite loop will never run (staticcheck)
+		defer println()
+		^
+x-forever/forever.go:17:3: SA5004: should not have an empty default case in a for+select loop; the loop will spin (staticcheck)
+		default:
+		^
+3 issues:
+* staticcheck: 3
+-- @defaults --
+exit: 1
+x-forever/forever.go:9:3: SA5003: defers in this infinite loop will never run (staticcheck)
+		defer println()
+		^
+1 issues:
+* staticcheck: 1

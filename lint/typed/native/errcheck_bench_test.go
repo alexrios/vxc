@@ -7,6 +7,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/packages"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	"github.com/versatile-sh/vxc/lint/typed/native/errcheck"
 )
 
@@ -31,7 +32,7 @@ func BenchmarkErrcheck(b *testing.B) {
 	for _, c := range []struct {
 		name string
 		a    *analysis.Analyzer
-	}{{"hosted", hosted["errcheck"]}, {"native", errcheck.Analyzer}} {
+	}{{"hosted", oracletest.HostedAnalyzer("errcheck")}, {"native", errcheck.Analyzer}} {
 		b.Run(c.name, func(b *testing.B) {
 			b.ReportAllocs()
 			found := 0

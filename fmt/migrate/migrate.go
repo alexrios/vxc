@@ -45,7 +45,9 @@ type Result struct {
 	Written string `json:"written,omitempty"`
 	RunGo   string `json:"-"`
 
-	BuildTags []string `json:"-"`
+	BuildTags        []string `json:"-"`
+	RelativePathMode string   `json:"-"`
+	NoTests          bool     `json:"-"`
 }
 
 type v2File struct {
@@ -70,6 +72,7 @@ type v2File struct {
 
 type runSection struct {
 	Go               string   `yaml:"go"`
+	Tests            *bool    `yaml:"tests"`
 	BuildTags        []string `yaml:"build-tags"`
 	RelativePathMode string   `yaml:"relative-path-mode"`
 }
@@ -104,7 +107,7 @@ func migrate(path string, fallback bool) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	r := &Result{Source: path, Version: "1", RunGo: f.Run.Go, BuildTags: f.Run.BuildTags}
+	r := &Result{Source: path, Version: "1", RunGo: f.Run.Go, BuildTags: f.Run.BuildTags, RelativePathMode: f.Run.RelativePathMode, NoTests: f.Run.Tests != nil && !*f.Run.Tests}
 	cfg := &config.Config{}
 	settings := f.Formatters.Settings
 	v2 := strings.HasPrefix(f.Version, "2")

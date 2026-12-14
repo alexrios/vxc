@@ -63,3 +63,6 @@ func G(b B) B {
 		Aaaaaaaaaaaaa().
 		Aaaaaaaaaaaaa()
 }
+-- @defaults --
+exit: 0
+0 issues.

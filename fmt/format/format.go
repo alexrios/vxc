@@ -17,6 +17,7 @@ import (
 
 	gciconfig "github.com/daixiang0/gci/pkg/config"
 	"github.com/versatile-sh/vxc/fmt/internal/gcicore"
+	"github.com/versatile-sh/vxc/fmt/internal/swaggo"
 	gofumpt "mvdan.cc/gofumpt/format"
 
 	"github.com/versatile-sh/vxc/fmt/gomod"
@@ -47,12 +48,20 @@ type GoImports struct {
 	FormatOnly  bool
 }
 
+// Swaggo configures the swaggo stage; LocalPrefix is the goimports local-prefixes setting, which golangci-lint holds in a global that
+// swaggo's imports pass reads whether or not goimports is enabled.
+type Swaggo struct {
+	LocalPrefix string
+	InPlace     bool
+}
+
 // Pipeline is the enabled formatters (nil: disabled) and their settings. Exact runs each with no shortcut; TokenCheck tries a
 // proof first; ListOnly skips the output of a changed file; Warn logs a failing formatter and keeps the text, as golangci-lint fmt.
 type Pipeline struct {
 	GoFmt      *GoFmt
 	GoFumpt    *GoFumpt
 	GoImports  *GoImports
+	Swaggo     *Swaggo
 	Gci        *gciconfig.Config
 	Golines    *lines.Config
 	Project    *gomod.Project
@@ -107,6 +116,11 @@ func (p *Pipeline) File(ctx context.Context, filename string, src []byte, explic
 
 // FileWith is File with the token check on c, a worker's own Checker; a nil c checks with a fresh one.
 func (p *Pipeline) FileWith(ctx context.Context, c *Checker, filename string, src []byte, explicit, fragment bool) (res Result, err error) {
+	if p.Swaggo != nil && !p.Exact {
+		exact := *p
+		exact.Exact = true
+		p = &exact
+	}
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s: formatter panic: %v", filename, r)
@@ -394,6 +408,24 @@ func (p *Pipeline) chain(ctx context.Context, c *Checker, filename string, src [
 			tree, printed = nil, !p.Exact
 		}
 	}
+	if p.Swaggo != nil {
+		annotate := swaggo.Annotations
+		if p.Swaggo.InPlace {
+			annotate = swaggo.AnnotationsInPlace
+		}
+		next, err := annotate(filename, data)
+		if err == nil {
+			opt := &goimports.Options{LocalPrefix: p.Swaggo.LocalPrefix, Comments: true, TabIndent: true, TabWidth: 8}
+			next, err = goimports.Process(ctx, filename, next, opt, p.Source, p.Project.Env.GOROOT)
+		}
+		if err = p.soften(warns, "swaggo", filename, data, err); err != nil {
+			return nil, err
+		}
+		if next != nil {
+			data = next
+		}
+		tree, printed = nil, !p.Exact
+	}
 	if p.Gci != nil {
 		if printed && tree == nil {
 			tree = p.parseTree(c, filename, data)
@@ -432,11 +464,8 @@ func (p *Pipeline) soften(warns *[]string, name, filename string, data []byte, e
 		return err
 	}
 	msg := err.Error()
-	switch name {
-	case "gofumpt":
+	if name == "gofumpt" {
 		msg = strings.TrimPrefix(msg, filename+":")
-	case "golines":
-		msg = "error formatting source: " + msg
 	}
 	*warns = append(*warns, "("+name+") formatting file "+filename+": "+msg)
 	return nil

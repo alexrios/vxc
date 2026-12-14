@@ -1,0 +1,147 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint options.start-with-name.include-unexported is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      options:
+          start-with-name:
+              include-unexported: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-start_with_name_exclude_unexported/good.go --
+package strict
+
+// (BG: bad godoc)
+
+// godoc
+const fooBG = 0
+
+// godoc
+var owlBG = 0
+
+// godoc
+type catBG int
+
+// godoc
+func yoloBG() {}
+
+// Bad godoc, but should be ignored due to blank identifier.
+var _ = 0
+
+// Bad godoc but should be ignored since the receiver base type is unexported.
+func (catBG) Foo() {}
+-- repo-go1.22-start_with_name_exclude_unexported/good_pkg_test.go --
+package strict_test
+
+// (BG: bad godoc)
+
+// godoc
+const testFooBG = 0
+
+// godoc
+var testOwlBG = 0
+
+// godoc
+type testCatBG int
+
+// godoc
+func testYoloBG() {}
+
+// Bad godoc, but should be ignored due to blank identifier.
+var _ = 0
+-- repo-go1.22-start_with_name_exclude_unexported/good_test.go --
+package strict
+
+// (BG: bad godoc)
+
+// godoc
+const testFooBG = 0
+
+// godoc
+var testOwlBG = 0
+
+// godoc
+type testCatBG int
+
+// godoc
+func testYoloBG() {}
+
+// Bad godoc, but should be ignored due to blank identifier.
+var _ = 0
+-- @recorded --
+exit: 1
+repo-go1.22-start_with_name_exclude_unexported/good.go:1:9: package should have a godoc ("strict") (godoclint)
+package strict
+        ^
+repo-go1.22-start_with_name_exclude_unexported/good.go:5:1: godoc should start with symbol name ("fooBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:8:1: godoc should start with symbol name ("owlBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:11:1: godoc should start with symbol name ("catBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:14:1: godoc should start with symbol name ("yoloBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:20:1: godoc should start with symbol name ("Foo") (godoclint)
+// Bad godoc but should be ignored since the receiver base type is unexported.
+^
+6 issues:
+* godoclint: 6
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      options:
+          start-with-name: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.22-start_with_name_exclude_unexported/good.go:1:9: package should have a godoc ("strict") (godoclint)
+package strict
+        ^
+1 issues:
+* godoclint: 1
+-- @defaults --
+exit: 1
+repo-go1.22-start_with_name_exclude_unexported/good.go:1:9: package should have a godoc ("strict") (godoclint)
+package strict
+        ^
+repo-go1.22-start_with_name_exclude_unexported/good.go:5:1: godoc should start with symbol name ("fooBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:8:1: godoc should start with symbol name ("owlBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:11:1: godoc should start with symbol name ("catBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:14:1: godoc should start with symbol name ("yoloBG") (godoclint)
+// godoc
+^
+repo-go1.22-start_with_name_exclude_unexported/good.go:20:1: godoc should start with symbol name ("Foo") (godoclint)
+// Bad godoc but should be ignored since the receiver base type is unexported.
+^
+6 issues:
+* godoclint: 6

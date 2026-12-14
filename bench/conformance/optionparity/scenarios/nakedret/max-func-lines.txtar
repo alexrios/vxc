@@ -1,0 +1,142 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nakedret
+summary: nakedret max-func-lines is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nakedret]
+  settings:
+    nakedret:
+      max-func-lines: 0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-nakedret/nakedret.go --
+//golangcitest:args -Enakedret
+package testdata
+
+import "fmt"
+
+func NakedretIssue() (a int, b string) {
+	if a > 0 {
+		return // want "naked return in func `NakedretIssue` with 33 lines of code"
+	}
+
+	fmt.Println("nakedret")
+
+	if b == "" {
+		return 0, "0"
+	}
+
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+
+	// len of this function is 33
+	return // want "naked return in func `NakedretIssue` with 33 lines of code"
+}
+
+func NoNakedretIssue() (a int, b string) {
+	if a > 0 {
+		return
+	}
+
+	if b == "" {
+		return 0, "0"
+	}
+
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+	// ...
+
+	// len of this function is 30
+	return
+}
+-- @recorded --
+exit: 1
+up-nakedret/nakedret.go:8:3: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+		return // want "naked return in func `NakedretIssue` with 33 lines of code"
+		^
+up-nakedret/nakedret.go:38:2: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+	return // want "naked return in func `NakedretIssue` with 33 lines of code"
+	^
+up-nakedret/nakedret.go:43:3: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+		return
+		^
+up-nakedret/nakedret.go:70:2: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+	return
+	^
+4 issues:
+* nakedret: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nakedret]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-nakedret/nakedret.go:8:3: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+		return // want "naked return in func `NakedretIssue` with 33 lines of code"
+		^
+up-nakedret/nakedret.go:38:2: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+	return // want "naked return in func `NakedretIssue` with 33 lines of code"
+	^
+2 issues:
+* nakedret: 2
+-- @defaults --
+exit: 1
+up-nakedret/nakedret.go:8:3: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+		return // want "naked return in func `NakedretIssue` with 33 lines of code"
+		^
+up-nakedret/nakedret.go:38:2: naked return in func `NakedretIssue` with 33 lines of code (nakedret)
+	return // want "naked return in func `NakedretIssue` with 33 lines of code"
+	^
+up-nakedret/nakedret.go:43:3: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+		return
+		^
+up-nakedret/nakedret.go:70:2: naked return in func `NoNakedretIssue` with 30 lines of code (nakedret)
+	return
+	^
+4 issues:
+* nakedret: 4

@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-camel/camel.go:6:19: keys should be written in snake_case (sloglint)
+	slog.Info("msg", "userId", 1)
+	                 ^
+1 issues:
+* sloglint: 1

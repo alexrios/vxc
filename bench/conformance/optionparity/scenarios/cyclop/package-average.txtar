@@ -73,3 +73,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-branches/branches.go:1:1: the average complexity for the package branches is 6.000000, max is 0.500000 (cyclop)
+package branches
+^
+1 issues:
+* cyclop: 1

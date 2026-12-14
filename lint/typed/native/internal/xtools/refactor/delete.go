@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/delete.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/delete.go; DO NOT EDIT.
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -113,18 +113,14 @@ func deleteVarFromAssignStmt(tokFile *token.File, info *types.Info, curIdent ins
 		assign  = curStmt.Node().(*ast.AssignStmt)
 	)
 
-	if assign.Tok != token.DEFINE && assign.Tok != token.ASSIGN {
-		return nil
-	}
-
-	assignsOtherLHS := slices.ContainsFunc(assign.Lhs, func(lhs ast.Expr) bool {
+	declaresOtherNames := slices.ContainsFunc(assign.Lhs, func(lhs ast.Expr) bool {
 		lhsId, ok := lhs.(*ast.Ident)
-		return !ok || (lhsId != id && lhsId.Name != "_")
+		return ok && lhsId != id && lhsId.Name != "_"
 	})
 	noRHSEffects := !slices.ContainsFunc(assign.Rhs, func(rhs ast.Expr) bool {
 		return !typesinternal.NoEffects(info, rhs)
 	})
-	if !assignsOtherLHS && noRHSEffects {
+	if !declaresOtherNames && noRHSEffects {
 
 		if edits := DeleteStmt(tokFile, curStmt); edits != nil {
 			return edits
@@ -132,44 +128,14 @@ func deleteVarFromAssignStmt(tokFile *token.File, info *types.Info, curIdent ins
 
 	}
 
-	if !assignsOtherLHS && len(assign.Rhs) == 1 && isValidExprStmt(info, assign.Rhs[0]) {
-		return []Edit{{
-			Pos: assign.Pos(),
-			End: assign.Rhs[0].Pos(),
-		}}
-	}
-
-	var edits []Edit
 	index := curIdent.ParentEdgeIndex()
 	if len(assign.Lhs) > 1 &&
 		len(assign.Lhs) == len(assign.Rhs) &&
 		typesinternal.NoEffects(info, assign.Rhs[index]) {
 
-		if !assignsOtherLHS && len(assign.Lhs) == 2 && isValidExprStmt(info, assign.Rhs[1-index]) {
-			if index == 1 {
-
-				return []Edit{
-					{
-						Pos: assign.Pos(),
-						End: assign.Rhs[0].Pos(),
-					},
-					{
-						Pos: assign.Rhs[0].End(),
-						End: assign.Rhs[1].End(),
-					},
-				}
-			} else {
-
-				return []Edit{{
-					Pos: assign.Pos(),
-					End: assign.Rhs[1].Pos(),
-				}}
-			}
-		}
-
 		if index == len(assign.Lhs)-1 {
 
-			edits = []Edit{
+			return []Edit{
 				{
 					Pos: assign.Lhs[index-1].End(),
 					End: assign.Lhs[index].End(),
@@ -181,7 +147,7 @@ func deleteVarFromAssignStmt(tokFile *token.File, info *types.Info, curIdent ins
 			}
 		} else {
 
-			edits = []Edit{
+			return []Edit{
 				{
 					Pos: assign.Lhs[index].Pos(),
 					End: assign.Lhs[index+1].Pos(),
@@ -192,51 +158,23 @@ func deleteVarFromAssignStmt(tokFile *token.File, info *types.Info, curIdent ins
 				},
 			}
 		}
-	} else {
-
-		edits = []Edit{{
-			Pos:     id.Pos(),
-			End:     id.End(),
-			NewText: []byte("_"),
-		}}
 	}
 
-	if assign.Tok == token.DEFINE {
-		declaresOtherNames := slices.ContainsFunc(assign.Lhs, func(lhs ast.Expr) bool {
-			lhsId, ok := lhs.(*ast.Ident)
-			return ok && lhsId != id && lhsId.Name != "_" && info.Defs[lhsId] != nil
+	edits := []Edit{{
+		Pos:     id.Pos(),
+		End:     id.End(),
+		NewText: []byte("_"),
+	}}
+
+	if !declaresOtherNames {
+		edits = append(edits, Edit{
+			Pos:     assign.TokPos,
+			End:     assign.TokPos + token.Pos(len(":=")),
+			NewText: []byte("="),
 		})
-		if !declaresOtherNames {
-			edits = append(edits, Edit{
-				Pos:     assign.TokPos,
-				End:     assign.TokPos + token.Pos(len(":=")),
-				NewText: []byte("="),
-			})
-		}
 	}
 
 	return edits
-}
-
-func isValidExprStmt(info *types.Info, expr ast.Expr) bool {
-	switch expr := ast.Unparen(expr).(type) {
-	case *ast.CallExpr:
-		if info.Types[expr.Fun].IsType() {
-			return false
-		}
-		if b, ok := typesinternal.Callee(info, expr).(*types.Builtin); ok {
-			switch b.Name() {
-			case "clear", "close", "copy", "delete", "panic", "print", "println", "recover":
-				return true
-			default:
-				return false
-			}
-		}
-		return true
-	case *ast.UnaryExpr:
-		return expr.Op == token.ARROW
-	}
-	return false
 }
 
 func DeleteSpec(tokFile *token.File, curSpec inspector.Cursor) []Edit {
@@ -485,55 +423,6 @@ func DeleteUnusedVars(index *typeindex.Index, info *types.Info, tokFile *token.F
 		}
 	}
 	return edits
-}
-
-func DeleteStructField(curId inspector.Cursor) []Edit {
-	ek, nameIndex := curId.ParentEdge()
-	if ek != edge.Field_Names {
-		panic("not a field name")
-	}
-	curField := curId.Parent()
-	_, fieldIndex := curField.ParentEdge()
-	curList := curField.Parent()
-	if curList.ParentEdgeKind() != edge.StructType_Fields {
-		panic("not a struct field")
-	}
-
-	var (
-		fields = curList.Node().(*ast.FieldList).List
-		field  = fields[fieldIndex]
-		pos    token.Pos
-		end    token.Pos
-	)
-	switch {
-	case len(field.Names) > 1 && nameIndex == 0:
-
-		pos, end = field.Names[0].Pos(), field.Names[1].Pos()
-
-	case len(field.Names) > 1:
-
-		pos, end = field.Names[nameIndex-1].End(), field.Names[nameIndex].End()
-
-	default:
-
-		pos, end = field.Pos(), field.End()
-		if field.Doc != nil {
-			pos = field.Doc.Pos()
-		}
-		if fieldIndex < len(fields)-1 {
-
-			next := fields[fieldIndex+1]
-			end = next.Pos()
-			if next.Doc != nil {
-				end = next.Doc.Pos()
-			}
-		} else if field.Comment != nil {
-
-			end = field.Comment.End()
-		}
-
-	}
-	return []Edit{{Pos: pos, End: end}}
 }
 
 func eolComment(n ast.Node) *ast.CommentGroup {

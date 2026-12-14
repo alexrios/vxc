@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity prealloc
+summary: prealloc simple is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [prealloc]
+  settings:
+    prealloc:
+      simple: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-skipping/skipping.go --
+package skipping
+
+func Skip(in []int) []int {
+	var out []int
+	for _, v := range in {
+		if v < 0 {
+			continue
+		}
+		out = append(out, v)
+	}
+	return out
+}
+-- @recorded --
+exit: 1
+x-skipping/skipping.go:4:6: Consider preallocating out with capacity len(in) (prealloc)
+	var out []int
+	    ^
+1 issues:
+* prealloc: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [prealloc]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-skipping/skipping.go:4:6: Consider preallocating out with capacity len(in) (prealloc)
+	var out []int
+	    ^
+1 issues:
+* prealloc: 1

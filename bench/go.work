@@ -17,5 +17,6 @@ replace (
 	github.com/versatile-sh/vxc/parser v0.4.0 => ../parser
 	github.com/versatile-sh/vxc/test v0.4.0 => ../test
 	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0 => ../tools/staticcheck
+	golang.org/x/tools v0.53.0 => golang.org/x/tools v0.52.0
 	mvdan.cc/gofumpt v0.12.0 => ../tools/vendor/mvdan.cc/gofumpt
 )

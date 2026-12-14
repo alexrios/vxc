@@ -1,0 +1,71 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=S1033 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S1033
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-maps/maps.go --
+package maps
+
+func update(m map[string]int, b []byte) {
+	if _, ok := m["x"]; ok {
+		delete(m, "x")
+	}
+	if _, ok := m["k"]; ok {
+		m["k"]++
+	} else {
+		m["k"] = 1
+	}
+	k := string(b)
+	print(m[k])
+}
+-- @recorded --
+exit: 1
+x-maps/maps.go:4:2: S1033: unnecessary guard around call to delete (staticcheck)
+	if _, ok := m["x"]; ok {
+	^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-maps/maps.go:4:2: S1033: unnecessary guard around call to delete (staticcheck)
+	if _, ok := m["x"]; ok {
+	^
+x-maps/maps.go:7:2: S1036: unnecessary guard around map access (staticcheck)
+	if _, ok := m["k"]; ok {
+	^
+x-maps/maps.go:12:7: SA6001: m[string(key)] would be more efficient than k := string(key); m[k] (staticcheck)
+	k := string(b)
+	     ^
+3 issues:
+* staticcheck: 3
+-- @defaults --
+exit: 1
+x-maps/maps.go:4:2: S1033: unnecessary guard around call to delete (staticcheck)
+	if _, ok := m["x"]; ok {
+	^
+1 issues:
+* staticcheck: 1

@@ -3,7 +3,7 @@
 package lint
 
 import (
-	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
+	goversion "github.com/versatile-sh/vxc/lint/internal/goversion"
 )
 
 // Arguments is type used for the arguments of a rule.

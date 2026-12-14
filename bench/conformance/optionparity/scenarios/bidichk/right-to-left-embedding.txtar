@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity bidichk
+summary: bidichk right-to-left-embedding is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bidichk]
+  settings:
+    bidichk:
+      right-to-left-embedding: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-override/override.go --
+package override
+
+var (
+	lro = "a‭b"
+	rlo = "a‮b"
+)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [bidichk]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-override/override.go:4:10: found dangerous unicode character sequence LEFT-TO-RIGHT-OVERRIDE (bidichk)
+	lro = "a‭b"
+	        ^
+x-override/override.go:5:10: found dangerous unicode character sequence RIGHT-TO-LEFT-OVERRIDE (bidichk)
+	rlo = "a‮b"
+	        ^
+2 issues:
+* bidichk: 2
+-- @defaults --
+exit: 0
+0 issues.

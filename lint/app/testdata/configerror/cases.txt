@@ -29,7 +29,7 @@ exclusions-warn-unused-bool.yml	3	warn-unused	-
 formatters-exclusions-paths-regex.yml	3	error in exclude rule #0: invalid path regex	-
 formatters-unknown.yml	3	nosuchfmt is not a formatter	-
 govet-unknown-analyzer.yml	1	-	-
-govet-unknown-setting.yml	1	-	divergence: #471
+govet-unknown-setting.yml	3	failed to pre-run govet: failed to configure analyzers	-
 issues-exit-code-abc.yml	3	cannot parse 'run.issues-exit-code' as int: strconv.ParseInt: parsing "abc": invalid syntax	-
 json-enable-unknown.json	3	unknown linters: 'nosuchlinter'	-
 linters-scalar.yml	3	-	-

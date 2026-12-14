@@ -58,3 +58,13 @@ x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above
 	^
 2 issues:
 * wsl_v5: 2
+-- @defaults --
+exit: 1
+x-cuddlegroup/a.go:6:2: missing whitespace above this line (too many statements above if) (wsl_v5)
+	if a > b {
+	^
+x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return false
+	^
+2 issues:
+* wsl_v5: 2

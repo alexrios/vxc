@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/versions/versions_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/versions/versions_test.go; DO NOT EDIT.
 
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style

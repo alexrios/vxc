@@ -1,0 +1,12 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: a file with no package clause
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// @Summary   Get
+var X = 1

@@ -49,3 +49,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-cuddledecl/cuddledecl.go:5:2: missing whitespace above this line (never cuddle decl) (wsl_v5)
+	var b int
+	^
+1 issues:
+* wsl_v5: 1

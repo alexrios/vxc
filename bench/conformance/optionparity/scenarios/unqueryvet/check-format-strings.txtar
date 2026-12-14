@@ -194,3 +194,10 @@ x-format/a.go:6:9: avoid SELECT * in format string - explicitly specify needed c
 	       ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 1
+x-format/a.go:6:21: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	return fmt.Sprintf("SELECT * FROM %s", t)
+	                   ^
+1 issues:
+* unqueryvet: 1

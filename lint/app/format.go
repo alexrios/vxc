@@ -6,10 +6,11 @@ import (
 	"slices"
 
 	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/migrate"
 	"github.com/versatile-sh/vxc/lint/rules"
 )
 
-var nativeFormatters = []string{"gci", "gofmt", "gofumpt", "goimports"}
+var nativeFormatters = migrate.Formatters
 
 // Formatter reports the files the formatter name would change under root, as golangci-lint does, with the
 // config at config and the linters.exclusions.generated mode.
@@ -29,11 +30,9 @@ func (t Tool) reproduced() Reproduced {
 	return func(string, string) []string { return nativeFormatters }
 }
 
-var allFormatters = []string{"gci", "gofmt", "gofumpt", "goimports", "golines", "swaggo"}
-
 func splitFormatters(names, native []string) (rest, formatters []string) {
 	for _, n := range names {
-		if slices.Contains(allFormatters, n) && !slices.Contains(native, n) {
+		if slices.Contains(nativeFormatters, n) && !slices.Contains(native, n) {
 			return names, nil
 		}
 	}

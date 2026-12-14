@@ -1,0 +1,2 @@
+exhaustruct empty_returns/empty_returns.go:30:6..0: "empty_returns.TestStruct is missing fields A, B" category="" url=""
+exhaustruct empty_returns/empty_returns.go:35:19..0: "empty_returns.TestStruct is missing fields A, B" category="" url=""

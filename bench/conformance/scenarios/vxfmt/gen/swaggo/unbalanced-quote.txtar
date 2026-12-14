@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: an unterminated quote keeps the rest of the line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Param   q   query   string   false   "unterminated   quote
+func Handler(w http.ResponseWriter, r *http.Request) {}

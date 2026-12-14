@@ -84,3 +84,22 @@ x-dropped/dropped.go:15:16: Error return value of `ioutil.ReadDir` is not checke
 	              ^
 3 issues:
 * errcheck: 3
+-- @defaults --
+exit: 1
+x-dropped/dropped.go:12:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove("a")
+	         ^
+x-dropped/dropped.go:14:17: Error return value of `ioutil.ReadFile` is not checked (errcheck)
+	ioutil.ReadFile("c")
+	               ^
+x-dropped/dropped.go:15:16: Error return value of `ioutil.ReadDir` is not checked (errcheck)
+	ioutil.ReadDir("d")
+	              ^
+x-dropped/dropped.go:22:7: Error return value is not checked (errcheck)
+	s := v.(string)
+	     ^
+x-dropped/dropped.go:24:6: Error return value is not checked (errcheck)
+	_ = v.(int)
+	    ^
+5 issues:
+* errcheck: 5

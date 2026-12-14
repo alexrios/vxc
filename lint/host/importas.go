@@ -1,10 +1,12 @@
 package host
 
 import (
+	"cmp"
 	"fmt"
 	"go/ast"
 	"go/types"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -30,6 +32,9 @@ type importasConfig struct {
 func importasLinter(s typedapi.ImportasSettings) (*analysis.Analyzer, error) {
 	c := &importasConfig{noUnaliased: s.NoUnaliased, noExtraAliases: s.NoExtraAliases}
 	for _, a := range s.Alias {
+		if a.Pkg == "" {
+			continue
+		}
 		re, err := regexp.Compile("^" + a.Pkg + "$")
 		if err != nil {
 			return nil, err
@@ -116,5 +121,6 @@ func importasEdits(node ast.Node, uses map[*ast.Ident]types.Object, importPath, 
 		}
 		result = append(result, analysis.TextEdit{Pos: pos, End: end, NewText: []byte(text)})
 	}
+	slices.SortFunc(result[1:], func(a, b analysis.TextEdit) int { return cmp.Compare(a.Pos, b.Pos) })
 	return result
 }

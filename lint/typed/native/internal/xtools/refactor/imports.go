@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/refactor/imports.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/refactor/imports.go; DO NOT EDIT.
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -16,55 +16,35 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/packagepath"
 )
 
-func AddImport(info *types.Info, file *ast.File, preferredName, pkgpath, member string, poses ...token.Pos) (prefix string, edits []Edit) {
-	fileScope := info.Scopes[file]
-	if fileScope == nil {
-		panic("no file scope")
+func AddImport(info *types.Info, file *ast.File, preferredName, pkgpath, member string, pos token.Pos) (prefix string, edits []Edit) {
+
+	scope := info.Scopes[file].Innermost(pos)
+	if scope == nil {
+		panic("no enclosing lexical block")
 	}
 
-	scopes := make([]*types.Scope, len(poses))
-	for i, pos := range poses {
-
-		if pos == fileScope.End() && pos > fileScope.Pos() {
-			pos--
-		}
-		scopes[i] = fileScope.Innermost(pos)
-		if scopes[i] == nil {
-			panic("no enclosing lexical block")
-		}
-	}
-
-specs:
 	for _, spec := range file.Imports {
 		pkgname := info.PkgNameOf(spec)
 		if pkgname != nil && pkgname.Imported().Path() == pkgpath {
+			name := pkgname.Name()
 			if preferredName == "_" {
 
 				return "", nil
 			}
-			name := pkgname.Name()
-			prefix, ident := name+".", name
 			if name == "." {
-				prefix, ident = "", member
-			}
 
-			for i, pos := range poses {
-				if s, _ := scopes[i].LookupParent(ident, pos); s != fileScope {
-					continue specs
+				if s, _ := scope.LookupParent(member, pos); s == info.Scopes[file] {
+					return "", nil
 				}
+			} else if _, obj := scope.LookupParent(name, pos); obj == pkgname {
+				return name + ".", nil
 			}
-			return prefix, nil
 		}
 	}
 
 	newName := preferredName
 	if preferredName != "_" {
-
-		if len(poses) == 0 {
-			scopes = []*types.Scope{fileScope}
-			poses = []token.Pos{token.NoPos}
-		}
-		newName = freshName(scopes, poses, preferredName)
+		newName = FreshName(scope, pos, preferredName)
 		prefix = newName + "."
 	}
 

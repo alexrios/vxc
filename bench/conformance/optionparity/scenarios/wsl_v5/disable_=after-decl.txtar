@@ -97,3 +97,8 @@ repo-default_config-type_names/type_names.go:22:2: missing whitespace above this
 	^
 6 issues:
 * wsl_v5: 6
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+3 issues:
+* wsl_v5: 3

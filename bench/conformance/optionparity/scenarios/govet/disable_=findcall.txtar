@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: edge
+tags: read-through option-parity govet
+summary: govet disable[]=findcall is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - findcall
+      enable-all: true
+      settings:
+          findcall:
+              name: logf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nilfunc/nilfunc.go --
+package nilfunc
+
+func run() {}
+
+var missing = run == nil
+-- @recorded --
+exit: 3
+-- @recorded/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: failed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"
+level=error msg="Running error: can't run linter goanalysis_metalinter\nfailed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+      settings:
+          findcall:
+              name: logf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-nilfunc/nilfunc.go:5:15: nilfunc: comparison of function run == nil is always false (govet)
+var missing = run == nil
+              ^
+1 issues:
+* govet: 1
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: failed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"
+level=error msg="Running error: can't run linter goanalysis_metalinter\nfailed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: [appends asmdecl assign atomic atomicalign bools buildtag cgocall composites copylocks deepequalerrors defers directive errorsas fieldalignment framepointer hostport httpmux httpresponse ifaceassert inline loopclosure lostcancel nilfunc nilness printf reflectvaluecompare shadow shift sigchanyzer slog sortslice stdmethods stdversion stringintconv structtag testinggoroutine tests timeformat unmarshal unreachable unsafeptr unusedresult unusedwrite waitgroup]"

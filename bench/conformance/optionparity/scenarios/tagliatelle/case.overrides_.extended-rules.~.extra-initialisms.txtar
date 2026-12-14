@@ -95,3 +95,25 @@ x-traces/traces.go:9:19: json(camel): got 'user_db' want 'userDb' (tagliatelle)
 	                 ^
 6 issues:
 * tagliatelle: 6
+-- @defaults --
+exit: 1
+x-traces/traces.go:4:19: json(camel): got 'event_ts' want 'eventTS' (tagliatelle)
+	EventTS   string `json:"event_ts"`
+	                 ^
+x-traces/traces.go:5:19: json(camel): got 'sip_trunk' want 'sipTrunk' (tagliatelle)
+	SIPTrunk  string `json:"sip_trunk"`
+	                 ^
+x-traces/traces.go:6:19: json(camel): got 'gid_number' want 'gidNumber' (tagliatelle)
+	GIDNumber string `json:"gid_number"`
+	                 ^
+x-traces/traces.go:7:19: json(camel): got 'rtp_port' want 'rtpPort' (tagliatelle)
+	RTPPort   string `json:"rtp_port"`
+	                 ^
+x-traces/traces.go:8:19: json(camel): got 'amqp_queue' want 'amqpQueue' (tagliatelle)
+	AMQPQueue string `json:"amqp_queue"`
+	                 ^
+x-traces/traces.go:9:19: json(camel): got 'user_db' want 'userDB' (tagliatelle)
+	UserDB    string `json:"user_db"`
+	                 ^
+6 issues:
+* tagliatelle: 6

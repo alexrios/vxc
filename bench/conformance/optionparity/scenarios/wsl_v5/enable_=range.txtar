@@ -78,3 +78,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-range/range.go:5:2: missing whitespace above this line (too many statements above range) (wsl_v5)
+	b := []int{} // want `missing whitespace above this line \(too many statements above range\)`
+	^
+repo-default_config-range/range.go:16:2: missing whitespace above this line (no shared variables above range) (wsl_v5)
+	for range b { // want `missing whitespace above this line \(no shared variables above range\)`
+	^
+repo-default_config-range/range.go:27:2: missing whitespace above this line (invalid statement above range) (wsl_v5)
+	for range make([]int, 0) { // want `missing whitespace above this line \(invalid statement above range\)`
+	^
+3 issues:
+* wsl_v5: 3

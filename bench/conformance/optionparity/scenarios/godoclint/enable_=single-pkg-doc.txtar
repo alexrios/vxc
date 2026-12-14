@@ -1,0 +1,73 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint enable[]=single-pkg-doc is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable:
+          - single-pkg-doc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-require_pkg_doc_good_disabled/with_godoc.go --
+// some header
+
+// this package has a godoc.
+package good_disabled
+-- repo-go1.22-require_pkg_doc_good_disabled/with_godoc_and_disable.go --
+// some header
+
+// this is another godoc for this package but the rule is disabled.
+//
+//godoclint:disable require-pkg-doc
+package good_disabled
+-- repo-go1.22-require_pkg_doc_good_disabled/without_godoc_with_directive.go --
+// some header
+
+//foo:bar
+package good_disabled
+-- @recorded --
+exit: 1
+repo-go1.22-require_pkg_doc_good_disabled/with_godoc.go:3:1: package has more than one godoc ("good_disabled") (godoclint)
+// this package has a godoc.
+^
+repo-go1.22-require_pkg_doc_good_disabled/with_godoc_and_disable.go:3:1: package has more than one godoc ("good_disabled") (godoclint)
+// this is another godoc for this package but the rule is disabled.
+^
+2 issues:
+* godoclint: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-require_pkg_doc_good_disabled/with_godoc.go:3:1: package has more than one godoc ("good_disabled") (godoclint)
+// this package has a godoc.
+^
+repo-go1.22-require_pkg_doc_good_disabled/with_godoc_and_disable.go:3:1: package has more than one godoc ("good_disabled") (godoclint)
+// this is another godoc for this package but the rule is disabled.
+^
+2 issues:
+* godoclint: 2

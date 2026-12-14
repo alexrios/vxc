@@ -39,7 +39,7 @@ const history = JSON.stringify(
   readRecords(join(here, "..", "history.jsonl")).map(({ samples, env, command, provenance, ...row }) => row),
 ).replace(/</g, "\\u003c");
 const root = join(here, "..", "..", "..");
-const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\0").filter(Boolean);
+const tracked = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }).split("\0").filter(Boolean);
 const tests = tracked.filter((f) => f.endsWith("_test.go")).map((f) => ({ f, src: readFileSync(join(root, f), "utf8") }));
 const kinds = { Test: /^func Test[A-Z_]\w*\(/gm, Fuzz: /^func Fuzz[A-Z_]\w*\(/gm, Benchmark: /^func Benchmark[A-Z_]\w*\(/gm };
 const funcs = (src, kind) => (src.match(kinds[kind]) || []).length;

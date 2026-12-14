@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity fatcontext
+summary: fatcontext check-struct-pointers is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+  settings:
+    fatcontext:
+      check-struct-pointers: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-no_structpointer/example.go --
+package common
+
+import (
+	"context"
+)
+
+type Container struct {
+	Ctx context.Context
+}
+
+func something() func(*Container) {
+	return func(r *Container) {
+		ctx := r.Ctx
+		ctx = context.WithValue(ctx, "key", "val")
+		r.Ctx = ctx
+	}
+}
+
+func blah(r *Container) {
+	ctx := r.Ctx
+	ctx = context.WithValue(ctx, "key", "val")
+	r.Ctx = ctx
+}
+-- @recorded --
+exit: 1
+repo-go1.22-no_structpointer/example.go:15:3: potential nested context in struct pointer (fatcontext)
+		r.Ctx = ctx
+		^
+repo-go1.22-no_structpointer/example.go:22:2: potential nested context in struct pointer (fatcontext)
+	r.Ctx = ctx
+	^
+2 issues:
+* fatcontext: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-no_structpointer/example.go:15:3: potential nested context in struct pointer (fatcontext)
+		r.Ctx = ctx
+		^
+repo-go1.22-no_structpointer/example.go:22:2: potential nested context in struct pointer (fatcontext)
+	r.Ctx = ctx
+	^
+2 issues:
+* fatcontext: 2

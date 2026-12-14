@@ -203,7 +203,8 @@ func (n Nilness) String() string {
 
 type state struct {
 	cloned bool
-	m      []ValueNilness
+	m      vector
+	shared []*chunk
 	n      numbering
 }
 
@@ -212,8 +213,8 @@ func (s *state) get(v ir.Value) ValueNilness {
 		return ValueNilness{Outer: NeverNil}
 	}
 	num := s.n.number(v)
-	if num < len(s.m) {
-		return s.m[num]
+	if num < s.m.size {
+		return s.m.at(num)
 	}
 
 	switch v.(type) {
@@ -232,76 +233,53 @@ func (s *state) get(v ir.Value) ValueNilness {
 	return lattice{}.Ident()
 }
 
-func (s *state) set(key ir.Value, value ValueNilness) {
-	if !typeutil.MaybePointerLike(key.Type()) {
+func (s *state) put(num int, value ValueNilness) {
+	if num < s.m.size && s.m.at(num) == value {
 		return
 	}
-
-	if value == (lattice{}.Ident()) {
-		return
-	}
-	num := s.n.number(key)
 	if !s.cloned {
-		if num < len(s.m) && s.m[num] == value {
-			return
-		}
 		s.cloned = true
-		s.m = slices.Clone(s.m)
+		s.shared = s.m.pages
+		s.m.pages = slices.Clone(s.shared)
 	}
-	if num >= len(s.m) {
-		s.m = append(s.m, make([]ValueNilness, num-len(s.m)+1)...)
+	i := num / chunkSize
+	if i >= len(s.m.pages) {
+		s.m.pages = append(s.m.pages, make([]*chunk, i+1-len(s.m.pages))...)
 	}
-	s.m[num] = value
+	p := s.m.pages[i]
+	if p == nil {
+		p = new(chunk)
+	} else if i < len(s.shared) && p == s.shared[i] {
+		dup := *p
+		p = &dup
+	}
+	p[num%chunkSize] = value
+	s.m.pages[i] = p
+	s.m.size = max(s.m.size, num+1)
+}
+
+func (s *state) set(key ir.Value, value ValueNilness) {
+	if value != (ValueNilness{}) && typeutil.MaybePointerLike(key.Type()) {
+		s.put(s.n.number(key), value)
+	}
 }
 
 func (s *state) setInner(key ir.Value, value Nilness) {
-	if !typeutil.MaybePointerLike(key.Type()) {
+	if value == 0 || !typeutil.MaybePointerLike(key.Type()) {
 		return
 	}
-	if value == (lattice{}.Ident().Inner) {
-		return
-	}
-	num := s.n.number(key)
-	if !s.cloned {
-		if num < len(s.m) && s.m[num].Inner == value {
-			return
-		}
-		s.cloned = true
-		s.m = slices.Clone(s.m)
-	}
-	if num >= len(s.m) {
-		dflt := s.get(key)
-		s.m = append(s.m, make([]ValueNilness, num-len(s.m)+1)...)
-		s.m[num] = dflt
-	}
-	v := s.m[num]
+	v := s.get(key)
 	v.Inner = value
-	s.m[num] = v
+	s.put(s.n.number(key), v)
 }
 
 func (s *state) setOuter(key ir.Value, value Nilness) {
-	if !typeutil.MaybePointerLike(key.Type()) {
+	if value == 0 || !typeutil.MaybePointerLike(key.Type()) {
 		return
 	}
-	if value == (lattice{}).Ident().Outer {
-		return
-	}
-	num := s.n.number(key)
-	if !s.cloned {
-		if num < len(s.m) && s.m[num].Outer == value {
-			return
-		}
-		s.cloned = true
-		s.m = slices.Clone(s.m)
-	}
-	if num >= len(s.m) {
-		dflt := s.get(key)
-		s.m = append(s.m, make([]ValueNilness, num-len(s.m)+1)...)
-		s.m[num] = dflt
-	}
-	v := s.m[num]
+	v := s.get(key)
 	v.Outer = value
-	s.m[num] = v
+	s.put(s.n.number(key), v)
 }
 
 func defaultNilnessForSignature(pass *analysis.Pass, typ *types.Signature) []ValueNilness {
@@ -412,8 +390,8 @@ start:
 	}
 	res := forward(
 		fn,
-		map[int][]ValueNilness{0: entrys.m},
-		func(fromID, toID int, in []ValueNilness) []ValueNilness {
+		map[int]vector{0: entrys.m},
+		func(fromID, toID int, in vector) vector {
 			from := fn.Blocks[fromID]
 			to := fn.Blocks[toID]
 			s := state{n: n, m: in}

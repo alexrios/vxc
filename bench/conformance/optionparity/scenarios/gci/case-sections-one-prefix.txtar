@@ -84,3 +84,22 @@ import (
 )
 
 var _ = fmt.Sprint(os.Args, y.A, z.B)
+-- @defaults --
+exit: 1
+x-tail/tail.go:4:1: File is not properly formatted (gci)
+	"os"
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-tail/tail.go --
+package tail
+
+import (
+	"fmt"
+	"github.com/x/y"
+	"os"
+
+	"example.com/m/x-tail/z"
+)
+
+var _ = fmt.Sprint(os.Args, y.A, z.B)

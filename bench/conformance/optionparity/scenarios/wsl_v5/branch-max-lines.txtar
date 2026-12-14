@@ -108,3 +108,8 @@ repo-default_config-return/return.go:37:2: missing whitespace above this line (t
 	^
 5 issues:
 * wsl_v5: 5
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+3 issues:
+* wsl_v5: 3
