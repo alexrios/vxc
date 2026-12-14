@@ -61,7 +61,7 @@ func generated() map[string][]gen {
 	return map[string][]gen{
 		filepath.Join("vxlint", "gen"): slices.Concat(golangciScenarios(), gplScenarios(), tagliatelleScenarios(), vlintScenarios(), withoutDuplicates(peerLintScenarios()), generatedModeScenarios(), edgeScenarios("vxlint"), reviveScenarios()),
 		filepath.Join("load", "gen"):   slices.Concat(loadScenarios(), withoutDuplicates(peerLoadScenarios()), edgeScenarios("load")),
-		filepath.Join("vxfmt", "gen"):  slices.Concat(fmtScenarios(), peerFmtScenarios(), edgeScenarios("vxfmt"), golangciFmtScenarios()),
+		filepath.Join("vxfmt", "gen"):  slices.Concat(fmtScenarios(), peerFmtScenarios(), edgeScenarios("vxfmt"), golangciFmtScenarios(), swaggoScenarios()),
 		filepath.Join("parser", "gen"): slices.Concat(parserScenarios(), withoutDuplicates(peerParserScenarios()), edgeScenarios("parser")),
 		filepath.Join("vxtest", "gen"): slices.Concat(vxtestScenarios(), withoutDuplicates(peerVxtestScenarios()), edgeScenarios("vxtest")),
 	}

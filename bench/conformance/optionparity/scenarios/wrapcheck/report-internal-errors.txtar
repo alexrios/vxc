@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-internal/internal.go:6:9: package-internal error should be wrapped: sig: func example.com/m/x-internal.g() error (wrapcheck)
+	return g()
+	       ^
+1 issues:
+* wrapcheck: 1

@@ -5,10 +5,6 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/nilness"
-	"github.com/versatile-sh/vxc/tools/staticcheck/analysis/facts/purity"
-	"github.com/versatile-sh/vxc/tools/staticcheck/go/ir"
-	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck/sa5012"
 	"golang.org/x/tools/go/analysis"
 
 	vxcnilness "github.com/versatile-sh/vxc/lint/typed/native/facts/nilness"
@@ -19,9 +15,7 @@ import (
 )
 
 var (
-	buildIR    = purity.Analyzer.Requires[0]
-	irBuilders = []*analysis.Analyzer{buildIR, vxcbuildir.Analyzer}
-	irFactOnly = []*analysis.Analyzer{purity.Analyzer, nilness.Analysis, sa5012.Analyzer, vxcpurity.Analyzer, vxcnilness.Analyzer, vxcsa5012.Facts}
+	irFactOnly = []*analysis.Analyzer{vxcpurity.Analyzer, vxcnilness.Analyzer, vxcsa5012.Facts}
 	irSkips    sync.Map
 	pureStd    = map[string]bool{"errors": true, "fmt": true, "sort": true, "strings": true, "net/http": true, "time": true}
 )
@@ -33,7 +27,6 @@ var hookIR = sync.OnceFunc(func() {
 		}
 		return nil
 	}
-	ir.SkipBodies = skip
 	vxcir.SkipBodies = skip
 })
 
@@ -46,7 +39,7 @@ func (n *node) skipsIR() bool {
 		if n.reports[a] {
 			return false
 		}
-		if !slices.Contains(irBuilders, a) && buildsIR(a) && !slices.ContainsFunc(irFactOnly, func(f *analysis.Analyzer) bool { return f.Name == a.Name }) {
+		if a != vxcbuildir.Analyzer && buildsIR(a) && !slices.ContainsFunc(irFactOnly, func(f *analysis.Analyzer) bool { return f.Name == a.Name }) {
 			return false
 		}
 	}
@@ -55,7 +48,7 @@ func (n *node) skipsIR() bool {
 
 func buildsIR(a *analysis.Analyzer) bool {
 	deps := closure(a.Requires)
-	return slices.ContainsFunc(irBuilders, func(b *analysis.Analyzer) bool { return slices.Contains(deps, b) })
+	return slices.Contains(deps, vxcbuildir.Analyzer)
 }
 
 func factless(fn *types.Func) bool {

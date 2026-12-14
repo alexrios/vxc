@@ -1,0 +1,163 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nilnil
+summary: nilnil detect-opposite is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nilnil]
+  settings:
+    nilnil:
+      detect-opposite: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-nilnil_detect_opposite/nilnil_detect_opposite.go --
+//golangcitest:args -Enilnil
+//golangcitest:config_path testdata/nilnil_detect_opposite.yml
+package testdata
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"unsafe"
+)
+
+func primitivePtrTypeOpposite() (*int, error) {
+	if false {
+		return nil, io.EOF
+	}
+	return new(int), errors.New("validation failed") // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+func structPtrTypeOpposite() (*User, error) {
+	if false {
+		return nil, io.EOF
+	}
+	return new(User), fmt.Errorf("invalid %v", 42) // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+func unsafePtrOpposite() (unsafe.Pointer, error) {
+	if false {
+		return nil, io.EOF
+	}
+	var i int
+	return unsafe.Pointer(&i), io.EOF // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+func uintPtrOpposite() (uintptr, error) {
+	if false {
+		return 0, io.EOF
+	}
+	return 0xc82000c290, wrap(io.EOF) // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+func channelTypeOpposite() (ChannelType, error) {
+	if false {
+		return nil, io.EOF
+	}
+	return make(ChannelType), fmt.Errorf("wrapped: %w", io.EOF) // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+func funcTypeOpposite() (FuncType, error) {
+	if false {
+		return nil, io.EOF
+	}
+	return func(i int) int { // want "return both a non-nil error and a valid value: use separate returns instead"
+		return 0
+	}, errors.New("no func type, please")
+}
+
+func ifaceTypeOpposite() (io.Reader, error) {
+	if false {
+		return nil, io.EOF
+	}
+	return new(bytes.Buffer), new(net.AddrError) // want "return both a non-nil error and a valid value: use separate returns instead"
+}
+
+type (
+	User             struct{}
+	StructPtrType    *User
+	PrimitivePtrType *int
+	ChannelType      chan int
+	FuncType         func(int) int
+	Checker          interface{ Check() }
+)
+
+func wrap(err error) error { return err }
+
+func structPtr() (*int, error) {
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+}
+
+func structPtrValid() (*int, error) {
+	return new(int), nil
+}
+-- @recorded --
+exit: 1
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:18:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(int), errors.New("validation failed") // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:25:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(User), fmt.Errorf("invalid %v", 42) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:33:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return unsafe.Pointer(&i), io.EOF // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:40:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return 0xc82000c290, wrap(io.EOF) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:47:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return make(ChannelType), fmt.Errorf("wrapped: %w", io.EOF) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:54:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return func(i int) int { // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:63:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(bytes.Buffer), new(net.AddrError) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:78:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+8 issues:
+* nilnil: 8
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nilnil]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:78:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+1 issues:
+* nilnil: 1
+-- @defaults --
+exit: 1
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:18:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(int), errors.New("validation failed") // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:25:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return new(User), fmt.Errorf("invalid %v", 42) // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:33:2: return both a non-nil error and a valid value: use separate returns instead (nilnil)
+	return unsafe.Pointer(&i), io.EOF // want "return both a non-nil error and a valid value: use separate returns instead"
+	^
+up-nilnil_detect_opposite/nilnil_detect_opposite.go:78:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+4 issues:
+* nilnil: 4

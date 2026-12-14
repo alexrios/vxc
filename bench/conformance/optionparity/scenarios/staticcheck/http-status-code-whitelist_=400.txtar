@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck http-status-code-whitelist[]=400 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+      http-status-code-whitelist:
+          - "400"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-common/status.go --
+package common
+
+import "net/http"
+
+var common = []string{
+	http.StatusText(200),
+	http.StatusText(400),
+	http.StatusText(404),
+	http.StatusText(500),
+}
+-- @recorded --
+exit: 1
+x-common/status.go:6:18: ST1013: should use constant http.StatusOK instead of numeric literal 200 (staticcheck)
+	http.StatusText(200),
+	                ^
+x-common/status.go:8:18: ST1013: should use constant http.StatusNotFound instead of numeric literal 404 (staticcheck)
+	http.StatusText(404),
+	                ^
+x-common/status.go:9:18: ST1013: should use constant http.StatusInternalServerError instead of numeric literal 500 (staticcheck)
+	http.StatusText(500),
+	                ^
+3 issues:
+* staticcheck: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-common/status.go:6:18: ST1013: should use constant http.StatusOK instead of numeric literal 200 (staticcheck)
+	http.StatusText(200),
+	                ^
+x-common/status.go:8:18: ST1013: should use constant http.StatusNotFound instead of numeric literal 404 (staticcheck)
+	http.StatusText(404),
+	                ^
+x-common/status.go:9:18: ST1013: should use constant http.StatusInternalServerError instead of numeric literal 500 (staticcheck)
+	http.StatusText(500),
+	                ^
+3 issues:
+* staticcheck: 3

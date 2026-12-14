@@ -191,3 +191,6 @@ x-format/a.go:6:9: avoid SELECT * in format string - explicitly specify needed c
 	       ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

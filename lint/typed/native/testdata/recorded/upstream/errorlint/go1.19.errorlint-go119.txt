@@ -1,0 +1,1 @@
+errorlint fmterrorf-go1.19/github-36.go:19:40..0: "only one %w verb is permitted per format string" category="" url=""

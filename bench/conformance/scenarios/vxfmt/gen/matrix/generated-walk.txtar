@@ -2,8 +2,8 @@ tool: vxfmt
 peers: gofmt gofmt-s gofumpt goimports goimports-embedded
 category: edge
 tags: vxfmt matrix
-diverge: goimports-embedded=generated-lax
-class: vxfmt=findings goimports-embedded=clean
+diverge: gofmt=generated-lax gofmt-s=generated-lax gofumpt=generated-lax goimports=generated-lax
+class: vxfmt=clean gofmt=findings gofmt-s=findings gofumpt=findings goimports=findings
 summary: vxfmt: a generated file reached by the walk
 -- go.mod --
 module example.com/m

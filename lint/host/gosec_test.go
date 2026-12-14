@@ -55,6 +55,10 @@ func TestGosecRejectsBadSettings(t *testing.T) {
 	for _, s := range []map[string]any{
 		{"concurrency": -1},
 		{"config": map[string]any{"global": "on"}},
+		{"config": map[string]any{"G101": nil}},
+		{"config": map[string]any{"g111": "x"}},
+		{"config": map[string]any{"G101": map[string]any{"pattern": "("}}},
+		{"config": map[string]any{"G117": map[string]any{"pattern": "["}}},
 	} {
 		if _, err := gosecLinter(t).Configure(s); err == nil {
 			t.Errorf("accepted %v", s)
@@ -94,4 +98,14 @@ func TestGosecConfigsAreIndependentAcrossConcurrentRuns(t *testing.T) {
 		wg.Go(func() { analysistest.Run(t, analysistest.TestData(), a, pkg) })
 	}
 	wg.Wait()
+}
+
+func TestGosecEntropyThresholdsDoNotLeakAcrossConfigs(t *testing.T) {
+	l := gosecLinter(t)
+	low, err := l.Configure(map[string]any{"config": map[string]any{"G101": map[string]any{"entropy_threshold": "20", "per_char_threshold": "2.0"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), l.Analyzer, "gosecentropy")
+	analysistest.Run(t, analysistest.TestData(), low, "gosecentropylow")
 }

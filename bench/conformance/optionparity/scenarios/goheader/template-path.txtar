@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-hdrnone/hdrnone.go:1:1: Missed header for check (goheader)
+package hdrnone
+^
+1 issues:
+* goheader: 1

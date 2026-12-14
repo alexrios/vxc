@@ -48,3 +48,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-keys/keys.go:6:19: the "foo" key is forbidden and should not be used (sloglint)
+	slog.Info("msg", "foo", 1)
+	                 ^
+1 issues:
+* sloglint: 1

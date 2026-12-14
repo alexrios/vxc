@@ -23,8 +23,8 @@ func TestCgoCompilationDoesNotRequestTestsOfPlainDependencies(t *testing.T) {
 		{pkg: externalTarget, mode: modeFacts},
 		{pkg: &Package{ID: "example.com/external_test [example.com/external.test]", ForTest: externalTarget.ID}, root: true, mode: modeFull},
 	}}
-	if errs := g.compileCgo(t.Context()); len(errs) > 0 {
-		t.Fatal(errs)
+	if errs, err := g.compileCgo(t.Context()); len(errs) > 0 || err != nil {
+		t.Fatal(errs, err)
 	}
 	if want := []string{root.ID, externalTarget.ID}; !slices.Equal(c.withTests, want) {
 		t.Errorf("go list -test got %v, want %v", c.withTests, want)
@@ -46,7 +46,7 @@ func TestCgoDependencyCompilerErrorDoesNotHideFailureOfMixedGraph(t *testing.T) 
 		{pkg: &Package{ID: "example.com/root", CgoFiles: []string{"c.go"}}, root: true, mode: modeFull},
 		{pkg: &Package{ID: "example.com/dep", CgoFiles: []string{"c.go"}, DepOnly: true}, mode: modeFacts},
 	}}
-	if errs := g.compileCgo(t.Context()); len(errs) != 1 || !errors.Is(errs[0], sentinel) {
+	if errs, err := g.compileCgo(t.Context()); err != nil || len(errs) != 1 || !errors.Is(errs[0], sentinel) {
 		t.Errorf("compiler errors %v, want %v", errs, sentinel)
 	}
 }
@@ -69,8 +69,8 @@ func TestLazyStandardCgoOnlyRequestsTestsForTestedPaths(t *testing.T) {
 			if tc.forTest != "" {
 				g.nodes = append(g.nodes, &node{pkg: &Package{ID: tc.forTest + "_test", ForTest: tc.forTest}, root: true, mode: modeFull})
 			}
-			if errs := g.compileCgo(t.Context()); len(errs) > 0 {
-				t.Fatal(errs)
+			if errs, err := g.compileCgo(t.Context()); len(errs) > 0 || err != nil {
+				t.Fatal(errs, err)
 			}
 			if len(c.withTests)+len(c.withoutTests) != 0 {
 				t.Fatal("the standard dependency was compiled before it was needed")
@@ -112,8 +112,8 @@ printf '%s\n' '{"ImportPath":"net","Dir":".","CompiledGoFiles":["net.go"]}'
 			if tc.forTest != "" {
 				g.nodes = append(g.nodes, &node{pkg: &Package{ID: tc.forTest + "_test", ForTest: tc.forTest}, root: true, mode: modeFull})
 			}
-			if errs := g.compileCgo(t.Context()); len(errs) > 0 {
-				t.Fatal(errs)
+			if errs, err := g.compileCgo(t.Context()); len(errs) > 0 || err != nil {
+				t.Fatal(errs, err)
 			}
 			if !g.compileStd(t.Context(), dep) || !slices.Equal(dep.pkg.Compiled, []string{"net.go"}) {
 				t.Fatalf("compiled files: %v", dep.pkg.Compiled)
@@ -207,4 +207,26 @@ func (c *recordedCgoCompiler) CompileWithoutTests(_ context.Context, _ string, p
 		out[path] = []string{path + ".go"}
 	}
 	return out, nil
+}
+
+func TestCgoDependencyFallbackDistinguishesFatalGoErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		err   error
+		fatal bool
+	}{
+		{"compiler unavailable", errors.New("compiler unavailable"), false},
+		{"go list failed", &goFailureError{verb: "list", status: errors.New("exit status 1")}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &recordedCgoCompiler{depErr: tc.err}
+			g := &graph{opts: Options{Loader: c}, nodes: []*node{
+				{pkg: &Package{ID: "example.com/dep", CgoFiles: []string{"c.go"}, DepOnly: true}, mode: modeFacts},
+			}}
+			errs, err := g.compileCgo(t.Context())
+			if len(errs) != 0 || (err != nil) != tc.fatal || g.uncompiled == tc.fatal {
+				t.Fatalf("errors %v, fatal %v, fallback %t", errs, err, g.uncompiled)
+			}
+		})
+	}
 }

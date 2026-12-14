@@ -1,0 +1,40 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity swaggo
+summary: swaggo case clean
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [swaggo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-clean/clean.go --
+package clean
+
+func Get() {}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [swaggo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 0
+0 issues.

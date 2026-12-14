@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck dot-import-whitelist[] is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1001
+      dot-import-whitelist:
+          - strings
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-imports/imports.go --
+package imports
+
+import (
+	"fmt"
+	other "fmt"
+	. "strings"
+)
+
+func userId(s string) {
+	if "" == s {
+		fmt.Print(ToLower(s))
+	}
+	other.Println("x")
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1001
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-imports/imports.go:6:2: ST1001: should not use dot imports (staticcheck)
+	. "strings"
+	^
+1 issues:
+* staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

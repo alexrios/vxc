@@ -1,0 +1,6 @@
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:20:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:24:2..0: "return both a non-nil error and a valid value: use separate returns instead" category="" url=""
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:28:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:36:2..0: "return both a non-nil error and a valid value: use separate returns instead" category="" url=""
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:40:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""
+nilnil multiple-nils-and-opposite/multiple_nils_and_opposite.go:48:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""

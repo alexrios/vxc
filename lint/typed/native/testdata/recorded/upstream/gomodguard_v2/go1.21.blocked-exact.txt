@@ -1,0 +1,7 @@
+gomodguard_v2 p.go:10:8..0: "import of package `github.com/mod/rec3` is blocked because the module is in the blocked modules list. `github.com/mod/a`, `github.com/mod/b` and `github.com/mod/c` are recommended modules. use ours." category="" url=""
+gomodguard_v2 p.go:3:8..0: "import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. " category="" url=""
+gomodguard_v2 p.go:4:8..0: "import of package `github.com/mod/blocked/sub` is blocked because the module is in the blocked modules list. " category="" url=""
+gomodguard_v2 p.go:6:8..0: "import of package `github.com/mod/versioned` is blocked because the module is in the blocked modules list. version `v1.5.0` is blocked because it does not meet the version constraint `<2.0.0`. too old." category="" url=""
+gomodguard_v2 p.go:8:8..0: "import of package `github.com/mod/rec1` is blocked because the module is in the blocked modules list. `github.com/mod/better` is a recommended module." category="" url=""
+gomodguard_v2 p.go:9:8..0: "import of package `github.com/mod/rec2` is blocked because the module is in the blocked modules list. version `v1.2.0` is blocked because it does not meet the version constraint `>=1.0.0`. `github.com/mod/a` and `github.com/mod/b` are recommended modules. 100%!s(MISSING)ure." category="" url=""
+gomodguard_v2 q_test.go:3:8..0: "import of package `github.com/mod/blocked` is blocked because the module is in the blocked modules list. " category="" url=""

@@ -72,3 +72,10 @@ x-dropped/dropped.go:15:16: Error return value of `ioutil.ReadDir` is not checke
 	              ^
 3 issues:
 * errcheck: 3
+-- @defaults --
+exit: 1
+x-dropped/dropped.go:12:11: Error return value of `os.Remove` is not checked (errcheck)
+	os.Remove("a")
+	         ^
+1 issues:
+* errcheck: 1

@@ -54,6 +54,15 @@ type Result struct {
 	Mod string `json:"-"`
 	// Deprecations are the config_reader warnings golangci-lint prints for the deprecated options the config sets.
 	Deprecations []string `json:"-"`
+
+	Setup LinterSetup `json:"-"`
+}
+
+// LinterSetup holds settings that golangci-lint reads while building its linter registry, before linter selection.
+type LinterSetup struct {
+	Exhaustive        map[string]any
+	Misspell          map[string]any
+	GofumptExtraRules bool
 }
 
 // Counts totals the report by status.
@@ -280,6 +289,13 @@ func migrateAt(dir, modRoot string, always bool, file string, builtin bool) (*Re
 			res.Mod = p.mod
 			res.Output = p.output(d, m, s)
 			res.Deprecations = deprecations(m)
+			if !p.v1 {
+				settings := d.obj(d.obj(m, "linters"), "settings")
+				res.Setup.Exhaustive = d.obj(settings, "exhaustive")
+				res.Setup.Misspell = d.obj(settings, "misspell")
+				formatters := d.obj(d.obj(m, "formatters"), "settings")
+				res.Setup.GofumptExtraRules = d.flag(d.obj(formatters, "gofumpt"), "extra-rules")
+			}
 			return kind, nil
 		})
 		if err != nil {

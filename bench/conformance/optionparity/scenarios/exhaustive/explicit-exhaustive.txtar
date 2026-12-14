@@ -52,3 +52,6 @@ x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
 	^
 1 issues:
 * exhaustive: 1
+-- @defaults --
+exit: 0
+0 issues.

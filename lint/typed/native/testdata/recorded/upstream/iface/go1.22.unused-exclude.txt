@@ -1,0 +1,10 @@
+iface basic/basic.go:47:2..0: "unused: interface 'Executor' is declared but not used within the package" category="" url=""
+iface basic/basic.go:55:2..0: "unused: interface 'Runner' is declared but not used within the package" category="" url=""
+iface basic/basic.go:81:6..0: "unused: interface 'Writer' is declared but not used within the package" category="" url=""
+iface basic/basic.go:86:6..0: "unused: interface 'sender' is declared but not used within the package" category="" url="" fix "Remove the unused interface declaration" [basic/basic.go:85:1..1417 -> ""]
+iface basic/basic.go:92:2..0: "unused: interface 'scheduler' is declared but not used within the package" category="" url="" fix "Remove the unused interface declaration" [basic/basic.go:92:2..1600 -> ""]
+iface ignoredirective/ignoredirective.go:13:6..0: "unused: interface 'Commitable' is declared but not used within the package" category="" url=""
+iface ignoredirective/ignoredirective.go:27:2..0: "unused: interface 'Runner' is declared but not used within the package" category="" url=""
+iface ignoredirective/ignoredirective.go:32:2..0: "unused: interface 'Calculator' is declared but not used within the package" category="" url=""
+iface ignoredirective/ignoredirective.go:3:6..0: "unused: interface 'Sender' is declared but not used within the package" category="" url=""
+iface ignoredirective/ignoredirective.go:50:2..0: "unused: interface 'Caller' is declared but not used within the package" category="" url=""

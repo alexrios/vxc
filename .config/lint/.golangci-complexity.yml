@@ -24,6 +24,27 @@ linters:
       - path: typed/native/ir/sanity\.go
         text: "\\(\\*sanity\\)\\.checkInstr`"
         linters: [gocyclo]
+      - path: typed/native/iface/opaque/opaque\.go
+        text: "\\(\\*runner\\)\\.run`"
+        linters: [gocognit]
+      - path: typed/native/perfsprint/analyzer\.go
+        text: "\\(\\*perfSprint\\)\\.run`"
+        linters: [gocyclo]
+      - path: typed/native/prealloc/prealloc\.go
+        text: "\\(\\*returnsVisitor\\)\\.Visit`"
+        linters: [gocognit, gocyclo]
+      - path: typed/native/wsl/wsl\.go
+        text: "\\(\\*processor\\)\\.parseBlockStatements`"
+        linters: [gocognit, gocyclo]
+      - path: typed/native/gosec/internal/analyzers/range_analyzer\.go
+        text: "\\(\\*rangeAnalyzer\\)\\.(ComputeRange|updateResultFromBinOpForValue)`"
+        linters: [gocognit, gocyclo]
+      - path: typed/native/gosec/internal/analyzers/slice_bounds\.go
+        text: "func `(runSliceBounds|\\(\\*sliceBoundsState\\)\\.extractIntValueIndexAddr)`"
+        linters: [gocognit]
+      - path: typed/native/gosec/internal/taint/taint\.go
+        text: "\\(\\*analyzer\\)\\.isTainted`"
+        linters: [gocognit, gocyclo]
 issues:
   uniq-by-line: false
   max-issues-per-linter: 0

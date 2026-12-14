@@ -1,0 +1,2 @@
+dupl a.go:1:1..0: "1-126 lines are duplicate of `b.go:1-126`" category="vxc:line-only:lines:126" url=""
+dupl b.go:1:1..0: "1-126 lines are duplicate of `a.go:1-126`" category="vxc:line-only:lines:126" url=""

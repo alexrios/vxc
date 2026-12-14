@@ -1,0 +1,96 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA1025 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1025
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-times/times.go --
+package times
+
+import "time"
+
+func wait() {
+	for {
+		select {
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+func elapsed(t time.Time) {
+	_ = time.Now().Sub(t)
+	_ = t.Sub(time.Now())
+
+	_ = time.Tick(time.Second)
+	time.Sleep(1)
+	_, _ = time.Parse("12345", "")
+	timer := time.NewTimer(time.Second)
+	if timer.Reset(time.Second) {
+		<-timer.C
+	}
+}
+-- @recorded --
+exit: 1
+x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring (staticcheck)
+	if timer.Reset(time.Second) {
+	   ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-times/times.go:6:2: S1000: should use for range instead of for { select {} } (staticcheck)
+	for {
+	^
+x-times/times.go:7:3: S1037: should use time.Sleep instead of elaborate way of sleeping (staticcheck)
+		select {
+		^
+x-times/times.go:14:6: S1012: should use time.Since instead of time.Now().Sub (staticcheck)
+	_ = time.Now().Sub(t)
+	    ^
+x-times/times.go:15:6: S1024: should use time.Until instead of t.Sub(time.Now()) (staticcheck)
+	_ = t.Sub(time.Now())
+	    ^
+x-times/times.go:17:6: SA1015: using time.Tick leaks the underlying ticker, consider using it only in endless functions, tests and the main package, and use time.NewTicker here (staticcheck)
+	_ = time.Tick(time.Second)
+	    ^
+x-times/times.go:18:13: SA1004: sleeping for 1 nanoseconds is probably a bug; be explicit if it isn't (staticcheck)
+	time.Sleep(1)
+	           ^
+x-times/times.go:19:20: SA1002: parsing time "12345" as "12345": cannot parse "" as "4" (staticcheck)
+	_, _ = time.Parse("12345", "")
+	                  ^
+x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring (staticcheck)
+	if timer.Reset(time.Second) {
+	   ^
+8 issues:
+* staticcheck: 8
+-- @defaults --
+exit: 1
+x-times/times.go:21:5: SA1025: it is not possible to use Reset's return value correctly, as there is a race condition between draining the channel and the new timer expiring (staticcheck)
+	if timer.Reset(time.Second) {
+	   ^
+1 issues:
+* staticcheck: 1

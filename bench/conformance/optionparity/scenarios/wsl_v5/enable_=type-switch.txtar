@@ -96,3 +96,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-type_switch/type_switch.go:21:2: missing whitespace above this line (no shared variables above type-switch) (wsl_v5)
+	switch a.(type) { // want `missing whitespace above this line \(no shared variables above type-switch\)`
+	^
+repo-default_config-type_switch/type_switch.go:44:2: missing whitespace above this line (too many statements above type-switch) (wsl_v5)
+	b := Fn() // want `missing whitespace above this line \(too many statements above type-switch\)`
+	^
+2 issues:
+* wsl_v5: 2

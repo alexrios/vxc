@@ -1,0 +1,4 @@
+iotamixing per_block/invalid_iota_decl_above.go:3:1..0: "iota mixing. keep iotas in separate blocks to consts with r-val" category="" url=""
+iotamixing per_block/invalid_iota_decl_below.go:3:1..0: "iota mixing. keep iotas in separate blocks to consts with r-val" category="" url=""
+iotamixing per_block/invalid_iota_decl_between.go:3:1..0: "iota mixing. keep iotas in separate blocks to consts with r-val" category="" url=""
+iotamixing per_block/invalid_iota_decl_multiple.go:3:1..0: "iota mixing. keep iotas in separate blocks to consts with r-val" category="" url=""

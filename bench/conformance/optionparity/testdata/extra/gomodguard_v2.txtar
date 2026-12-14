@@ -1,0 +1,344 @@
+Fixtures of gomodguard_v2: stub modules, one package per rule group.
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/ok/exact v1.0.0
+	github.com/ok/exact2 v1.0.0
+	github.com/ok/versioned v1.5.0
+	github.com/ok/versioned/v2 v2.1.0
+	github.com/ok/strict v1.4.0
+	github.com/ok/pfx/deep v1.0.0
+	github.com/rx/old v0.5.0
+	github.com/rx/new v1.5.0
+	github.com/not/listed v1.0.0
+	github.com/mod/blocked v1.0.0
+	github.com/mod/blocked/v2 v2.0.0
+	github.com/mod/versioned v1.5.0
+	github.com/mod/newer v1.5.0
+	github.com/mod/rec1 v1.0.0
+	github.com/mod/rec2 v1.2.0
+	github.com/mod/rec3 v1.0.0
+	github.com/mod/exempt v1.0.0
+	github.com/mod/free v1.0.0
+	github.com/pfx/exact v1.0.0
+	github.com/pfx/deep/one v1.0.0
+	github.com/pfx/other v1.0.0
+	github.com/rx/one v1.0.0
+	github.com/rx/three v1.0.0
+	github.com/casemod/x v1.0.0
+	github.com/free/lib v1.0.0
+	github.com/loc/sib v1.0.0
+	github.com/loc/unused/sub v1.0.0
+	github.com/loc/ok v1.0.0
+)
+
+replace github.com/ok/exact => ./_stub/github.com_ok_exact
+replace github.com/ok/exact2 => ./_stub/github.com_ok_exact2
+replace github.com/ok/versioned => ./_stub/github.com_ok_versioned
+replace github.com/ok/versioned/v2 => ./_stub/github.com_ok_versioned_v2
+replace github.com/ok/strict => ./_stub/github.com_ok_strict
+replace github.com/ok/pfx/deep => ./_stub/github.com_ok_pfx_deep
+replace github.com/rx/old => ./_stub/github.com_rx_old
+replace github.com/rx/new => ./_stub/github.com_rx_new
+replace github.com/not/listed => ./_stub/github.com_not_listed
+replace github.com/mod/blocked => ./_stub/github.com_mod_blocked
+replace github.com/mod/blocked/v2 => ./_stub/github.com_mod_blocked_v2
+replace github.com/mod/versioned => ./_stub/github.com_mod_versioned
+replace github.com/mod/newer => ./_stub/github.com_mod_newer
+replace github.com/mod/rec1 => ./_stub/github.com_mod_rec1
+replace github.com/mod/rec2 => ./_stub/github.com_mod_rec2
+replace github.com/mod/rec3 => ./_stub/github.com_mod_rec3
+replace github.com/mod/exempt => ./_stub/github.com_mod_exempt
+replace github.com/mod/free => ./_stub/github.com_mod_free
+replace github.com/pfx/exact => ./_stub/github.com_pfx_exact
+replace github.com/pfx/deep/one => ./_stub/github.com_pfx_deep_one
+replace github.com/pfx/other => ./_stub/github.com_pfx_other
+replace github.com/rx/one => ./_stub/github.com_rx_one
+replace github.com/rx/three => ./_stub/github.com_rx_three
+replace github.com/casemod/x => ./_stub/github.com_casemod_x
+replace github.com/free/lib => ./_stub/github.com_free_lib
+replace github.com/loc/sib => ./_stub/github.com_loc_sib
+replace github.com/loc/unused/sub => ./_stub/github.com_loc_unused_sub
+replace github.com/loc/ok => ./_stub/github.com_loc_ok
+replace github.com/loc/unused => ./missing
+-- allowed/p.go --
+package p
+
+import _ "github.com/ok/exact"
+import _ "github.com/ok/exact2"
+import _ "github.com/ok/versioned"
+import _ "github.com/ok/versioned/v2"
+import _ "github.com/ok/strict"
+import _ "github.com/ok/pfx/deep"
+import _ "github.com/rx/old"
+import _ "github.com/rx/new"
+import _ "github.com/not/listed"
+-- blocked-exact/p.go --
+package p
+
+import _ "github.com/mod/blocked"
+import _ "github.com/mod/blocked/sub"
+import _ "github.com/mod/blocked/v2"
+import _ "github.com/mod/versioned"
+import _ "github.com/mod/newer"
+import _ "github.com/mod/rec1"
+import _ "github.com/mod/rec2"
+import _ "github.com/mod/rec3"
+import _ "github.com/mod/exempt"
+import _ "github.com/mod/free"
+-- blocked-exact/q_test.go --
+package p_test
+
+import _ "github.com/mod/blocked"
+-- blocked-tiers/p.go --
+package p
+
+import _ "github.com/pfx/exact"
+import _ "github.com/pfx/deep/one"
+import _ "github.com/pfx/other"
+import _ "github.com/rx/one"
+import _ "github.com/rx/three"
+import _ "github.com/casemod/x"
+import _ "github.com/free/lib"
+-- local-replace/p.go --
+package p
+
+import _ "github.com/loc/sib"
+import _ "github.com/loc/unused/sub"
+import _ "github.com/loc/ok"
+-- _stub/github.com_casemod_x/go.mod --
+module github.com/casemod/x
+
+go 1.21
+-- _stub/github.com_casemod_x/x.go --
+package x
+
+func F() {}
+-- _stub/github.com_free_lib/go.mod --
+module github.com/free/lib
+
+go 1.21
+-- _stub/github.com_free_lib/x.go --
+package lib
+
+func F() {}
+-- _stub/github.com_loc_ok/go.mod --
+module github.com/loc/ok
+
+go 1.21
+-- _stub/github.com_loc_ok/x.go --
+package ok
+
+func F() {}
+-- _stub/github.com_loc_sib/go.mod --
+module github.com/loc/sib
+
+go 1.21
+-- _stub/github.com_loc_sib/x.go --
+package sib
+
+func F() {}
+-- _stub/github.com_loc_unused_sub/go.mod --
+module github.com/loc/unused/sub
+
+go 1.21
+-- _stub/github.com_loc_unused_sub/x.go --
+package sub
+
+func F() {}
+-- _stub/github.com_mod_blocked/go.mod --
+module github.com/mod/blocked
+
+go 1.21
+-- _stub/github.com_mod_blocked/sub/x.go --
+package sub
+
+func F() {}
+-- _stub/github.com_mod_blocked/x.go --
+package blocked
+
+func F() {}
+-- _stub/github.com_mod_blocked_v2/go.mod --
+module github.com/mod/blocked/v2
+
+go 1.21
+-- _stub/github.com_mod_blocked_v2/x.go --
+package blocked
+
+func F() {}
+-- _stub/github.com_mod_exempt/go.mod --
+module github.com/mod/exempt
+
+go 1.21
+-- _stub/github.com_mod_exempt/x.go --
+package exempt
+
+func F() {}
+-- _stub/github.com_mod_free/go.mod --
+module github.com/mod/free
+
+go 1.21
+-- _stub/github.com_mod_free/x.go --
+package free
+
+func F() {}
+-- _stub/github.com_mod_newer/go.mod --
+module github.com/mod/newer
+
+go 1.21
+-- _stub/github.com_mod_newer/x.go --
+package newer
+
+func F() {}
+-- _stub/github.com_mod_rec1/go.mod --
+module github.com/mod/rec1
+
+go 1.21
+-- _stub/github.com_mod_rec1/x.go --
+package rec1
+
+func F() {}
+-- _stub/github.com_mod_rec2/go.mod --
+module github.com/mod/rec2
+
+go 1.21
+-- _stub/github.com_mod_rec2/x.go --
+package rec2
+
+func F() {}
+-- _stub/github.com_mod_rec3/go.mod --
+module github.com/mod/rec3
+
+go 1.21
+-- _stub/github.com_mod_rec3/x.go --
+package rec3
+
+func F() {}
+-- _stub/github.com_mod_versioned/go.mod --
+module github.com/mod/versioned
+
+go 1.21
+-- _stub/github.com_mod_versioned/x.go --
+package versioned
+
+func F() {}
+-- _stub/github.com_not_listed/go.mod --
+module github.com/not/listed
+
+go 1.21
+-- _stub/github.com_not_listed/x.go --
+package listed
+
+func F() {}
+-- _stub/github.com_ok_exact/go.mod --
+module github.com/ok/exact
+
+go 1.21
+-- _stub/github.com_ok_exact/x.go --
+package exact
+
+func F() {}
+-- _stub/github.com_ok_exact2/go.mod --
+module github.com/ok/exact2
+
+go 1.21
+-- _stub/github.com_ok_exact2/x.go --
+package exact2
+
+func F() {}
+-- _stub/github.com_ok_pfx_deep/go.mod --
+module github.com/ok/pfx/deep
+
+go 1.21
+-- _stub/github.com_ok_pfx_deep/x.go --
+package deep
+
+func F() {}
+-- _stub/github.com_ok_strict/go.mod --
+module github.com/ok/strict
+
+go 1.21
+-- _stub/github.com_ok_strict/x.go --
+package strict
+
+func F() {}
+-- _stub/github.com_ok_versioned/go.mod --
+module github.com/ok/versioned
+
+go 1.21
+-- _stub/github.com_ok_versioned/x.go --
+package versioned
+
+func F() {}
+-- _stub/github.com_ok_versioned_v2/go.mod --
+module github.com/ok/versioned/v2
+
+go 1.21
+-- _stub/github.com_ok_versioned_v2/x.go --
+package versioned
+
+func F() {}
+-- _stub/github.com_pfx_deep_one/go.mod --
+module github.com/pfx/deep/one
+
+go 1.21
+-- _stub/github.com_pfx_deep_one/x.go --
+package one
+
+func F() {}
+-- _stub/github.com_pfx_exact/go.mod --
+module github.com/pfx/exact
+
+go 1.21
+-- _stub/github.com_pfx_exact/x.go --
+package exact
+
+func F() {}
+-- _stub/github.com_pfx_other/go.mod --
+module github.com/pfx/other
+
+go 1.21
+-- _stub/github.com_pfx_other/x.go --
+package other
+
+func F() {}
+-- _stub/github.com_rx_new/go.mod --
+module github.com/rx/new
+
+go 1.21
+-- _stub/github.com_rx_new/x.go --
+package new
+
+func F() {}
+-- _stub/github.com_rx_old/go.mod --
+module github.com/rx/old
+
+go 1.21
+-- _stub/github.com_rx_old/x.go --
+package old
+
+func F() {}
+-- _stub/github.com_rx_one/go.mod --
+module github.com/rx/one
+
+go 1.21
+-- _stub/github.com_rx_one/x.go --
+package one
+
+func F() {}
+-- _stub/github.com_rx_three/go.mod --
+module github.com/rx/three
+
+go 1.21
+-- _stub/github.com_rx_three/x.go --
+package three
+
+func F() {}
+-- noise/n.go --
+package noise
+
+// X has a comment without a final period
+var X = 1

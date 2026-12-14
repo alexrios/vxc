@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"maps"
 	"os"
 	"os/exec"
@@ -57,12 +58,10 @@ var checkCases = []checkCase{
 	{"gci reordering imports does not shift the line of a later gofumpt change", "package fx\n\nimport (\n\t\"os\"\n\n\t\"fmt\"\n\n\n\t\"io\"\n)\n\nvar _, _, _ = os.Args, fmt.Sprint, io.EOF\n\nconst o = 0755\n\nfunc g() {\n\n\t_ = o\n}\n", []string{"gci:4", "gofmt:8", "gofumpt:14"}},
 }
 
-var formatterNames = []string{"gci", "gofmt", "gofumpt", "goimports"}
-
 func settled(t *testing.T, dir string) []port.Finding {
 	t.Helper()
 	var all []port.Finding
-	for _, name := range formatterNames {
+	for _, name := range checked {
 		found, err := Check(dir, filepath.Join(dir, ".golangci.yml"), name, "strict")
 		if err != nil {
 			t.Fatal(err)
@@ -70,7 +69,7 @@ func settled(t *testing.T, dir string) []port.Finding {
 		all = append(all, found...)
 	}
 	port.SortFindings(all)
-	return port.FirstPerFile(port.UniqByLine(all), formatterNames)
+	return port.FirstPerFile(port.UniqByLine(all), checked)
 }
 
 func reported(dir string, found []port.Finding) []string {
@@ -194,6 +193,51 @@ func TestCheckMatchesGolangciLint(t *testing.T) {
 		files[filepath.Join("p"+strconv.Itoa(i), "a.go")] = c.src
 	}
 	matchGolangciLint(t, bin, formattersConfig, files)
+}
+
+func TestCheckMatchesGolangciLintWithGolinesAndSwaggo(t *testing.T) {
+	bin, err := exec.LookPath("golangci-lint")
+	if err != nil || testing.Short() {
+		t.Skip("golangci-lint is not installed")
+	}
+	const cfg = `version: "2"
+linters:
+  default: none
+formatters:
+  enable: [golines, swaggo]
+  settings:
+    golines:
+      max-len: 40
+      tab-len: 8
+      shorten-comments: true
+      reformat-tags: false
+      chain-split-dots: false
+`
+	matchGolangciLint(t, bin, cfg, map[string]string{
+		"api.go":   "package fx\n\n// Get godoc\n// @Summary   Get one\n// @Router /x [get]\nfunc Get() {}\n",
+		"lines.go": "package fx\n\nimport \"fmt\"\n\nvar X = fmt.Sprintf(\"%s %s\", \"aaaaaaaaaaaaaaaaaaaa\", \"bbbbbbbbbbbbbbbbbbbb\")\n",
+		"clean.go": "package fx\n\nvar Clean = true\n",
+	})
+}
+
+func TestCheckSwaggoDiffsAgainstTheAnalyzerBuffer(t *testing.T) {
+	const cfg = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n"
+	files := map[string]string{
+		"package.go": "// Package fx describes the API.\n// @title Demo\n// @version 1.0\npackage fx\n",
+		"post.go":    "package fx\n\n// Post saves a record.\n// It returns the new key.\n// @Param id path int true \"Key\"\n// @Success 201 {object} string\nfunc Post() {}\n",
+		"same.go":    "package fx\n\n// @Summary A\n\nvar Same = 1\n",
+		"shrink.go":  "package fx\n\n// @title     Short\n\nvar Shrink = 1\n",
+		"grow.go":    "package fx\n\n// Add saves a record.\n// @Description A record\n// @ID add\nfunc Add() {}\n",
+	}
+	files["large.go"] = strings.ReplaceAll(files["grow.go"], "Add", "Update") + "\n// " + strings.Repeat("x", 600) + "\n"
+	dir := checkModule(t, cfg, maps.Clone(files))
+	want := []string{"grow.go swaggo:3", "large.go swaggo:4", "package.go swaggo:1", "post.go swaggo:4", "shrink.go swaggo:5"}
+	if got := reported(dir, settled(t, dir)); !slices.Equal(got, want) {
+		t.Fatalf("reported %v, want %v", got, want)
+	}
+	if bin, err := exec.LookPath("golangci-lint"); err == nil && !testing.Short() {
+		matchGolangciLint(t, bin, cfg, files)
+	}
 }
 
 func TestCheckMatchesGolangciLintWithGofumptExtraRules(t *testing.T) {
@@ -352,5 +396,19 @@ func TestCheckReportsAGolinesChangeAtTheLongLine(t *testing.T) {
 	}
 	if found[0].Message != unformattedMessage {
 		t.Fatalf("message %q", found[0].Message)
+	}
+}
+
+func TestABrokenRewriteRuleFailsTheRunAsGolangciLint(t *testing.T) {
+	dir := checkModule(t, "version: \"2\"\nformatters:\n  enable: [gofmt]\n  settings:\n    gofmt:\n      rewrite-rules:\n        - replacement: any\n", map[string]string{"a.go": "package fx\n\nvar a any\n"})
+	_, err := Check(dir, filepath.Join(dir, ".golangci.yml"), "gofmt", "strict")
+	ae, ok := errors.AsType[*AnalyzerError](err)
+	if !ok {
+		t.Fatalf("err %v, want an *AnalyzerError", err)
+	}
+	cause := `gofmt: error while running gofmt: parsing pattern \"\" at 1:1: expected operand, found 'EOF'\n`
+	want := `level=warning msg="[runner] Can't run linter goanalysis_metalinter: ` + cause + `"` + "\n" + `level=error msg="Running error: can't run linter goanalysis_metalinter\n` + cause + `"`
+	if ae.Text != want || ae.ExitStatus() != 3 {
+		t.Fatalf("got %q exit %d, want golangci-lint 2.15.0's\n%q exit 3", ae.Text, ae.ExitStatus(), want)
 	}
 }

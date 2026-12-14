@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"go/types"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	typeindexanalyzer "github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/typeindex"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
@@ -240,7 +241,7 @@ func rangeIntLimitConversion(pass *analysis.Pass, curFile inspector.Cursor, init
 	qual := typesinternal.FileQualifier(file, pass.Pkg)
 	beforeLimit, afterLimit = fmt.Sprintf("%s(", types.TypeString(tVar, qual)), ")"
 	info2 := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
-	if types.CheckExpr(pass.Fset, pass.Pkg, limit.Pos(), limit, info2) != nil {
+	if checkexpr.Check(pass.Fset, pass.Pkg, limit.Pos(), limit, info2) != nil {
 		return beforeLimit, afterLimit
 	}
 	tLimit := info2.TypeOf(limit)

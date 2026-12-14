@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity importas
+summary: importas alias[].alias is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [importas]
+  settings:
+    importas:
+      alias:
+          - alias: std_os
+            pkg: fmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-ias/one/one.go --
+package one
+
+import (
+	fff "fmt"
+	wrong "os"
+)
+
+func F() {
+	fff.Println(wrong.Args)
+}
+-- x-ias/two/two.go --
+package two
+
+import (
+	"fmt"
+	str "strings"
+)
+
+func F() {
+	fmt.Println(str.ToUpper("a"))
+}
+-- @recorded --
+exit: 1
+x-ias/one/one.go:4:2: import "fmt" imported as "fff" but must be "std_os" according to config (importas)
+	fff "fmt"
+	^
+1 issues:
+* importas: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [importas]
+  settings:
+    importas:
+      alias:
+          - pkg: fmt
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-ias/one/one.go:4:2: import "fmt" imported as "fff" but must be "" according to config (importas)
+	fff "fmt"
+	^
+1 issues:
+* importas: 1
+-- @defaults --
+exit: 1
+x-ias/one/one.go:4:2: import "fmt" imported as "fff" but must be "std_os" according to config (importas)
+	fff "fmt"
+	^
+1 issues:
+* importas: 1

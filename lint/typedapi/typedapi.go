@@ -41,6 +41,7 @@ type Request struct {
 	Build          string
 	Stop           bool
 	NoTests        bool
+	Golangci       bool              `json:",omitempty"`
 	SkipOnIllTyped bool              `json:",omitempty"`
 	Timed          bool              `json:",omitempty"`
 	Exports        map[string]string `json:",omitempty"`
@@ -62,16 +63,29 @@ type Stats struct {
 	Exported  int `json:",omitempty"`
 }
 
+// AnalyzerPanicError is an analyzer that panicked on a package, reported as golangci-lint reports it.
+type AnalyzerPanicError struct {
+	Analyzer string
+	Package  string
+	Initial  bool
+	Message  string
+	Stack    string
+}
+
+// Error returns the panic message followed by its stack.
+func (p *AnalyzerPanicError) Error() string { return "panic: " + p.Message + "\n" + p.Stack }
+
 // Outcome is what a typed run reports: findings, the errors that fail the run (AnalyzerErrors repeats those of a failing analyzer),
 // cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check and BrokenDirs for their directories, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings       []port.Finding
 	Errors         []string
-	Broken         []string `json:",omitempty"`
-	BrokenDirs     []string `json:",omitempty"`
-	AnalyzerErrors []string `json:",omitempty"`
-	Uncompiled     bool     `json:",omitempty"`
-	Cut            bool     `json:",omitempty"`
+	Broken         []string            `json:",omitempty"`
+	BrokenDirs     []string            `json:",omitempty"`
+	AnalyzerErrors []string            `json:",omitempty"`
+	Panic          *AnalyzerPanicError `json:",omitempty"`
+	Uncompiled     bool                `json:",omitempty"`
+	Cut            bool                `json:",omitempty"`
 	CacheErr       string
 	RemoteErr      string
 	Stats          Stats
@@ -160,12 +174,8 @@ const (
 	DepsTier    = "typed-deps"
 )
 
-// Levers lists the engine optimisations -typed-off can switch off, for measurement; native:<check> switches one ported
-// check or linter back to its hosted analyzer.
-var Levers = []string{"critical-path", "cutoff", "export-data", "list-cache", "memory-budget", "native", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
-
-// HostedPrefix starts a -typed-off entry that names one ported check to run hosted.
-const HostedPrefix = "native:"
+// Levers lists the engine optimisations -typed-off can switch off for measurement.
+var Levers = []string{"critical-path", "cutoff", "export-data", "list-cache", "memory-budget", "prefilter", "printf-scan", "scoped-facts", "shared-imports", "signature-deps", "vendor-deps"}
 
 // CacheRoot returns the vxc cache folder, which holds lint/ and typed/: dir when set, else vxc under the user cache folder.
 func CacheRoot(dir string) (string, error) {

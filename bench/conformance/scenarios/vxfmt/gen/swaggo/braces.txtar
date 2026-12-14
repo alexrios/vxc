@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: spaces inside braces are kept
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Success   200   {object}   Response{data=[]User}   "ok"
+// @Success   201   {object}   Response{data=map[string]  int}   "ok"
+func Handler(w http.ResponseWriter, r *http.Request) {}

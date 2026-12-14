@@ -215,3 +215,13 @@ x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (slogl
 	                         ^
 1 issues:
 * sloglint: 1
+-- @defaults --
+exit: 1
+x-custom/custom.go:10:26: key-value pairs and attributes should not be mixed (sloglint)
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+	                        ^
+x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+	                         ^
+2 issues:
+* sloglint: 2

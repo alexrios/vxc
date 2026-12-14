@@ -99,3 +99,6 @@ repo-stringscutprefix-bytescutprefix/bytescutprefix_dot.go:16:5: stringscutprefi
 	   ^
 6 issues:
 * modernize: 6
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,1 @@
+tagalign example.go:7:14..186: "tag is not aligned , should be: json:\"foo_foo\" validate:\"required\"" category="" url="" fix "tag is not aligned , should be: json:\"foo_foo\" validate:\"required\"" [example.go:7:14..186 -> "`json:\"foo_foo\" validate:\"required\"`"]

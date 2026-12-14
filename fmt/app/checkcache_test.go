@@ -41,10 +41,10 @@ func checkTwice(t *testing.T, dir, name string, formats *atomic.Int64) (first, s
 }
 
 func TestCheckFormatsNoFileOnARerunOfAnUnchangedTree(t *testing.T) {
-	for _, name := range formatterNames {
+	for _, name := range checked {
 		t.Run(name, func(t *testing.T) {
 			formats := countFormats(t)
-			dir := checkModule(t, formattersConfig, map[string]string{"a.go": "package fx\n\nvar a = 1\n", "sub/b.go": "package sub\n\nvar b = 2\n"})
+			dir := checkModule(t, allFormatters, map[string]string{"a.go": "package fx\n\nvar a = 1\n", "sub/b.go": "package sub\n\nvar b = 2\n"})
 			first, second, n1, n2 := checkTwice(t, dir, name, formats)
 			if len(first) != 0 || len(second) != 0 {
 				t.Fatalf("reported %v then %v, want nothing", first, second)

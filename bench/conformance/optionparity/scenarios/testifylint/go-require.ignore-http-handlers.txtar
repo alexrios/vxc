@@ -550,3 +550,10 @@ x-gorequire/a.go:16:3: go-require: do not use require in http handlers (testifyl
 		^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 1
+x-gorequire/a.go:13:3: go-require: require must only be used in the goroutine running the test function (testifylint)
+		require.NoError(t, err)
+		^
+1 issues:
+* testifylint: 1

@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
 
@@ -41,7 +42,7 @@ func Redundant(pass *analysis.Pass, verb string, helpful bool) (any, error) {
 	r := check.NewReporter(pass)
 	eval := func(expr ast.Expr) types.TypeAndValue {
 		local := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
-		if err := types.CheckExpr(pass.Fset, pass.Pkg, expr.Pos(), expr, local); err != nil {
+		if err := checkexpr.Check(pass.Fset, pass.Pkg, expr.Pos(), expr, local); err != nil {
 			panic(err)
 		}
 		return local.Types[expr]

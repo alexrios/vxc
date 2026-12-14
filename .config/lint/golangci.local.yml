@@ -20,6 +20,10 @@ exclusions:
     - path: '(^|/)app/delegate\.go$'
       linters: [gosec]
       text: 'G(204|304|703)'
+    # The phase log opens the file the VXTEST_PHASES variable names, a diagnostic the operator turns on.
+    - path: '(^|/)app/phases\.go$'
+      linters: [gosec]
+      text: 'G703'
     # The goheader migration reads the template file the config's template-path names, wherever it is, as golangci-lint does.
     - path: '(^|/)migrate/fileheader\.go$'
       linters: [gosec]
@@ -161,10 +165,22 @@ exclusions:
     # The misspellings are the fixture of the misspell scenario.
     - path: '(^|/)(conformance/gen_hosted_test|typed/native/misspell/misspell_test)\.go$'
       linters: [misspell]
+    # The test oracle writes go.mod in a temporary fixture and updates recordings under testdata on request.
+    - path: '(^|/)typed/internal/oracletest/oracle\.go$'
+      linters: [gosec]
+      text: 'G703'
     # importas is the name of a linter, not a misspelling of imports.
-    - path: '(^|/)(host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typedapi/(catalog|settings|settings_importas)|output/golangci_linters)\.go$'
+    - path: '(^|/)(app/linters(_test)?|host/(host|importas(_test)?)|migrate/carry|typed/parsemode|typed/internal/oracletest/oracle|typed/native/(importas/importas|native)|typedapi/(catalog|settings|settings_importas)|output/golangci_linters|conformance/optionparity/tables)\.go$'
       linters: [misspell]
       text: '`importas` is a misspelling'
+    # ineffassign is ported with the go/ast.Object resolution upstream uses, so the port decides as upstream does; typed objects would change its findings.
+    - path: '(^|/)typed/native/ineffassign/ineffassign\.go$'
+      linters: [staticcheck]
+      text: 'SA1019: go/ast.Object'
+    # The dupl port hashes node kinds as bytes with sha1 as upstream does, so the group keys and their sort order match, and keeps suffix-tree offsets in int32 to halve their memory; it logs a file it skips with slog where upstream uses log.Println, as the repository denies the log package.
+    - path: '(^|/)typed/native/dupl/'
+      linters: [gosec, sloglint]
+      text: 'G(115|401|505)|default logger|"err" key'
     # golangci-lint's code-climate fingerprint is the MD5 of file, text and source; byte parity needs the same hash, never used for security.
     - path: '(^|/)output/golangci_formats\.go$'
       linters: [gosec]
@@ -173,6 +189,30 @@ exclusions:
     - path: '(^|/)(app/output|host/gomod|typed/gomod)\.go$'
       linters: [gosec]
       text: 'G304'
+    # These revive rules compare parser object identities just as upstream does, including unresolved identifiers.
+    - path: '(^|/)typed/native/revive/rules/(datarace|import_shadowing|range_val_address)\.go$'
+      linters: [staticcheck]
+      text: 'SA1019: go/ast\.Object'
+    # These functions keep the spelling of go-critic's httpNoBody, returnAfterHttpError and sqlQuery checks.
+    - path: '(^|/)typed/native/gocritic/(rgstdlib|rgsync|sqlquery)\.go$'
+      linters: [revive, staticcheck]
+      text: '(var-naming|ST1003): func (checkHttpNoBody|checkReturnAfterHttpError|newSqlQuery) '
+    # Ruleguard reads the files matched by the configured globs, including absolute paths outside the module.
+    - path: '(^|/)typed/native/gocritic/ruleguard\.go$'
+      linters: [gosec]
+      text: 'G304'
+    # Ruleguard uses log.Printf upstream and changing loggers would change the warnings on stderr.
+    - path: '(^|/)typed/native/gocritic/ruleguard\.go$'
+      linters: [depguard]
+      text: "import 'log' is not allowed from list 'one-logger'"
+    # Spancheck must use the standard logger to reproduce golangci-lint warnings. Its tests capture that logger.
+    - path: '(^|/)(typed/native/spancheck/(spancheck|warnings_test)|app/typedhost/spancheck_test)\.go$'
+      linters: [depguard]
+      text: "import 'log' is not allowed from list 'one-logger'"
+    # The gosec port converts between widths the way upstream does, on values it has bounded.
+    - path: '(^|/)typed/native/gosec/internal/analyzers/util\.go$'
+      linters: [gosec]
+      text: 'G115'
     # A nil pattern means no pattern, a nil check result means nothing to check, and a nil staticcheck config means the run keeps reading staticcheck.conf files.
     - path: '(^|/)(host/gomoddirectives|typed/staticcheck|app/check)\.go$'
       linters: [nilnil]

@@ -1,0 +1,85 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive directives[].severity=error is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      directives:
+          - name: specify-disable-reason
+            severity: error
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+output:
+  formats:
+    checkstyle:
+      path: stdout
+-- x-plain/plain.go --
+// Package plain holds fixtures.
+package plain
+
+func g(a int) {}
+
+//revive:disable
+func h() {}
+
+//revive:enable
+-- @recorded --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="x-plain/plain.go">
+    <error column="1" line="6" message="specify-disable-reason: reason of lint disabling not found" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      directives:
+          - name: specify-disable-reason
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+output:
+  formats:
+    checkstyle:
+      path: stdout
+-- @base --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="x-plain/plain.go">
+    <error column="1" line="6" message="specify-disable-reason: reason of lint disabling not found" severity="warning" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1
+-- @defaults --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="x-plain/plain.go">
+    <error column="1" line="6" message="specify-disable-reason: reason of lint disabling not found" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1

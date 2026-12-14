@@ -542,3 +542,6 @@ x-expected/a.go:12:2: expected-actual: need to reverse actual and expected value
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

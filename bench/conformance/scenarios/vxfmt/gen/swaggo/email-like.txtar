@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: an @ inside the body is not an attribute
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @contact.email   me@example.com
+// @Summary   mail  me@example.com
+func Handler(w http.ResponseWriter, r *http.Request) {}

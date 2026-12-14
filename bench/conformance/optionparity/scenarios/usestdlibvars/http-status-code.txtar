@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity usestdlibvars
+summary: usestdlibvars http-status-code is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usestdlibvars]
+  settings:
+    usestdlibvars:
+      http-status-code: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-usestdlibvars/usestdlibvars.go --
+//golangcitest:args -Eusestdlibvars
+package testdata
+
+import "net/http"
+
+func _200() {
+	_ = 200
+}
+
+func _200_1() {
+	var w http.ResponseWriter
+	w.WriteHeader(200) // want `"200" can be replaced by http.StatusOK`
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usestdlibvars]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-usestdlibvars/usestdlibvars.go:12:16: "200" can be replaced by http.StatusOK (usestdlibvars)
+	w.WriteHeader(200) // want `"200" can be replaced by http.StatusOK`
+	              ^
+1 issues:
+* usestdlibvars: 1
+-- @defaults --
+exit: 0
+0 issues.

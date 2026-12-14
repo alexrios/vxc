@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godot
+summary: godot scope=noinline is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+  settings:
+    godot:
+      scope: noinline
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-caps/caps.go --
+package caps
+
+// first sentence is here. second sentence follows.
+func A() {
+	// inner comment without a period
+	_ = 1
+}
+-- @recorded --
+exit: 1
+x-caps/caps.go:5:1: Comment should end in a period (godot)
+	// inner comment without a period
+^
+1 issues:
+* godot: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-caps/caps.go:5:1: Comment should end in a period (godot)
+	// inner comment without a period
+^
+1 issues:
+* godot: 1

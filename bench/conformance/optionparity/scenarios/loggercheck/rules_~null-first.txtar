@@ -117,3 +117,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-custom/a.go:10:18: odd number of arguments passed as key-value pairs for logging (loggercheck)
+	l.Debugw("msg", "key")
+	                ^
+1 issues:
+* loggercheck: 1

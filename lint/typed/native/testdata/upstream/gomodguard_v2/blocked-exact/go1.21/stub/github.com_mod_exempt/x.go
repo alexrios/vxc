@@ -1,0 +1,3 @@
+package exempt
+
+func F() {}

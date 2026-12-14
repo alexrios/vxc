@@ -1,0 +1,1 @@
+decorder a/a.go:7:1..0: "const must not be placed after var (desired order: func ,const,   var ,type)" category="" url=""

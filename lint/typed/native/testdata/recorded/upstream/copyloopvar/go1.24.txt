@@ -1,0 +1,10 @@
+copyloopvar basic/main.go:11:3..0: "The copy of the 'for' variable \"v\" can be deleted (Go 1.22+)" category="" url=""
+copyloopvar basic/main.go:18:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url="" fix "" [basic/main.go:18:3..598 -> ""]
+copyloopvar basic/main.go:20:3..0: "The copy of the 'for' variable \"j\" can be deleted (Go 1.22+)" category="" url="" fix "" [basic/main.go:20:3..696 -> ""]
+copyloopvar basic/main.go:22:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url=""
+copyloopvar basic/main.go:24:3..0: "The copy of the 'for' variable \"j\" can be deleted (Go 1.22+)" category="" url=""
+copyloopvar basic/main.go:31:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url="" fix "" [basic/main.go:31:3..1122 -> ""]
+copyloopvar basic/main.go:33:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url=""
+copyloopvar basic/main.go:5:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url="" fix "" [basic/main.go:5:3..72 -> ""]
+copyloopvar basic/main.go:7:3..0: "The copy of the 'for' variable \"v\" can be deleted (Go 1.22+)" category="" url="" fix "" [basic/main.go:7:3..170 -> ""]
+copyloopvar basic/main.go:9:3..0: "The copy of the 'for' variable \"i\" can be deleted (Go 1.22+)" category="" url=""

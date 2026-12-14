@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=inline is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - inline
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tags/tags.go --
+package tags
+
+//go:fix inline
+func One() int { return 1 }
+
+func call() {
+	// +build linux
+	One()
+}
+
+//go:debug panicnil=1
+-- @recorded --
+exit: 1
+x-tags/tags.go:8:2: inline: Call of tags.One should be inlined (govet)
+	One()
+	^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-tags/tags.go:8:2: inline: Call of tags.One should be inlined (govet)
+	One()
+	^
+1 issues:
+* govet: 1

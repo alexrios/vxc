@@ -539,3 +539,6 @@ x-erroris/a.go:12:2: error-is-as: invalid usage of assert.Error, use assert.Erro
 	^
 1 issues:
 * testifylint: 1
+-- @defaults --
+exit: 0
+0 issues.

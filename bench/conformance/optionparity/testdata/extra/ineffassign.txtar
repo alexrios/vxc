@@ -1,0 +1,14 @@
+Fixtures of ineffassign that golangci-lint's testdata lacks: an error variable that escapes through a method call.
+-- escaping/escaping.go --
+package escaping
+
+import "io"
+
+func Escapes() string {
+	var err error
+	err = io.EOF
+	s := err.Error()
+	err = io.ErrUnexpectedEOF
+	err = io.ErrShortWrite
+	return s
+}

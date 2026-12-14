@@ -1,0 +1,71 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=S* is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-docs/docs.go --
+package docs
+
+// Wrong does something.
+func Up() {}
+
+// Wrong represents an item.
+type Item int
+
+// Wrong counts items.
+var Count int
+
+// go:noinline
+func use() {
+	for true {
+		print(Count)
+	}
+}
+-- @recorded --
+exit: 1
+x-docs/docs.go:14:2: S1006: should use for {} instead of for true {} (staticcheck)
+	for true {
+	^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-docs/docs.go:12:1: SA9009: ineffectual compiler directive due to extraneous space: "// go:noinline" (staticcheck)
+// go:noinline
+^
+x-docs/docs.go:14:2: S1006: should use for {} instead of for true {} (staticcheck)
+	for true {
+	^
+2 issues:
+* staticcheck: 2
+-- @defaults --
+exit: 1
+x-docs/docs.go:14:2: S1006: should use for {} instead of for true {} (staticcheck)
+	for true {
+	^
+1 issues:
+* staticcheck: 1

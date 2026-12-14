@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA4014 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA4014
+          - -SA4014
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-compare/compare.go --
+package compare
+
+import "math"
+
+func check(x uint, p *int, f float64, b bool) {
+	_ = x == x
+	_ = &*p
+	_ = x >= 0
+	_ = f == math.NaN()
+	_ = !!b
+	if b {
+		print(1)
+	} else if b {
+		print(2)
+	}
+	_ = math.Ceil(float64(x))
+	_ = x & 0
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-compare/compare.go:6:6: SA4000: identical expressions on the left and right side of the '==' operator (staticcheck)
+	_ = x == x
+	    ^
+x-compare/compare.go:7:6: SA4001: &*x will be simplified to x. It will not copy x. (staticcheck)
+	_ = &*p
+	    ^
+x-compare/compare.go:8:6: SA4003: every value of type uint is >= 0 (staticcheck)
+	_ = x >= 0
+	    ^
+x-compare/compare.go:9:6: SA4012: no value is equal to NaN, not even NaN itself (staticcheck)
+	_ = f == math.NaN()
+	    ^
+x-compare/compare.go:10:6: SA4013: negating a boolean twice has no effect; is this a typo? (staticcheck)
+	_ = !!b
+	    ^
+x-compare/compare.go:13:12: SA4014: this condition occurs multiple times in this if/else if chain (staticcheck)
+	} else if b {
+	          ^
+x-compare/compare.go:16:6: SA4015: calling math.Ceil on a converted integer is pointless (staticcheck)
+	_ = math.Ceil(float64(x))
+	    ^
+x-compare/compare.go:17:6: SA4016: x & 0 always equals 0 (staticcheck)
+	_ = x & 0
+	    ^
+8 issues:
+* staticcheck: 8
+-- @defaults --
+exit: 0
+0 issues.

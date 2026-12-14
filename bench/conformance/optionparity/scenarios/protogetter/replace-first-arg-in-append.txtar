@@ -154,3 +154,19 @@ x-skipped/a_skip.go:6:9: avoid direct access to proto field m.S, use m.GetS() in
 	       ^
 3 issues:
 * protogetter: 3
+-- @defaults --
+exit: 1
+x-firstarg/a.go:6:16: avoid direct access to proto field m.Items, use m.GetItems() instead (protogetter)
+	return append(m.Items, extra...)
+	              ^
+x-othergen/a.go:8:9: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	return m.S
+	       ^
+x-plain/a.go:6:7: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	s := m.S
+	     ^
+x-skipped/a_skip.go:6:9: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	return m.S
+	       ^
+4 issues:
+* protogetter: 4

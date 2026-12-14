@@ -1,0 +1,81 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=ST1012 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1012
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-naming/naming.go --
+package naming
+
+import (
+	"errors"
+	"time"
+)
+
+type item struct{ DelayMillis time.Duration }
+
+var failure = errors.New("failed")
+
+func (this item) use() {}
+
+func fail() (error, int) {
+	return errors.New("Not a great error"), 0
+}
+
+func (i item) other() {}
+-- @recorded --
+exit: 1
+x-naming/naming.go:10:5: ST1012: error var failure should have name of the form errFoo (staticcheck)
+var failure = errors.New("failed")
+    ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-naming/naming.go:8:19: ST1011: var DelayMillis is of type time.Duration; don't use unit-specific suffix "Millis" (staticcheck)
+type item struct{ DelayMillis time.Duration }
+                  ^
+x-naming/naming.go:10:5: ST1012: error var failure should have name of the form errFoo (staticcheck)
+var failure = errors.New("failed")
+    ^
+x-naming/naming.go:12:7: ST1006: receiver name should be a reflection of its identity; don't use generic names such as "this" or "self" (staticcheck)
+func (this item) use() {}
+      ^
+x-naming/naming.go:14:14: ST1008: error should be returned as the last argument (staticcheck)
+func fail() (error, int) {
+             ^
+x-naming/naming.go:15:9: ST1005: error strings should not be capitalized (staticcheck)
+	return errors.New("Not a great error"), 0
+	       ^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 1
+x-naming/naming.go:10:5: ST1012: error var failure should have name of the form errFoo (staticcheck)
+var failure = errors.New("failed")
+    ^
+1 issues:
+* staticcheck: 1

@@ -28,3 +28,9 @@ type TestifylintSettings struct {
 		Mode string `json:"mode"`
 	} `json:"suite-extra-assert-call"`
 }
+
+// TestifylintError is a testifylint checker that fails to build from its settings.
+type TestifylintError struct{ Err error }
+
+// Error is the construction error of the checker.
+func (e *TestifylintError) Error() string { return e.Err.Error() }

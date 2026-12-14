@@ -45,3 +45,6 @@ func TestA(t *testing.T) { _ = os.Chdir("..") }
                                ^
 1 issues:
 * usetesting: 1
+-- @defaults --
+exit: 0
+0 issues.

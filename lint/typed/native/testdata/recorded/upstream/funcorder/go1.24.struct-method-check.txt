@@ -1,0 +1,1 @@
+funcorder struct-method-check/constructors_before_struct.go:20:1..0: "unexported method \"lenName\" for struct \"MyStruct\" should be placed after the exported method \"SetName\"" category="" url="https://github.com/manuelarte/funcorder?tab=readme-ov-file#check-exported-methods-are-placed-before-unexported-methods"

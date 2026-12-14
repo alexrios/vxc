@@ -68,3 +68,13 @@ x-assignexpr/a.go:12:2: missing whitespace above this line (too many lines above
 	^
 3 issues:
 * wsl_v5: 3
+-- @defaults --
+exit: 1
+x-assignexpr/a.go:11:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn2()
+	^
+x-assignexpr/a.go:12:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+2 issues:
+* wsl_v5: 2

@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: the stage is not gofmt: code formatting is left to the imports pass printer
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Get( ) {
+x:=1
+_ = x
+}

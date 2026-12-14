@@ -42,7 +42,7 @@ func (r *Recorder) decoderCases(ctx context.Context, l Linter, t Table, fx fixtu
 			continue
 		}
 		done[o.point.Path] = true
-		extra := t.extra(o.point.Path)
+		extra := t.extra(o.point)
 		for _, shape := range shapes(items, others(l, t, o.point, items[0])) {
 			settings := maps.Clone(o.variant)
 			settings[key] = shape.value

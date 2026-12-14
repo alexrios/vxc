@@ -77,3 +77,19 @@ x-headers/headers.go:16:8: use "X-Request-ID" instead of "x-request-id" (canonic
 	      ^
 4 issues:
 * canonicalheader: 4
+-- @defaults --
+exit: 1
+x-headers/headers.go:6:12: use "Test-Header" instead of "Test-HEader" (canonicalheader)
+	_ = h.Get("Test-HEader")
+	          ^
+x-headers/headers.go:7:8: use "Xxx-Xxx" instead of "XXX-XXX" (canonicalheader)
+	h.Set("XXX-XXX", "1")
+	      ^
+x-headers/headers.go:11:12: use "X-Csrf-Token" instead of "X-CSRF-Token" (canonicalheader)
+	_ = h.Get("X-CSRF-Token")
+	          ^
+x-headers/headers.go:16:8: use "X-Request-ID" instead of "x-request-id" (canonicalheader)
+	h.Del("x-request-id")
+	      ^
+4 issues:
+* canonicalheader: 4

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/tests/tests.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/tests/tests.go; DO NOT EDIT.
 
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -218,13 +218,13 @@ func validateFuzzArgs(pass *analysis.Pass, params *types.Tuple, expr ast.Expr) b
 	for i := 1; i < params.Len(); i++ {
 		if !isAcceptedFuzzType(params.At(i).Type()) {
 			if isFuncLit {
-				j := 0
-				for _, field := range astutil.Fields(fLit.Type.Params) {
-					if j == i {
+				curr := 0
+				for _, field := range fLit.Type.Params.List {
+					curr += len(field.Names)
+					if i < curr {
 						exprRange = field.Type
 						break
 					}
-					j++
 				}
 			}
 			pass.ReportRangef(exprRange, "fuzzing arguments can only have the following types: %s", formatAcceptedFuzzType())

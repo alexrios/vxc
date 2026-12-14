@@ -5,8 +5,10 @@ package spancheck
 import (
 	"go/ast"
 	"go/types"
+	"log"
 	"regexp"
 	"slices"
+	"strings"
 	"sync"
 
 	"golang.org/x/tools/go/analysis"
@@ -50,6 +52,10 @@ var Analyzer = New(typedapi.SpancheckSettings{})
 
 // New returns the analyzer for the given settings, as golangci-lint builds it from them.
 func New(s typedapi.SpancheckSettings) *analysis.Analyzer {
+	return newAnalyzer(settingsConfig(s))
+}
+
+func settingsConfig(s typedapi.SpancheckSettings) *checkConfig {
 	cfg := newDefaultConfig()
 	if len(s.Checks) > 0 {
 		cfg.enabledChecks = s.Checks
@@ -60,7 +66,7 @@ func New(s typedapi.SpancheckSettings) *analysis.Analyzer {
 	if len(s.ExtraStartSpanSignatures) > 0 {
 		cfg.startSpanMatchersSlice = append(slices.Clone(cfg.startSpanMatchersSlice), s.ExtraStartSpanSignatures...)
 	}
-	return newAnalyzer(cfg)
+	return cfg
 }
 
 // Configure builds the analyzer from a linters.settings.spancheck entry.
@@ -70,6 +76,17 @@ func Configure(m map[string]any) (*analysis.Analyzer, error) {
 		return nil, err
 	}
 	return New(s), nil
+}
+
+// ConfigureGolangci builds the analyzer and logs its settings warnings in golangci-lint's [WARN] format.
+func ConfigureGolangci(m map[string]any) (*analysis.Analyzer, error) {
+	s, err := typedapi.DecodeSpancheck(m)
+	if err != nil {
+		return nil, err
+	}
+	cfg := settingsConfig(s)
+	cfg.warnings = golangciLog{}
+	return newAnalyzer(cfg), nil
 }
 
 func newAnalyzer(config *checkConfig) *analysis.Analyzer {
@@ -519,4 +536,11 @@ func errorsByArg(pass *analysis.Pass, call *ast.CallExpr) []bool {
 
 func isErrorType(t types.Type) bool {
 	return types.Implements(t, errorType())
+}
+
+type golangciLog struct{}
+
+func (golangciLog) Write(p []byte) (int, error) {
+	log.Default().Print("[WARN] " + strings.TrimPrefix(string(p), "spancheck: "))
+	return len(p), nil
 }

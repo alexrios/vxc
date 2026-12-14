@@ -1,0 +1,3 @@
+nilnil opposite-chan-map-only/positive.go:27:2..0: "return both a non-nil error and a valid value: use separate returns instead" category="" url=""
+nilnil opposite-chan-map-only/positive.go:39:2..0: "return both a non-nil error and a valid value: use separate returns instead" category="" url=""
+nilnil opposite-chan-map-only/positive.go:51:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""

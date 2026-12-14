@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA4028 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA4028
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-status100/status.go --
+package p
+
+import "net/http"
+
+var _ = http.StatusText(100)
+var _ = 2 % 1
+-- @recorded --
+exit: 1
+x-status100/status.go:6:9: SA4028: x % 1 is always zero (staticcheck)
+var _ = 2 % 1
+        ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-status100/status.go:5:25: ST1013: should use constant http.StatusContinue instead of numeric literal 100 (staticcheck)
+var _ = http.StatusText(100)
+                        ^
+x-status100/status.go:6:9: SA4028: x % 1 is always zero (staticcheck)
+var _ = 2 % 1
+        ^
+2 issues:
+* staticcheck: 2
+-- @defaults --
+exit: 1
+x-status100/status.go:6:9: SA4028: x % 1 is always zero (staticcheck)
+var _ = 2 % 1
+        ^
+1 issues:
+* staticcheck: 1

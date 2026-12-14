@@ -66,7 +66,7 @@ var fmtTuples = []fmtTuple{
 }
 
 func TestFmtTuplesMatchGolangciLint(t *testing.T) {
-	if *recordGciSections {
+	if *recordPeer {
 		recordFmtTuples(t)
 	}
 	data, err := os.ReadFile(fmtTuplesGolden)

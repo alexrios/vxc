@@ -1,6 +1,7 @@
 package host
 
 import (
+	"go/token"
 	"regexp"
 
 	"github.com/tetafro/godot"
@@ -31,10 +32,25 @@ func godotLinter(s typedapi.GodotSettings) (*analysis.Analyzer, error) {
 				}
 				tf := pass.Fset.File(f.Pos())
 				for _, i := range issues {
-					pass.Report(analysis.Diagnostic{Pos: tf.Pos(i.Pos.Offset), Message: i.Message})
+					start, end := tf.Pos(i.Pos.Offset), endOfLine(tf, i.Pos.Line)
+					pass.Report(analysis.Diagnostic{
+						Pos:     start,
+						End:     end,
+						Message: i.Message,
+						SuggestedFixes: []analysis.SuggestedFix{{
+							TextEdits: []analysis.TextEdit{{Pos: start, End: end, NewText: []byte(i.Replacement)}},
+						}},
+					})
 				}
 			}
 			return nil, nil
 		},
 	}, nil
+}
+
+func endOfLine(f *token.File, line int) token.Pos {
+	if line >= f.LineCount() {
+		return f.Pos(f.Size())
+	}
+	return f.LineStart(line+1) - token.Pos(1)
 }

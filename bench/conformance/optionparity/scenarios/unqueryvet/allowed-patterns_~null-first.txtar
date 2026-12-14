@@ -190,3 +190,6 @@ x-concat/a.go:4:9: avoid SELECT * in concatenated query - explicitly specify nee
 	       ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

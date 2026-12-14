@@ -1,0 +1,84 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive rules[].severity=error is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: unused-parameter
+            severity: error
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+output:
+  formats:
+    checkstyle:
+      path: stdout
+-- repo-file_length_limit_disabled/file_length_limit_disabled.go --
+package fixtures
+
+import "fmt"
+
+// Foo is a function.
+func Foo(a, b int) {
+	fmt.Println("Hello, world!")
+}
+-- @recorded --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="repo-file_length_limit_disabled/file_length_limit_disabled.go">
+    <error column="10" line="6" message="unused-parameter: parameter &#39;a&#39; seems to be unused, consider removing or renaming it as _" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: unused-parameter
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+output:
+  formats:
+    checkstyle:
+      path: stdout
+-- @base --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="repo-file_length_limit_disabled/file_length_limit_disabled.go">
+    <error column="10" line="6" message="unused-parameter: parameter &#39;a&#39; seems to be unused, consider removing or renaming it as _" severity="warning" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1
+-- @defaults --
+exit: 1
+<?xml version="1.0" encoding="UTF-8"?>
+
+<checkstyle version="5.0">
+  <file name="repo-file_length_limit_disabled/file_length_limit_disabled.go">
+    <error column="10" line="6" message="unused-parameter: parameter &#39;a&#39; seems to be unused, consider removing or renaming it as _" severity="error" source="revive"></error>
+  </file>
+</checkstyle>
+1 issues:
+* revive: 1

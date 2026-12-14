@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+nofinalnewline: a.go
+summary: a file with no final newline ending in an annotation
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// Get godoc
+// @Summary   Get
+func Get() {}
+// @Param   id   path  int  true  "x"

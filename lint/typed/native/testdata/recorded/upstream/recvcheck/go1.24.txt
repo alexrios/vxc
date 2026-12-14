@@ -1,0 +1,1 @@
+recvcheck rpc.go:7:6..0: "the methods of \"RPC\" use pointer receiver and non-pointer receiver." category="" url=""

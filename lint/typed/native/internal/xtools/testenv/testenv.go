@@ -6,6 +6,7 @@ import (
 	"go/build"
 	"os/exec"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -54,6 +55,22 @@ func NeedsGoPackages(tb testing.TB) {
 func NeedsDefaultImporter(tb testing.TB) {
 	tb.Helper()
 	NeedsGoBuild(tb)
+}
+
+// NeedsGoCommand1Point fails the test unless the go command reports version 1.x or later.
+func NeedsGoCommand1Point(tb testing.TB, x int) {
+	tb.Helper()
+	out, err := exec.CommandContext(tb.Context(), "go", "env", "GOVERSION").Output()
+	if err != nil {
+		tb.Fatalf("the go command is not available: %v", err)
+	}
+	var v int
+	if _, err := fmt.Sscanf(strings.TrimSpace(string(out)), "go1.%d", &v); err != nil {
+		tb.Fatalf("unreadable go command version %q", out)
+	}
+	if v < x {
+		tb.Fatalf("the go command is older than 1.%d", x)
+	}
 }
 
 // NeedsGoExperiment fails the test: the kept tests ask for an experiment on Go 1.23 only.

@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: spaces inside parentheses are kept
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Param   a   query   string   false   "A"   Enums(a,  b,  c)
+func Handler(w http.ResponseWriter, r *http.Request) {}

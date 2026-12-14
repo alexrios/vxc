@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: @Header field (list) with a missing import
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// Handler godoc
+// @Header  200   Enums(red,  blue)   User
+// @Router /users [get]
+func Handler(w http.ResponseWriter, r *http.Request) {}

@@ -1,0 +1,110 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity predeclared
+summary: predeclared ignore[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+  settings:
+    predeclared:
+      ignore:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-predeclared/predeclared.go --
+//golangcitest:args -Epredeclared
+package testdata
+
+func hello() {
+	var real int // want "real: shadows predeclared identifier"
+	a := A{}
+	copy := Clone(a) // want "copy: shadows predeclared identifier"
+
+	// suppress any "declared but not used" errors
+	_ = real
+	_ = a
+	_ = copy
+}
+
+type A struct {
+	true bool
+	foo  int
+}
+
+func Clone(a A) A {
+	return A{
+		true: a.true,
+		foo:  a.foo,
+	}
+}
+
+func recover() {} // want "recover: shadows predeclared identifier"
+
+type t1 byte
+
+func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
+func (t *t1) byte()  {}
+-- @recorded --
+exit: 1
+up-predeclared/predeclared.go:5:6: real: shadows predeclared identifier (predeclared)
+	var real int // want "real: shadows predeclared identifier"
+	    ^
+up-predeclared/predeclared.go:7:2: copy: shadows predeclared identifier (predeclared)
+	copy := Clone(a) // want "copy: shadows predeclared identifier"
+	^
+up-predeclared/predeclared.go:27:6: recover: shadows predeclared identifier (predeclared)
+func recover() {} // want "recover: shadows predeclared identifier"
+     ^
+up-predeclared/predeclared.go:31:7: byte: shadows predeclared identifier (predeclared)
+func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
+      ^
+4 issues:
+* predeclared: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-predeclared/predeclared.go:5:6: real: shadows predeclared identifier (predeclared)
+	var real int // want "real: shadows predeclared identifier"
+	    ^
+up-predeclared/predeclared.go:7:2: copy: shadows predeclared identifier (predeclared)
+	copy := Clone(a) // want "copy: shadows predeclared identifier"
+	^
+up-predeclared/predeclared.go:27:6: recover: shadows predeclared identifier (predeclared)
+func recover() {} // want "recover: shadows predeclared identifier"
+     ^
+up-predeclared/predeclared.go:31:7: byte: shadows predeclared identifier (predeclared)
+func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
+      ^
+4 issues:
+* predeclared: 4
+-- @defaults --
+exit: 1
+up-predeclared/predeclared.go:5:6: real: shadows predeclared identifier (predeclared)
+	var real int // want "real: shadows predeclared identifier"
+	    ^
+up-predeclared/predeclared.go:7:2: copy: shadows predeclared identifier (predeclared)
+	copy := Clone(a) // want "copy: shadows predeclared identifier"
+	^
+up-predeclared/predeclared.go:27:6: recover: shadows predeclared identifier (predeclared)
+func recover() {} // want "recover: shadows predeclared identifier"
+     ^
+up-predeclared/predeclared.go:31:7: byte: shadows predeclared identifier (predeclared)
+func (byte *t1) m1() {} // want "byte: shadows predeclared identifier$"
+      ^
+4 issues:
+* predeclared: 4

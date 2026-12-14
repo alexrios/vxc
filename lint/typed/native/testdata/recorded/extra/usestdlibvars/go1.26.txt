@@ -1,0 +1,2 @@
+usestdlibvars a/defaults.go:10:24..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [a/defaults.go:10:24..151 -> "http.StatusNotFound"]
+usestdlibvars a/defaults.go:9:25..0: "\"GET\" can be replaced by http.MethodGet" category="" url="" fix "" [a/defaults.go:9:25..113 -> "http.MethodGet"]

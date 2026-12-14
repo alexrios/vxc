@@ -58,3 +58,6 @@ x-unwrapped/unwrapped.go:15:9: error returned from external package is unwrapped
 	       ^
 2 issues:
 * wrapcheck: 2
+-- @defaults --
+exit: 0
+0 issues.

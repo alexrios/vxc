@@ -47,7 +47,9 @@ import (
 const Version = "0.2.0-dev"
 
 // Pins are the reference tool versions whose output vxfmt reproduces.
-const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0)"
+const Pins = "go1.27.3 gofmt, gofumpt v0.12.0, goimports (golang.org/x/tools v0.53.0), swaggo (github.com/golangci/swaggoswag 77f2aca3143e), gci v0.14.0 with the toolchain's standard packages, golines (github.com/golangci/golines v0.16.0, its shortener vendored)"
+
+const gofumptWarning = "level=warning msg=\"[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead.\""
 
 // ErrChanged is returned by -check and -d when a file is not formatted, so main exits with status 1.
 var ErrChanged = errors.New("files are not formatted")
@@ -162,7 +164,7 @@ func run(args []string, in io.Reader, out, errOut io.Writer, getenv func(string)
 	}
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
-	pipe, err := pipeline(cfg, proj, src, cfg.Path != "" || cfg.Enabled(config.Gci))
+	pipe, err := pipeline(cfg, proj, src, cfg.Path != "" || o.golangci || cfg.Enabled(config.Gci))
 	if gse := (*gciSectionsError)(nil); o.golangci && errors.As(err, &gse) {
 		terminated(errOut, "failed to create meta-formatter: gci: creating formatter: "+gse.err.Error(), true)
 		return ErrFatal
@@ -328,6 +330,9 @@ func loadConfig(o *options, errOut io.Writer) (*config.Config, error) {
 		cfg = &c
 	}
 	if o.golangci {
+		if cfg.Enabled(config.GoFumpt) && cfg.Settings.GoFumpt.ExtraRules {
+			fmt.Fprintln(errOut, gofumptWarning)
+		}
 		cwd, err := os.Getwd()
 		if err != nil {
 			return nil, err
@@ -388,9 +393,9 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 	if cfg.Enabled(config.GoFmt) {
 		g := &format.GoFmt{Simplify: s.GoFmt.Simplify == nil || *s.GoFmt.Simplify}
 		for _, r := range s.GoFmt.RewriteRules {
-			rule, err := gofmt.ParseRule(r.Pattern + "->" + r.Replacement)
-			if err != nil {
-				return nil, fmt.Errorf("settings.gofmt.rewrite-rules: %w", err)
+			rule := gofmt.RewriteRule(r.Pattern, r.Replacement)
+			if cfg.Path != "" && rule.Err() != nil {
+				return nil, fmt.Errorf("settings.gofmt.rewrite-rules: %w", rule.Err())
 			}
 			g.Rules = append(g.Rules, rule)
 		}
@@ -403,6 +408,9 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 	}
 	if cfg.Enabled(config.GoImports) {
 		p.GoImports = &format.GoImports{LocalPrefix: strings.Join(s.GoImports.LocalPrefixes, ",")}
+	}
+	if cfg.Enabled(config.Swaggo) {
+		p.Swaggo = &format.Swaggo{LocalPrefix: strings.Join(s.GoImports.LocalPrefixes, ",")}
 	}
 	if cfg.Enabled(config.Gci) {
 		sections := s.Gci.Sections
@@ -431,11 +439,11 @@ func pipeline(cfg *config.Config, proj *gomod.Project, src *gomod.Source, warn b
 
 func golinesConfig(g config.GolinesSettings) *lines.Config {
 	c := lines.Default()
-	if g.MaxLen > 0 {
-		c.MaxLen = g.MaxLen
+	if g.MaxLen != nil {
+		c.MaxLen = *g.MaxLen
 	}
-	if g.TabLen > 0 {
-		c.TabLen = g.TabLen
+	if g.TabLen != nil {
+		c.TabLen = *g.TabLen
 	}
 	c.ShortenComment = g.ShortenComments
 	if g.ReformatTags != nil {
@@ -545,7 +553,7 @@ const (
 )
 
 func heapLimit(p *format.Pipeline) int64 {
-	if p.GoImports != nil {
+	if p.GoImports != nil || p.Swaggo != nil {
 		return softHeapBytes + importIndexBytes
 	}
 	return softHeapBytes
@@ -804,7 +812,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		}
 	}
 	if r.o.mode == modePrint {
-		return result{text: res.Out, changed: true}
+		return result{text: res.Out, changed: true, warnings: res.Warnings}
 	}
 	text := []byte(r.report(f.Path, src, res.Out))
 	if r.o.write {
@@ -819,7 +827,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 			r.cache.ForgetDir(f.Path)
 		}
 	}
-	return result{text: text, changed: true}
+	return result{text: text, changed: true, warnings: res.Warnings}
 }
 
 func (r *runner) report(path string, src, out []byte) string {

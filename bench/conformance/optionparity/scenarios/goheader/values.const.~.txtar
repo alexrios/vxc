@@ -52,3 +52,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-hdrnodot/hdrnodot.go:1:7: Expected:TITLE., Actual: TITLE (goheader)
+// MY TITLE
+      ^
+1 issues:
+* goheader: 1

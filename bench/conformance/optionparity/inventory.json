@@ -11,6 +11,94 @@
    "points": []
   },
   {
+   "name": "asasalint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "exclude[]",
+     "path": "exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "use-builtin-exclusions",
+     "path": "use-builtin-exclusions",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "asciicheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "bidichk",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "first-strong-isolate",
+     "path": "first-strong-isolate",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "left-to-right-embedding",
+     "path": "left-to-right-embedding",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "left-to-right-isolate",
+     "path": "left-to-right-isolate",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "left-to-right-override",
+     "path": "left-to-right-override",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "pop-directional-formatting",
+     "path": "pop-directional-formatting",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "pop-directional-isolate",
+     "path": "pop-directional-isolate",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "right-to-left-embedding",
+     "path": "right-to-left-embedding",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "right-to-left-isolate",
+     "path": "right-to-left-isolate",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "right-to-left-override",
+     "path": "right-to-left-override",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "bodyclose",
    "kind": "linter",
    "status": "native",
@@ -58,6 +146,27 @@
    "points": []
   },
   {
+   "name": "contextcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "copyloopvar",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-alias",
+     "path": "check-alias",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "cyclop",
    "kind": "linter",
    "status": "native",
@@ -74,6 +183,80 @@
      "path": "package-average",
      "type": "number",
      "default": 0
+    }
+   ]
+  },
+  {
+   "name": "decorder",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "dec-order[]=type",
+     "path": "dec-order[]",
+     "type": "enum",
+     "value": "type"
+    },
+    {
+     "id": "dec-order[]=const",
+     "path": "dec-order[]",
+     "type": "enum",
+     "value": "const"
+    },
+    {
+     "id": "dec-order[]=var",
+     "path": "dec-order[]",
+     "type": "enum",
+     "value": "var"
+    },
+    {
+     "id": "dec-order[]=func",
+     "path": "dec-order[]",
+     "type": "enum",
+     "value": "func"
+    },
+    {
+     "id": "disable-const-dec-num-check",
+     "path": "disable-const-dec-num-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "disable-dec-num-check",
+     "path": "disable-dec-num-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "disable-dec-order-check",
+     "path": "disable-dec-order-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "disable-init-func-first-check",
+     "path": "disable-init-func-first-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "disable-type-dec-num-check",
+     "path": "disable-type-dec-num-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "disable-var-dec-num-check",
+     "path": "disable-var-dec-num-check",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "ignore-underscore-vars",
+     "path": "ignore-underscore-vars",
+     "type": "boolean",
+     "default": true
     }
    ]
   },
@@ -141,7 +324,78 @@
    ]
   },
   {
+   "name": "dupl",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "threshold",
+     "path": "threshold",
+     "type": "integer",
+     "default": 150
+    }
+   ]
+  },
+  {
+   "name": "dupword",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "comments-only",
+     "path": "comments-only",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore[]",
+     "path": "ignore[]",
+     "type": "string"
+    },
+    {
+     "id": "keywords[]",
+     "path": "keywords[]",
+     "type": "string"
+    },
+    {
+     "id": "skip-raw-strings",
+     "path": "skip-raw-strings",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "durationcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "embeddedstructfieldcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "empty-line",
+     "path": "empty-line",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "forbid-mutex",
+     "path": "forbid-mutex",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "err113",
    "kind": "linter",
    "status": "native",
    "section": "linters",
@@ -185,11 +439,83 @@
    ]
   },
   {
+   "name": "errchkjson",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-error-free-encoding",
+     "path": "check-error-free-encoding",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "report-no-exported",
+     "path": "report-no-exported",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "errname",
    "kind": "linter",
    "status": "native",
    "section": "linters",
    "points": []
+  },
+  {
+   "name": "errorlint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allowed-errors[].err",
+     "path": "allowed-errors[].err",
+     "type": "string"
+    },
+    {
+     "id": "allowed-errors[].fun",
+     "path": "allowed-errors[].fun",
+     "type": "string"
+    },
+    {
+     "id": "allowed-errors-wildcard[].err",
+     "path": "allowed-errors-wildcard[].err",
+     "type": "string"
+    },
+    {
+     "id": "allowed-errors-wildcard[].fun",
+     "path": "allowed-errors-wildcard[].fun",
+     "type": "string"
+    },
+    {
+     "id": "asserts",
+     "path": "asserts",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "comparison",
+     "path": "comparison",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "errorf",
+     "path": "errorf",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "errorf-multi",
+     "path": "errorf-multi",
+     "type": "boolean",
+     "default": true
+    }
+   ]
   },
   {
    "name": "exhaustive",
@@ -269,6 +595,47 @@
    ]
   },
   {
+   "name": "exhaustruct",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-empty",
+     "path": "allow-empty",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-declarations",
+     "path": "allow-empty-declarations",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-returns",
+     "path": "allow-empty-returns",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-empty-rx[]",
+     "path": "allow-empty-rx[]",
+     "type": "string"
+    },
+    {
+     "id": "exclude[]",
+     "path": "exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "include[]",
+     "path": "include[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
    "name": "exhaustruct_v5",
    "kind": "linter",
    "status": "native",
@@ -327,11 +694,111 @@
    ]
   },
   {
+   "name": "exptostd",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "fatcontext",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-function-literals",
+     "path": "check-function-literals",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-loops",
+     "path": "check-loops",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "check-struct-pointers",
+     "path": "check-struct-pointers",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "forbidigo",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "analyze-types",
+     "path": "analyze-types",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "exclude-godoc-examples",
+     "path": "exclude-godoc-examples",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "forbid[].msg",
+     "path": "forbid[].msg",
+     "type": "string"
+    },
+    {
+     "id": "forbid[].pattern",
+     "path": "forbid[].pattern",
+     "type": "string"
+    },
+    {
+     "id": "forbid[].pkg",
+     "path": "forbid[].pkg",
+     "type": "string"
+    }
+   ]
+  },
+  {
    "name": "forcetypeassert",
    "kind": "linter",
    "status": "native",
    "section": "linters",
    "points": []
+  },
+  {
+   "name": "funcorder",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "alphabetical",
+     "path": "alphabetical",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "constructor",
+     "path": "constructor",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "function",
+     "path": "function",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "struct-method",
+     "path": "struct-method",
+     "type": "boolean",
+     "default": true
+    }
+   ]
   },
   {
    "name": "funlen",
@@ -433,11 +900,137 @@
    ]
   },
   {
+   "name": "ginkgolinter",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-havelen-zero",
+     "path": "allow-havelen-zero",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "forbid-focus-container",
+     "path": "forbid-focus-container",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "forbid-spec-pollution",
+     "path": "forbid-spec-pollution",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "force-assertion-description",
+     "path": "force-assertion-description",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "force-expect-to",
+     "path": "force-expect-to",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "force-succeed",
+     "path": "force-succeed",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "force-tonot",
+     "path": "force-tonot",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-async-assertion",
+     "path": "suppress-async-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-compare-assertion",
+     "path": "suppress-compare-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-err-assertion",
+     "path": "suppress-err-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-len-assertion",
+     "path": "suppress-len-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-nil-assertion",
+     "path": "suppress-nil-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "suppress-type-compare-assertion",
+     "path": "suppress-type-compare-assertion",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "validate-async-intervals",
+     "path": "validate-async-intervals",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "gocheckcompilerdirectives",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "gochecknoglobals",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
    "name": "gochecknoinits",
    "kind": "linter",
    "status": "native",
    "section": "linters",
    "points": []
+  },
+  {
+   "name": "gochecksumtype",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "default-signifies-exhaustive",
+     "path": "default-signifies-exhaustive",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "include-shared-interfaces",
+     "path": "include-shared-interfaces",
+     "type": "boolean",
+     "default": false
+    }
+   ]
   },
   {
    "name": "gocognit",
@@ -575,6 +1168,1750 @@
      "path": "ignore-strings",
      "type": "string",
      "origin": "settings struct"
+    }
+   ]
+  },
+  {
+   "name": "gocritic",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "disable-all",
+     "path": "disable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "disabled-checks[]=appendAssign",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "appendAssign"
+    },
+    {
+     "id": "disabled-checks[]=appendCombine",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "appendCombine"
+    },
+    {
+     "id": "disabled-checks[]=argOrder",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "argOrder"
+    },
+    {
+     "id": "disabled-checks[]=assignOp",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "assignOp"
+    },
+    {
+     "id": "disabled-checks[]=badCall",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badCall"
+    },
+    {
+     "id": "disabled-checks[]=badCond",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badCond"
+    },
+    {
+     "id": "disabled-checks[]=badLock",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badLock"
+    },
+    {
+     "id": "disabled-checks[]=badRegexp",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badRegexp"
+    },
+    {
+     "id": "disabled-checks[]=badSorting",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badSorting"
+    },
+    {
+     "id": "disabled-checks[]=badSyncOnceFunc",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "badSyncOnceFunc"
+    },
+    {
+     "id": "disabled-checks[]=boolExprSimplify",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "boolExprSimplify"
+    },
+    {
+     "id": "disabled-checks[]=builtinShadow",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "builtinShadow"
+    },
+    {
+     "id": "disabled-checks[]=builtinShadowDecl",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "builtinShadowDecl"
+    },
+    {
+     "id": "disabled-checks[]=captLocal",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "captLocal"
+    },
+    {
+     "id": "disabled-checks[]=caseOrder",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "caseOrder"
+    },
+    {
+     "id": "disabled-checks[]=codegenComment",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "codegenComment"
+    },
+    {
+     "id": "disabled-checks[]=commentFormatting",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "commentFormatting"
+    },
+    {
+     "id": "disabled-checks[]=commentedOutCode",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "commentedOutCode"
+    },
+    {
+     "id": "disabled-checks[]=commentedOutImport",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "commentedOutImport"
+    },
+    {
+     "id": "disabled-checks[]=defaultCaseOrder",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "defaultCaseOrder"
+    },
+    {
+     "id": "disabled-checks[]=deferInLoop",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "deferInLoop"
+    },
+    {
+     "id": "disabled-checks[]=deferUnlambda",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "deferUnlambda"
+    },
+    {
+     "id": "disabled-checks[]=deprecatedComment",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "deprecatedComment"
+    },
+    {
+     "id": "disabled-checks[]=docStub",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "docStub"
+    },
+    {
+     "id": "disabled-checks[]=dupArg",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupArg"
+    },
+    {
+     "id": "disabled-checks[]=dupBranchBody",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupBranchBody"
+    },
+    {
+     "id": "disabled-checks[]=dupCase",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupCase"
+    },
+    {
+     "id": "disabled-checks[]=dupImport",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupImport"
+    },
+    {
+     "id": "disabled-checks[]=dupOption",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupOption"
+    },
+    {
+     "id": "disabled-checks[]=dupSubExpr",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dupSubExpr"
+    },
+    {
+     "id": "disabled-checks[]=dynamicFmtString",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "dynamicFmtString"
+    },
+    {
+     "id": "disabled-checks[]=elseif",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "elseif"
+    },
+    {
+     "id": "disabled-checks[]=emptyDecl",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "emptyDecl"
+    },
+    {
+     "id": "disabled-checks[]=emptyFallthrough",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "emptyFallthrough"
+    },
+    {
+     "id": "disabled-checks[]=emptyStringTest",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "emptyStringTest"
+    },
+    {
+     "id": "disabled-checks[]=equalFold",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "equalFold"
+    },
+    {
+     "id": "disabled-checks[]=evalOrder",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "evalOrder"
+    },
+    {
+     "id": "disabled-checks[]=exitAfterDefer",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "exitAfterDefer"
+    },
+    {
+     "id": "disabled-checks[]=exposedSyncMutex",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "exposedSyncMutex"
+    },
+    {
+     "id": "disabled-checks[]=externalErrorReassign",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "externalErrorReassign"
+    },
+    {
+     "id": "disabled-checks[]=filepathJoin",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "filepathJoin"
+    },
+    {
+     "id": "disabled-checks[]=flagDeref",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "flagDeref"
+    },
+    {
+     "id": "disabled-checks[]=flagName",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "flagName"
+    },
+    {
+     "id": "disabled-checks[]=hexLiteral",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "hexLiteral"
+    },
+    {
+     "id": "disabled-checks[]=httpNoBody",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "httpNoBody"
+    },
+    {
+     "id": "disabled-checks[]=hugeParam",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "hugeParam"
+    },
+    {
+     "id": "disabled-checks[]=ifElseChain",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "ifElseChain"
+    },
+    {
+     "id": "disabled-checks[]=importShadow",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "importShadow"
+    },
+    {
+     "id": "disabled-checks[]=indexAlloc",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "indexAlloc"
+    },
+    {
+     "id": "disabled-checks[]=initClause",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "initClause"
+    },
+    {
+     "id": "disabled-checks[]=mapKey",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "mapKey"
+    },
+    {
+     "id": "disabled-checks[]=methodExprCall",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "methodExprCall"
+    },
+    {
+     "id": "disabled-checks[]=nestingReduce",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "nestingReduce"
+    },
+    {
+     "id": "disabled-checks[]=newDeref",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "newDeref"
+    },
+    {
+     "id": "disabled-checks[]=nilValReturn",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "nilValReturn"
+    },
+    {
+     "id": "disabled-checks[]=octalLiteral",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "octalLiteral"
+    },
+    {
+     "id": "disabled-checks[]=offBy1",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "offBy1"
+    },
+    {
+     "id": "disabled-checks[]=paramTypeCombine",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "paramTypeCombine"
+    },
+    {
+     "id": "disabled-checks[]=preferDecodeRune",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "preferDecodeRune"
+    },
+    {
+     "id": "disabled-checks[]=preferFilepathJoin",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "preferFilepathJoin"
+    },
+    {
+     "id": "disabled-checks[]=preferFprint",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "preferFprint"
+    },
+    {
+     "id": "disabled-checks[]=preferStringWriter",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "preferStringWriter"
+    },
+    {
+     "id": "disabled-checks[]=preferWriteByte",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "preferWriteByte"
+    },
+    {
+     "id": "disabled-checks[]=ptrToRefParam",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "ptrToRefParam"
+    },
+    {
+     "id": "disabled-checks[]=rangeAppendAll",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "rangeAppendAll"
+    },
+    {
+     "id": "disabled-checks[]=rangeExprCopy",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "rangeExprCopy"
+    },
+    {
+     "id": "disabled-checks[]=rangeValCopy",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "rangeValCopy"
+    },
+    {
+     "id": "disabled-checks[]=redundantSprint",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "redundantSprint"
+    },
+    {
+     "id": "disabled-checks[]=regexpMust",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "regexpMust"
+    },
+    {
+     "id": "disabled-checks[]=regexpPattern",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "regexpPattern"
+    },
+    {
+     "id": "disabled-checks[]=regexpSimplify",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "regexpSimplify"
+    },
+    {
+     "id": "disabled-checks[]=returnAfterHttpError",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "returnAfterHttpError"
+    },
+    {
+     "id": "disabled-checks[]=ruleguard",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "ruleguard"
+    },
+    {
+     "id": "disabled-checks[]=singleCaseSwitch",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "singleCaseSwitch"
+    },
+    {
+     "id": "disabled-checks[]=sliceClear",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sliceClear"
+    },
+    {
+     "id": "disabled-checks[]=sloppyLen",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sloppyLen"
+    },
+    {
+     "id": "disabled-checks[]=sloppyReassign",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sloppyReassign"
+    },
+    {
+     "id": "disabled-checks[]=sloppyTypeAssert",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sloppyTypeAssert"
+    },
+    {
+     "id": "disabled-checks[]=sortSlice",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sortSlice"
+    },
+    {
+     "id": "disabled-checks[]=sprintfQuotedString",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sprintfQuotedString"
+    },
+    {
+     "id": "disabled-checks[]=sqlQuery",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "sqlQuery"
+    },
+    {
+     "id": "disabled-checks[]=stringConcatSimplify",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "stringConcatSimplify"
+    },
+    {
+     "id": "disabled-checks[]=stringXbytes",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "stringXbytes"
+    },
+    {
+     "id": "disabled-checks[]=stringsCompare",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "stringsCompare"
+    },
+    {
+     "id": "disabled-checks[]=switchTrue",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "switchTrue"
+    },
+    {
+     "id": "disabled-checks[]=syncMapLoadAndDelete",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "syncMapLoadAndDelete"
+    },
+    {
+     "id": "disabled-checks[]=timeExprSimplify",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "timeExprSimplify"
+    },
+    {
+     "id": "disabled-checks[]=todoCommentWithoutDetail",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "todoCommentWithoutDetail"
+    },
+    {
+     "id": "disabled-checks[]=tooManyResultsChecker",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "tooManyResultsChecker"
+    },
+    {
+     "id": "disabled-checks[]=truncateCmp",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "truncateCmp"
+    },
+    {
+     "id": "disabled-checks[]=typeAssertChain",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "typeAssertChain"
+    },
+    {
+     "id": "disabled-checks[]=typeDefFirst",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "typeDefFirst"
+    },
+    {
+     "id": "disabled-checks[]=typeSwitchVar",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "typeSwitchVar"
+    },
+    {
+     "id": "disabled-checks[]=typeUnparen",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "typeUnparen"
+    },
+    {
+     "id": "disabled-checks[]=uncheckedInlineErr",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "uncheckedInlineErr"
+    },
+    {
+     "id": "disabled-checks[]=underef",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "underef"
+    },
+    {
+     "id": "disabled-checks[]=unlabelStmt",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unlabelStmt"
+    },
+    {
+     "id": "disabled-checks[]=unlambda",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unlambda"
+    },
+    {
+     "id": "disabled-checks[]=unnamedResult",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unnamedResult"
+    },
+    {
+     "id": "disabled-checks[]=unnecessaryBlock",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unnecessaryBlock"
+    },
+    {
+     "id": "disabled-checks[]=unnecessaryDefer",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unnecessaryDefer"
+    },
+    {
+     "id": "disabled-checks[]=unslice",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "unslice"
+    },
+    {
+     "id": "disabled-checks[]=valSwap",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "valSwap"
+    },
+    {
+     "id": "disabled-checks[]=weakCond",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "weakCond"
+    },
+    {
+     "id": "disabled-checks[]=whyNoLint",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "whyNoLint"
+    },
+    {
+     "id": "disabled-checks[]=wrapperFunc",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "wrapperFunc"
+    },
+    {
+     "id": "disabled-checks[]=yodaStyleExpr",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "yodaStyleExpr"
+    },
+    {
+     "id": "disabled-checks[]=zeroByteRepeat",
+     "path": "disabled-checks[]",
+     "type": "enum",
+     "value": "zeroByteRepeat"
+    },
+    {
+     "id": "disabled-tags[]=diagnostic",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "diagnostic"
+    },
+    {
+     "id": "disabled-tags[]=style",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "style"
+    },
+    {
+     "id": "disabled-tags[]=performance",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "performance"
+    },
+    {
+     "id": "disabled-tags[]=experimental",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "experimental"
+    },
+    {
+     "id": "disabled-tags[]=opinionated",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "opinionated"
+    },
+    {
+     "id": "disabled-tags[]=security",
+     "path": "disabled-tags[]",
+     "type": "enum",
+     "value": "security"
+    },
+    {
+     "id": "enable-all",
+     "path": "enable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "enabled-checks[]=appendAssign",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "appendAssign"
+    },
+    {
+     "id": "enabled-checks[]=appendCombine",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "appendCombine"
+    },
+    {
+     "id": "enabled-checks[]=argOrder",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "argOrder"
+    },
+    {
+     "id": "enabled-checks[]=assignOp",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "assignOp"
+    },
+    {
+     "id": "enabled-checks[]=badCall",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badCall"
+    },
+    {
+     "id": "enabled-checks[]=badCond",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badCond"
+    },
+    {
+     "id": "enabled-checks[]=badLock",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badLock"
+    },
+    {
+     "id": "enabled-checks[]=badRegexp",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badRegexp"
+    },
+    {
+     "id": "enabled-checks[]=badSorting",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badSorting"
+    },
+    {
+     "id": "enabled-checks[]=badSyncOnceFunc",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "badSyncOnceFunc"
+    },
+    {
+     "id": "enabled-checks[]=boolExprSimplify",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "boolExprSimplify"
+    },
+    {
+     "id": "enabled-checks[]=builtinShadow",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "builtinShadow"
+    },
+    {
+     "id": "enabled-checks[]=builtinShadowDecl",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "builtinShadowDecl"
+    },
+    {
+     "id": "enabled-checks[]=captLocal",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "captLocal"
+    },
+    {
+     "id": "enabled-checks[]=caseOrder",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "caseOrder"
+    },
+    {
+     "id": "enabled-checks[]=codegenComment",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "codegenComment"
+    },
+    {
+     "id": "enabled-checks[]=commentFormatting",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "commentFormatting"
+    },
+    {
+     "id": "enabled-checks[]=commentedOutCode",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "commentedOutCode"
+    },
+    {
+     "id": "enabled-checks[]=commentedOutImport",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "commentedOutImport"
+    },
+    {
+     "id": "enabled-checks[]=defaultCaseOrder",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "defaultCaseOrder"
+    },
+    {
+     "id": "enabled-checks[]=deferInLoop",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "deferInLoop"
+    },
+    {
+     "id": "enabled-checks[]=deferUnlambda",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "deferUnlambda"
+    },
+    {
+     "id": "enabled-checks[]=deprecatedComment",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "deprecatedComment"
+    },
+    {
+     "id": "enabled-checks[]=docStub",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "docStub"
+    },
+    {
+     "id": "enabled-checks[]=dupArg",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupArg"
+    },
+    {
+     "id": "enabled-checks[]=dupBranchBody",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupBranchBody"
+    },
+    {
+     "id": "enabled-checks[]=dupCase",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupCase"
+    },
+    {
+     "id": "enabled-checks[]=dupImport",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupImport"
+    },
+    {
+     "id": "enabled-checks[]=dupOption",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupOption"
+    },
+    {
+     "id": "enabled-checks[]=dupSubExpr",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dupSubExpr"
+    },
+    {
+     "id": "enabled-checks[]=dynamicFmtString",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "dynamicFmtString"
+    },
+    {
+     "id": "enabled-checks[]=elseif",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "elseif"
+    },
+    {
+     "id": "enabled-checks[]=emptyDecl",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "emptyDecl"
+    },
+    {
+     "id": "enabled-checks[]=emptyFallthrough",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "emptyFallthrough"
+    },
+    {
+     "id": "enabled-checks[]=emptyStringTest",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "emptyStringTest"
+    },
+    {
+     "id": "enabled-checks[]=equalFold",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "equalFold"
+    },
+    {
+     "id": "enabled-checks[]=evalOrder",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "evalOrder"
+    },
+    {
+     "id": "enabled-checks[]=exitAfterDefer",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "exitAfterDefer"
+    },
+    {
+     "id": "enabled-checks[]=exposedSyncMutex",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "exposedSyncMutex"
+    },
+    {
+     "id": "enabled-checks[]=externalErrorReassign",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "externalErrorReassign"
+    },
+    {
+     "id": "enabled-checks[]=filepathJoin",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "filepathJoin"
+    },
+    {
+     "id": "enabled-checks[]=flagDeref",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "flagDeref"
+    },
+    {
+     "id": "enabled-checks[]=flagName",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "flagName"
+    },
+    {
+     "id": "enabled-checks[]=hexLiteral",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "hexLiteral"
+    },
+    {
+     "id": "enabled-checks[]=httpNoBody",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "httpNoBody"
+    },
+    {
+     "id": "enabled-checks[]=hugeParam",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "hugeParam"
+    },
+    {
+     "id": "enabled-checks[]=ifElseChain",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "ifElseChain"
+    },
+    {
+     "id": "enabled-checks[]=importShadow",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "importShadow"
+    },
+    {
+     "id": "enabled-checks[]=indexAlloc",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "indexAlloc"
+    },
+    {
+     "id": "enabled-checks[]=initClause",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "initClause"
+    },
+    {
+     "id": "enabled-checks[]=mapKey",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "mapKey"
+    },
+    {
+     "id": "enabled-checks[]=methodExprCall",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "methodExprCall"
+    },
+    {
+     "id": "enabled-checks[]=nestingReduce",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "nestingReduce"
+    },
+    {
+     "id": "enabled-checks[]=newDeref",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "newDeref"
+    },
+    {
+     "id": "enabled-checks[]=nilValReturn",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "nilValReturn"
+    },
+    {
+     "id": "enabled-checks[]=octalLiteral",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "octalLiteral"
+    },
+    {
+     "id": "enabled-checks[]=offBy1",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "offBy1"
+    },
+    {
+     "id": "enabled-checks[]=paramTypeCombine",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "paramTypeCombine"
+    },
+    {
+     "id": "enabled-checks[]=preferDecodeRune",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "preferDecodeRune"
+    },
+    {
+     "id": "enabled-checks[]=preferFilepathJoin",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "preferFilepathJoin"
+    },
+    {
+     "id": "enabled-checks[]=preferFprint",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "preferFprint"
+    },
+    {
+     "id": "enabled-checks[]=preferStringWriter",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "preferStringWriter"
+    },
+    {
+     "id": "enabled-checks[]=preferWriteByte",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "preferWriteByte"
+    },
+    {
+     "id": "enabled-checks[]=ptrToRefParam",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "ptrToRefParam"
+    },
+    {
+     "id": "enabled-checks[]=rangeAppendAll",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "rangeAppendAll"
+    },
+    {
+     "id": "enabled-checks[]=rangeExprCopy",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "rangeExprCopy"
+    },
+    {
+     "id": "enabled-checks[]=rangeValCopy",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "rangeValCopy"
+    },
+    {
+     "id": "enabled-checks[]=redundantSprint",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "redundantSprint"
+    },
+    {
+     "id": "enabled-checks[]=regexpMust",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "regexpMust"
+    },
+    {
+     "id": "enabled-checks[]=regexpPattern",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "regexpPattern"
+    },
+    {
+     "id": "enabled-checks[]=regexpSimplify",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "regexpSimplify"
+    },
+    {
+     "id": "enabled-checks[]=returnAfterHttpError",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "returnAfterHttpError"
+    },
+    {
+     "id": "enabled-checks[]=ruleguard",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "ruleguard"
+    },
+    {
+     "id": "enabled-checks[]=singleCaseSwitch",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "singleCaseSwitch"
+    },
+    {
+     "id": "enabled-checks[]=sliceClear",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sliceClear"
+    },
+    {
+     "id": "enabled-checks[]=sloppyLen",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sloppyLen"
+    },
+    {
+     "id": "enabled-checks[]=sloppyReassign",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sloppyReassign"
+    },
+    {
+     "id": "enabled-checks[]=sloppyTypeAssert",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sloppyTypeAssert"
+    },
+    {
+     "id": "enabled-checks[]=sortSlice",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sortSlice"
+    },
+    {
+     "id": "enabled-checks[]=sprintfQuotedString",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sprintfQuotedString"
+    },
+    {
+     "id": "enabled-checks[]=sqlQuery",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "sqlQuery"
+    },
+    {
+     "id": "enabled-checks[]=stringConcatSimplify",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "stringConcatSimplify"
+    },
+    {
+     "id": "enabled-checks[]=stringXbytes",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "stringXbytes"
+    },
+    {
+     "id": "enabled-checks[]=stringsCompare",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "stringsCompare"
+    },
+    {
+     "id": "enabled-checks[]=switchTrue",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "switchTrue"
+    },
+    {
+     "id": "enabled-checks[]=syncMapLoadAndDelete",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "syncMapLoadAndDelete"
+    },
+    {
+     "id": "enabled-checks[]=timeExprSimplify",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "timeExprSimplify"
+    },
+    {
+     "id": "enabled-checks[]=todoCommentWithoutDetail",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "todoCommentWithoutDetail"
+    },
+    {
+     "id": "enabled-checks[]=tooManyResultsChecker",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "tooManyResultsChecker"
+    },
+    {
+     "id": "enabled-checks[]=truncateCmp",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "truncateCmp"
+    },
+    {
+     "id": "enabled-checks[]=typeAssertChain",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "typeAssertChain"
+    },
+    {
+     "id": "enabled-checks[]=typeDefFirst",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "typeDefFirst"
+    },
+    {
+     "id": "enabled-checks[]=typeSwitchVar",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "typeSwitchVar"
+    },
+    {
+     "id": "enabled-checks[]=typeUnparen",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "typeUnparen"
+    },
+    {
+     "id": "enabled-checks[]=uncheckedInlineErr",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "uncheckedInlineErr"
+    },
+    {
+     "id": "enabled-checks[]=underef",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "underef"
+    },
+    {
+     "id": "enabled-checks[]=unlabelStmt",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unlabelStmt"
+    },
+    {
+     "id": "enabled-checks[]=unlambda",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unlambda"
+    },
+    {
+     "id": "enabled-checks[]=unnamedResult",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unnamedResult"
+    },
+    {
+     "id": "enabled-checks[]=unnecessaryBlock",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unnecessaryBlock"
+    },
+    {
+     "id": "enabled-checks[]=unnecessaryDefer",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unnecessaryDefer"
+    },
+    {
+     "id": "enabled-checks[]=unslice",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "unslice"
+    },
+    {
+     "id": "enabled-checks[]=valSwap",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "valSwap"
+    },
+    {
+     "id": "enabled-checks[]=weakCond",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "weakCond"
+    },
+    {
+     "id": "enabled-checks[]=whyNoLint",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "whyNoLint"
+    },
+    {
+     "id": "enabled-checks[]=wrapperFunc",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "wrapperFunc"
+    },
+    {
+     "id": "enabled-checks[]=yodaStyleExpr",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "yodaStyleExpr"
+    },
+    {
+     "id": "enabled-checks[]=zeroByteRepeat",
+     "path": "enabled-checks[]",
+     "type": "enum",
+     "value": "zeroByteRepeat"
+    },
+    {
+     "id": "enabled-tags[]=diagnostic",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "diagnostic"
+    },
+    {
+     "id": "enabled-tags[]=style",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "style"
+    },
+    {
+     "id": "enabled-tags[]=performance",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "performance"
+    },
+    {
+     "id": "enabled-tags[]=experimental",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "experimental"
+    },
+    {
+     "id": "enabled-tags[]=opinionated",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "opinionated"
+    },
+    {
+     "id": "enabled-tags[]=security",
+     "path": "enabled-tags[]",
+     "type": "enum",
+     "value": "security"
+    },
+    {
+     "id": "settings.captLocal.paramsOnly",
+     "path": "settings.captLocal.paramsOnly",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.commentedOutCode.minLength",
+     "path": "settings.commentedOutCode.minLength",
+     "type": "number",
+     "default": 15
+    },
+    {
+     "id": "settings.elseif.skipBalanced",
+     "path": "settings.elseif.skipBalanced",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.hugeParam.sizeThreshold",
+     "path": "settings.hugeParam.sizeThreshold",
+     "type": "number",
+     "default": 80
+    },
+    {
+     "id": "settings.ifElseChain.minThreshold",
+     "path": "settings.ifElseChain.minThreshold",
+     "type": "number",
+     "default": 2
+    },
+    {
+     "id": "settings.nestingReduce.bodyWidth",
+     "path": "settings.nestingReduce.bodyWidth",
+     "type": "number",
+     "default": 5
+    },
+    {
+     "id": "settings.rangeExprCopy.sizeThreshold",
+     "path": "settings.rangeExprCopy.sizeThreshold",
+     "type": "number",
+     "default": 512
+    },
+    {
+     "id": "settings.rangeExprCopy.skipTestFuncs",
+     "path": "settings.rangeExprCopy.skipTestFuncs",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.rangeValCopy.sizeThreshold",
+     "path": "settings.rangeValCopy.sizeThreshold",
+     "type": "number",
+     "default": 128
+    },
+    {
+     "id": "settings.rangeValCopy.skipTestFuncs",
+     "path": "settings.rangeValCopy.skipTestFuncs",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.ruleguard.debug",
+     "path": "settings.ruleguard.debug",
+     "type": "string"
+    },
+    {
+     "id": "settings.ruleguard.disable",
+     "path": "settings.ruleguard.disable",
+     "type": "string"
+    },
+    {
+     "id": "settings.ruleguard.enable",
+     "path": "settings.ruleguard.enable",
+     "type": "string"
+    },
+    {
+     "id": "settings.ruleguard.failOn",
+     "path": "settings.ruleguard.failOn",
+     "type": "string"
+    },
+    {
+     "id": "settings.ruleguard.rules",
+     "path": "settings.ruleguard.rules",
+     "type": "string"
+    },
+    {
+     "id": "settings.tooManyResultsChecker.maxResults",
+     "path": "settings.tooManyResultsChecker.maxResults",
+     "type": "number",
+     "default": 5
+    },
+    {
+     "id": "settings.truncateCmp.skipArchDependent",
+     "path": "settings.truncateCmp.skipArchDependent",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.underef.skipRecvDeref",
+     "path": "settings.underef.skipRecvDeref",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "settings.unnamedResult.checkExported",
+     "path": "settings.unnamedResult.checkExported",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "gocyclo",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "min-complexity",
+     "path": "min-complexity",
+     "type": "integer",
+     "default": 30
+    }
+   ]
+  },
+  {
+   "name": "godoclint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "default=all",
+     "path": "default",
+     "type": "enum",
+     "value": "all",
+     "default": "basic"
+    },
+    {
+     "id": "default=basic",
+     "path": "default",
+     "type": "enum",
+     "value": "basic",
+     "default": "basic"
+    },
+    {
+     "id": "default=none",
+     "path": "default",
+     "type": "enum",
+     "value": "none",
+     "default": "basic"
+    },
+    {
+     "id": "disable[]=pkg-doc",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "pkg-doc"
+    },
+    {
+     "id": "disable[]=single-pkg-doc",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "single-pkg-doc"
+    },
+    {
+     "id": "disable[]=require-pkg-doc",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "require-pkg-doc"
+    },
+    {
+     "id": "disable[]=start-with-name",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "start-with-name"
+    },
+    {
+     "id": "disable[]=require-doc",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "require-doc"
+    },
+    {
+     "id": "disable[]=deprecated",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "deprecated"
+    },
+    {
+     "id": "disable[]=max-len",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "max-len"
+    },
+    {
+     "id": "disable[]=no-unused-link",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "no-unused-link"
+    },
+    {
+     "id": "disable[]=require-stdlib-doclink",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "require-stdlib-doclink"
+    },
+    {
+     "id": "enable[]=pkg-doc",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "pkg-doc"
+    },
+    {
+     "id": "enable[]=single-pkg-doc",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "single-pkg-doc"
+    },
+    {
+     "id": "enable[]=require-pkg-doc",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "require-pkg-doc"
+    },
+    {
+     "id": "enable[]=start-with-name",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "start-with-name"
+    },
+    {
+     "id": "enable[]=require-doc",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "require-doc"
+    },
+    {
+     "id": "enable[]=deprecated",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "deprecated"
+    },
+    {
+     "id": "enable[]=max-len",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "max-len"
+    },
+    {
+     "id": "enable[]=no-unused-link",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "no-unused-link"
+    },
+    {
+     "id": "enable[]=require-stdlib-doclink",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "require-stdlib-doclink"
+    },
+    {
+     "id": "options.max-len.length",
+     "path": "options.max-len.length",
+     "type": "integer",
+     "default": 77
+    },
+    {
+     "id": "options.require-doc.ignore-exported",
+     "path": "options.require-doc.ignore-exported",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "options.require-doc.ignore-unexported",
+     "path": "options.require-doc.ignore-unexported",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "options.start-with-name.include-unexported",
+     "path": "options.start-with-name.include-unexported",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "godot",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "capital",
+     "path": "capital",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "check-all",
+     "path": "check-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "exclude[]",
+     "path": "exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "period",
+     "path": "period",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "scope=declarations",
+     "path": "scope",
+     "type": "enum",
+     "value": "declarations",
+     "default": "declarations"
+    },
+    {
+     "id": "scope=toplevel",
+     "path": "scope",
+     "type": "enum",
+     "value": "toplevel",
+     "default": "declarations"
+    },
+    {
+     "id": "scope=all",
+     "path": "scope",
+     "type": "enum",
+     "value": "all",
+     "default": "declarations"
+    },
+    {
+     "id": "scope=noinline",
+     "path": "scope",
+     "type": "enum",
+     "value": "noinline",
+     "default": "declarations"
+    }
+   ]
+  },
+  {
+   "name": "godox",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "keywords[]",
+     "path": "keywords[]",
+     "type": "string"
     }
    ]
   },
@@ -719,6 +3056,1003 @@
    ]
   },
   {
+   "name": "gomoddirectives",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-module-path",
+     "path": "check-module-path",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "exclude-forbidden",
+     "path": "exclude-forbidden",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "go-debug-forbidden",
+     "path": "go-debug-forbidden",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "go-version-pattern",
+     "path": "go-version-pattern",
+     "type": "string",
+     "default": ""
+    },
+    {
+     "id": "ignore-forbidden",
+     "path": "ignore-forbidden",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "replace-allow-all",
+     "path": "replace-allow-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "replace-allow-list[]",
+     "path": "replace-allow-list[]",
+     "type": "string"
+    },
+    {
+     "id": "replace-local",
+     "path": "replace-local",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "retract-allow-no-explanation",
+     "path": "retract-allow-no-explanation",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "tool-forbidden",
+     "path": "tool-forbidden",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "toolchain-forbidden",
+     "path": "toolchain-forbidden",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "toolchain-pattern",
+     "path": "toolchain-pattern",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "gomodguard",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allowed.domains[]",
+     "path": "allowed.domains[]",
+     "type": "string"
+    },
+    {
+     "id": "allowed.modules[]",
+     "path": "allowed.modules[]",
+     "type": "string"
+    },
+    {
+     "id": "blocked.local-replace-directives",
+     "path": "blocked.local-replace-directives",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "blocked.modules[].*.reason",
+     "path": "blocked.modules[].*.reason",
+     "type": "string"
+    },
+    {
+     "id": "blocked.modules[].*.recommendations[]",
+     "path": "blocked.modules[].*.recommendations[]",
+     "type": "string"
+    },
+    {
+     "id": "blocked.versions[].*.reason",
+     "path": "blocked.versions[].*.reason",
+     "type": "string"
+    },
+    {
+     "id": "blocked.versions[].*.version",
+     "path": "blocked.versions[].*.version",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "gomodguard_v2",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allowed[].match-type=",
+     "path": "allowed[].match-type",
+     "type": "enum",
+     "value": "",
+     "default": "exact"
+    },
+    {
+     "id": "allowed[].match-type=exact",
+     "path": "allowed[].match-type",
+     "type": "enum",
+     "value": "exact",
+     "default": "exact"
+    },
+    {
+     "id": "allowed[].match-type=prefix",
+     "path": "allowed[].match-type",
+     "type": "enum",
+     "value": "prefix",
+     "default": "exact"
+    },
+    {
+     "id": "allowed[].match-type=regex",
+     "path": "allowed[].match-type",
+     "type": "enum",
+     "value": "regex",
+     "default": "exact"
+    },
+    {
+     "id": "allowed[].module",
+     "path": "allowed[].module",
+     "type": "string"
+    },
+    {
+     "id": "allowed[].version",
+     "path": "allowed[].version",
+     "type": "string"
+    },
+    {
+     "id": "blocked[].match-type",
+     "path": "blocked[].match-type",
+     "type": "string"
+    },
+    {
+     "id": "blocked[].module",
+     "path": "blocked[].module",
+     "type": "string"
+    },
+    {
+     "id": "blocked[].reason",
+     "path": "blocked[].reason",
+     "type": "string"
+    },
+    {
+     "id": "blocked[].recommendations[]",
+     "path": "blocked[].recommendations[]",
+     "type": "string"
+    },
+    {
+     "id": "blocked[].version",
+     "path": "blocked[].version",
+     "type": "string"
+    },
+    {
+     "id": "local-replace-directives",
+     "path": "local-replace-directives",
+     "type": "boolean"
+    }
+   ]
+  },
+  {
+   "name": "goprintffuncname",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "gosec",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "concurrency",
+     "path": "concurrency",
+     "type": "integer"
+    },
+    {
+     "id": "confidence=low",
+     "path": "confidence",
+     "type": "enum",
+     "value": "low",
+     "default": "low"
+    },
+    {
+     "id": "confidence=medium",
+     "path": "confidence",
+     "type": "enum",
+     "value": "medium",
+     "default": "low"
+    },
+    {
+     "id": "confidence=high",
+     "path": "confidence",
+     "type": "enum",
+     "value": "high",
+     "default": "low"
+    },
+    {
+     "id": "config",
+     "path": "config",
+     "type": "object"
+    },
+    {
+     "id": "excludes[]=G101",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G101"
+    },
+    {
+     "id": "excludes[]=G102",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G102"
+    },
+    {
+     "id": "excludes[]=G103",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G103"
+    },
+    {
+     "id": "excludes[]=G104",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G104"
+    },
+    {
+     "id": "excludes[]=G106",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G106"
+    },
+    {
+     "id": "excludes[]=G107",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G107"
+    },
+    {
+     "id": "excludes[]=G108",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G108"
+    },
+    {
+     "id": "excludes[]=G109",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G109"
+    },
+    {
+     "id": "excludes[]=G110",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G110"
+    },
+    {
+     "id": "excludes[]=G111",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G111"
+    },
+    {
+     "id": "excludes[]=G112",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G112"
+    },
+    {
+     "id": "excludes[]=G113",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G113"
+    },
+    {
+     "id": "excludes[]=G114",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G114"
+    },
+    {
+     "id": "excludes[]=G115",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G115"
+    },
+    {
+     "id": "excludes[]=G116",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G116"
+    },
+    {
+     "id": "excludes[]=G117",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G117"
+    },
+    {
+     "id": "excludes[]=G118",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G118"
+    },
+    {
+     "id": "excludes[]=G119",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G119"
+    },
+    {
+     "id": "excludes[]=G120",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G120"
+    },
+    {
+     "id": "excludes[]=G121",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G121"
+    },
+    {
+     "id": "excludes[]=G122",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G122"
+    },
+    {
+     "id": "excludes[]=G123",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G123"
+    },
+    {
+     "id": "excludes[]=G124",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G124"
+    },
+    {
+     "id": "excludes[]=G201",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G201"
+    },
+    {
+     "id": "excludes[]=G202",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G202"
+    },
+    {
+     "id": "excludes[]=G203",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G203"
+    },
+    {
+     "id": "excludes[]=G204",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G204"
+    },
+    {
+     "id": "excludes[]=G301",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G301"
+    },
+    {
+     "id": "excludes[]=G302",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G302"
+    },
+    {
+     "id": "excludes[]=G303",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G303"
+    },
+    {
+     "id": "excludes[]=G304",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G304"
+    },
+    {
+     "id": "excludes[]=G305",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G305"
+    },
+    {
+     "id": "excludes[]=G306",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G306"
+    },
+    {
+     "id": "excludes[]=G307",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G307"
+    },
+    {
+     "id": "excludes[]=G401",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G401"
+    },
+    {
+     "id": "excludes[]=G402",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G402"
+    },
+    {
+     "id": "excludes[]=G403",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G403"
+    },
+    {
+     "id": "excludes[]=G404",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G404"
+    },
+    {
+     "id": "excludes[]=G405",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G405"
+    },
+    {
+     "id": "excludes[]=G406",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G406"
+    },
+    {
+     "id": "excludes[]=G407",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G407"
+    },
+    {
+     "id": "excludes[]=G408",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G408"
+    },
+    {
+     "id": "excludes[]=G501",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G501"
+    },
+    {
+     "id": "excludes[]=G502",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G502"
+    },
+    {
+     "id": "excludes[]=G503",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G503"
+    },
+    {
+     "id": "excludes[]=G504",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G504"
+    },
+    {
+     "id": "excludes[]=G505",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G505"
+    },
+    {
+     "id": "excludes[]=G506",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G506"
+    },
+    {
+     "id": "excludes[]=G507",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G507"
+    },
+    {
+     "id": "excludes[]=G601",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G601"
+    },
+    {
+     "id": "excludes[]=G602",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G602"
+    },
+    {
+     "id": "excludes[]=G701",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G701"
+    },
+    {
+     "id": "excludes[]=G702",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G702"
+    },
+    {
+     "id": "excludes[]=G703",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G703"
+    },
+    {
+     "id": "excludes[]=G704",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G704"
+    },
+    {
+     "id": "excludes[]=G705",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G705"
+    },
+    {
+     "id": "excludes[]=G706",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G706"
+    },
+    {
+     "id": "excludes[]=G707",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G707"
+    },
+    {
+     "id": "excludes[]=G708",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G708"
+    },
+    {
+     "id": "excludes[]=G709",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G709"
+    },
+    {
+     "id": "excludes[]=G710",
+     "path": "excludes[]",
+     "type": "enum",
+     "value": "G710"
+    },
+    {
+     "id": "includes[]=G101",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G101"
+    },
+    {
+     "id": "includes[]=G102",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G102"
+    },
+    {
+     "id": "includes[]=G103",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G103"
+    },
+    {
+     "id": "includes[]=G104",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G104"
+    },
+    {
+     "id": "includes[]=G106",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G106"
+    },
+    {
+     "id": "includes[]=G107",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G107"
+    },
+    {
+     "id": "includes[]=G108",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G108"
+    },
+    {
+     "id": "includes[]=G109",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G109"
+    },
+    {
+     "id": "includes[]=G110",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G110"
+    },
+    {
+     "id": "includes[]=G111",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G111"
+    },
+    {
+     "id": "includes[]=G112",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G112"
+    },
+    {
+     "id": "includes[]=G113",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G113"
+    },
+    {
+     "id": "includes[]=G114",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G114"
+    },
+    {
+     "id": "includes[]=G115",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G115"
+    },
+    {
+     "id": "includes[]=G116",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G116"
+    },
+    {
+     "id": "includes[]=G117",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G117"
+    },
+    {
+     "id": "includes[]=G118",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G118"
+    },
+    {
+     "id": "includes[]=G119",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G119"
+    },
+    {
+     "id": "includes[]=G120",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G120"
+    },
+    {
+     "id": "includes[]=G121",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G121"
+    },
+    {
+     "id": "includes[]=G122",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G122"
+    },
+    {
+     "id": "includes[]=G123",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G123"
+    },
+    {
+     "id": "includes[]=G124",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G124"
+    },
+    {
+     "id": "includes[]=G201",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G201"
+    },
+    {
+     "id": "includes[]=G202",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G202"
+    },
+    {
+     "id": "includes[]=G203",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G203"
+    },
+    {
+     "id": "includes[]=G204",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G204"
+    },
+    {
+     "id": "includes[]=G301",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G301"
+    },
+    {
+     "id": "includes[]=G302",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G302"
+    },
+    {
+     "id": "includes[]=G303",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G303"
+    },
+    {
+     "id": "includes[]=G304",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G304"
+    },
+    {
+     "id": "includes[]=G305",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G305"
+    },
+    {
+     "id": "includes[]=G306",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G306"
+    },
+    {
+     "id": "includes[]=G307",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G307"
+    },
+    {
+     "id": "includes[]=G401",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G401"
+    },
+    {
+     "id": "includes[]=G402",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G402"
+    },
+    {
+     "id": "includes[]=G403",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G403"
+    },
+    {
+     "id": "includes[]=G404",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G404"
+    },
+    {
+     "id": "includes[]=G405",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G405"
+    },
+    {
+     "id": "includes[]=G406",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G406"
+    },
+    {
+     "id": "includes[]=G407",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G407"
+    },
+    {
+     "id": "includes[]=G408",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G408"
+    },
+    {
+     "id": "includes[]=G501",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G501"
+    },
+    {
+     "id": "includes[]=G502",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G502"
+    },
+    {
+     "id": "includes[]=G503",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G503"
+    },
+    {
+     "id": "includes[]=G504",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G504"
+    },
+    {
+     "id": "includes[]=G505",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G505"
+    },
+    {
+     "id": "includes[]=G506",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G506"
+    },
+    {
+     "id": "includes[]=G507",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G507"
+    },
+    {
+     "id": "includes[]=G601",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G601"
+    },
+    {
+     "id": "includes[]=G602",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G602"
+    },
+    {
+     "id": "includes[]=G701",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G701"
+    },
+    {
+     "id": "includes[]=G702",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G702"
+    },
+    {
+     "id": "includes[]=G703",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G703"
+    },
+    {
+     "id": "includes[]=G704",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G704"
+    },
+    {
+     "id": "includes[]=G705",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G705"
+    },
+    {
+     "id": "includes[]=G706",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G706"
+    },
+    {
+     "id": "includes[]=G707",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G707"
+    },
+    {
+     "id": "includes[]=G708",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G708"
+    },
+    {
+     "id": "includes[]=G709",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G709"
+    },
+    {
+     "id": "includes[]=G710",
+     "path": "includes[]",
+     "type": "enum",
+     "value": "G710"
+    },
+    {
+     "id": "severity=low",
+     "path": "severity",
+     "type": "enum",
+     "value": "low",
+     "default": "low"
+    },
+    {
+     "id": "severity=medium",
+     "path": "severity",
+     "type": "enum",
+     "value": "medium",
+     "default": "low"
+    },
+    {
+     "id": "severity=high",
+     "path": "severity",
+     "type": "enum",
+     "value": "high",
+     "default": "low"
+    }
+   ]
+  },
+  {
    "name": "gosmopolitan",
    "kind": "linter",
    "status": "native",
@@ -739,6 +4073,583 @@
      "id": "watch-for-scripts[]",
      "path": "watch-for-scripts[]",
      "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "govet",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "disable[]=appends",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "appends"
+    },
+    {
+     "id": "disable[]=asmdecl",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "asmdecl"
+    },
+    {
+     "id": "disable[]=assign",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "assign"
+    },
+    {
+     "id": "disable[]=atomic",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "atomic"
+    },
+    {
+     "id": "disable[]=atomicalign",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "atomicalign"
+    },
+    {
+     "id": "disable[]=bools",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "bools"
+    },
+    {
+     "id": "disable[]=buildtag",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "buildtag"
+    },
+    {
+     "id": "disable[]=cgocall",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "cgocall"
+    },
+    {
+     "id": "disable[]=composites",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "composites"
+    },
+    {
+     "id": "disable[]=copylocks",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "copylocks"
+    },
+    {
+     "id": "disable[]=deepequalerrors",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "deepequalerrors"
+    },
+    {
+     "id": "disable[]=defers",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "defers"
+    },
+    {
+     "id": "disable[]=directive",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "directive"
+    },
+    {
+     "id": "disable[]=errorsas",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "errorsas"
+    },
+    {
+     "id": "disable[]=fieldalignment",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "fieldalignment"
+    },
+    {
+     "id": "disable[]=findcall",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "findcall"
+    },
+    {
+     "id": "disable[]=framepointer",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "framepointer"
+    },
+    {
+     "id": "disable[]=hostport",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "hostport"
+    },
+    {
+     "id": "disable[]=httpmux",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "httpmux"
+    },
+    {
+     "id": "disable[]=httpresponse",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "httpresponse"
+    },
+    {
+     "id": "disable[]=ifaceassert",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "ifaceassert"
+    },
+    {
+     "id": "disable[]=inline",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "inline"
+    },
+    {
+     "id": "disable[]=loopclosure",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "loopclosure"
+    },
+    {
+     "id": "disable[]=lostcancel",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "lostcancel"
+    },
+    {
+     "id": "disable[]=nilfunc",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "nilfunc"
+    },
+    {
+     "id": "disable[]=nilness",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "nilness"
+    },
+    {
+     "id": "disable[]=printf",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "printf"
+    },
+    {
+     "id": "disable[]=reflectvaluecompare",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "reflectvaluecompare"
+    },
+    {
+     "id": "disable[]=shadow",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "shadow"
+    },
+    {
+     "id": "disable[]=shift",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "shift"
+    },
+    {
+     "id": "disable[]=sigchanyzer",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "sigchanyzer"
+    },
+    {
+     "id": "disable[]=slog",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "slog"
+    },
+    {
+     "id": "disable[]=sortslice",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "sortslice"
+    },
+    {
+     "id": "disable[]=stdmethods",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stdmethods"
+    },
+    {
+     "id": "disable[]=stdversion",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stdversion"
+    },
+    {
+     "id": "disable[]=stringintconv",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "stringintconv"
+    },
+    {
+     "id": "disable[]=structtag",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "structtag"
+    },
+    {
+     "id": "disable[]=testinggoroutine",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "testinggoroutine"
+    },
+    {
+     "id": "disable[]=tests",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "tests"
+    },
+    {
+     "id": "disable[]=timeformat",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "timeformat"
+    },
+    {
+     "id": "disable[]=unmarshal",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unmarshal"
+    },
+    {
+     "id": "disable[]=unreachable",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unreachable"
+    },
+    {
+     "id": "disable[]=unsafeptr",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unsafeptr"
+    },
+    {
+     "id": "disable[]=unusedresult",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unusedresult"
+    },
+    {
+     "id": "disable[]=unusedwrite",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "unusedwrite"
+    },
+    {
+     "id": "disable[]=waitgroup",
+     "path": "disable[]",
+     "type": "enum",
+     "value": "waitgroup"
+    },
+    {
+     "id": "disable-all",
+     "path": "disable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "enable[]=appends",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "appends"
+    },
+    {
+     "id": "enable[]=asmdecl",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "asmdecl"
+    },
+    {
+     "id": "enable[]=assign",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "assign"
+    },
+    {
+     "id": "enable[]=atomic",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "atomic"
+    },
+    {
+     "id": "enable[]=atomicalign",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "atomicalign"
+    },
+    {
+     "id": "enable[]=bools",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "bools"
+    },
+    {
+     "id": "enable[]=buildtag",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "buildtag"
+    },
+    {
+     "id": "enable[]=cgocall",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "cgocall"
+    },
+    {
+     "id": "enable[]=composites",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "composites"
+    },
+    {
+     "id": "enable[]=copylocks",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "copylocks"
+    },
+    {
+     "id": "enable[]=deepequalerrors",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "deepequalerrors"
+    },
+    {
+     "id": "enable[]=defers",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "defers"
+    },
+    {
+     "id": "enable[]=directive",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "directive"
+    },
+    {
+     "id": "enable[]=errorsas",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "errorsas"
+    },
+    {
+     "id": "enable[]=fieldalignment",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "fieldalignment"
+    },
+    {
+     "id": "enable[]=findcall",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "findcall"
+    },
+    {
+     "id": "enable[]=framepointer",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "framepointer"
+    },
+    {
+     "id": "enable[]=hostport",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "hostport"
+    },
+    {
+     "id": "enable[]=httpmux",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "httpmux"
+    },
+    {
+     "id": "enable[]=httpresponse",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "httpresponse"
+    },
+    {
+     "id": "enable[]=ifaceassert",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "ifaceassert"
+    },
+    {
+     "id": "enable[]=inline",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "inline"
+    },
+    {
+     "id": "enable[]=loopclosure",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "loopclosure"
+    },
+    {
+     "id": "enable[]=lostcancel",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "lostcancel"
+    },
+    {
+     "id": "enable[]=nilfunc",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "nilfunc"
+    },
+    {
+     "id": "enable[]=nilness",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "nilness"
+    },
+    {
+     "id": "enable[]=printf",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "printf"
+    },
+    {
+     "id": "enable[]=reflectvaluecompare",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "reflectvaluecompare"
+    },
+    {
+     "id": "enable[]=shadow",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "shadow"
+    },
+    {
+     "id": "enable[]=shift",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "shift"
+    },
+    {
+     "id": "enable[]=sigchanyzer",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "sigchanyzer"
+    },
+    {
+     "id": "enable[]=slog",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "slog"
+    },
+    {
+     "id": "enable[]=sortslice",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "sortslice"
+    },
+    {
+     "id": "enable[]=stdmethods",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "stdmethods"
+    },
+    {
+     "id": "enable[]=stdversion",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "stdversion"
+    },
+    {
+     "id": "enable[]=stringintconv",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "stringintconv"
+    },
+    {
+     "id": "enable[]=structtag",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "structtag"
+    },
+    {
+     "id": "enable[]=testinggoroutine",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "testinggoroutine"
+    },
+    {
+     "id": "enable[]=tests",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "tests"
+    },
+    {
+     "id": "enable[]=timeformat",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "timeformat"
+    },
+    {
+     "id": "enable[]=unmarshal",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unmarshal"
+    },
+    {
+     "id": "enable[]=unreachable",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unreachable"
+    },
+    {
+     "id": "enable[]=unsafeptr",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unsafeptr"
+    },
+    {
+     "id": "enable[]=unusedresult",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unusedresult"
+    },
+    {
+     "id": "enable[]=unusedwrite",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unusedwrite"
+    },
+    {
+     "id": "enable[]=waitgroup",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "waitgroup"
+    },
+    {
+     "id": "enable-all",
+     "path": "enable-all",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "settings.*",
+     "path": "settings.*",
+     "type": "object"
     }
    ]
   },
@@ -799,6 +4710,112 @@
    ]
   },
   {
+   "name": "iface",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "enable[]=identical",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "identical"
+    },
+    {
+     "id": "enable[]=unused",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unused"
+    },
+    {
+     "id": "enable[]=opaque",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "opaque"
+    },
+    {
+     "id": "enable[]=unexported",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unexported"
+    },
+    {
+     "id": "enable[]=unusedmethod",
+     "path": "enable[]",
+     "type": "enum",
+     "value": "unusedmethod"
+    },
+    {
+     "id": "settings.unused.exclude[]",
+     "path": "settings.unused.exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "settings.unusedmethod.exclude[]",
+     "path": "settings.unusedmethod.exclude[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "importas",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "alias[].alias",
+     "path": "alias[].alias",
+     "type": "string"
+    },
+    {
+     "id": "alias[].pkg",
+     "path": "alias[].pkg",
+     "type": "string"
+    },
+    {
+     "id": "no-extra-aliases",
+     "path": "no-extra-aliases",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "no-unaliased",
+     "path": "no-unaliased",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "inamedparam",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "skip-single-param",
+     "path": "skip-single-param",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "ineffassign",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-escaping-errors",
+     "path": "check-escaping-errors",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "interfacebloat",
    "kind": "linter",
    "status": "native",
@@ -808,6 +4825,93 @@
      "id": "max",
      "path": "max",
      "type": "integer"
+    }
+   ]
+  },
+  {
+   "name": "intrange",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "iotamixing",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "report-individual",
+     "path": "report-individual",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "ireturn",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow[]",
+     "path": "allow[]",
+     "type": "string"
+    },
+    {
+     "id": "allow[]=anon",
+     "path": "allow[]",
+     "type": "enum",
+     "value": "anon"
+    },
+    {
+     "id": "allow[]=error",
+     "path": "allow[]",
+     "type": "enum",
+     "value": "error"
+    },
+    {
+     "id": "allow[]=empty",
+     "path": "allow[]",
+     "type": "enum",
+     "value": "empty"
+    },
+    {
+     "id": "allow[]=stdlib",
+     "path": "allow[]",
+     "type": "enum",
+     "value": "stdlib"
+    },
+    {
+     "id": "reject[]",
+     "path": "reject[]",
+     "type": "string"
+    },
+    {
+     "id": "reject[]=anon",
+     "path": "reject[]",
+     "type": "enum",
+     "value": "anon"
+    },
+    {
+     "id": "reject[]=error",
+     "path": "reject[]",
+     "type": "enum",
+     "value": "error"
+    },
+    {
+     "id": "reject[]=empty",
+     "path": "reject[]",
+     "type": "enum",
+     "value": "empty"
+    },
+    {
+     "id": "reject[]=stdlib",
+     "path": "reject[]",
+     "type": "enum",
+     "value": "stdlib"
     }
    ]
   },
@@ -915,6 +5019,13 @@
    ]
   },
   {
+   "name": "mirror",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
    "name": "misspell",
    "kind": "linter",
    "status": "native",
@@ -967,6 +5078,65 @@
      "type": "enum",
      "value": "default",
      "default": ""
+    }
+   ]
+  },
+  {
+   "name": "mnd",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "checks[]=argument",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "argument"
+    },
+    {
+     "id": "checks[]=case",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "case"
+    },
+    {
+     "id": "checks[]=condition",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "condition"
+    },
+    {
+     "id": "checks[]=operation",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "operation"
+    },
+    {
+     "id": "checks[]=return",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "return"
+    },
+    {
+     "id": "checks[]=assign",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "assign"
+    },
+    {
+     "id": "ignored-files[]",
+     "path": "ignored-files[]",
+     "type": "string"
+    },
+    {
+     "id": "ignored-functions[]",
+     "path": "ignored-functions[]",
+     "type": "string"
+    },
+    {
+     "id": "ignored-numbers[]",
+     "path": "ignored-numbers[]",
+     "type": "string"
     }
    ]
   },
@@ -1158,6 +5328,34 @@
    ]
   },
   {
+   "name": "nakedret",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "max-func-lines",
+     "path": "max-func-lines",
+     "type": "integer",
+     "default": 30
+    }
+   ]
+  },
+  {
+   "name": "nestif",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "min-complexity",
+     "path": "min-complexity",
+     "type": "integer",
+     "default": 5
+    }
+   ]
+  },
+  {
    "name": "nilerr",
    "kind": "linter",
    "status": "native",
@@ -1170,6 +5368,68 @@
    "status": "native",
    "section": "linters",
    "points": []
+  },
+  {
+   "name": "nilnil",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "checked-types[]=chan",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "chan"
+    },
+    {
+     "id": "checked-types[]=func",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "func"
+    },
+    {
+     "id": "checked-types[]=iface",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "iface"
+    },
+    {
+     "id": "checked-types[]=map",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "map"
+    },
+    {
+     "id": "checked-types[]=ptr",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "ptr"
+    },
+    {
+     "id": "checked-types[]=uintptr",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "uintptr"
+    },
+    {
+     "id": "checked-types[]=unsafeptr",
+     "path": "checked-types[]",
+     "type": "enum",
+     "value": "unsafeptr"
+    },
+    {
+     "id": "detect-opposite",
+     "path": "detect-opposite",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "only-two",
+     "path": "only-two",
+     "type": "boolean",
+     "default": true
+    }
+   ]
   },
   {
    "name": "nlreturn",
@@ -1941,6 +6201,170 @@
    ]
   },
   {
+   "name": "nosprintfhostport",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
+   "name": "paralleltest",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "check-cleanup",
+     "path": "check-cleanup",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-missing",
+     "path": "ignore-missing",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "ignore-missing-subtests",
+     "path": "ignore-missing-subtests",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
+   "name": "perfsprint",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "bool-format",
+     "path": "bool-format",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "concat-loop",
+     "path": "concat-loop",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "err-error",
+     "path": "err-error",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "error-format",
+     "path": "error-format",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "errorf",
+     "path": "errorf",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "hex-format",
+     "path": "hex-format",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "int-conversion",
+     "path": "int-conversion",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "integer-format",
+     "path": "integer-format",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "loop-other-ops",
+     "path": "loop-other-ops",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "sprintf1",
+     "path": "sprintf1",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "strconcat",
+     "path": "strconcat",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "string-format",
+     "path": "string-format",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "prealloc",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "for-loops",
+     "path": "for-loops",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "range-loops",
+     "path": "range-loops",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "simple",
+     "path": "simple",
+     "type": "boolean",
+     "default": true
+    }
+   ]
+  },
+  {
+   "name": "predeclared",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "ignore[]",
+     "path": "ignore[]",
+     "type": "string"
+    },
+    {
+     "id": "qualified-name",
+     "path": "qualified-name",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "mode[]",
+     "path": "mode[]",
+     "type": "string",
+     "origin": "settings struct"
+    }
+   ]
+  },
+  {
    "name": "promlinter",
    "kind": "linter",
    "status": "native",
@@ -2035,6 +6459,783 @@
      "id": "skip-generated-by[]",
      "path": "skip-generated-by[]",
      "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "reassign",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "patterns[]",
+     "path": "patterns[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "recvcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "disable-builtin",
+     "path": "disable-builtin",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "exclusions[]",
+     "path": "exclusions[]",
+     "type": "string"
+    }
+   ]
+  },
+  {
+   "name": "revive",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "confidence",
+     "path": "confidence",
+     "type": "number"
+    },
+    {
+     "id": "directives[].arguments",
+     "path": "directives[].arguments",
+     "type": "array"
+    },
+    {
+     "id": "directives[].exclude[]",
+     "path": "directives[].exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "directives[].name=specify-disable-reason",
+     "path": "directives[].name",
+     "type": "enum",
+     "value": "specify-disable-reason"
+    },
+    {
+     "id": "directives[].name=specify-disable-rule",
+     "path": "directives[].name",
+     "type": "enum",
+     "value": "specify-disable-rule"
+    },
+    {
+     "id": "directives[].severity=warning",
+     "path": "directives[].severity",
+     "type": "enum",
+     "value": "warning"
+    },
+    {
+     "id": "directives[].severity=error",
+     "path": "directives[].severity",
+     "type": "enum",
+     "value": "error"
+    },
+    {
+     "id": "enable-all-rules",
+     "path": "enable-all-rules",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "enable-default-rules",
+     "path": "enable-default-rules",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "max-open-files",
+     "path": "max-open-files",
+     "type": "integer"
+    },
+    {
+     "id": "rules[].arguments",
+     "path": "rules[].arguments",
+     "type": "array"
+    },
+    {
+     "id": "rules[].disabled",
+     "path": "rules[].disabled",
+     "type": "boolean"
+    },
+    {
+     "id": "rules[].exclude[]",
+     "path": "rules[].exclude[]",
+     "type": "string"
+    },
+    {
+     "id": "rules[].name=add-constant",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "add-constant"
+    },
+    {
+     "id": "rules[].name=argument-limit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "argument-limit"
+    },
+    {
+     "id": "rules[].name=atomic",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "atomic"
+    },
+    {
+     "id": "rules[].name=banned-characters",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "banned-characters"
+    },
+    {
+     "id": "rules[].name=bare-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "bare-return"
+    },
+    {
+     "id": "rules[].name=blank-imports",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "blank-imports"
+    },
+    {
+     "id": "rules[].name=bool-literal-in-expr",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "bool-literal-in-expr"
+    },
+    {
+     "id": "rules[].name=call-to-gc",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "call-to-gc"
+    },
+    {
+     "id": "rules[].name=cognitive-complexity",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "cognitive-complexity"
+    },
+    {
+     "id": "rules[].name=comment-spacings",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "comment-spacings"
+    },
+    {
+     "id": "rules[].name=comments-density",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "comments-density"
+    },
+    {
+     "id": "rules[].name=confusing-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "confusing-naming"
+    },
+    {
+     "id": "rules[].name=confusing-results",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "confusing-results"
+    },
+    {
+     "id": "rules[].name=constant-logical-expr",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "constant-logical-expr"
+    },
+    {
+     "id": "rules[].name=context-as-argument",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "context-as-argument"
+    },
+    {
+     "id": "rules[].name=context-keys-type",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "context-keys-type"
+    },
+    {
+     "id": "rules[].name=cyclomatic",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "cyclomatic"
+    },
+    {
+     "id": "rules[].name=datarace",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "datarace"
+    },
+    {
+     "id": "rules[].name=deep-exit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "deep-exit"
+    },
+    {
+     "id": "rules[].name=defer",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "defer"
+    },
+    {
+     "id": "rules[].name=dot-imports",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "dot-imports"
+    },
+    {
+     "id": "rules[].name=duplicated-imports",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "duplicated-imports"
+    },
+    {
+     "id": "rules[].name=early-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "early-return"
+    },
+    {
+     "id": "rules[].name=empty-block",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "empty-block"
+    },
+    {
+     "id": "rules[].name=empty-lines",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "empty-lines"
+    },
+    {
+     "id": "rules[].name=enforce-map-style",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "enforce-map-style"
+    },
+    {
+     "id": "rules[].name=enforce-repeated-arg-type-style",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "enforce-repeated-arg-type-style"
+    },
+    {
+     "id": "rules[].name=enforce-slice-style",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "enforce-slice-style"
+    },
+    {
+     "id": "rules[].name=enforce-switch-style",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "enforce-switch-style"
+    },
+    {
+     "id": "rules[].name=epoch-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "epoch-naming"
+    },
+    {
+     "id": "rules[].name=error-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "error-naming"
+    },
+    {
+     "id": "rules[].name=error-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "error-return"
+    },
+    {
+     "id": "rules[].name=error-strings",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "error-strings"
+    },
+    {
+     "id": "rules[].name=errorf",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "errorf"
+    },
+    {
+     "id": "rules[].name=exported",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "exported"
+    },
+    {
+     "id": "rules[].name=file-header",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "file-header"
+    },
+    {
+     "id": "rules[].name=file-length-limit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "file-length-limit"
+    },
+    {
+     "id": "rules[].name=filename-format",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "filename-format"
+    },
+    {
+     "id": "rules[].name=flag-parameter",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "flag-parameter"
+    },
+    {
+     "id": "rules[].name=forbidden-call-in-wg-go",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "forbidden-call-in-wg-go"
+    },
+    {
+     "id": "rules[].name=function-length",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "function-length"
+    },
+    {
+     "id": "rules[].name=function-result-limit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "function-result-limit"
+    },
+    {
+     "id": "rules[].name=get-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "get-return"
+    },
+    {
+     "id": "rules[].name=identical-branches",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "identical-branches"
+    },
+    {
+     "id": "rules[].name=identical-ifelseif-branches",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "identical-ifelseif-branches"
+    },
+    {
+     "id": "rules[].name=identical-ifelseif-conditions",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "identical-ifelseif-conditions"
+    },
+    {
+     "id": "rules[].name=identical-switch-branches",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "identical-switch-branches"
+    },
+    {
+     "id": "rules[].name=identical-switch-conditions",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "identical-switch-conditions"
+    },
+    {
+     "id": "rules[].name=if-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "if-return"
+    },
+    {
+     "id": "rules[].name=import-alias-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "import-alias-naming"
+    },
+    {
+     "id": "rules[].name=import-shadowing",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "import-shadowing"
+    },
+    {
+     "id": "rules[].name=imports-blocklist",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "imports-blocklist"
+    },
+    {
+     "id": "rules[].name=increment-decrement",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "increment-decrement"
+    },
+    {
+     "id": "rules[].name=indent-error-flow",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "indent-error-flow"
+    },
+    {
+     "id": "rules[].name=inefficient-map-lookup",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "inefficient-map-lookup"
+    },
+    {
+     "id": "rules[].name=line-length-limit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "line-length-limit"
+    },
+    {
+     "id": "rules[].name=marshal-receiver",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "marshal-receiver"
+    },
+    {
+     "id": "rules[].name=max-control-nesting",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "max-control-nesting"
+    },
+    {
+     "id": "rules[].name=max-public-structs",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "max-public-structs"
+    },
+    {
+     "id": "rules[].name=modifies-parameter",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "modifies-parameter"
+    },
+    {
+     "id": "rules[].name=modifies-value-receiver",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "modifies-value-receiver"
+    },
+    {
+     "id": "rules[].name=multiline-if-init",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "multiline-if-init"
+    },
+    {
+     "id": "rules[].name=nested-structs",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "nested-structs"
+    },
+    {
+     "id": "rules[].name=optimize-operands-order",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "optimize-operands-order"
+    },
+    {
+     "id": "rules[].name=package-comments",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "package-comments"
+    },
+    {
+     "id": "rules[].name=package-directory-mismatch",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "package-directory-mismatch"
+    },
+    {
+     "id": "rules[].name=package-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "package-naming"
+    },
+    {
+     "id": "rules[].name=range",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "range"
+    },
+    {
+     "id": "rules[].name=range-val-address",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "range-val-address"
+    },
+    {
+     "id": "rules[].name=range-val-in-closure",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "range-val-in-closure"
+    },
+    {
+     "id": "rules[].name=receiver-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "receiver-naming"
+    },
+    {
+     "id": "rules[].name=redefines-builtin-id",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "redefines-builtin-id"
+    },
+    {
+     "id": "rules[].name=redundant-build-tag",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "redundant-build-tag"
+    },
+    {
+     "id": "rules[].name=redundant-import-alias",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "redundant-import-alias"
+    },
+    {
+     "id": "rules[].name=redundant-test-main-exit",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "redundant-test-main-exit"
+    },
+    {
+     "id": "rules[].name=string-format",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "string-format"
+    },
+    {
+     "id": "rules[].name=string-of-int",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "string-of-int"
+    },
+    {
+     "id": "rules[].name=struct-tag",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "struct-tag"
+    },
+    {
+     "id": "rules[].name=superfluous-else",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "superfluous-else"
+    },
+    {
+     "id": "rules[].name=time-date",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "time-date"
+    },
+    {
+     "id": "rules[].name=time-equal",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "time-equal"
+    },
+    {
+     "id": "rules[].name=time-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "time-naming"
+    },
+    {
+     "id": "rules[].name=unchecked-type-assertion",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unchecked-type-assertion"
+    },
+    {
+     "id": "rules[].name=unconditional-recursion",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unconditional-recursion"
+    },
+    {
+     "id": "rules[].name=unexported-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unexported-naming"
+    },
+    {
+     "id": "rules[].name=unexported-return",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unexported-return"
+    },
+    {
+     "id": "rules[].name=unhandled-error",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unhandled-error"
+    },
+    {
+     "id": "rules[].name=unnecessary-format",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unnecessary-format"
+    },
+    {
+     "id": "rules[].name=unnecessary-if",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unnecessary-if"
+    },
+    {
+     "id": "rules[].name=unnecessary-stmt",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unnecessary-stmt"
+    },
+    {
+     "id": "rules[].name=unreachable-code",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unreachable-code"
+    },
+    {
+     "id": "rules[].name=unsecure-url-scheme",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unsecure-url-scheme"
+    },
+    {
+     "id": "rules[].name=unused-parameter",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unused-parameter"
+    },
+    {
+     "id": "rules[].name=unused-receiver",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "unused-receiver"
+    },
+    {
+     "id": "rules[].name=use-any",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-any"
+    },
+    {
+     "id": "rules[].name=use-errors-new",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-errors-new"
+    },
+    {
+     "id": "rules[].name=use-fmt-print",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-fmt-print"
+    },
+    {
+     "id": "rules[].name=use-slices-concat",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-slices-concat"
+    },
+    {
+     "id": "rules[].name=use-slices-sort",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-slices-sort"
+    },
+    {
+     "id": "rules[].name=use-waitgroup-go",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "use-waitgroup-go"
+    },
+    {
+     "id": "rules[].name=useless-break",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "useless-break"
+    },
+    {
+     "id": "rules[].name=useless-fallthrough",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "useless-fallthrough"
+    },
+    {
+     "id": "rules[].name=var-declaration",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "var-declaration"
+    },
+    {
+     "id": "rules[].name=var-naming",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "var-naming"
+    },
+    {
+     "id": "rules[].name=waitgroup-by-value",
+     "path": "rules[].name",
+     "type": "enum",
+     "value": "waitgroup-by-value"
+    },
+    {
+     "id": "rules[].severity=warning",
+     "path": "rules[].severity",
+     "type": "enum",
+     "value": "warning"
+    },
+    {
+     "id": "rules[].severity=error",
+     "path": "rules[].severity",
+     "type": "enum",
+     "value": "error"
+    },
+    {
+     "id": "severity=warning",
+     "path": "severity",
+     "type": "enum",
+     "value": "warning"
+    },
+    {
+     "id": "severity=error",
+     "path": "severity",
+     "type": "enum",
+     "value": "error"
+    },
+    {
+     "id": "error-code",
+     "path": "error-code",
+     "type": "integer",
+     "origin": "settings struct"
+    },
+    {
+     "id": "warning-code",
+     "path": "warning-code",
+     "type": "integer",
+     "origin": "settings struct"
     }
    ]
   },
@@ -2249,6 +7450,2589 @@
    "status": "native",
    "section": "linters",
    "points": []
+  },
+  {
+   "name": "staticcheck",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "checks[]=*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "*"
+    },
+    {
+     "id": "checks[]=all",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "all"
+    },
+    {
+     "id": "checks[]=SA*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA*"
+    },
+    {
+     "id": "checks[]=-SA*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA*"
+    },
+    {
+     "id": "checks[]=SA1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1*"
+    },
+    {
+     "id": "checks[]=-SA1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1*"
+    },
+    {
+     "id": "checks[]=SA1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1000"
+    },
+    {
+     "id": "checks[]=-SA1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1000"
+    },
+    {
+     "id": "checks[]=SA1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1001"
+    },
+    {
+     "id": "checks[]=-SA1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1001"
+    },
+    {
+     "id": "checks[]=SA1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1002"
+    },
+    {
+     "id": "checks[]=-SA1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1002"
+    },
+    {
+     "id": "checks[]=SA1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1003"
+    },
+    {
+     "id": "checks[]=-SA1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1003"
+    },
+    {
+     "id": "checks[]=SA1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1004"
+    },
+    {
+     "id": "checks[]=-SA1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1004"
+    },
+    {
+     "id": "checks[]=SA1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1005"
+    },
+    {
+     "id": "checks[]=-SA1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1005"
+    },
+    {
+     "id": "checks[]=SA1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1006"
+    },
+    {
+     "id": "checks[]=-SA1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1006"
+    },
+    {
+     "id": "checks[]=SA1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1007"
+    },
+    {
+     "id": "checks[]=-SA1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1007"
+    },
+    {
+     "id": "checks[]=SA1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1008"
+    },
+    {
+     "id": "checks[]=-SA1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1008"
+    },
+    {
+     "id": "checks[]=SA1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1010"
+    },
+    {
+     "id": "checks[]=-SA1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1010"
+    },
+    {
+     "id": "checks[]=SA1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1011"
+    },
+    {
+     "id": "checks[]=-SA1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1011"
+    },
+    {
+     "id": "checks[]=SA1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1012"
+    },
+    {
+     "id": "checks[]=-SA1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1012"
+    },
+    {
+     "id": "checks[]=SA1013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1013"
+    },
+    {
+     "id": "checks[]=-SA1013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1013"
+    },
+    {
+     "id": "checks[]=SA1014",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1014"
+    },
+    {
+     "id": "checks[]=-SA1014",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1014"
+    },
+    {
+     "id": "checks[]=SA1015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1015"
+    },
+    {
+     "id": "checks[]=-SA1015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1015"
+    },
+    {
+     "id": "checks[]=SA1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1016"
+    },
+    {
+     "id": "checks[]=-SA1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1016"
+    },
+    {
+     "id": "checks[]=SA1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1017"
+    },
+    {
+     "id": "checks[]=-SA1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1017"
+    },
+    {
+     "id": "checks[]=SA1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1018"
+    },
+    {
+     "id": "checks[]=-SA1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1018"
+    },
+    {
+     "id": "checks[]=SA1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1019"
+    },
+    {
+     "id": "checks[]=-SA1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1019"
+    },
+    {
+     "id": "checks[]=SA1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1020"
+    },
+    {
+     "id": "checks[]=-SA1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1020"
+    },
+    {
+     "id": "checks[]=SA1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1021"
+    },
+    {
+     "id": "checks[]=-SA1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1021"
+    },
+    {
+     "id": "checks[]=SA1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1023"
+    },
+    {
+     "id": "checks[]=-SA1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1023"
+    },
+    {
+     "id": "checks[]=SA1024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1024"
+    },
+    {
+     "id": "checks[]=-SA1024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1024"
+    },
+    {
+     "id": "checks[]=SA1025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1025"
+    },
+    {
+     "id": "checks[]=-SA1025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1025"
+    },
+    {
+     "id": "checks[]=SA1026",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1026"
+    },
+    {
+     "id": "checks[]=-SA1026",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1026"
+    },
+    {
+     "id": "checks[]=SA1027",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1027"
+    },
+    {
+     "id": "checks[]=-SA1027",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1027"
+    },
+    {
+     "id": "checks[]=SA1028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1028"
+    },
+    {
+     "id": "checks[]=-SA1028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1028"
+    },
+    {
+     "id": "checks[]=SA1029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1029"
+    },
+    {
+     "id": "checks[]=-SA1029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1029"
+    },
+    {
+     "id": "checks[]=SA1030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1030"
+    },
+    {
+     "id": "checks[]=-SA1030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1030"
+    },
+    {
+     "id": "checks[]=SA1031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1031"
+    },
+    {
+     "id": "checks[]=-SA1031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1031"
+    },
+    {
+     "id": "checks[]=SA1032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA1032"
+    },
+    {
+     "id": "checks[]=-SA1032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA1032"
+    },
+    {
+     "id": "checks[]=SA2*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA2*"
+    },
+    {
+     "id": "checks[]=-SA2*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA2*"
+    },
+    {
+     "id": "checks[]=SA2000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA2000"
+    },
+    {
+     "id": "checks[]=-SA2000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA2000"
+    },
+    {
+     "id": "checks[]=SA2001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA2001"
+    },
+    {
+     "id": "checks[]=-SA2001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA2001"
+    },
+    {
+     "id": "checks[]=SA2002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA2002"
+    },
+    {
+     "id": "checks[]=-SA2002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA2002"
+    },
+    {
+     "id": "checks[]=SA2003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA2003"
+    },
+    {
+     "id": "checks[]=-SA2003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA2003"
+    },
+    {
+     "id": "checks[]=SA3*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA3*"
+    },
+    {
+     "id": "checks[]=-SA3*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA3*"
+    },
+    {
+     "id": "checks[]=SA3000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA3000"
+    },
+    {
+     "id": "checks[]=-SA3000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA3000"
+    },
+    {
+     "id": "checks[]=SA3001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA3001"
+    },
+    {
+     "id": "checks[]=-SA3001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA3001"
+    },
+    {
+     "id": "checks[]=SA4*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4*"
+    },
+    {
+     "id": "checks[]=-SA4*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4*"
+    },
+    {
+     "id": "checks[]=SA4000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4000"
+    },
+    {
+     "id": "checks[]=-SA4000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4000"
+    },
+    {
+     "id": "checks[]=SA4001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4001"
+    },
+    {
+     "id": "checks[]=-SA4001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4001"
+    },
+    {
+     "id": "checks[]=SA4003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4003"
+    },
+    {
+     "id": "checks[]=-SA4003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4003"
+    },
+    {
+     "id": "checks[]=SA4004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4004"
+    },
+    {
+     "id": "checks[]=-SA4004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4004"
+    },
+    {
+     "id": "checks[]=SA4005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4005"
+    },
+    {
+     "id": "checks[]=-SA4005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4005"
+    },
+    {
+     "id": "checks[]=SA4006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4006"
+    },
+    {
+     "id": "checks[]=-SA4006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4006"
+    },
+    {
+     "id": "checks[]=SA4008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4008"
+    },
+    {
+     "id": "checks[]=-SA4008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4008"
+    },
+    {
+     "id": "checks[]=SA4009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4009"
+    },
+    {
+     "id": "checks[]=-SA4009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4009"
+    },
+    {
+     "id": "checks[]=SA4010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4010"
+    },
+    {
+     "id": "checks[]=-SA4010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4010"
+    },
+    {
+     "id": "checks[]=SA4011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4011"
+    },
+    {
+     "id": "checks[]=-SA4011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4011"
+    },
+    {
+     "id": "checks[]=SA4012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4012"
+    },
+    {
+     "id": "checks[]=-SA4012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4012"
+    },
+    {
+     "id": "checks[]=SA4013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4013"
+    },
+    {
+     "id": "checks[]=-SA4013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4013"
+    },
+    {
+     "id": "checks[]=SA4014",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4014"
+    },
+    {
+     "id": "checks[]=-SA4014",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4014"
+    },
+    {
+     "id": "checks[]=SA4015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4015"
+    },
+    {
+     "id": "checks[]=-SA4015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4015"
+    },
+    {
+     "id": "checks[]=SA4016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4016"
+    },
+    {
+     "id": "checks[]=-SA4016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4016"
+    },
+    {
+     "id": "checks[]=SA4017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4017"
+    },
+    {
+     "id": "checks[]=-SA4017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4017"
+    },
+    {
+     "id": "checks[]=SA4018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4018"
+    },
+    {
+     "id": "checks[]=-SA4018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4018"
+    },
+    {
+     "id": "checks[]=SA4019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4019"
+    },
+    {
+     "id": "checks[]=-SA4019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4019"
+    },
+    {
+     "id": "checks[]=SA4020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4020"
+    },
+    {
+     "id": "checks[]=-SA4020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4020"
+    },
+    {
+     "id": "checks[]=SA4021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4021"
+    },
+    {
+     "id": "checks[]=-SA4021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4021"
+    },
+    {
+     "id": "checks[]=SA4022",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4022"
+    },
+    {
+     "id": "checks[]=-SA4022",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4022"
+    },
+    {
+     "id": "checks[]=SA4023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4023"
+    },
+    {
+     "id": "checks[]=-SA4023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4023"
+    },
+    {
+     "id": "checks[]=SA4024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4024"
+    },
+    {
+     "id": "checks[]=-SA4024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4024"
+    },
+    {
+     "id": "checks[]=SA4025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4025"
+    },
+    {
+     "id": "checks[]=-SA4025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4025"
+    },
+    {
+     "id": "checks[]=SA4026",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4026"
+    },
+    {
+     "id": "checks[]=-SA4026",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4026"
+    },
+    {
+     "id": "checks[]=SA4027",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4027"
+    },
+    {
+     "id": "checks[]=-SA4027",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4027"
+    },
+    {
+     "id": "checks[]=SA4028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4028"
+    },
+    {
+     "id": "checks[]=-SA4028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4028"
+    },
+    {
+     "id": "checks[]=SA4029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4029"
+    },
+    {
+     "id": "checks[]=-SA4029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4029"
+    },
+    {
+     "id": "checks[]=SA4030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4030"
+    },
+    {
+     "id": "checks[]=-SA4030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4030"
+    },
+    {
+     "id": "checks[]=SA4031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4031"
+    },
+    {
+     "id": "checks[]=-SA4031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4031"
+    },
+    {
+     "id": "checks[]=SA4032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA4032"
+    },
+    {
+     "id": "checks[]=-SA4032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA4032"
+    },
+    {
+     "id": "checks[]=SA5*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5*"
+    },
+    {
+     "id": "checks[]=-SA5*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5*"
+    },
+    {
+     "id": "checks[]=SA5000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5000"
+    },
+    {
+     "id": "checks[]=-SA5000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5000"
+    },
+    {
+     "id": "checks[]=SA5001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5001"
+    },
+    {
+     "id": "checks[]=-SA5001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5001"
+    },
+    {
+     "id": "checks[]=SA5002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5002"
+    },
+    {
+     "id": "checks[]=-SA5002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5002"
+    },
+    {
+     "id": "checks[]=SA5003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5003"
+    },
+    {
+     "id": "checks[]=-SA5003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5003"
+    },
+    {
+     "id": "checks[]=SA5004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5004"
+    },
+    {
+     "id": "checks[]=-SA5004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5004"
+    },
+    {
+     "id": "checks[]=SA5005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5005"
+    },
+    {
+     "id": "checks[]=-SA5005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5005"
+    },
+    {
+     "id": "checks[]=SA5007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5007"
+    },
+    {
+     "id": "checks[]=-SA5007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5007"
+    },
+    {
+     "id": "checks[]=SA5008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5008"
+    },
+    {
+     "id": "checks[]=-SA5008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5008"
+    },
+    {
+     "id": "checks[]=SA5009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5009"
+    },
+    {
+     "id": "checks[]=-SA5009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5009"
+    },
+    {
+     "id": "checks[]=SA5010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5010"
+    },
+    {
+     "id": "checks[]=-SA5010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5010"
+    },
+    {
+     "id": "checks[]=SA5011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5011"
+    },
+    {
+     "id": "checks[]=-SA5011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5011"
+    },
+    {
+     "id": "checks[]=SA5012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA5012"
+    },
+    {
+     "id": "checks[]=-SA5012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA5012"
+    },
+    {
+     "id": "checks[]=SA6*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6*"
+    },
+    {
+     "id": "checks[]=-SA6*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6*"
+    },
+    {
+     "id": "checks[]=SA6000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6000"
+    },
+    {
+     "id": "checks[]=-SA6000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6000"
+    },
+    {
+     "id": "checks[]=SA6001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6001"
+    },
+    {
+     "id": "checks[]=-SA6001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6001"
+    },
+    {
+     "id": "checks[]=SA6002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6002"
+    },
+    {
+     "id": "checks[]=-SA6002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6002"
+    },
+    {
+     "id": "checks[]=SA6003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6003"
+    },
+    {
+     "id": "checks[]=-SA6003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6003"
+    },
+    {
+     "id": "checks[]=SA6005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6005"
+    },
+    {
+     "id": "checks[]=-SA6005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6005"
+    },
+    {
+     "id": "checks[]=SA6006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA6006"
+    },
+    {
+     "id": "checks[]=-SA6006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA6006"
+    },
+    {
+     "id": "checks[]=SA9*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9*"
+    },
+    {
+     "id": "checks[]=-SA9*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9*"
+    },
+    {
+     "id": "checks[]=SA9001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9001"
+    },
+    {
+     "id": "checks[]=-SA9001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9001"
+    },
+    {
+     "id": "checks[]=SA9002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9002"
+    },
+    {
+     "id": "checks[]=-SA9002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9002"
+    },
+    {
+     "id": "checks[]=SA9003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9003"
+    },
+    {
+     "id": "checks[]=-SA9003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9003"
+    },
+    {
+     "id": "checks[]=SA9004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9004"
+    },
+    {
+     "id": "checks[]=-SA9004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9004"
+    },
+    {
+     "id": "checks[]=SA9005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9005"
+    },
+    {
+     "id": "checks[]=-SA9005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9005"
+    },
+    {
+     "id": "checks[]=SA9006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9006"
+    },
+    {
+     "id": "checks[]=-SA9006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9006"
+    },
+    {
+     "id": "checks[]=SA9007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9007"
+    },
+    {
+     "id": "checks[]=-SA9007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9007"
+    },
+    {
+     "id": "checks[]=SA9008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9008"
+    },
+    {
+     "id": "checks[]=-SA9008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9008"
+    },
+    {
+     "id": "checks[]=SA9009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "SA9009"
+    },
+    {
+     "id": "checks[]=-SA9009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-SA9009"
+    },
+    {
+     "id": "checks[]=ST*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST*"
+    },
+    {
+     "id": "checks[]=-ST*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST*"
+    },
+    {
+     "id": "checks[]=ST1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1*"
+    },
+    {
+     "id": "checks[]=-ST1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1*"
+    },
+    {
+     "id": "checks[]=ST1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1000"
+    },
+    {
+     "id": "checks[]=-ST1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1000"
+    },
+    {
+     "id": "checks[]=ST1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1001"
+    },
+    {
+     "id": "checks[]=-ST1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1001"
+    },
+    {
+     "id": "checks[]=ST1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1003"
+    },
+    {
+     "id": "checks[]=-ST1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1003"
+    },
+    {
+     "id": "checks[]=ST1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1005"
+    },
+    {
+     "id": "checks[]=-ST1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1005"
+    },
+    {
+     "id": "checks[]=ST1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1006"
+    },
+    {
+     "id": "checks[]=-ST1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1006"
+    },
+    {
+     "id": "checks[]=ST1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1008"
+    },
+    {
+     "id": "checks[]=-ST1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1008"
+    },
+    {
+     "id": "checks[]=ST1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1011"
+    },
+    {
+     "id": "checks[]=-ST1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1011"
+    },
+    {
+     "id": "checks[]=ST1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1012"
+    },
+    {
+     "id": "checks[]=-ST1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1012"
+    },
+    {
+     "id": "checks[]=ST1013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1013"
+    },
+    {
+     "id": "checks[]=-ST1013",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1013"
+    },
+    {
+     "id": "checks[]=ST1015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1015"
+    },
+    {
+     "id": "checks[]=-ST1015",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1015"
+    },
+    {
+     "id": "checks[]=ST1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1016"
+    },
+    {
+     "id": "checks[]=-ST1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1016"
+    },
+    {
+     "id": "checks[]=ST1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1017"
+    },
+    {
+     "id": "checks[]=-ST1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1017"
+    },
+    {
+     "id": "checks[]=ST1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1018"
+    },
+    {
+     "id": "checks[]=-ST1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1018"
+    },
+    {
+     "id": "checks[]=ST1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1019"
+    },
+    {
+     "id": "checks[]=-ST1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1019"
+    },
+    {
+     "id": "checks[]=ST1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1020"
+    },
+    {
+     "id": "checks[]=-ST1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1020"
+    },
+    {
+     "id": "checks[]=ST1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1021"
+    },
+    {
+     "id": "checks[]=-ST1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1021"
+    },
+    {
+     "id": "checks[]=ST1022",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1022"
+    },
+    {
+     "id": "checks[]=-ST1022",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1022"
+    },
+    {
+     "id": "checks[]=ST1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "ST1023"
+    },
+    {
+     "id": "checks[]=-ST1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-ST1023"
+    },
+    {
+     "id": "checks[]=S*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S*"
+    },
+    {
+     "id": "checks[]=-S*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S*"
+    },
+    {
+     "id": "checks[]=S1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1*"
+    },
+    {
+     "id": "checks[]=-S1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1*"
+    },
+    {
+     "id": "checks[]=S1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1000"
+    },
+    {
+     "id": "checks[]=-S1000",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1000"
+    },
+    {
+     "id": "checks[]=S1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1001"
+    },
+    {
+     "id": "checks[]=-S1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1001"
+    },
+    {
+     "id": "checks[]=S1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1002"
+    },
+    {
+     "id": "checks[]=-S1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1002"
+    },
+    {
+     "id": "checks[]=S1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1003"
+    },
+    {
+     "id": "checks[]=-S1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1003"
+    },
+    {
+     "id": "checks[]=S1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1004"
+    },
+    {
+     "id": "checks[]=-S1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1004"
+    },
+    {
+     "id": "checks[]=S1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1005"
+    },
+    {
+     "id": "checks[]=-S1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1005"
+    },
+    {
+     "id": "checks[]=S1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1006"
+    },
+    {
+     "id": "checks[]=-S1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1006"
+    },
+    {
+     "id": "checks[]=S1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1007"
+    },
+    {
+     "id": "checks[]=-S1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1007"
+    },
+    {
+     "id": "checks[]=S1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1008"
+    },
+    {
+     "id": "checks[]=-S1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1008"
+    },
+    {
+     "id": "checks[]=S1009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1009"
+    },
+    {
+     "id": "checks[]=-S1009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1009"
+    },
+    {
+     "id": "checks[]=S1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1010"
+    },
+    {
+     "id": "checks[]=-S1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1010"
+    },
+    {
+     "id": "checks[]=S1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1011"
+    },
+    {
+     "id": "checks[]=-S1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1011"
+    },
+    {
+     "id": "checks[]=S1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1012"
+    },
+    {
+     "id": "checks[]=-S1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1012"
+    },
+    {
+     "id": "checks[]=S1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1016"
+    },
+    {
+     "id": "checks[]=-S1016",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1016"
+    },
+    {
+     "id": "checks[]=S1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1017"
+    },
+    {
+     "id": "checks[]=-S1017",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1017"
+    },
+    {
+     "id": "checks[]=S1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1018"
+    },
+    {
+     "id": "checks[]=-S1018",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1018"
+    },
+    {
+     "id": "checks[]=S1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1019"
+    },
+    {
+     "id": "checks[]=-S1019",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1019"
+    },
+    {
+     "id": "checks[]=S1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1020"
+    },
+    {
+     "id": "checks[]=-S1020",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1020"
+    },
+    {
+     "id": "checks[]=S1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1021"
+    },
+    {
+     "id": "checks[]=-S1021",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1021"
+    },
+    {
+     "id": "checks[]=S1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1023"
+    },
+    {
+     "id": "checks[]=-S1023",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1023"
+    },
+    {
+     "id": "checks[]=S1024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1024"
+    },
+    {
+     "id": "checks[]=-S1024",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1024"
+    },
+    {
+     "id": "checks[]=S1025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1025"
+    },
+    {
+     "id": "checks[]=-S1025",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1025"
+    },
+    {
+     "id": "checks[]=S1028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1028"
+    },
+    {
+     "id": "checks[]=-S1028",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1028"
+    },
+    {
+     "id": "checks[]=S1029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1029"
+    },
+    {
+     "id": "checks[]=-S1029",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1029"
+    },
+    {
+     "id": "checks[]=S1030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1030"
+    },
+    {
+     "id": "checks[]=-S1030",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1030"
+    },
+    {
+     "id": "checks[]=S1031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1031"
+    },
+    {
+     "id": "checks[]=-S1031",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1031"
+    },
+    {
+     "id": "checks[]=S1032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1032"
+    },
+    {
+     "id": "checks[]=-S1032",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1032"
+    },
+    {
+     "id": "checks[]=S1033",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1033"
+    },
+    {
+     "id": "checks[]=-S1033",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1033"
+    },
+    {
+     "id": "checks[]=S1034",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1034"
+    },
+    {
+     "id": "checks[]=-S1034",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1034"
+    },
+    {
+     "id": "checks[]=S1035",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1035"
+    },
+    {
+     "id": "checks[]=-S1035",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1035"
+    },
+    {
+     "id": "checks[]=S1036",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1036"
+    },
+    {
+     "id": "checks[]=-S1036",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1036"
+    },
+    {
+     "id": "checks[]=S1037",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1037"
+    },
+    {
+     "id": "checks[]=-S1037",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1037"
+    },
+    {
+     "id": "checks[]=S1038",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1038"
+    },
+    {
+     "id": "checks[]=-S1038",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1038"
+    },
+    {
+     "id": "checks[]=S1039",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1039"
+    },
+    {
+     "id": "checks[]=-S1039",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1039"
+    },
+    {
+     "id": "checks[]=S1040",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "S1040"
+    },
+    {
+     "id": "checks[]=-S1040",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-S1040"
+    },
+    {
+     "id": "checks[]=QF*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF*"
+    },
+    {
+     "id": "checks[]=-QF*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF*"
+    },
+    {
+     "id": "checks[]=QF1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1*"
+    },
+    {
+     "id": "checks[]=-QF1*",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1*"
+    },
+    {
+     "id": "checks[]=QF1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1001"
+    },
+    {
+     "id": "checks[]=-QF1001",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1001"
+    },
+    {
+     "id": "checks[]=QF1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1002"
+    },
+    {
+     "id": "checks[]=-QF1002",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1002"
+    },
+    {
+     "id": "checks[]=QF1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1003"
+    },
+    {
+     "id": "checks[]=-QF1003",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1003"
+    },
+    {
+     "id": "checks[]=QF1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1004"
+    },
+    {
+     "id": "checks[]=-QF1004",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1004"
+    },
+    {
+     "id": "checks[]=QF1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1005"
+    },
+    {
+     "id": "checks[]=-QF1005",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1005"
+    },
+    {
+     "id": "checks[]=QF1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1006"
+    },
+    {
+     "id": "checks[]=-QF1006",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1006"
+    },
+    {
+     "id": "checks[]=QF1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1007"
+    },
+    {
+     "id": "checks[]=-QF1007",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1007"
+    },
+    {
+     "id": "checks[]=QF1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1008"
+    },
+    {
+     "id": "checks[]=-QF1008",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1008"
+    },
+    {
+     "id": "checks[]=QF1009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1009"
+    },
+    {
+     "id": "checks[]=-QF1009",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1009"
+    },
+    {
+     "id": "checks[]=QF1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1010"
+    },
+    {
+     "id": "checks[]=-QF1010",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1010"
+    },
+    {
+     "id": "checks[]=QF1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1011"
+    },
+    {
+     "id": "checks[]=-QF1011",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1011"
+    },
+    {
+     "id": "checks[]=QF1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "QF1012"
+    },
+    {
+     "id": "checks[]=-QF1012",
+     "path": "checks[]",
+     "type": "enum",
+     "value": "-QF1012"
+    },
+    {
+     "id": "checks[]",
+     "path": "checks[]",
+     "type": "string"
+    },
+    {
+     "id": "dot-import-whitelist[]",
+     "path": "dot-import-whitelist[]",
+     "type": "string"
+    },
+    {
+     "id": "http-status-code-whitelist[]=100",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "100"
+    },
+    {
+     "id": "http-status-code-whitelist[]=101",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "101"
+    },
+    {
+     "id": "http-status-code-whitelist[]=102",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "102"
+    },
+    {
+     "id": "http-status-code-whitelist[]=103",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "103"
+    },
+    {
+     "id": "http-status-code-whitelist[]=200",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "200"
+    },
+    {
+     "id": "http-status-code-whitelist[]=201",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "201"
+    },
+    {
+     "id": "http-status-code-whitelist[]=202",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "202"
+    },
+    {
+     "id": "http-status-code-whitelist[]=203",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "203"
+    },
+    {
+     "id": "http-status-code-whitelist[]=204",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "204"
+    },
+    {
+     "id": "http-status-code-whitelist[]=205",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "205"
+    },
+    {
+     "id": "http-status-code-whitelist[]=206",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "206"
+    },
+    {
+     "id": "http-status-code-whitelist[]=207",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "207"
+    },
+    {
+     "id": "http-status-code-whitelist[]=208",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "208"
+    },
+    {
+     "id": "http-status-code-whitelist[]=226",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "226"
+    },
+    {
+     "id": "http-status-code-whitelist[]=300",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "300"
+    },
+    {
+     "id": "http-status-code-whitelist[]=301",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "301"
+    },
+    {
+     "id": "http-status-code-whitelist[]=302",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "302"
+    },
+    {
+     "id": "http-status-code-whitelist[]=303",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "303"
+    },
+    {
+     "id": "http-status-code-whitelist[]=304",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "304"
+    },
+    {
+     "id": "http-status-code-whitelist[]=305",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "305"
+    },
+    {
+     "id": "http-status-code-whitelist[]=306",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "306"
+    },
+    {
+     "id": "http-status-code-whitelist[]=307",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "307"
+    },
+    {
+     "id": "http-status-code-whitelist[]=308",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "308"
+    },
+    {
+     "id": "http-status-code-whitelist[]=400",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "400"
+    },
+    {
+     "id": "http-status-code-whitelist[]=401",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "401"
+    },
+    {
+     "id": "http-status-code-whitelist[]=402",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "402"
+    },
+    {
+     "id": "http-status-code-whitelist[]=403",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "403"
+    },
+    {
+     "id": "http-status-code-whitelist[]=404",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "404"
+    },
+    {
+     "id": "http-status-code-whitelist[]=405",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "405"
+    },
+    {
+     "id": "http-status-code-whitelist[]=406",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "406"
+    },
+    {
+     "id": "http-status-code-whitelist[]=407",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "407"
+    },
+    {
+     "id": "http-status-code-whitelist[]=408",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "408"
+    },
+    {
+     "id": "http-status-code-whitelist[]=409",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "409"
+    },
+    {
+     "id": "http-status-code-whitelist[]=410",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "410"
+    },
+    {
+     "id": "http-status-code-whitelist[]=411",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "411"
+    },
+    {
+     "id": "http-status-code-whitelist[]=412",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "412"
+    },
+    {
+     "id": "http-status-code-whitelist[]=413",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "413"
+    },
+    {
+     "id": "http-status-code-whitelist[]=414",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "414"
+    },
+    {
+     "id": "http-status-code-whitelist[]=415",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "415"
+    },
+    {
+     "id": "http-status-code-whitelist[]=416",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "416"
+    },
+    {
+     "id": "http-status-code-whitelist[]=417",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "417"
+    },
+    {
+     "id": "http-status-code-whitelist[]=418",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "418"
+    },
+    {
+     "id": "http-status-code-whitelist[]=421",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "421"
+    },
+    {
+     "id": "http-status-code-whitelist[]=422",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "422"
+    },
+    {
+     "id": "http-status-code-whitelist[]=423",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "423"
+    },
+    {
+     "id": "http-status-code-whitelist[]=424",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "424"
+    },
+    {
+     "id": "http-status-code-whitelist[]=425",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "425"
+    },
+    {
+     "id": "http-status-code-whitelist[]=426",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "426"
+    },
+    {
+     "id": "http-status-code-whitelist[]=428",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "428"
+    },
+    {
+     "id": "http-status-code-whitelist[]=429",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "429"
+    },
+    {
+     "id": "http-status-code-whitelist[]=431",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "431"
+    },
+    {
+     "id": "http-status-code-whitelist[]=451",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "451"
+    },
+    {
+     "id": "http-status-code-whitelist[]=500",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "500"
+    },
+    {
+     "id": "http-status-code-whitelist[]=501",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "501"
+    },
+    {
+     "id": "http-status-code-whitelist[]=502",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "502"
+    },
+    {
+     "id": "http-status-code-whitelist[]=503",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "503"
+    },
+    {
+     "id": "http-status-code-whitelist[]=504",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "504"
+    },
+    {
+     "id": "http-status-code-whitelist[]=505",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "505"
+    },
+    {
+     "id": "http-status-code-whitelist[]=506",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "506"
+    },
+    {
+     "id": "http-status-code-whitelist[]=507",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "507"
+    },
+    {
+     "id": "http-status-code-whitelist[]=508",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "508"
+    },
+    {
+     "id": "http-status-code-whitelist[]=510",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "510"
+    },
+    {
+     "id": "http-status-code-whitelist[]=511",
+     "path": "http-status-code-whitelist[]",
+     "type": "enum",
+     "value": "511"
+    },
+    {
+     "id": "initialisms[]",
+     "path": "initialisms[]",
+     "type": "string",
+     "default": [
+      "ACL",
+      "API",
+      "ASCII",
+      "CPU",
+      "CSS",
+      "DNS",
+      "EOF",
+      "GUID",
+      "HTML",
+      "HTTP",
+      "HTTPS",
+      "ID",
+      "IP",
+      "JSON",
+      "QPS",
+      "RAM",
+      "RPC",
+      "SLA",
+      "SMTP",
+      "SQL",
+      "SSH",
+      "TCP",
+      "TLS",
+      "TTL",
+      "UDP",
+      "UI",
+      "GID",
+      "UID",
+      "UUID",
+      "URI",
+      "URL",
+      "UTF8",
+      "VM",
+      "XML",
+      "XMPP",
+      "XSRF",
+      "XSS",
+      "SIP",
+      "RTP",
+      "AMQP",
+      "DB",
+      "TS"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "swaggo",
+   "kind": "formatter",
+   "status": "vxfmt",
+   "section": "formatters",
+   "points": []
+  },
+  {
+   "name": "tagalign",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "align",
+     "path": "align",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "order[]",
+     "path": "order[]",
+     "type": "string"
+    },
+    {
+     "id": "sort",
+     "path": "sort",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "strict",
+     "path": "strict",
+     "type": "boolean",
+     "default": false
+    }
+   ]
   },
   {
    "name": "tagliatelle",
@@ -2628,9 +10412,16 @@
    ]
   },
   {
+   "name": "testableexamples",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": []
+  },
+  {
    "name": "testifylint",
    "kind": "linter",
-   "status": "partial",
+   "status": "native",
    "section": "linters",
    "points": [
     {
@@ -3417,6 +11208,80 @@
    ]
   },
   {
+   "name": "usestdlibvars",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "constant-kind",
+     "path": "constant-kind",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "crypto-hash",
+     "path": "crypto-hash",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "default-rpc-path",
+     "path": "default-rpc-path",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "http-method",
+     "path": "http-method",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "http-status-code",
+     "path": "http-status-code",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "sql-isolation-level",
+     "path": "sql-isolation-level",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "time-date-month",
+     "path": "time-date-month",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "time-layout",
+     "path": "time-layout",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "time-month",
+     "path": "time-month",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "time-weekday",
+     "path": "time-weekday",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "tls-signature-scheme",
+     "path": "tls-signature-scheme",
+     "type": "boolean",
+     "default": false
+    }
+   ]
+  },
+  {
    "name": "usetesting",
    "kind": "linter",
    "status": "native",
@@ -3595,6 +11460,95 @@
      "path": "report-internal-errors",
      "type": "boolean",
      "default": false
+    }
+   ]
+  },
+  {
+   "name": "wsl",
+   "kind": "linter",
+   "status": "native",
+   "section": "linters",
+   "points": [
+    {
+     "id": "allow-assign-and-anything",
+     "path": "allow-assign-and-anything",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-assign-and-call",
+     "path": "allow-assign-and-call",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "allow-cuddle-declarations",
+     "path": "allow-cuddle-declarations",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-cuddle-used-in-block",
+     "path": "allow-cuddle-used-in-block",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-cuddle-with-calls[]",
+     "path": "allow-cuddle-with-calls[]",
+     "type": "string"
+    },
+    {
+     "id": "allow-cuddle-with-rhs[]",
+     "path": "allow-cuddle-with-rhs[]",
+     "type": "string"
+    },
+    {
+     "id": "allow-multiline-assign",
+     "path": "allow-multiline-assign",
+     "type": "boolean",
+     "default": true
+    },
+    {
+     "id": "allow-separated-leading-comment",
+     "path": "allow-separated-leading-comment",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "allow-trailing-comment",
+     "path": "allow-trailing-comment",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "error-variable-names[]",
+     "path": "error-variable-names[]",
+     "type": "string"
+    },
+    {
+     "id": "force-case-trailing-whitespace",
+     "path": "force-case-trailing-whitespace",
+     "type": "integer",
+     "default": 0
+    },
+    {
+     "id": "force-err-cuddling",
+     "path": "force-err-cuddling",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "force-short-decl-cuddling",
+     "path": "force-short-decl-cuddling",
+     "type": "boolean",
+     "default": false
+    },
+    {
+     "id": "strict-append",
+     "path": "strict-append",
+     "type": "boolean",
+     "default": true
     }
    ]
   },

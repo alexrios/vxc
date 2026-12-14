@@ -1,0 +1,2 @@
+dupword a_ignore_the_and/a.go:34:2..1405: "Duplicate words (so) found" category="" url="" fix "Update" [a_ignore_the_and/a.go:34:2..1405 -> "// so this file done. //@ diag(re`Duplicate words \\(so\\) found`)"]
+dupword a_ignore_the_and/a.go:36:2..1621: "Duplicate words (样) found" category="" url="" fix "Update" [a_ignore_the_and/a.go:36:2..1621 -> "// 除 非 写 成 这 样 子 ！  //@ diag(re`Duplicate words \\(样\\) found`)"]

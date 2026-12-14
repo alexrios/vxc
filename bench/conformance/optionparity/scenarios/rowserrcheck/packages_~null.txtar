@@ -56,3 +56,6 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 0
+0 issues.

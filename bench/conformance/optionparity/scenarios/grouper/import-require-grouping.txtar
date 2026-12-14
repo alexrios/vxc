@@ -46,3 +46,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-importsplit/importsplit.go:3:1: should only use grouped 'import' declarations (grouper)
+import "fmt"
+^
+x-importsplit/importsplit.go:4:1: grouper(related information): found here (grouper)
+import "os"
+^
+2 issues:
+* grouper: 2

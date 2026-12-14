@@ -203,3 +203,10 @@ x-pgx/a.go:10:12: pgx Query() with SELECT * - specify columns explicitly (unquer
 	          ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 1
+x-pgx/a.go:10:25: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	_, err := c.Query(ctx, "SELECT * FROM users")
+	                       ^
+1 issues:
+* unqueryvet: 1

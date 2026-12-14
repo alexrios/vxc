@@ -55,3 +55,6 @@ x-cuddlego/cuddlego.go:6:11: missing whitespace below this line (after-go) (wsl_
 	         ^
 1 issues:
 * wsl_v5: 1
+-- @defaults --
+exit: 0
+0 issues.

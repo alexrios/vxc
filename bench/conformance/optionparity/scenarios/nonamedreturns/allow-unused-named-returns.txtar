@@ -42,3 +42,6 @@ func F() (n int) {
           ^
 1 issues:
 * nonamedreturns: 1
+-- @defaults --
+exit: 0
+0 issues.

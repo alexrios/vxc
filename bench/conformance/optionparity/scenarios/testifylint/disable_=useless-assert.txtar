@@ -542,3 +542,6 @@ x-useless/a.go:12:2: useless-assert: meaningless assertion (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

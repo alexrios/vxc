@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godot
+summary: godot check-all is default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+  settings:
+    godot:
+      check-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-godot/godot.go --
+//golangcitest:args -Egodot
+package testdata
+
+// want +2 "Comment should end in a period"
+
+// Godot checks top-level comments
+func Godot() {
+	// nothing to do here
+}
+
+// want +4 "Comment should end in a period"
+
+// Foo Lorem ipsum dolor sit amet, consectetur adipiscing elit.
+// Aenean rhoncus odio enim, et pulvinar libero ultrices quis.
+// Nulla at erat tellus. Maecenas id dapibus velit, ut porttitor ipsum
+func Foo() {
+	// nothing to do here
+}
+-- @recorded --
+exit: 1
+up-godot/godot.go:6:1: Comment should end in a period (godot)
+// Godot checks top-level comments
+^
+up-godot/godot.go:15:1: Comment should end in a period (godot)
+// Nulla at erat tellus. Maecenas id dapibus velit, ut porttitor ipsum
+^
+2 issues:
+* godot: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-godot/godot.go:6:1: Comment should end in a period (godot)
+// Godot checks top-level comments
+^
+up-godot/godot.go:15:1: Comment should end in a period (godot)
+// Nulla at erat tellus. Maecenas id dapibus velit, ut porttitor ipsum
+^
+2 issues:
+* godot: 2
+-- @defaults --
+exit: 1
+up-godot/godot.go:6:1: Comment should end in a period (godot)
+// Godot checks top-level comments
+^
+up-godot/godot.go:15:1: Comment should end in a period (godot)
+// Nulla at erat tellus. Maecenas id dapibus velit, ut porttitor ipsum
+^
+2 issues:
+* godot: 2

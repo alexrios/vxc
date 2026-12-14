@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	zxcvbn "github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go"
+	zxcvbn "github.com/versatile-sh/vxc/lint/internal/upstream/ccojocar/zxcvbn-go"
 )
 
 func TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse(t *testing.T) {

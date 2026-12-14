@@ -1,0 +1,6 @@
+reassign a.go:14:2..0: "reassigning variable EOF in other package io" category="" url=""
+reassign a.go:15:2..0: "reassigning variable ErrShortWrite in other package io" category="" url=""
+reassign a.go:16:2..0: "reassigning variable ErrNotExist in other package os" category="" url=""
+reassign a.go:19:2..0: "reassigning variable ErrSyntax from other package strconv" category="" url=""
+reassign a.go:21:2..0: "reassigning variable EOF in other package io" category="" url=""
+reassign a.go:26:2..0: "reassigning variable ErrRange from other package strconv" category="" url=""

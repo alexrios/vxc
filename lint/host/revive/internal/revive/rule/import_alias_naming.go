@@ -5,6 +5,7 @@ package rule
 import (
 	"fmt"
 	"regexp"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
 )
@@ -18,7 +19,9 @@ type ImportAliasNamingRule struct {
 const defaultImportAliasNamingAllowRule = "^[a-z][a-z0-9]{0,}$"
 
 //nolint:gocritic // regexpSimplify: backward compatibility
-var defaultImportAliasNamingAllowRegexp = regexp.MustCompile(defaultImportAliasNamingAllowRule)
+var defaultImportAliasNamingAllowRegexp = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(defaultImportAliasNamingAllowRule)
+})
 
 var _ lint.ConfigurableRule = (*ImportAliasNamingRule)(nil)
 
@@ -30,7 +33,7 @@ func (r *ImportAliasNamingRule) Configure(arguments lint.Arguments) error {
 	r.denyRegexp = nil
 
 	if len(arguments) == 0 {
-		r.allowRegexp = defaultImportAliasNamingAllowRegexp
+		r.allowRegexp = defaultImportAliasNamingAllowRegexp()
 		return nil
 	}
 
@@ -63,7 +66,7 @@ func (r *ImportAliasNamingRule) Configure(arguments lint.Arguments) error {
 	}
 
 	if r.allowRegexp == nil && r.denyRegexp == nil {
-		r.allowRegexp = defaultImportAliasNamingAllowRegexp
+		r.allowRegexp = defaultImportAliasNamingAllowRegexp()
 	}
 	return nil
 }

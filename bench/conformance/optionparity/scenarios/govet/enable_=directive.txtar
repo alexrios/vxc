@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=directive is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - directive
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tags/tags.go --
+package tags
+
+//go:fix inline
+func One() int { return 1 }
+
+func call() {
+	// +build linux
+	One()
+}
+
+//go:debug panicnil=1
+-- @recorded --
+exit: 1
+x-tags/tags.go:11:1: directive: //go:debug directive only valid in package main or test (govet)
+//go:debug panicnil=1
+^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-tags/tags.go:11:1: directive: //go:debug directive only valid in package main or test (govet)
+//go:debug panicnil=1
+^
+1 issues:
+* govet: 1

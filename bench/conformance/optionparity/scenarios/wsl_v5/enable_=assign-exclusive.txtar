@@ -55,3 +55,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-cuddlego/cuddlego.go:7:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a := 1
+	^
+x-cuddlego/cuddlego.go:8:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	_ = a
+	^
+2 issues:
+* wsl_v5: 2

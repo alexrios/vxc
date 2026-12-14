@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-fieldwrite/fieldwrite.go:3:16: field f is unused (unused)
+type t struct{ f int }
+               ^
+1 issues:
+* unused: 1

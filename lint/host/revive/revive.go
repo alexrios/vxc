@@ -4,9 +4,11 @@ package revive
 import (
 	"errors"
 	"fmt"
+	"go/build"
 	"go/types"
 	"maps"
 	"math"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -14,10 +16,10 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/shared"
-	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/config"
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
-	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/rule"
+	goversion "github.com/versatile-sh/vxc/lint/internal/goversion"
+	"github.com/versatile-sh/vxc/lint/typed/native/revive/position"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -57,6 +59,8 @@ var needsTypes = map[string]bool{
 }
 
 func reviveSetup(s typedapi.ReviveSettings) (*reviveRun, error) {
+	target := s.Go
+	s.Go = ""
 	if s.Confidence != nil && *s.Confidence == 0 {
 		s.Confidence = nil
 	}
@@ -68,6 +72,13 @@ func reviveSetup(s typedapi.ReviveSettings) (*reviveRun, error) {
 		Severity:   lint.Severity(s.Severity),
 		Rules:      lint.RulesConfig{},
 		Directives: lint.DirectivesConfig{},
+	}
+	if target != "" {
+		v, err := goversion.NewVersion(target)
+		if err != nil {
+			return nil, err
+		}
+		c.GoVersion = v
 	}
 	if s.Confidence != nil {
 		c.Confidence = *s.Confidence
@@ -161,21 +172,19 @@ func reviveArgs(v any) any {
 }
 
 func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
-	files := shared.Sources(pass)
+	units := position.Units(pass, shared.Workdir)
 	var names []string
 	absOf := map[string]string{}
-	for name := range files {
-		if strings.HasSuffix(name, ".go") {
-			rel := shared.RelativeToWorkdir(name)
-			names = append(names, rel)
-			absOf[rel] = name
-		}
+	for _, u := range units {
+		rel := shared.RelativeToWorkdir(u.Name)
+		names = append(names, rel)
+		absOf[rel] = u.Name
 	}
 	if len(names) == 0 {
 		return struct{}{}, nil
 	}
 	c := r.config
-	if v := pass.Pkg.GoVersion(); v != "" {
+	if v := pass.Pkg.GoVersion(); c.GoVersion == nil && v != "" {
 		if gv, err := goversion.NewVersion(strings.TrimPrefix(v, "go")); err == nil {
 			c.GoVersion = gv
 		}
@@ -194,7 +203,8 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		}
 		return pass.ReadFile(p)
 	}
-	l := lint.New(read, r.max).WithImporter(passImporter{pass.Pkg})
+	rel, err := filepath.Rel(filepath.Join(build.Default.GOROOT, "src"), units[0].File.Name())
+	l := lint.New(read, r.max).WithImporter(passImporter{pkg: pass.Pkg, standard: err == nil && filepath.IsLocal(rel)})
 	failures, err := l.Lint([][]string{names}, r.rules, c)
 	if err != nil {
 		return nil, err
@@ -210,23 +220,7 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 		if noTypes && needsTypes[f.RuleName] {
 			continue
 		}
-		name, ok := absOf[f.Position.Start.Filename]
-		if !ok {
-			continue
-		}
-		src, ok := files[name]
-		if !ok {
-			continue
-		}
-		pos := src.Pos(f.Position.Start.Line, f.Position.Start.Column)
-		if !pos.IsValid() {
-			continue
-		}
-		to := f.Position.End.Line
-		if f.RuleName == (&rule.ExportedRule{}).Name() {
-			to = f.Position.Start.Line
-		}
-		pass.Report(analysis.Diagnostic{Pos: pos, Message: f.RuleName + ": " + f.Failure, Category: typedapi.LinesCategory(to, f.Position.Start.Column == 0)})
+		position.Report(pass, units, f.Position.Start, f.Position.End, f.RuleName, f.Failure, f.ReplacementLine)
 	}
 	if internal != nil {
 		return nil, internal
@@ -234,10 +228,13 @@ func (r *reviveRun) run(pass *analysis.Pass) (any, error) {
 	return struct{}{}, nil
 }
 
-type passImporter struct{ pkg *types.Package }
+type passImporter struct {
+	pkg      *types.Package
+	standard bool
+}
 
 func (p passImporter) Import(path string) (*types.Package, error) {
-	if p.pkg != nil && isStdPath(path, p.pkg.Path()) {
+	if p.pkg != nil && (isStdPath(path, p.pkg.Path()) || p.standard && p.pkg.Path() != path+"_test") {
 		for _, imp := range p.pkg.Imports() {
 			if imp.Path() == path {
 				return imp, nil
@@ -251,4 +248,41 @@ func isStdPath(path, own string) bool {
 	root, _, _ := strings.Cut(path, "/")
 	ownRoot, _, _ := strings.Cut(own, "/")
 	return !strings.Contains(root, ".") && root != ownRoot
+}
+
+// Plan is the revive run that golangci-lint settings resolve to: what a native port needs to answer the same.
+type Plan struct {
+	Confidence            float64
+	IgnoreGeneratedHeader bool
+	Directives            map[string]bool
+	Rules                 []PlanRule
+}
+
+// PlanRule is an enabled rule with the arguments and file exclusions its run uses.
+type PlanRule struct {
+	Name        string
+	Arguments   []any
+	MustExclude func(name string) bool
+}
+
+// Resolve validates settings as Linter does and returns the run they describe, rules in name order.
+func Resolve(s typedapi.ReviveSettings) (*Plan, error) {
+	r, err := reviveSetup(s)
+	if err != nil {
+		return nil, err
+	}
+	p := &Plan{Confidence: r.config.Confidence, IgnoreGeneratedHeader: r.config.IgnoreGeneratedHeader, Directives: map[string]bool{}}
+	for name := range r.config.Directives {
+		p.Directives[name] = true
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.config.Rules)) {
+		rc := r.config.Rules[name]
+		if rc.Disabled {
+			continue
+		}
+		rule := r.rules[len(p.Rules)]
+		filter := r.config.Rules[rule.Name()]
+		p.Rules = append(p.Rules, PlanRule{Name: rule.Name(), Arguments: rc.Arguments, MustExclude: filter.MustExclude})
+	}
+	return p, nil
 }

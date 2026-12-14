@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis/analysistest"
+
+	"github.com/versatile-sh/vxc/lint/host"
 )
 
 var fixtures = mustAbs("../../../host/testdata")
@@ -49,7 +51,7 @@ func TestEnabledCheckersMirrorUpstreamFactory(t *testing.T) {
 	}
 }
 
-func TestFallbackAnswersWhatHostedAnswers(t *testing.T) {
+func TestNativeAnswersWhatHostedAnswers(t *testing.T) {
 	for _, c := range []struct {
 		pkg string
 		m   map[string]any
@@ -92,9 +94,27 @@ func TestBoolCompareFixtureMatchesHosted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	hosted, err := hosted(m)
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == linterName })
+	hosted, err := host.Linters[i].Configure(m)
 	if err != nil {
 		t.Fatal(err)
 	}
 	requireSameFindings(t, native, hosted, fixtures, "testifylintbool")
+}
+
+func TestConflictingCheckerSettingsMatchHosted(t *testing.T) {
+	i := slices.IndexFunc(host.Linters, func(l host.Linter) bool { return l.Name == linterName })
+	for _, m := range []map[string]any{
+		{"enable-all": true, "disable-all": true},
+		{"enable-all": true, "enable": []any{"len"}},
+		{"disable-all": true, "disable": []any{"len"}},
+		{"disable-all": true},
+		{"enable": []any{"len,empty"}, "disable": []any{"empty"}},
+	} {
+		_, want := host.Linters[i].Configure(m)
+		_, got := Configure(m)
+		if want == nil || got == nil || got.Error() != want.Error() {
+			t.Errorf("%v: native error %v, hosted error %v", m, got, want)
+		}
+	}
 }

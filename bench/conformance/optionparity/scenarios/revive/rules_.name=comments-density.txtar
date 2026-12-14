@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity revive
+summary: revive rules[].name=comments-density is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: comments-density
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-plain/plain.go --
+// Package plain holds fixtures.
+package plain
+
+func g(a int) {}
+
+//revive:disable
+func h() {}
+
+//revive:enable
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 7
+0 issues.
+-- @base/stderr --
+level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 0
+0 issues.

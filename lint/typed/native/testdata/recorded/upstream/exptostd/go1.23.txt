@@ -1,0 +1,12 @@
+exptostd a/a.go:17:6..0: "golang.org/x/exp/maps.Keys() can be replaced by slices.AppendSeq(make([]T, 0, len(data)), maps.Keys(data))" category="" url="" fix "" [a/a.go:17:6..421 -> "slices.AppendSeq(make([]FIXME, 0, len(m)), maps.Keys(m))"]
+exptostd a/a.go:18:6..0: "golang.org/x/exp/maps.Values() can be replaced by slices.AppendSeq(make([]T, 0, len(data)), maps.Values(data))" category="" url="" fix "" [a/a.go:18:6..536 -> "slices.AppendSeq(make([]FIXME, 0, len(m)), maps.Values(m))"]
+exptostd a/a.go:19:6..0: "golang.org/x/exp/maps.Equal() can be replaced by maps.Equal()" category="" url=""
+exptostd a/a.go:20:6..0: "golang.org/x/exp/maps.EqualFunc() can be replaced by maps.EqualFunc()" category="" url=""
+exptostd a/a.go:21:6..0: "golang.org/x/exp/maps.Clone() can be replaced by maps.Clone()" category="" url=""
+exptostd a/a.go:22:2..0: "golang.org/x/exp/maps.Copy() can be replaced by maps.Copy()" category="" url=""
+exptostd a/a.go:23:2..0: "golang.org/x/exp/maps.DeleteFunc() can be replaced by maps.DeleteFunc()" category="" url=""
+exptostd a/a.go:24:2..0: "golang.org/x/exp/maps.Clear() can be replaced by clear()" category="" url="" fix "" [a/a.go:24:2..1227 -> "clear(m)"]
+exptostd a/a.go:4:2..51: "Import statement 'golang.org/x/exp/constraints' may be replaced by 'cmp'" category="" url="" fix "" [a/a.go:4:2..51 -> "\"cmp\""]
+exptostd a/a.go:5:2..115: "Import statement 'golang.org/x/exp/maps' may be replaced by 'maps'" category="" url="" fix "" [a/a.go:5:2..115 -> "\"maps\""]
+exptostd a/a.go:6:2..189: "Import statement 'golang.org/x/exp/slices' may be replaced by 'slices'" category="" url="" fix "" [a/a.go:6:2..189 -> "\"slices\""]
+exptostd a/a.go:9:15..0: "golang.org/x/exp/constraints.Ordered can be replaced by cmp.Ordered" category="" url="" fix "" [a/a.go:9:15..273 -> "cmp.Ordered"]

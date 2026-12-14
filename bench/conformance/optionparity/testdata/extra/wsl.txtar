@@ -1,0 +1,85 @@
+-- assignments/assignments.go --
+package assignments
+
+func load(n int) int { return n }
+
+func update(s []int, n int) {
+	v := load(
+		n,
+	)
+	if v > 0 {
+		print(v)
+	}
+
+	x := 1
+	n = x
+
+	y := 1
+	s = append(s, n)
+
+	print(y)
+}
+-- block/block.go --
+package block
+
+func test(b bool) {
+	n := 1
+	if b {
+		print(b)
+		print(n)
+	}
+}
+-- calls/calls.go --
+package calls
+
+func before()    {}
+func after() int { return 0 }
+
+func order(x int) {
+	before()
+	x = after()
+
+	print(x)
+	x = 1
+}
+-- cases/cases.go --
+package cases
+
+func switchOn(n int) {
+	switch n {
+	case 1:
+		print(n)
+		print(n)
+	case 2:
+		print(n)
+	}
+}
+-- comments/comments.go --
+package comments
+
+func test() {
+	// First
+
+	// Second
+	print(1)
+	// Last
+}
+-- declarations/declarations.go --
+package declarations
+
+func declare() {
+	var a int
+	var b int
+
+	print(a, b)
+}
+-- errors/errors.go --
+package errors
+
+func check(f func() error) {
+	err := f()
+
+	if err != nil {
+		panic(err)
+	}
+}

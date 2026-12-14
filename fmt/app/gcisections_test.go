@@ -20,7 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/app"
 )
 
-var recordGciSections = flag.Bool("record", false, "run golangci-lint 2.15.0 on every gci sections fixture and rewrite testdata/gcisections.json")
+var recordPeer = flag.Bool("record", false, "run golangci-lint 2.15.0 on every generated fixture of the test and rewrite its recording in testdata")
 
 const gciSectionsGolden = "testdata/gcisections.json"
 
@@ -120,6 +120,21 @@ type gciFixture struct {
 	Name   string
 	config string
 	file   string
+	source string
+}
+
+func (f gciFixture) key() string {
+	if f.source == "" {
+		return f.config
+	}
+	return f.config + "\x00" + f.source
+}
+
+func (f gciFixture) src() string {
+	if f.source == "" {
+		return gciSectionsSource
+	}
+	return f.source
 }
 
 func gciSectionsFixtures() []gciFixture {
@@ -200,12 +215,17 @@ func stderrClass(stderr string) string {
 
 func TestGciSectionsMatchGolangciLint(t *testing.T) {
 	fixtures := gciSectionsFixtures()
-	if *recordGciSections {
-		recordGciSectionsPeer(t, fixtures)
+	if *recordPeer {
+		recordPeerGolden(t, fixtures, gciSectionsGolden, "golangci-lint 2.15.0: fmt for a version 2 config, migrate --skip-validation then fmt for a version 1 config")
 	}
-	data, err := os.ReadFile(gciSectionsGolden)
+	matchPeerGolden(t, fixtures, gciSectionsGolden, "TestGciSectionsMatchGolangciLint")
+}
+
+func matchPeerGolden(t *testing.T, fixtures []gciFixture, path, test string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("%v: record it with go test ./app -run TestGciSectionsMatchGolangciLint -record, golangci-lint 2.15.0 on PATH", err)
+		t.Fatalf("%v: record it with go test ./app -run %s -record, golangci-lint 2.15.0 on PATH", err, test)
 	}
 	var golden gciGolden
 	if err := json.Unmarshal(data, &golden); err != nil {
@@ -217,10 +237,10 @@ func TestGciSectionsMatchGolangciLint(t *testing.T) {
 	}
 	for _, f := range fixtures {
 		p, ok := peers[f.Name]
-		if !ok || p.Config != hashOf(f.config) {
+		if !ok || p.Config != hashOf(f.key()) {
 			t.Fatalf("%s: the recording is stale; rerun with -record", f.Name)
 		}
-		tr := newTree(t, map[string]string{"p.go": gciSectionsSource, f.file: f.config})
+		tr := newTree(t, map[string]string{"p.go": f.src(), f.file: f.config})
 		out, stderr, err := tr.run("", "p.go")
 		exit := 0
 		switch {
@@ -236,7 +256,7 @@ func TestGciSectionsMatchGolangciLint(t *testing.T) {
 			stderr += err.Error() + "\n"
 		}
 		if exit != 0 {
-			out = gciSectionsSource
+			out = f.src()
 		}
 		stderr = peerNoise.ReplaceAllString(stderr, "")
 		want, wantStderr := golden.Texts[p.Output], golden.Texts[p.Stderr]
@@ -247,7 +267,7 @@ func TestGciSectionsMatchGolangciLint(t *testing.T) {
 	}
 }
 
-func recordGciSectionsPeer(t *testing.T, fixtures []gciFixture) {
+func recordPeerGolden(t *testing.T, fixtures []gciFixture, path, peer string) {
 	t.Helper()
 	bin, err := exec.LookPath("golangci-lint")
 	if err != nil {
@@ -269,7 +289,7 @@ func recordGciSectionsPeer(t *testing.T, fixtures []gciFixture) {
 		})
 	}
 	wg.Wait()
-	golden := gciGolden{Peer: "golangci-lint 2.15.0: fmt for a version 2 config, migrate --skip-validation then fmt for a version 1 config", Texts: map[string]string{}}
+	golden := gciGolden{Peer: peer, Texts: map[string]string{}}
 	text := func(s string) string {
 		key := hashOf(s)
 		golden.Texts[key] = s
@@ -303,10 +323,10 @@ func recordGciSectionsPeer(t *testing.T, fixtures []gciFixture) {
 	}
 	buf.WriteString("]}")
 	data := buf.Bytes()
-	if err := os.MkdirAll(filepath.Dir(gciSectionsGolden), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(gciSectionsGolden, append(data, '\n'), 0o600); err != nil {
+	if err := os.WriteFile(path, append(data, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -314,7 +334,7 @@ func recordGciSectionsPeer(t *testing.T, fixtures []gciFixture) {
 func gciPeerRun(t *testing.T, bin, cache string, f gciFixture) gciPeer {
 	t.Helper()
 	dir := t.TempDir()
-	for name, data := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "p.go": gciSectionsSource, f.file: f.config} {
+	for name, data := range map[string]string{"go.mod": "module example.com/m\n\ngo 1.22\n", "p.go": f.src(), f.file: f.config} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o600); err != nil {
 			t.Error(err)
 		}
@@ -334,7 +354,7 @@ func gciPeerRun(t *testing.T, bin, cache string, f gciFixture) gciPeer {
 		}
 		return code, peerNoise.ReplaceAllString(stderr.String(), "")
 	}
-	p := gciPeer{Name: f.Name, Config: hashOf(f.config)}
+	p := gciPeer{Name: f.Name, Config: hashOf(f.key())}
 	if strings.HasPrefix(f.Name, "v1.") {
 		p.Exit, p.Stderr = run("migrate", "--skip-validation")
 	}

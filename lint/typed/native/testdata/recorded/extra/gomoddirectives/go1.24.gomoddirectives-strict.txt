@@ -1,0 +1,6 @@
+gomoddirectives go.mod:11:1..0: "replacement are not allowed: example.com/c" category="" url=""
+gomoddirectives go.mod:13:1..0: "a comment is mandatory to explain why the version has been retracted" category="" url=""
+gomoddirectives go.mod:17:2..0: "a comment is mandatory to explain why the version has been retracted" category="" url=""
+gomoddirectives go.mod:5:1..0: "godebug directive is not allowed" category="" url=""
+gomoddirectives go.mod:7:1..0: "exclude directive is not allowed" category="" url=""
+gomoddirectives go.mod:9:1..0: "replacement are not allowed: example.com/a" category="" url=""

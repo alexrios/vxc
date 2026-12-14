@@ -18,6 +18,7 @@ type ReviveDirective struct {
 // ReviveSettings are the linters.settings.revive keys of golangci-lint that the hosted revive reads; a nil confidence
 // keeps golangci-lint's 0.8.
 type ReviveSettings struct {
+	Go                 string            `json:"vxc-go-version,omitempty"`
 	MaxOpenFiles       int               `json:"max-open-files"`
 	ErrorCode          int               `json:"error-code"`
 	WarningCode        int               `json:"warning-code"`

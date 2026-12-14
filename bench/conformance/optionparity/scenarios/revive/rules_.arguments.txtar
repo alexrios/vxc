@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity revive
+summary: revive rules[].arguments is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - arguments:
+              - allowRegex: ^a
+            name: unused-parameter
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-plain/plain.go --
+// Package plain holds fixtures.
+package plain
+
+func g(a int) {}
+
+//revive:disable
+func h() {}
+
+//revive:enable
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: unused-parameter
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-plain/plain.go:4:8: unused-parameter: parameter 'a' seems to be unused, consider removing or renaming it as _ (revive)
+func g(a int) {}
+       ^
+1 issues:
+* revive: 1
+-- @defaults --
+exit: 0
+0 issues.

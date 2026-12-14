@@ -9,8 +9,6 @@ import (
 	"sync"
 )
 
-var warnings io.Writer = os.Stderr
-
 type check int
 
 const (
@@ -57,6 +55,7 @@ type spanStartMatcher struct {
 }
 
 type checkConfig struct {
+	warnings      io.Writer
 	enabledChecks []string
 
 	ignoreChecksSignaturesSlice []string
@@ -75,6 +74,7 @@ type checkConfig struct {
 
 func newDefaultConfig() *checkConfig {
 	return &checkConfig{
+		warnings:               os.Stderr,
 		enabledChecks:          []string{endCheck.String()},
 		startSpanMatchersSlice: defaultStartSpanSignatures,
 	}
@@ -100,7 +100,7 @@ func (c *checkConfig) parseIgnoreSignatures() {
 			return
 		}
 
-		c.ignoreChecksSignatures = createRegex(c.ignoreChecksSignaturesSlice)
+		c.ignoreChecksSignatures = c.createRegex(c.ignoreChecksSignaturesSlice)
 	}
 }
 
@@ -114,14 +114,14 @@ func (c *checkConfig) parseStartSpanSignatures() {
 		parts := strings.Split(sig, ":")
 
 		if len(parts) != startSpanSignatureCols {
-			fmt.Fprintf(warnings, "spancheck: invalid start span signature \"%s\". expected regex:telemetry-type\n", sig)
+			fmt.Fprintf(c.warnings, "spancheck: invalid start span signature \"%s\". expected regex:telemetry-type\n", sig)
 
 			continue
 		}
 
 		sig, sigType := parts[0], parts[1]
 		if len(sig) < 1 {
-			fmt.Fprintln(warnings, "spancheck: invalid start span signature, empty pattern")
+			fmt.Fprintln(c.warnings, "spancheck: invalid start span signature, empty pattern")
 
 			continue
 		}
@@ -133,14 +133,14 @@ func (c *checkConfig) parseStartSpanSignatures() {
 				validSpanTypes = append(validSpanTypes, k)
 			}
 
-			fmt.Fprintf(warnings, "spancheck: invalid start span type \"%s\". expected one of %s\n", sigType, strings.Join(validSpanTypes, ", "))
+			fmt.Fprintf(c.warnings, "spancheck: invalid start span type \"%s\". expected one of %s\n", sigType, strings.Join(validSpanTypes, ", "))
 
 			continue
 		}
 
 		regex, err := regexp.Compile(sig)
 		if err != nil {
-			fmt.Fprintf(warnings, "spancheck: failed to compile regex from signature %s: %v\n", sig, err)
+			fmt.Fprintf(c.warnings, "spancheck: failed to compile regex from signature %s: %v\n", sig, err)
 
 			continue
 		}
@@ -155,7 +155,7 @@ func (c *checkConfig) parseStartSpanSignatures() {
 		}
 	}
 
-	c.startSpanMatchersCustomRegex = createRegex(customMatchers)
+	c.startSpanMatchersCustomRegex = c.createRegex(customMatchers)
 }
 
 func parseChecks(checksSlice []string) []check {
@@ -181,7 +181,7 @@ func parseChecks(checksSlice []string) []check {
 	return out
 }
 
-func createRegex(sigs []string) *regexp.Regexp {
+func (c *checkConfig) createRegex(sigs []string) *regexp.Regexp {
 	if len(sigs) == 0 {
 		return nil
 	}
@@ -189,7 +189,7 @@ func createRegex(sigs []string) *regexp.Regexp {
 	regex := fmt.Sprintf("(%s)", strings.Join(sigs, "|"))
 	regexCompiled, err := regexp.Compile(regex)
 	if err != nil {
-		fmt.Fprintf(warnings, "spancheck: failed to compile regex from signature flag regex=%s err=%v\n", regex, err)
+		fmt.Fprintf(c.warnings, "spancheck: failed to compile regex from signature flag regex=%s err=%v\n", regex, err)
 		return nil
 	}
 

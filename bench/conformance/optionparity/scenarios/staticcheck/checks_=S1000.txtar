@@ -1,0 +1,96 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=S1000 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S1000
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-conditions/conditions.go --
+package conditions
+
+func test(x bool, ch chan int, a []int) bool {
+	select {
+	case <-ch:
+		print(x)
+	}
+	if x == true {
+		print(1)
+	}
+	n, _ := <-ch
+	for true {
+		print(n)
+		if n == 0 {
+			break
+		}
+		n--
+	}
+	if a != nil && len(a) > 0 {
+		print(a)
+	}
+	return x
+}
+
+func result(x bool) bool {
+	if x {
+		return true
+	}
+	return false
+}
+-- @recorded --
+exit: 1
+x-conditions/conditions.go:4:2: S1000: should use a simple channel send/receive instead of select with a single case (staticcheck)
+	select {
+	^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-conditions/conditions.go:4:2: S1000: should use a simple channel send/receive instead of select with a single case (staticcheck)
+	select {
+	^
+x-conditions/conditions.go:8:5: S1002: should omit comparison to bool constant, can be simplified to x (staticcheck)
+	if x == true {
+	   ^
+x-conditions/conditions.go:11:2: S1005: unnecessary assignment to the blank identifier (staticcheck)
+	n, _ := <-ch
+	^
+x-conditions/conditions.go:12:2: S1006: should use for {} instead of for true {} (staticcheck)
+	for true {
+	^
+x-conditions/conditions.go:19:5: S1009: should omit nil check; len() for nil slices is defined as zero (staticcheck)
+	if a != nil && len(a) > 0 {
+	   ^
+x-conditions/conditions.go:26:2: S1008: should use 'return x' instead of 'if x { return true }; return false' (staticcheck)
+	if x {
+	^
+6 issues:
+* staticcheck: 6
+-- @defaults --
+exit: 1
+x-conditions/conditions.go:4:2: S1000: should use a simple channel send/receive instead of select with a single case (staticcheck)
+	select {
+	^
+1 issues:
+* staticcheck: 1

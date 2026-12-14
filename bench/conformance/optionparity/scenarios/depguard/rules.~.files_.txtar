@@ -55,3 +55,6 @@ import "log"
        ^
 1 issues:
 * depguard: 1
+-- @defaults --
+exit: 0
+0 issues.

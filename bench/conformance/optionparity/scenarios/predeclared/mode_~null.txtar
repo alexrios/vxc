@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity predeclared
+summary: predeclared mode[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+  settings:
+    predeclared:
+      mode:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-declare-shadow-go1.26-testfiles/file_test.go --
+package rune
+
+import "testing"
+
+func TestF1(t *testing.T) {
+	type println func() //@ diag(re`^println: shadows predeclared identifier$`), diag(re`^println: same name as predeclared identifier$`)
+}
+-- @recorded --
+exit: 1
+repo-declare-shadow-go1.26-testfiles/file_test.go:6:7: println: shadows predeclared identifier (predeclared)
+	type println func() //@ diag(re`^println: shadows predeclared identifier$`), diag(re`^println: same name as predeclared identifier$`)
+	     ^
+1 issues:
+* predeclared: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [predeclared]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-declare-shadow-go1.26-testfiles/file_test.go:6:7: println: shadows predeclared identifier (predeclared)
+	type println func() //@ diag(re`^println: shadows predeclared identifier$`), diag(re`^println: same name as predeclared identifier$`)
+	     ^
+1 issues:
+* predeclared: 1
+-- @defaults --
+exit: 1
+repo-declare-shadow-go1.26-testfiles/file_test.go:6:7: println: shadows predeclared identifier (predeclared)
+	type println func() //@ diag(re`^println: shadows predeclared identifier$`), diag(re`^println: same name as predeclared identifier$`)
+	     ^
+1 issues:
+* predeclared: 1
