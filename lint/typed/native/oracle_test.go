@@ -898,16 +898,25 @@ func (f fixture) record(t *testing.T, label string, verdicts map[string]*verdict
 	}
 }
 
-func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart1of4(t *testing.T) { portedChecksMatch(t, 0) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart2of4(t *testing.T) { portedChecksMatch(t, 1) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart3of4(t *testing.T) { portedChecksMatch(t, 2) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart4of4(t *testing.T) { portedChecksMatch(t, 3) }
+
+func portedChecksMatch(t *testing.T, part int) {
+	t.Helper()
 	t.Parallel()
+	assign := checkParts(fixtures(t), oracleParts)
 	var mu sync.Mutex
 	own := map[string]int{}
+	var cov coverage
 	runs := []variant{{name: "", settings: nil}}
 	runs = append(runs, variants...)
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
+		cov.list()
 		for _, f := range fixtures(t) {
-			if !f.selected(t) {
+			if !f.selected(t) || assign[f.check] != part {
 				continue
 			}
 			fixtureRuns := runs
@@ -918,7 +927,9 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 				if r.settings != nil && r.settings[f.check] == nil {
 					continue
 				}
+				cov.plan(f.check)
 				t.Run(filepath.Join(f.set, f.check, f.version, r.name), func(t *testing.T) {
+					cov.start(f.check)
 					pairs, label := ported(), ""
 					t.Parallel()
 					if hostBound[f.check] && runtime.GOOS+"/"+runtime.GOARCH != recordedHost {
@@ -951,6 +962,12 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		}
 	})
 	t.Cleanup(func() {
+		var partial []string
+		defer func() {
+			if len(partial) > 0 {
+				t.Logf("only some fixtures of %s ran in this process, so the check that their own test data compared a diagnostic is judged where all of a check ran", strings.Join(partial, ", "))
+			}
+		}()
 		names := typed.Ported()
 		for _, r := range append(slices.Clone(variants), flagsetVariants...) {
 			for n := range r.settings {
@@ -958,7 +975,12 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 			}
 		}
 		for _, n := range names {
-			if base, _, _ := strings.Cut(n, "."); !selected(t, base) {
+			base, _, _ := strings.Cut(n, ".")
+			if !selected(t, base) || assign[base] != part {
+				continue
+			}
+			if !cov.whole(base) {
+				partial = append(partial, n)
 				continue
 			}
 			if own[n] == 0 && (!flagsetChecks[n] || !ownFlagset(own, n)) && (!hostBound[n] || onRecordedHost()) {
