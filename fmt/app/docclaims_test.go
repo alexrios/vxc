@@ -55,7 +55,7 @@ func put(t *testing.T, name, data string) {
 func claims() []claim {
 	const doc = "docs/vxfmt.md"
 	return []claim{
-		{doc, "A file named on the command line is formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does apply to it, as in golangci-lint fmt: a named generated file is left alone under `lax` (the default) and `strict`, and formatted under `disable`.", func(t *testing.T) {
+		{doc, "A file named on the command line is formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does not either: a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do; the exclusion only drops generated files found by walking a directory.", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"vendor/v.go": messy, "testdata/t.go": messy, ".hidden/h.go": messy, "third_party/x.go": messy, "gen.go": generated + messy})
 			put(t, ".vxfmt.yml", "enable: [gofmt]\nexclusions:\n  paths: ['^third_party/']\n")
@@ -68,7 +68,7 @@ func claims() []claim {
 			if err != nil || out != strings.Join(named, "\n")+"\n" {
 				t.Fatalf("named files: %q %v", out, err)
 			}
-			if out, _, err = tr.run("", "-l", "gen.go"); err != nil || out != "" {
+			if out, _, err = tr.run("", "-l", "gen.go"); err != nil || out != "gen.go\n" {
 				t.Fatalf("a named generated file: %q %v", out, err)
 			}
 		}},
