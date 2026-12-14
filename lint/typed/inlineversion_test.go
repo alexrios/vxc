@@ -1,6 +1,7 @@
 package typed_test
 
 import (
+	"bytes"
 	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
@@ -94,11 +95,13 @@ func TestInlineAgreesWithAGolangciLintBuiltWithTheSameToolchain(t *testing.T) {
 		t.Fatalf("toolchain %s, the one that built %s, is not available: %q, %v; set VX_SKIP_PEER_VERSION=1 to skip", info.GoVersion, inv.Peer, v, err)
 	}
 	writeFile(t, filepath.Join(dir, ".golangci.yml"), "version: \"2\"\nlinters:\n  default: none\n  enable: [govet]\n  settings:\n    govet:\n      disable-all: true\n      enable: [inline]\n")
-	cmd := exec.Command(bin, "run", "--output.json.path=stdout", "--output.text.path=", "--show-stats=false", "./...")
+	cmd := exec.Command(bin, "run", "--allow-parallel-runners", "--output.json.path=stdout", "--output.text.path=", "--show-stats=false", "./...")
 	cmd.Dir = dir
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	report, err := cmd.Output()
 	if len(report) == 0 {
-		t.Fatalf("golangci-lint run: %v", err)
+		t.Fatalf("golangci-lint run: %v: %s", err, stderr.String())
 	}
 	var parsed struct{ Issues []struct{ Text string } }
 	if err := json.Unmarshal(report, &parsed); err != nil {
