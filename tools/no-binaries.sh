@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-if [ $# -gt 0 ]; then files=("$@"); else mapfile -t files < <(git ls-files); fi
-bad=0
-for f in "${files[@]}"; do
-  mode=$(git ls-files -s -- "$f" | cut -d' ' -f1)
-  if [ "$mode" = 120000 ]; then echo "committed symlink: $f" >&2; bad=1; continue; fi
-  [ -f "$f" ] || continue
-  if [ "$mode" = 100755 ] && [ "$(head -c 2 "$f")" != "#!" ]; then echo "executable bit on a non-script: $f" >&2; bad=1; fi
-  case "$f" in */testdata/*|testdata/*) continue ;; esac
-  magic=$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')
-  case "$magic" in
-    7f454c46|cffaedfe|cefaedfe|feedface|feedfacf|cafebabe) echo "committed executable: $f" >&2; bad=1; continue ;;
-  esac
-  if [ "$(stat -c %s "$f")" -gt 1048576 ] && ! grep -Iq . "$f"; then echo "committed binary over 1 MB: $f" >&2; bad=1; fi
-done
-exit $bad
+git ls-files -s -z | perl -e '
+undef $/;
+my (%mode, @files);
+for my $rec (split /\0/, <STDIN>) {
+  next unless $rec =~ /^(\d+) \S+ \d\t(.*)$/s;
+  $mode{$2} = $1;
+  push @files, $2;
+}
+@files = @ARGV if @ARGV;
+my %exe = map { $_ => 1 } qw(7f454c46 cffaedfe cefaedfe feedface feedfacf cafebabe);
+my $bad = 0;
+for my $f (@files) {
+  my $mode = $mode{$f} // "";
+  if ($mode eq "120000") { print STDERR "committed symlink: $f\n"; $bad = 1; next }
+  next unless -f $f;
+  my $head = "";
+  if (open my $h, "<:raw", $f) { read $h, $head, 4; close $h }
+  if ($mode eq "100755" and substr($head, 0, 2) ne "#!") { print STDERR "executable bit on a non-script: $f\n"; $bad = 1 }
+  next if $f =~ m{(?:^|/)testdata/};
+  if ($exe{unpack("H*", $head)}) { print STDERR "committed executable: $f\n"; $bad = 1; next }
+  if ((-s $f) > 1048576 and system("grep", "-Iq", ".", "--", $f) != 0) { print STDERR "committed binary over 1 MB: $f\n"; $bad = 1 }
+}
+exit $bad;
+' -- "$@"

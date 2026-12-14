@@ -27,4 +27,11 @@ expect_refused "executable bit on a non-script"
 ln -s plain.txt link
 git add link
 expect_refused "symlink"
+head -c 2000000 /dev/urandom >big.bin
+git add big.bin
+expect_refused "binary over 1 MB"
+mkdir -p pkg/testdata
+printf '\177ELF....' >pkg/testdata/fixture
+git add pkg
+"$guard" || { echo "FAIL: ELF fixture under testdata refused" >&2; exit 1; }
 echo ok
