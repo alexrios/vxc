@@ -18,22 +18,23 @@ func logsGC(t *testing.T, dir, name string) string {
 	return log
 }
 
-func TestCompileAndAsmRunWithAGentleGCButTheLinkDoesNot(t *testing.T) {
+func TestNoChildRunsWithAGCSettingTheUserDidNotMake(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("shell scripts stand in for the toolchain")
 	}
 	for _, c := range []struct {
 		name string
-		env  []string
+		user []string
 		want string
-	}{{"no user GOGC", []string{"PATH=" + os.Getenv("PATH")}, "400"}, {"user GOGC", []string{"PATH=" + os.Getenv("PATH"), "GOGC=100"}, "100"}} {
+	}{{"no user GOGC", nil, "gc="}, {"user GOGC", []string{"GOGC=200"}, "gc=200"}} {
 		t.Run(c.name, func(t *testing.T) {
 			tools := t.TempDir()
 			logs := map[string]string{}
-			for _, n := range []string{"compile", "asm", "link"} {
+			for _, n := range []string{"compile", "asm", "link", "go"} {
 				logs[n] = logsGC(t, tools, n)
 			}
-			comp := compiler{tools: tools, work: t.TempDir(), env: c.env}
+			env := append([]string{"PATH=" + tools}, c.user...)
+			comp := compiler{tools: tools, work: t.TempDir(), env: env}
 			if err := comp.run(t.Context(), "p", "compile", nil); err != nil {
 				t.Fatal(err)
 			}
@@ -43,19 +44,14 @@ func TestCompileAndAsmRunWithAGentleGCButTheLinkDoesNot(t *testing.T) {
 			if err := comp.link(t.Context(), importcfg{}, "main.a", "bin", "", "mod"); err != nil {
 				t.Fatal(err)
 			}
-			for _, n := range []string{"compile", "asm"} {
-				raw, _ := os.ReadFile(logs[n])
-				if strings.TrimSpace(string(raw)) != "gc="+c.want {
-					t.Errorf("%s ran with %q, want gc=%s", n, raw, c.want)
+			if _, err := list(t.Context(), t.TempDir(), env, "ImportPath", nil); err != nil {
+				t.Fatal(err)
+			}
+			for n, log := range logs {
+				raw, _ := os.ReadFile(log)
+				if strings.TrimSpace(string(raw)) != c.want {
+					t.Errorf("%s ran with %q, want %s: a raised GOGC by default lifts the peak memory above go test", n, raw, c.want)
 				}
-			}
-			raw, _ := os.ReadFile(logs["link"])
-			want := "gc="
-			if c.want == "100" {
-				want = "gc=100"
-			}
-			if strings.TrimSpace(string(raw)) != want {
-				t.Errorf("link ran with %q, want %s: GOGC=400 must never reach the link", raw, want)
 			}
 		})
 	}

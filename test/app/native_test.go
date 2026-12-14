@@ -303,6 +303,14 @@ func TestANativePanicPrintsTheStackPathsGoTestDoes(t *testing.T) {
 const vetWrapper = "package logw\n\nimport \"fmt\"\n\nfunc Logf(format string, args ...any) { fmt.Printf(format, args...) }\n"
 
 func TestANativeBuildVetsAPrintfWrapperInACgoDependencyLikeGoTest(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
+		aNativeBuildVetsAPrintfWrapperInACgoDependency(t)
+	})
+}
+
+func aNativeBuildVetsAPrintfWrapperInACgoDependency(t *testing.T) {
+	t.Helper()
 	if out, err := exec.CommandContext(t.Context(), "go", "env", "CGO_ENABLED").Output(); err != nil || string(out) != "1\n" {
 		if os.Getenv("VXC_SKIP_CGO") != "" {
 			t.Skip("cgo is disabled")
@@ -339,6 +347,14 @@ func TestANativeBuildVetsAPrintfWrapperInACgoDependencyLikeGoTest(t *testing.T) 
 }
 
 func TestANativeBuildVetsLikeGoTest(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
+		aNativeBuildVetsLikeGoTest(t)
+	})
+}
+
+func aNativeBuildVetsLikeGoTest(t *testing.T) {
+	t.Helper()
 	cases := map[string]struct {
 		files   map[string]string
 		goflags string

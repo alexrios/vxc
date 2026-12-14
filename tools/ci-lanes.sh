@@ -44,6 +44,7 @@ checks() {
     specs+=(
       'guards-test=mise run guards:test && mise run standalone'
       'build-all=mise run build:all'
+      'conform-fast=mise run conform:fast'
       'test-corpus=tools/ci-shards.sh rest'
     )
   fi

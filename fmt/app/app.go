@@ -758,7 +758,7 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{err: err}
 	}
 	head := &header{path: f.Path, src: src}
-	if r.cfg.Exclusions.Generated != "disable" && head.read().Generated(r.cfg.Exclusions.Generated) {
+	if !f.Explicit && r.cfg.Exclusions.Generated != "disable" && head.read().Generated(r.cfg.Exclusions.Generated) {
 		debug.Event("fmt.skip", f.Path, "generated")
 		return result{}
 	}

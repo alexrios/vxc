@@ -117,6 +117,13 @@ func forEachMinor(t *testing.T, fn func(t *testing.T)) {
 	}
 }
 
+func freshVxtestCaches(t *testing.T) {
+	t.Helper()
+	for _, name := range []string{"VXTEST_VET_CACHE", "VXTEST_VETFACT_CACHE", "VXTEST_OBJECT_CACHE", "VXTEST_BINARY_CACHE"} {
+		t.Setenv(name, t.TempDir())
+	}
+}
+
 func goTest(t *testing.T, dir string, args ...string) (int, string) {
 	t.Helper()
 	cmd := exec.CommandContext(t.Context(), "go", append([]string{"test", "-count=1"}, args...)...)
@@ -129,6 +136,7 @@ func TestTheVxlintVetEngineRunsTheAnalyzersGoTestRunsAndNoOther(t *testing.T) {
 	forEachMinor(t, func(t *testing.T) {
 		t.Helper()
 		t.Setenv("VXTEST_CACHE", t.TempDir())
+		t.Setenv("GOCACHE", t.TempDir())
 		set, err := app.ToolchainVetSet(t.Context(), t.TempDir())
 		if err != nil {
 			t.Fatal(err)
@@ -136,7 +144,7 @@ func TestTheVxlintVetEngineRunsTheAnalyzersGoTestRunsAndNoOther(t *testing.T) {
 		for _, c := range goTestAnalyzers {
 			t.Run(c.name, func(t *testing.T) {
 				dir := coverRepo(t, copyFiles(c.files))
-				t.Setenv("GOCACHE", t.TempDir())
+				freshVxtestCaches(t)
 				wantCode, want := goTest(t, dir, "./...")
 				if !slices.Contains(set.Default, c.name) {
 					code, out, errOut := run(t, dir, "-all", "-build", "native", "-vet-engine", "vxlint", "-cache", t.TempDir(), "./...", "--", "-count=1")
@@ -157,7 +165,7 @@ func TestTheVxlintVetEngineRunsTheAnalyzersGoTestRunsAndNoOther(t *testing.T) {
 		for _, c := range notRunByGoTest {
 			t.Run(c.name+" stays silent", func(t *testing.T) {
 				dir := coverRepo(t, copyFiles(c.files))
-				t.Setenv("GOCACHE", t.TempDir())
+				freshVxtestCaches(t)
 				if code, out := goTest(t, dir, "./..."); code != 0 {
 					t.Fatalf("go test must pass, code %d:\n%s", code, out)
 				}

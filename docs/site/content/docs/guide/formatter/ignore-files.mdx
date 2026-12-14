@@ -4,7 +4,7 @@ description: "Which files vxfmt walks, and how to exclude generated files and pa
 status: available
 ---
 
-A directory is walked for `.go` files. `vendor`, `testdata`, `node_modules` and dot-names are skipped. A file named on the command line is formatted whatever its name or place, except a generated one under `exclusions.generated` `lax` or `strict`, as in golangci-lint fmt.
+A directory is walked for `.go` files. `vendor`, `testdata`, `node_modules` and dot-names are skipped. A file named on the command line is always formatted.
 
 ```yaml
 exclusions:

@@ -20,7 +20,7 @@ description: "What vxlint and vxfmt failures mean and how to fix them."
 | Symptom | Cause and fix |
 |---|---|
 | `vxfmt -check` exits 2 | A file could not be read, parsed or written, or a flag or the config is bad. Standard error names it; other files are still checked |
-| A file gofumpt would change is left alone | It looks generated (`exclusions.generated: lax`, the default), or `exclusions.paths` matches it. `exclusions.generated` drops a named file too (`disable` formats it). `exclusions.paths` does not apply to a named file |
+| A file gofumpt would change is left alone | It looks generated (`exclusions.generated: lax`, the default), or `exclusions.paths` matches it. A file named on the command line is always formatted |
 | A second run changes a file | gofumpt is not always idempotent on its first pass. Set `settings.gofumpt.fixed-point: true` or pass `-gofumpt-fixed-point` |
 | Output differs from my gofmt | gofmt's output depends on the Go release. vxfmt reproduces Go 1.27.3 |
 | A formatter failed and the exit is 0 | Under a configuration vxfmt warns, leaves the file as it was and exits 0, as `golangci-lint fmt` does. Look for `level=warning` on standard error |
