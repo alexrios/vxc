@@ -692,7 +692,7 @@ func (t *tracer) stopped(pid int, ws unix.WaitStatus) {
 func (t *tracer) syscallStop(pid int) {
 	var si [88]byte
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, getSyscallInfo, uintptr(pid), uintptr(len(si)), uintptr(unsafe.Pointer(&si[0])), 0, 0); e != 0 {
-		t.complete = false
+		t.complete = t.complete && e == unix.ESRCH
 		t.resume(pid, 0)
 		return
 	}
@@ -719,7 +719,7 @@ func (t *tracer) syscall(pid int) bool {
 	var r regs
 	iov := unix.Iovec{Base: (*byte)(unsafe.Pointer(&r)), Len: uint64(unsafe.Sizeof(r))}
 	if _, _, e := unix.Syscall6(unix.SYS_PTRACE, unix.PTRACE_GETREGSET, uintptr(pid), unix.NT_PRSTATUS, uintptr(unsafe.Pointer(&iov)), 0, 0); e != 0 {
-		t.complete = false
+		t.complete = t.complete && e == unix.ESRCH
 		return false
 	}
 	nr, a := decode(&r)
