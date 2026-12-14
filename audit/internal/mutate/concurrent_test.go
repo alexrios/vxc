@@ -305,6 +305,8 @@ func TestAutoJobsFitTheTestsOwnParallelism(t *testing.T) {
 	}
 	t.Setenv("GOMAXPROCS", "4")
 	defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(4))
+	defer func(old func() int) { cpuCount = old }(cpuCount)
+	cpuCount = func() int { return 8 }
 	light := autoJobs(t, "parlight")
 	var heavy int
 	for range 3 {
