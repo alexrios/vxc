@@ -11,4 +11,5 @@
 
 /docs/site/content/partials/
 /docs/benchmarks/index.html
+.vtc/
 !/audit/internal/compat/testdata/**/*.out

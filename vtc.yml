@@ -1,0 +1,32 @@
+version: 1
+gates:
+  pr:
+    steps:
+      - id: test
+        run: .bin/vxtest --all ./... -- -count=1 -timeout=0
+        split:
+          by: gotest
+          shards: 16
+          tests: true
+          subtests: true
+          nocut: [TestPortedChecksMatchTheHostedOnesOnTestData, TestSharedCallDispatchMatchesOneWalkPerCheck, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData]
+          flags: "-count=1 -timeout=0"
+          command: ".bin/vxtest --all {packages} -- {flags}"
+          modules: [cmd/vxc, fmt, kit, lint, parser, test, bench]
+          package-flags: ["github.com/versatile-sh/vxc/test/spawntrace=-count=1"]
+          package-env: ["github.com/versatile-sh/vxc/test/spawntrace=VXTEST_SPAWNTRACE=off"]
+  race:
+    steps:
+      - id: test
+        run: .bin/vxtest --all ./... -- -race -count=1 -timeout=0
+        split:
+          by: gotest
+          shards: 16
+          tests: true
+          subtests: true
+          nocut: [TestPortedChecksMatchTheHostedOnesOnTestData, TestSharedCallDispatchMatchesOneWalkPerCheck, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData]
+          flags: "-race -count=1 -timeout=0"
+          command: ".bin/vxtest --all {packages} -- {flags}"
+          modules: [cmd/vxc, fmt, kit, lint, parser, test, bench]
+          package-flags: ["github.com/versatile-sh/vxc/test/spawntrace=-count=1"]
+          package-env: ["github.com/versatile-sh/vxc/test/spawntrace=VXTEST_SPAWNTRACE=off"]
