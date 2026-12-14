@@ -73,3 +73,22 @@ func TestMeasureIsStableAcrossRepeatedCalls(t *testing.T) {
 		}
 	}
 }
+
+func TestLessPrefersFewerAllocationsThenFewerBytes(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b Work
+		want bool
+	}{
+		{"fewer allocations", Work{Allocs: 175, Bytes: 23368}, Work{Allocs: 176, Bytes: 23352}, true},
+		{"more allocations", Work{Allocs: 177, Bytes: 1}, Work{Allocs: 176, Bytes: 23352}, false},
+		{"equal allocations, fewer bytes", Work{Allocs: 176, Bytes: 23352}, Work{Allocs: 176, Bytes: 23368}, true},
+		{"equal allocations, more bytes", Work{Allocs: 176, Bytes: 23368}, Work{Allocs: 176, Bytes: 23352}, false},
+		{"equal", Work{Allocs: 176, Bytes: 23352}, Work{Allocs: 176, Bytes: 23352}, false},
+	}
+	for _, c := range cases {
+		if got := Less(c.a, c.b); got != c.want {
+			t.Errorf("%s: Less(%+v, %+v) = %v, want %v", c.name, c.a, c.b, got, c.want)
+		}
+	}
+}
