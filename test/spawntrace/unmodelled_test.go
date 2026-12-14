@@ -3,8 +3,10 @@
 package spawntrace
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"testing"
 )
 
@@ -19,25 +21,55 @@ func TestAStatfsOfAFileIsAReadOfIt(t *testing.T) {
 }
 
 func TestAStatOfAnInheritedDescriptorIsAReadOfItsFile(t *testing.T) {
+	dir := fixture(t)
+	for name, run := range map[string]func(*testing.T, string, *exec.Cmd) (Trace, error){"filtered": traced, "exact": tracedExact} {
+		if err := inheritedStat(t, dir, run); err != "" {
+			t.Errorf("%s: %s", name, err)
+		}
+	}
+}
+
+func TestAStatOfAnInheritedDescriptorStaysCompleteWhileTheMachineIsBusy(t *testing.T) {
+	dir := fixture(t)
+	stop := make(chan struct{})
+	defer close(stop)
+	for range 2 * runtime.NumCPU() {
+		go func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+				}
+			}
+		}()
+	}
+	for i := range 150 {
+		if err := inheritedStat(t, dir, tracedExact); err != "" {
+			t.Fatalf("run %d: %s", i, err)
+		}
+	}
+}
+
+func inheritedStat(t *testing.T, dir string, run func(*testing.T, string, *exec.Cmd) (Trace, error)) string {
+	t.Helper()
 	exe, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := fixture(t)
-	for name, run := range map[string]func(*testing.T, string, *exec.Cmd) (Trace, error){"filtered": traced, "exact": tracedExact} {
-		f, err := os.Open(dir + "/a.txt")
-		if err != nil {
-			t.Fatal(err)
-		}
-		cmd := exec.Command(exe)
-		cmd.Env = append(os.Environ(), emptyEnv+"=1")
-		cmd.Stdin = f
-		tr, err := run(t, dir, cmd)
-		f.Close()
-		if err != nil || !tr.Complete || !has(tr, "stat", dir+"/a.txt") {
-			t.Errorf("%s: err %v complete %v reads %v", name, err, tr.Complete, tr.Reads)
-		}
+	f, err := os.Open(dir + "/a.txt")
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer f.Close()
+	cmd := exec.Command(exe)
+	cmd.Env = append(os.Environ(), emptyEnv+"=1")
+	cmd.Stdin = f
+	tr, err := run(t, dir, cmd)
+	if err != nil || !tr.Complete || !has(tr, "stat", dir+"/a.txt") {
+		return fmt.Sprintf("err %v complete %v reads %v", err, tr.Complete, tr.Reads)
+	}
+	return ""
 }
 
 func TestACallTheTracerCannotFollowMakesTheTraceIncomplete(t *testing.T) {
