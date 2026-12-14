@@ -1,0 +1,118 @@
+version: 1
+gates:
+  pr:
+    steps:
+      - id: cmd-vxc
+        dir: cmd/vxc
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: fmt
+        dir: fmt
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: kit
+        dir: kit
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 2
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: lint
+        dir: lint
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 10
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: parser
+        dir: parser
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: test
+        dir: test
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 5
+          tests: true
+          flags: "-count=1 -timeout=0"
+      - id: bench
+        dir: bench
+        run: go test -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-count=1 -timeout=0"
+  race:
+    steps:
+      - id: cmd-vxc
+        dir: cmd/vxc
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: fmt
+        dir: fmt
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: kit
+        dir: kit
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 2
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: lint
+        dir: lint
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 10
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: parser
+        dir: parser
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: test
+        dir: test
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 5
+          tests: true
+          flags: "-race -count=1 -timeout=0"
+      - id: bench
+        dir: bench
+        run: go test -race -count=1 -timeout=0 ./...
+        split:
+          by: gotest
+          shards: 1
+          tests: true
+          flags: "-race -count=1 -timeout=0"
