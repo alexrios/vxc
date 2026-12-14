@@ -1,0 +1,10 @@
+threshold: 80
+suppress:
+  - location: pkg/calc/calc.go:12
+    operators:
+      - arithmetic_flip
+      - condition_negation:9
+  - location: pkg/calc/calc.go:30
+  - location: pkg/calc/calc.go:40
+    operators:
+      - no_such_operator

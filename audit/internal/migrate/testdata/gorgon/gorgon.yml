@@ -1,0 +1,63 @@
+operators:
+  - arithmetic
+  - boundary
+  - zero_value_return
+  - loop
+  - sign_toggle
+threshold: 80
+concurrent: all
+cache: true
+dry_run: false
+progbar: true
+unit_tests_enabled: true
+tests: []
+external_suites:
+  enabled: false
+  run_mode: after_unit
+  suites: []
+exclude:
+  - "*_test.go"
+include: []
+skip:
+  - vendor/
+skip_func:
+  - foo/bar.go:MyFunc
+diff: ""
+base: ""
+debug: false
+go_version: ""
+chunk_large_files: true
+build_tags: [unit, integration]
+sub_config_mode: merge
+threshold_inherit: false
+violation_mode: fail
+baseline:
+  no_regression: true
+  tolerance: 1.0
+  file: ".gorgon-baseline.json"
+  save: false
+show_killed: false
+show_survived: true
+outputs:
+  - textfile:report.txt
+  - junit:mutation-results.xml
+  - sarif:mutation-results.sarif
+cpu_profile: ""
+mem_profile: ""
+badge: json
+dir_rules:
+  - dir: internal/core
+    whitelist:
+      - arithmetic_flip
+  - dir: internal/api
+    blacklist:
+      - all
+suppress:
+  - location: pkg/calc/calc.go:12
+    operators:
+      - arithmetic_flip
+      - condition_negation:9
+  - location: pkg/calc/calc.go:30
+  - location: pkg/calc/calc.go:40
+    operators:
+      - no_such_operator

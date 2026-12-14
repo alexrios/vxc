@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="Mutation Testing" killed="13" survived="17" untested="0" timeout="0" compile_errors="0" runtime_errors="0" total_errors="0" invalid="0" total="30" score="43.333333333333336" time="0">
+  <testcase name="calc.go:3:12" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:3&#xA;Mutant ID: 1</failure>
+  </testcase>
+  <testcase name="calc.go:3:15" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:3&#xA;Mutant ID: 2</failure>
+  </testcase>
+  <testcase name="calc.go:3:19" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:3&#xA;Mutant ID: 3</failure>
+  </testcase>
+  <testcase name="calc.go:4:2" classname="if_condition_false" time="0.003162091"></testcase>
+  <testcase name="calc.go:4:2" classname="negate_condition" time="0.003554497"></testcase>
+  <testcase name="calc.go:4:2" classname="if_condition_true" time="0.002038347"></testcase>
+  <testcase name="calc.go:4:5" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:4&#xA;Mutant ID: 7</failure>
+  </testcase>
+  <testcase name="calc.go:4:7" classname="condition_negation" time="0.002972405"></testcase>
+  <testcase name="calc.go:4:7" classname="boundary_value" time="0">
+    <failure message="Mutant survived">Operator: boundary_value&#xA;File: @DIR@/calc.go:4&#xA;Mutant ID: 9</failure>
+  </testcase>
+  <testcase name="calc.go:4:9" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:4&#xA;Mutant ID: 10</failure>
+  </testcase>
+  <testcase name="calc.go:5:10" classname="variable_replacement" time="0.004091507"></testcase>
+  <testcase name="calc.go:7:2" classname="if_condition_false" time="0.002676384"></testcase>
+  <testcase name="calc.go:7:2" classname="negate_condition" time="0.002795934"></testcase>
+  <testcase name="calc.go:7:2" classname="if_condition_true" time="0.0029256"></testcase>
+  <testcase name="calc.go:7:5" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:7&#xA;Mutant ID: 15</failure>
+  </testcase>
+  <testcase name="calc.go:7:7" classname="condition_negation" time="0.002178904"></testcase>
+  <testcase name="calc.go:7:7" classname="boundary_value" time="0">
+    <failure message="Mutant survived">Operator: boundary_value&#xA;File: @DIR@/calc.go:7&#xA;Mutant ID: 17</failure>
+  </testcase>
+  <testcase name="calc.go:7:9" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:7&#xA;Mutant ID: 18</failure>
+  </testcase>
+  <testcase name="calc.go:8:10" classname="variable_replacement" time="0.002071427"></testcase>
+  <testcase name="calc.go:10:9" classname="variable_replacement" time="0.002063436"></testcase>
+  <testcase name="calc.go:15:2" classname="loop_break_first" time="0.002265625"></testcase>
+  <testcase name="calc.go:15:2" classname="loop_body_removal" time="0.002918058"></testcase>
+  <testcase name="calc.go:16:9" classname="assignment_operator" time="0">
+    <failure message="Mutant survived">Operator: assignment_operator&#xA;File: @DIR@/calc.go:16&#xA;Mutant ID: 23</failure>
+  </testcase>
+  <testcase name="calc.go:22:9" classname="sign_toggle" time="0">
+    <failure message="Mutant survived">Operator: sign_toggle&#xA;File: @DIR@/calc.go:22&#xA;Mutant ID: 24</failure>
+  </testcase>
+  <testcase name="calc.go:26:3" classname="inc_dec_flip" time="0">
+    <failure message="Mutant survived">Operator: inc_dec_flip&#xA;File: @DIR@/calc.go:26&#xA;Mutant ID: 25</failure>
+  </testcase>
+  <testcase name="calc.go:30:15" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:30&#xA;Mutant ID: 26</failure>
+  </testcase>
+  <testcase name="calc.go:30:18" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:30&#xA;Mutant ID: 27</failure>
+  </testcase>
+  <testcase name="calc.go:31:9" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:31&#xA;Mutant ID: 28</failure>
+  </testcase>
+  <testcase name="calc.go:31:11" classname="arithmetic_flip" time="0">
+    <failure message="Mutant survived">Operator: arithmetic_flip&#xA;File: @DIR@/calc.go:31&#xA;Mutant ID: 29</failure>
+  </testcase>
+  <testcase name="calc.go:31:13" classname="variable_replacement" time="0">
+    <failure message="Mutant survived">Operator: variable_replacement&#xA;File: @DIR@/calc.go:31&#xA;Mutant ID: 30</failure>
+  </testcase>
+</testsuite>

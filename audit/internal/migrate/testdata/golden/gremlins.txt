@@ -1,0 +1,126 @@
+vxaudit migrate: gremlins
+  source gremlins: ~/.gremlins.yaml
+  source gremlins: .gremlins.yaml
+  source gremlins: .github/workflows/mutation.yml:4
+  source gremlins: .github/workflows/mutation.yml:13
+  source gremlins: .github/workflows/mutation.yml:15
+  source gremlins: Makefile:3
+
+mapping
+PEER      SETTING                                               OURS                                STATUS       REASON
+gremlins  silent=false                                          -                                   exact        off: nothing to map
+gremlins  cache-dir=.cache/gremlins                             -cache .cache/gremlins              exact        
+gremlins  unleash.dry-run=false                                 -                                   exact        off: nothing to map
+gremlins  unleash.output-statuses=lctkvsref                     -                                   unsupported  no filter on which mutant statuses are printed
+gremlins  unleash.output-diff-statuses=lk                       -                                   unsupported  no diff printing per mutant status
+gremlins  unleash.output=out/gremlins.json                      -format json -o out/gremlins.json   approximate  the report schema is ours, not the peer's JSON
+gremlins  unleash.ci-output=ci.out                              -                                   unsupported  no key=value output file for CI actions
+gremlins  unleash.tags=integration,e2e                          -tags integration,e2e               exact        
+gremlins  unleash.coverpkg=./...                                -                                   unsupported  no custom cover package list
+gremlins  unleash.coverage-profile=cover.out                    -                                   unsupported  no reuse of a precomputed coverage profile
+gremlins  unleash.coverage-elapsed=1m                           -                                   unsupported  no reuse of a precomputed coverage profile
+gremlins  unleash.coverage-profile-out=cover.out                -                                   unsupported  no export of the coverage profile
+gremlins  unleash.workers=4                                     -j 4                                exact        
+gremlins  unleash.test-cpu=2                                    -env GOMAXPROCS=2                   approximate  the peer passes go test -cpu; GOMAXPROCS bounds the same parallelism
+gremlins  unleash.timeout-coefficient=3                         -timeout-factor 3                   approximate  the peer multiplies the coverage run time; ours multiplies the covering tests' time plus package overhead
+gremlins  unleash.test-memory-limit=2G                          -test-memory-limit 2G               exact        
+gremlins  unleash.timeout-max=1m                                -max-timeout 1m                     exact        
+gremlins  unleash.compile-allowance=30s                         -                                   unsupported  no separate build allowance on the mutant timeout
+gremlins  unleash.retry-timed-out=true                          -                                   unsupported  timed-out mutants are not retried
+gremlins  unleash.integration=true                              -select all                         exact        
+gremlins  unleash.cross-package=true                            -scope module                       approximate  the peer adds only dependents of the mutated package; ours runs every selected package of the module
+gremlins  unleash.test-selection=false                          -select cover                       approximate  ours always runs the covering tests; the peer without selection runs the whole package
+gremlins  unleash.map-workers=2                                 -                                   unsupported  no parallel test mapping setting
+gremlins  unleash.fail-on=timed-out,errored                     -                                   unsupported  no gate on timed-out, errored or flaky mutants
+gremlins  unleash.confirm-kills=3                               -                                   unsupported  no repeated runs to confirm a kill
+gremlins  unleash.exclude-files=testdata/                       ignore path **/testdata/**          approximate  a waiver silences the matching mutants and findings; the peer never generates them
+gremlins  unleash.exclude-files=_test\.go$                      ignore path *_test.go               approximate  a waiver silences the matching mutants and findings; the peer never generates them
+gremlins  unleash.exclude-files=^internal/(a|b)/                -                                   unsupported  the pattern is a full regular expression; waivers take globs
+gremlins  unleash.diff=main                                     -since main                         exact        
+gremlins  unleash.threshold.efficacy=85                         min_score 0.85                      approximate  efficacy is killed/(killed+lived); our score is killed/(killed+survived), classified by our own rules; we count a kill only when a test fails on the mutant, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+gremlins  unleash.threshold.mutant-coverage=90                  -                                   unsupported  no gate on the share of mutants covered by tests
+gremlins  unleash.threshold.min-mutants=5                       -                                   unsupported  no minimum mutant count before thresholds apply
+gremlins  unleash.threshold.packages.example.com/x.efficacy=70  -                                   unsupported  no per-package score thresholds
+gremlins  unleash.mutant=abc123                                 -                                   unsupported  no run of a single mutant by id
+gremlins  unleash.cache-dir=.cache/verdicts                     -cache .cache/verdicts              exact        
+gremlins  unleash.cache-salt=v1                                 -                                   unsupported  no salt for the verdict cache key
+gremlins  unleash.cache-env-ignore=CI,GITHUB_*                  -                                   unsupported  no environment exclusions for the verdict cache key
+gremlins  unleash.timeout-min=7s                                -min-timeout 7s                     exact        
+gremlins  mutants.arithmetic-base.enabled=true                  -operators arith                    exact        
+gremlins  mutants.conditionals-boundary.enabled=true            -operators boundary                 exact        
+gremlins  mutants.conditionals-negation.enabled=false           -                                   exact        disabled: nothing to map
+gremlins  mutants.increment-decrement.enabled=true              -operators incdec                   exact        
+gremlins  mutants.invert-assignments.enabled=true               -operators invert-assignments       exact        
+gremlins  mutants.invert-bitwise.enabled=false                  -                                   exact        disabled: nothing to map
+gremlins  mutants.invert-bwassign.enabled=true                  -operators invert-bwassign          exact        
+gremlins  mutants.invert-logical.enabled=true                   -operators logic                    exact        
+gremlins  mutants.invert-loopctrl.enabled=false                 -                                   exact        disabled: nothing to map
+gremlins  mutants.invert-negatives.enabled=false                -                                   exact        disabled: nothing to map
+gremlins  mutants.remove-self-assignments.enabled=true          -operators remove-self-assignments  exact        
+gremlins  unleash.tags=x                                        -tags x                             exact        
+gremlins  unleash.threshold.efficacy=80                         -fail-under 0.8                     approximate  efficacy is killed/(killed+lived); our score is killed/(killed+survived), classified by our own rules; we count a kill only when a test fails on the mutant, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold; the stricter min_score from the config file still applies
+gremlins  arg=./pkg                                             ./pkg/...                           approximate  the peer takes a directory; ours takes a package pattern
+gremlins  unleash.exclude-files=vendor/                         ignore path **/vendor/**            approximate  a waiver silences the matching mutants and findings; the peer never generates them
+gremlins  arg=./...                                             ./...                               exact        
+gremlins  mutants.arithmetic-base.enabled=false                 -                                   exact        disabled: nothing to map
+gremlins  unleash.tags=tagx                                     -tags tagx                          exact        
+gremlins  unleash.workers=2                                     -j 2                                exact        
+gremlins  uses: go-gremlins/gremlins-action                     -                                   unsupported  action steps are not rewritten; replace the step with a run step
+
+wrote .vxaudit.yaml
+min_score: 0.85
+ignore:
+  - path: "**/testdata/**"
+    reason: migrated from gremlins exclude-files
+  - path: "*_test.go"
+    reason: migrated from gremlins exclude-files
+  - path: "**/vendor/**"
+    reason: migrated from gremlins exclude-files
+
+command
+  vxaudit -mutate -operators boundary,arith,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags x -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 -fail-under 0.8 ./pkg/...
+
+command
+  vxaudit -mutate -operators boundary,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags integration,e2e -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 ./...
+
+command
+  vxaudit -mutate -operators boundary,arith,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags tagx -j 2 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 ./...
+
+ci diff
+--- a/.github/workflows/mutation.yml
++++ b/.github/workflows/mutation.yml
+@@ -13 +13 @@
+-        run: gremlins unleash --tags x --threshold-efficacy 80 ./pkg
++        run: vxaudit -mutate -operators boundary,arith,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags x -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 -fail-under 0.8 ./pkg/...
+@@ -15 +15 @@
+-          gremlins unleash -E 'vendor/' --arithmetic-base=false --invert-logical ./...
++          vxaudit -mutate -operators boundary,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags integration,e2e -j 4 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 ./...
+--- a/Makefile
++++ b/Makefile
+@@ -3 +3 @@
+-	@gremlins unleash -t tagx --workers 2 ./... && echo done
++	@vxaudit -mutate -operators boundary,arith,logic,incdec,invert-assignments,invert-bwassign,remove-self-assignments -tags tagx -j 2 -timeout-factor 3 -min-timeout 7s -max-timeout 1m -test-memory-limit 2G -select all -scope module -since main -cache=.cache/verdicts -format json -o out/gremlins.json -env GOMAXPROCS=2 ./... && echo done
+note: .github/workflows/mutation.yml:16 is not a test run; left as is
+note: .github/workflows/mutation.yml:10 installs or runs a peer binary; install vxaudit in the pipeline instead
+
+gaps: 20
+  gremlins  unleash.cache-env-ignore=CI,GITHUB_*: no environment exclusions for the verdict cache key
+  gremlins  unleash.cache-salt=v1: no salt for the verdict cache key
+  gremlins  unleash.ci-output=ci.out: no key=value output file for CI actions
+  gremlins  unleash.compile-allowance=30s: no separate build allowance on the mutant timeout
+  gremlins  unleash.confirm-kills=3: no repeated runs to confirm a kill
+  gremlins  unleash.coverage-elapsed=1m: no reuse of a precomputed coverage profile
+  gremlins  unleash.coverage-profile-out=cover.out: no export of the coverage profile
+  gremlins  unleash.coverage-profile=cover.out: no reuse of a precomputed coverage profile
+  gremlins  unleash.coverpkg=./...: no custom cover package list
+  gremlins  unleash.exclude-files=^internal/(a|b)/: the pattern is a full regular expression; waivers take globs
+  gremlins  unleash.fail-on=timed-out,errored: no gate on timed-out, errored or flaky mutants
+  gremlins  unleash.map-workers=2: no parallel test mapping setting
+  gremlins  unleash.mutant=abc123: no run of a single mutant by id
+  gremlins  unleash.output-diff-statuses=lk: no diff printing per mutant status
+  gremlins  unleash.output-statuses=lctkvsref: no filter on which mutant statuses are printed
+  gremlins  unleash.retry-timed-out=true: timed-out mutants are not retried
+  gremlins  unleash.threshold.min-mutants=5: no minimum mutant count before thresholds apply
+  gremlins  unleash.threshold.mutant-coverage=90: no gate on the share of mutants covered by tests
+  gremlins  unleash.threshold.packages.example.com/x.efficacy=70: no per-package score thresholds
+  gremlins  uses: go-gremlins/gremlins-action: action steps are not rewritten; replace the step with a run step

@@ -1,0 +1,5 @@
+Mutation Score  Killed  Survived  Compile Errors  Runtime Errors  Timeout  Untested  Invalid  Total
+0.00%           0       1         0               0               0        0         0        1
+
+Survived Mutants:
+- survived in @DIR@/extra.go:4:14 (Operator: arithmetic_flip)

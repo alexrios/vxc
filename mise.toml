@@ -21,7 +21,7 @@ run = "vlint fast -fix"
 
 [tasks.tools]
 description = "Build vxfmt, vxlint and vxtest from this checkout into .bin: the gates run the tools the repository ships, built once per run and cached by the go build cache"
-run = "go build -o .bin/ ./fmt/cmd/vxfmt ./lint/cmd/vxlint ./test/cmd/vxtest ./cmd/vxc/..."
+run = "go build -o .bin/ ./fmt/cmd/vxfmt ./lint/cmd/vxlint ./test/cmd/vxtest ./audit/cmd/vxaudit ./cmd/vxc/..."
 
 [tasks."fmt:check"]
 description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of vxc.yml says) would change a file of a module, or gofmt would change a testdata file, which a directory walk skips"

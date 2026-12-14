@@ -1,0 +1,56 @@
+[
+  {
+    "peer": "gorgon",
+    "setting": "badge=json",
+    "reason": "no badge generation",
+    "source": "gorgon.yml:47"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "baseline.tolerance=1.0",
+    "reason": "no tolerance on the baseline ratchet",
+    "source": "gorgon.yml:36"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "dir_rules=2 entries",
+    "reason": "no per-directory operator rules",
+    "source": "gorgon.yml:49"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "outputs=junit:mutation-results.xml",
+    "reason": "no junit report format",
+    "source": "gorgon.yml:42"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "outputs=sarif:mutation-results.sarif",
+    "reason": "one report file per run; run again for another format",
+    "source": "gorgon.yml:42"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "progbar=true",
+    "reason": "no progress bar setting",
+    "source": "gorgon.yml:11"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "skip_func=foo/bar.go:MyFunc",
+    "reason": "no per-function skip list",
+    "source": "gorgon.yml:24"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "suppress=pkg/calc/calc.go:40 no_such_operator",
+    "reason": "no equivalent for the operator no_such_operator",
+    "source": "gorgon.yml:56"
+  },
+  {
+    "peer": "gorgon",
+    "setting": "unit_tests_enabled=true",
+    "reason": "no switch to skip the unit tests",
+    "source": "gorgon.yml:12"
+  }
+]

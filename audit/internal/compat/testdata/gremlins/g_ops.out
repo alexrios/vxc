@@ -1,0 +1,15 @@
+Starting...
+go: no module dependencies to download
+Gathering coverage... done in 313.322425ms
+       LIVED INVERT_NEGATIVES at calc.go:22:9 [calc.go:Neg:INVERT_NEGATIVES#1]
+ NOT COVERED ARITHMETIC_BASE at calc.go:31:11 [calc.go:Untested:ARITHMETIC_BASE#1]
+       LIVED INCREMENT_DECREMENT at calc.go:26:3 [calc.go:Count:INCREMENT_DECREMENT#1]
+      KILLED CONDITIONALS_NEGATION at calc.go:4:7 [calc.go:Clamp:CONDITIONALS_NEGATION#1]
+      KILLED CONDITIONALS_NEGATION at calc.go:7:7 [calc.go:Clamp:CONDITIONALS_NEGATION#2]
+
+Mutation testing completed in 341 milliseconds 137 microseconds
+Killed: 2, Lived: 2, Not covered: 1
+Timed out: 0, Not viable: 0, Skipped: 0, Errored: 0
+Test efficacy: 50.00%
+Mutator coverage: 80.00%
+exit=0

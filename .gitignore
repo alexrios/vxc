@@ -11,3 +11,4 @@
 
 /docs/site/content/partials/
 /docs/benchmarks/index.html
+!/audit/internal/compat/testdata/**/*.out
