@@ -4,9 +4,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/versatile-sh/vxc/test/app"
 )
 
 var vxlintBinary = sync.OnceValues(func() (string, error) {
@@ -150,5 +153,16 @@ func TestTheVxlintVetEngineNeedsVxlintAndTheNativeBuild(t *testing.T) {
 	code, _, errOut := run(t, dir, "-all", "-build", "native", "-vet-engine", "vxlint", "-cache", t.TempDir())
 	if code == 0 || !strings.Contains(errOut, "needs the vxlint binary") || !strings.Contains(errOut, "go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest") {
 		t.Fatalf("code %d err %q", code, errOut)
+	}
+}
+
+func TestTheVxlintBuiltFromThisCommitReportsTheVetProtocolOfVxtest(t *testing.T) {
+	exe, err := vxlintBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec.CommandContext(t.Context(), exe, "-vet-protocol").Output()
+	if got := strings.TrimSpace(string(out)); err != nil || got != strconv.Itoa(app.VetProtocolForTests) {
+		t.Fatalf("vxlint reports vet protocol %q (%v), vxtest expects %d", got, err, app.VetProtocolForTests)
 	}
 }
