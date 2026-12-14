@@ -26,6 +26,12 @@
     },
     "granular": {
       "properties": {
+        "auto": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "build": {
           "items": {
             "type": "string"
@@ -34,6 +40,12 @@
         },
         "changed_decls": {
           "type": "integer"
+        },
+        "learned": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
         },
         "skipped": {
           "type": "string"

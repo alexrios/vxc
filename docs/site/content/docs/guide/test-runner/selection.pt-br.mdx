@@ -47,16 +47,22 @@ example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.
 
 ## Campos do JSON
 
-`base`, `rev`, `warning` (por que voltou a todos os pacotes), `cost` (tempo registrado dos selecionados e de todos), e `result`: `all`, `why`, `selected` (pacote, `trigger`), `exec`, `total`, `files`. Com `--granularity test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`.
+`base`, `rev`, `warning` (por que voltou a todos os pacotes), `cost` (tempo registrado dos selecionados e de todos), e `result`: `all`, `why`, `selected` (pacote, `trigger`), `exec`, `total`, `files`. Com `--granularity auto` ou `test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`, `auto` (por que cada pacote foi reduzido ou rodou inteiro).
 
 {/* i18n-section:5bced1a6012a */}
 
 ## Granularidade de teste
 
-`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada, e os roda com um `-run` ancorado. O padrão, `package`, roda todos os testes de um pacote selecionado.
+Um pacote selecionado é reduzido aos testes cujo grafo de chamadas alcança uma declaração alterada, que rodam com um `-run` ancorado. `--granularity auto` (opcional; o padrão é `package`) só faz isso onde compensa: quando o tempo registrado dos pacotes selecionados passa de quatro vezes o custo medido da análise, e em cada pacote só se os testes pulados foram registrados com tempo; um pacote sem execução registrada, ou cuja redução economizaria quase nada, roda inteiro, e `-explain` diz por quê. `--granularity test` sempre reduz; `--granularity package` roda todos os testes de um pacote selecionado, como o `go test`.
 
 O vxtest calcula o hash de cada declaração de nível superior dos arquivos alterados na base e no head, faz a checagem de tipos do repositório e monta um grafo de chamadas. Um teste roda quando alcança uma declaração alterada, ou quando um inicializador ou o `TestMain` do seu binário a alcança. Um pacote cujos testes todos não alcançam é só compilado com seus testes e verificado pelo vet (`go test -run '^()$'`), então uma quebra ainda falha.
 
 O que ele não consegue enxergar amplia para o pacote inteiro: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, código gerado, imports com ponto e em branco, escritas de estado, e diretivas ou comentários de `Example` alterados. `-run`, `-skip`, `-bench`, `-fuzz` e `-list` mantêm a seleção por pacote.
 
 Limites e a execução completa: [Segurança](/docs/guide/test-runner/safety).
+
+## Cobertura aprendida
+
+`vxtest -learn` roda cada teste de nível superior de uma árvore limpa sozinho, compilado com cobertura, e guarda as linhas que cada um executou, com a árvore do git e as flags do `go test` (`-tags`, `-short`) como chave. Quando uma execução posterior compara com essa árvore, com `--granularity test` ou `auto`, e toda declaração alterada é o corpo de uma função existente em arquivo que não é de teste, um teste que o grafo de chamadas seleciona só por essas funções roda apenas se executou uma delas. Um teste que falhou, foi pulado ou estourou o tempo sozinho, um teste sem entrada, um teste que alcança a criação de um processo (`go build`, `os.Executable`, processo auxiliar), uma assinatura, tipo, variável, `init`, `TestMain`, diretiva ou arquivo não Go alterado, uma função sem bloco de cobertura, ou um mapa aprendido em outra árvore ou com outras flags mantém o plano do grafo de chamadas. Arquivos de teste alterados são mantidos pelo grafo de chamadas.
+
+`-learn` também registra quanto a seleção custa neste repositório e que fração dos testes aprendidos uma mudança típica em um arquivo deixa pular. Antes de analisar, `--granularity test` compara o tempo gravado dos pacotes selecionados, multiplicado por essa fração, com o custo, e roda os pacotes inteiros quando a análise custaria mais do que pode economizar. Cada seleção atualiza a fração, e cada análise pulada a aproxima do valor inicial, então um repositório cujas mudanças voltam a pular testes é analisado de novo. Um pacote sem execução gravada é sempre analisado. `VXTEST_GUARD=off` desliga a comparação.
