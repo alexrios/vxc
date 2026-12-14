@@ -37,7 +37,7 @@ func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t *testing.T)
 	write(t, dir, nativeFailureFixture)
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "failing builds")
-	log := goShim(t)
+	log := goShim(t, dir)
 	for _, patterns := range [][]string{{"./inner", "./good"}, {"./uses1", "./uses2", "./good"}, {"./inner", "./uses1", "./good"}} {
 		for _, extra := range [][]string{nil, {"-json"}} {
 			if slices.Contains(patterns, "./uses1") && slices.Contains(patterns, "./inner") && extra != nil {
