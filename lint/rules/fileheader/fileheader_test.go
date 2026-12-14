@@ -211,3 +211,33 @@ func TestYearOptionFixesTheYear(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+func TestUnknownValuesAsGolangciLint(t *testing.T) {
+	values := func(c map[string]string, r map[string]string) fileheader.Values {
+		return fileheader.Values{Const: c, Regexp: r}
+	}
+	for _, c := range []struct {
+		name string
+		o    fileheader.Options
+		src  string
+		want string
+	}{
+		{"unknown placeholder", fileheader.Options{Template: "MY {{title}}"}, "/*MY TITLE.*/\npackage p\n", "1:1: Template has unknown value: title"},
+		{"unknown placeholder under a line comment", fileheader.Options{Template: "MY {{title}}"}, "// MY TITLE.\npackage p\n", ""},
+		{"unknown placeholder at file start", fileheader.Options{Template: "MY {{title}}"}, "\n\n/*MY TITLE.*/\npackage p\n", "1:1: Template has unknown value: title"},
+		{"empty placeholder", fileheader.Options{Template: "A {{ }} B"}, "/*A x B*/\npackage p\n", "1:1: Template has unknown value:"},
+		{"unclosed placeholder", fileheader.Options{Template: "A {{YEAR open"}, "/*A zz*/\npackage p\n", "1:1: Template has unknown value: year open"},
+		{"mismatch before the placeholder", fileheader.Options{Template: "AB {{title}}"}, "/*AC*/\npackage p\n", "1:3: Actual: C\nExpected:B {{title}}"},
+		{"value naming an unknown value", fileheader.Options{Template: "A", Values: values(map[string]string{"c": "x {{ nope }}"}, nil)}, "/*A*/\npackage p\n", "1:1: unknown value name nope"},
+		{"nested unknown value", fileheader.Options{Template: "{{b}}", Values: values(map[string]string{"b": "x {{ c }}", "c": "{{ Missing }}"}, nil)}, "/*x*/\npackage p\n", "1:1: unknown value name missing"},
+		{"value with no ending", fileheader.Options{Template: "A", Values: values(nil, map[string]string{"c": "x {{ nope"})}, "/*A*/\npackage p\n", "1:1: missed value ending"},
+		{"value error with no header", fileheader.Options{Template: "A", Values: values(map[string]string{"c": "{{ nope }}"}, nil)}, "package p\n", "1:1: unknown value name nope"},
+		{"value error under a line comment", fileheader.Options{Template: "A", Values: values(map[string]string{"c": "{{ nope }}"}, nil)}, "// A\npackage p\n", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			if got := check(t, c.o, c.src); got != c.want {
+				t.Fatalf("got %q, want %q", got, c.want)
+			}
+		})
+	}
+}

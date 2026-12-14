@@ -54,3 +54,20 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-maxlen/maxlen.go:5:1: File is not properly formatted (golines)
+var X = fmt.Sprintf("%s %s", "aaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbb")
+^
+1 issues:
+* golines: 1
+-- @defaults/fmt/x-maxlen/maxlen.go --
+package maxlen
+
+import "fmt"
+
+var X = fmt.Sprintf(
+	"%s %s",
+	"aaaaaaaaaaaaaaaaaaaa",
+	"bbbbbbbbbbbbbbbbbbbb",
+)

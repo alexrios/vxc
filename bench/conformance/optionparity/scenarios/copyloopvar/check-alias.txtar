@@ -1,0 +1,114 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity copyloopvar
+summary: copyloopvar check-alias is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [copyloopvar]
+  settings:
+    copyloopvar:
+      check-alias: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-copyloopvar/copyloopvar.go --
+//go:build go1.22
+
+//golangcitest:args -Ecopyloopvar
+package testdata
+
+import "fmt"
+
+func copyloopvarCase1() {
+	slice := []int{1, 2, 3}
+	fns := make([]func(), 0, len(slice)*2)
+	for i, v := range slice {
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		fns = append(fns, func() {
+			fmt.Println(i)
+		})
+		v := v // want `The copy of the 'for' variable "v" can be deleted \(Go 1\.22\+\)`
+		fns = append(fns, func() {
+			fmt.Println(v)
+		})
+		_v := v
+		_ = _v
+	}
+	for _, fn := range fns {
+		fn()
+	}
+}
+
+func copyloopvarCase2() {
+	loopCount := 3
+	fns := make([]func(), 0, loopCount)
+	for i := 1; i <= loopCount; i++ {
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		fns = append(fns, func() {
+			fmt.Println(i)
+		})
+	}
+	for _, fn := range fns {
+		fn()
+	}
+}
+-- @recorded --
+exit: 1
+up-copyloopvar/copyloopvar.go:12:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:16:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		v := v // want `The copy of the 'for' variable "v" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:20:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		_v := v
+		^
+up-copyloopvar/copyloopvar.go:32:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+4 issues:
+* copyloopvar: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [copyloopvar]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-copyloopvar/copyloopvar.go:12:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:16:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		v := v // want `The copy of the 'for' variable "v" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:32:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+3 issues:
+* copyloopvar: 3
+-- @defaults --
+exit: 1
+up-copyloopvar/copyloopvar.go:12:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:16:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		v := v // want `The copy of the 'for' variable "v" can be deleted \(Go 1\.22\+\)`
+		^
+up-copyloopvar/copyloopvar.go:20:3: The copy of the 'for' variable "v" can be deleted (Go 1.22+) (copyloopvar)
+		_v := v
+		^
+up-copyloopvar/copyloopvar.go:32:3: The copy of the 'for' variable "i" can be deleted (Go 1.22+) (copyloopvar)
+		i := i // want `The copy of the 'for' variable "i" can be deleted \(Go 1\.22\+\)`
+		^
+4 issues:
+* copyloopvar: 4

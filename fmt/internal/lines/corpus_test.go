@@ -51,10 +51,10 @@ func compareOne(t *testing.T, path string, src, want []byte, same, errs *int, to
 	switch {
 	case err != nil:
 		*errs++
-		t.Logf("error: %s: %v", path, err)
+		t.Errorf("error where golines formats: %s: %v", path, err)
 	case bytes.Equal(got, want):
 		*same++
-	case testing.Verbose():
-		t.Logf("differs: %s", path)
+	default:
+		t.Errorf("differs from golines v0.16.0: %s", path)
 	}
 }

@@ -1,0 +1,70 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity tagalign
+summary: tagalign order[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagalign]
+  settings:
+    tagalign:
+      order:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-tagalign_strict/tagalign_strict.go --
+//golangcitest:args -Etagalign
+//golangcitest:config_path testdata/tagalign_strict.yml
+package testdata
+
+import "time"
+
+type TagAlignExampleStrictKO struct {
+	Foo    time.Time `json:"foo,omitempty" validate:"required" zip:"foo"`                                                       // want `                     json:"foo,omitempty"    validate:"required"                            zip:"foo"`
+	FooBar struct{}  `gorm:"column:fooBar" validate:"required" zip:"fooBar" xml:"fooBar" json:"fooBar,omitempty" yaml:"fooBar"` // want `gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar"`
+}
+-- @recorded --
+exit: 1
+up-tagalign_strict/tagalign_strict.go:8:19: tag is not aligned, should be: json:"foo,omitempty" validate:"required"     zip:"foo" (tagalign)
+	Foo    time.Time `json:"foo,omitempty" validate:"required" zip:"foo"`                                                       // want `                     json:"foo,omitempty"    validate:"required"                            zip:"foo"`
+	                 ^
+up-tagalign_strict/tagalign_strict.go:9:19: tag is not aligned, should be: gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar" (tagalign)
+	FooBar struct{}  `gorm:"column:fooBar" validate:"required" zip:"fooBar" xml:"fooBar" json:"fooBar,omitempty" yaml:"fooBar"` // want `gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar"`
+	                 ^
+2 issues:
+* tagalign: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [tagalign]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-tagalign_strict/tagalign_strict.go:8:19: tag is not aligned, should be: json:"foo,omitempty" validate:"required"     zip:"foo" (tagalign)
+	Foo    time.Time `json:"foo,omitempty" validate:"required" zip:"foo"`                                                       // want `                     json:"foo,omitempty"    validate:"required"                            zip:"foo"`
+	                 ^
+up-tagalign_strict/tagalign_strict.go:9:19: tag is not aligned, should be: gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar" (tagalign)
+	FooBar struct{}  `gorm:"column:fooBar" validate:"required" zip:"fooBar" xml:"fooBar" json:"fooBar,omitempty" yaml:"fooBar"` // want `gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar"`
+	                 ^
+2 issues:
+* tagalign: 2
+-- @defaults --
+exit: 1
+up-tagalign_strict/tagalign_strict.go:8:19: tag is not aligned, should be: json:"foo,omitempty" validate:"required"     zip:"foo" (tagalign)
+	Foo    time.Time `json:"foo,omitempty" validate:"required" zip:"foo"`                                                       // want `                     json:"foo,omitempty"    validate:"required"                            zip:"foo"`
+	                 ^
+up-tagalign_strict/tagalign_strict.go:9:19: tag is not aligned, should be: gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar" (tagalign)
+	FooBar struct{}  `gorm:"column:fooBar" validate:"required" zip:"fooBar" xml:"fooBar" json:"fooBar,omitempty" yaml:"fooBar"` // want `gorm:"column:fooBar" json:"fooBar,omitempty" validate:"required" xml:"fooBar" yaml:"fooBar" zip:"fooBar"`
+	                 ^
+2 issues:
+* tagalign: 2

@@ -1,0 +1,1 @@
+importas f/f.go:3:8..45: "import \"fmt\" has alias \"no_alias_in_config\" which is not part of config" category="" url="" fix "remove alias" [f/f.go:3:8..45 -> "\"fmt\""] [f/f.go:6:2..162 -> "fmt"]

@@ -41,6 +41,9 @@ var profiles = []profile{
 	{"all", "gofmt, gofumpt, goimports, gci"},
 	{"golines", "golines"},
 	{"all-golines", "gofmt, gofumpt, goimports, gci, golines"},
+	{"swaggo", "swaggo"},
+	{"swaggo-goimports", "goimports, swaggo"},
+	{"swaggo-gofmt-goimports", "gofmt, goimports, swaggo"},
 }
 
 type row struct {
@@ -227,6 +230,14 @@ func reference(t *testing.T, tools, dir string, files []string, enable string) {
 	t.Helper()
 	tool := func(n string) string { return filepath.Join(tools, n) }
 	on := func(n string) bool { return strings.Contains(enable, n) }
+	if on("swaggo") {
+		cfg := filepath.Join(t.TempDir(), "golangci.yml")
+		if err := os.WriteFile(cfg, []byte("version: \"2\"\nformatters:\n  enable: ["+enable+"]\n  exclusions:\n    generated: disable\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		batch(t, dir, files, "golangci-lint", "fmt", "-c", cfg)
+		return
+	}
 	if on("gofmt") {
 		batch(t, dir, files, "gofmt", "-s", "-w")
 	}

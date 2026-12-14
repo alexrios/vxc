@@ -14,8 +14,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
-	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
+	goversion "github.com/versatile-sh/vxc/lint/internal/goversion"
 	"golang.org/x/mod/modfile"
 	"golang.org/x/sync/errgroup"
 )
@@ -253,11 +254,13 @@ func addInvalidFileFailure(filename, errStr string, failures chan Failure) {
 //	corrupted.go:10:4: expected '}', found 'EOF
 //
 // The first group matches the line, and the second group matches the column.
-var errPosRegexp = regexp.MustCompile(`.*:(\d*):(\d*):.*$`)
+var errPosRegexp = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`.*:(\d*):(\d*):.*$`)
+})
 
 // getPositionInvalidFile gets the position of the error in an invalid file.
 func getPositionInvalidFile(filename, s string) FailurePosition {
-	pos := errPosRegexp.FindStringSubmatch(s)
+	pos := errPosRegexp().FindStringSubmatch(s)
 	if len(pos) < 3 {
 		return FailurePosition{}
 	}

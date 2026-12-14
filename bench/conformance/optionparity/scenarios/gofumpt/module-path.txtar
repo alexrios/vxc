@@ -57,3 +57,20 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-std/std.go:4:1: File is not properly formatted (gofumpt)
+	"encoding/json"
+^
+1 issues:
+* gofumpt: 1
+-- @defaults/fmt/x-std/std.go --
+package std
+
+import (
+	"fmt"
+
+	"encoding/json"
+)
+
+var _ = fmt.Sprint(json.Valid(nil))

@@ -49,3 +49,6 @@ x-nstylecheck/n.go:4:11: directive `//nolint:stylecheck` should provide explanat
 * nolintlint: 1
 -- @base/stderr --
 level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: stylecheck"
+-- @defaults --
+exit: 0
+0 issues.

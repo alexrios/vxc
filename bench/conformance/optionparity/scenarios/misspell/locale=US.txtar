@@ -44,3 +44,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-british/british.go:3:4: `Colour` is a misspelling of `Color` (misspell)
+// Colour is a British spelling.
+   ^
+x-british/british.go:4:5: `Colour` is a misspelling of `Color` (misspell)
+var Colour = 1
+    ^
+2 issues:
+* misspell: 2

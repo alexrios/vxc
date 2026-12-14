@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/migrate"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func TestGolangciSeverityFollowsSeverityProcessor(t *testing.T) {
@@ -35,5 +36,18 @@ func TestGolangciSeverityFollowsSeverityProcessor(t *testing.T) {
 				t.Fatalf("severity %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestReviveSeverityInheritsAndOverrides(t *testing.T) {
+	severity := reviveSeverity(typedapi.ReviveSettings{
+		Severity:   "error",
+		Rules:      []typedapi.ReviveRule{{Name: "exported", Severity: "warning"}, {Name: "unused-parameter"}},
+		Directives: []typedapi.ReviveDirective{{Name: "specify-disable-reason", Severity: "warning"}},
+	})
+	for rule, want := range map[string]string{"exported": "warning", "unused-parameter": "error", "specify-disable-reason": "warning", "package-comments": "error"} {
+		if got := severity(rule + ": text"); got != want {
+			t.Errorf("%s severity %q, want %q", rule, got, want)
+		}
 	}
 }

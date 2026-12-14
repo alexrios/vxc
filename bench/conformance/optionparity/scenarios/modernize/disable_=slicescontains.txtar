@@ -48,3 +48,6 @@ x-slicescontains/slicescontains.go:4:2: slicescontains: Loop can be simplified u
 	^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

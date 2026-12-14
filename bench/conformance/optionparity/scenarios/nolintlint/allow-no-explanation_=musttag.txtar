@@ -47,3 +47,6 @@ x-nmusttag/n.go:4:11: directive `//nolint:musttag` should provide explanation su
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

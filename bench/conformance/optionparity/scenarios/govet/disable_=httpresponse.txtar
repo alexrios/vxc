@@ -1,0 +1,84 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=httpresponse is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - httpresponse
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-web/web.go --
+package web
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+)
+
+func web(h string, mux *http.ServeMux) {
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	mux.Handle("GET /items/{id}", nil)
+	resp, err := http.Get(h)
+	defer resp.Body.Close()
+	if err != nil {
+		panic(err)
+	}
+}
+-- @recorded --
+exit: 1
+x-web/web.go:10:30: hostport: address format "%s:%d" does not work with IPv6 (govet)
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	                            ^
+x-web/web.go:11:13: httpmux: possible enhanced ServeMux pattern used with Go version before 1.22 (update go.mod file?) (govet)
+	mux.Handle("GET /items/{id}", nil)
+	           ^
+2 issues:
+* govet: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-web/web.go:10:30: hostport: address format "%s:%d" does not work with IPv6 (govet)
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	                            ^
+x-web/web.go:11:13: httpmux: possible enhanced ServeMux pattern used with Go version before 1.22 (update go.mod file?) (govet)
+	mux.Handle("GET /items/{id}", nil)
+	           ^
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+3 issues:
+* govet: 3
+-- @defaults --
+exit: 1
+x-web/web.go:10:30: hostport: address format "%s:%d" does not work with IPv6 (govet)
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	                            ^
+x-web/web.go:11:13: httpmux: possible enhanced ServeMux pattern used with Go version before 1.22 (update go.mod file?) (govet)
+	mux.Handle("GET /items/{id}", nil)
+	           ^
+2 issues:
+* govet: 2

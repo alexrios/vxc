@@ -544,3 +544,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-erroris/a.go:12:2: formatter: do not use non-string value as first element (msg) of msgAndArgs (testifylint)
+	assert.Error(t, err, io.EOF)
+	^
+1 issues:
+* testifylint: 1

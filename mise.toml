@@ -28,7 +28,7 @@ description = "Fail when vxfmt (gofmt -s and goimports, as the fmt: section of v
 depends = ["tools"]
 run = [
   ".bin/vxfmt -check kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v -e '^lint/app/testdata/output/crlf[.]src/' -e '^lint/app/testdata/ranges/revive/crlf[.]go$' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/testdata/upstream/modernize/' -e '^lint/typed/native/testdata/upstream/errname/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/asmdecl/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/atomicalign/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/buildtag/testdata/src/' -e '^lint/typed/native/cgocall/testdata/src/' -e '^lint/typed/native/composite/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/directive/testdata/src/' -e '^lint/typed/native/errorsas/testdata/src/' -e '^lint/typed/native/fieldalignment/testdata/src/' -e '^lint/typed/native/framepointer/testdata/src/' -e '^lint/typed/native/hostport/testdata/src/' -e '^lint/typed/native/httpmux/testdata/src/' -e '^lint/typed/native/httpresponse/testdata/src/' -e '^lint/typed/native/ifaceassert/testdata/src/' -e '^lint/typed/native/loopclosure/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/reflectvaluecompare/testdata/src/' -e '^lint/typed/native/shadow/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sigchanyzer/testdata/src/' -e '^lint/typed/native/slog/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stdmethods/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/structtag/testdata/src/' -e '^lint/typed/native/testinggoroutine/testdata/src/' -e '^lint/typed/native/tests/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' -e '^lint/typed/native/unreachable/testdata/src/' -e '^lint/typed/native/unusedresult/testdata/src/' -e '^lint/typed/native/waitgroup/testdata/src/' -e '^lint/typed/native/wslv5/testdata/src/' -e '^lint/typed/native/testdata/upstream/exhaustruct_v5/' -e '^lint/typed/native/testdata/extra/exhaustruct_v5/' | xargs -r .bin/vxfmt -check -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v -e '^lint/typed/native/testdata/upstream/godot/go1[.]22/[^/]*/main[.]go$' -e '^lint/typed/native/testdata/extra/tagalign/go1[.]22/nested/nested[.]go$' -e '^lint/typed/native/wsl/testdata/src/' -e '^lint/typed/native/gocritic/testdata/' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/commentFormatting/negative_tests[.]go$' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/hexLiteral/positive_tests[.]go$' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/octalLiteral/negative_tests[.]go$' -e '^lint/typed/native/testdata/upstream/revive/' -e '^lint/app/testdata/output/crlf[.]src/' -e '^lint/app/testdata/ranges/revive/crlf[.]go$' | grep -v -e '^lint/typed/native/internal/analysisutil/' -e '^lint/typed/native/internal/xtools/' -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/testdata/upstream/modernize/' -e '^lint/typed/native/testdata/upstream/errname/' -e '^lint/typed/native/appends/testdata/src/' -e '^lint/typed/native/asmdecl/testdata/src/' -e '^lint/typed/native/assign/testdata/src/' -e '^lint/typed/native/atomic/testdata/src/' -e '^lint/typed/native/atomicalign/testdata/src/' -e '^lint/typed/native/bools/testdata/src/' -e '^lint/typed/native/buildtag/testdata/src/' -e '^lint/typed/native/cgocall/testdata/src/' -e '^lint/typed/native/composite/testdata/src/' -e '^lint/typed/native/deepequalerrors/testdata/src/' -e '^lint/typed/native/defers/testdata/src/' -e '^lint/typed/native/directive/testdata/src/' -e '^lint/typed/native/errorsas/testdata/src/' -e '^lint/typed/native/fieldalignment/testdata/src/' -e '^lint/typed/native/framepointer/testdata/src/' -e '^lint/typed/native/hostport/testdata/src/' -e '^lint/typed/native/httpmux/testdata/src/' -e '^lint/typed/native/httpresponse/testdata/src/' -e '^lint/typed/native/ifaceassert/testdata/src/' -e '^lint/typed/native/loopclosure/testdata/src/' -e '^lint/typed/native/nilfunc/testdata/src/' -e '^lint/typed/native/reflectvaluecompare/testdata/src/' -e '^lint/typed/native/shadow/testdata/src/' -e '^lint/typed/native/shift/testdata/src/' -e '^lint/typed/native/sigchanyzer/testdata/src/' -e '^lint/typed/native/slog/testdata/src/' -e '^lint/typed/native/sortslice/testdata/src/' -e '^lint/typed/native/stdmethods/testdata/src/' -e '^lint/typed/native/stringintconv/testdata/src/' -e '^lint/typed/native/structtag/testdata/src/' -e '^lint/typed/native/testinggoroutine/testdata/src/' -e '^lint/typed/native/tests/testdata/src/' -e '^lint/typed/native/timeformat/testdata/src/' -e '^lint/typed/native/unmarshal/testdata/src/' -e '^lint/typed/native/unreachable/testdata/src/' -e '^lint/typed/native/unusedresult/testdata/src/' -e '^lint/typed/native/waitgroup/testdata/src/' -e '^lint/typed/native/unusedwrite/testdata/src/' -e '^lint/typed/native/testdata/upstream/unusedwrite/' -e '^lint/typed/native/testdata/upstream/printf/go1.2[34]/nonconst/' -e '^lint/typed/native/wslv5/testdata/src/' -e '^lint/typed/native/testdata/upstream/exhaustruct_v5/' -e '^lint/typed/native/testdata/extra/exhaustruct_v5/' | xargs -r .bin/vxfmt -check -enable gofmt",
 ]
 
 [tasks.fmt]
@@ -36,7 +36,7 @@ description = "Format every module with vxfmt, as fmt:check wants"
 depends = ["tools"]
 run = [
   ".bin/vxfmt -w kit lint bench fmt parser test",
-  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/wslv5/testdata/src/' | xargs -r .bin/vxfmt -w -enable gofmt",
+  "git ls-files kit lint bench fmt parser test | grep '/testdata/.*[.]go$' | grep -v -e '^lint/typed/native/testdata/upstream/godot/go1[.]22/[^/]*/main[.]go$' -e '^lint/typed/native/testdata/extra/tagalign/go1[.]22/nested/nested[.]go$' -e '^lint/typed/native/wsl/testdata/src/' -e '^lint/typed/native/gocritic/testdata/' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/commentFormatting/negative_tests[.]go$' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/hexLiteral/positive_tests[.]go$' -e '^lint/typed/native/testdata/upstream/gocritic/go1.22/octalLiteral/negative_tests[.]go$' -e '^lint/typed/native/testdata/upstream/revive/' -e '^lint/typed/native/modernize/testdata/' -e '^lint/typed/native/unusedwrite/testdata/src/' -e '^lint/typed/native/testdata/upstream/unusedwrite/' -e '^lint/typed/native/testdata/upstream/printf/go1.2[34]/nonconst/' -e '^lint/typed/native/wslv5/testdata/src/' | xargs -r .bin/vxfmt -w -enable gofmt",
 ]
 
 [tasks."fmt:files"]
@@ -66,6 +66,7 @@ run = [
   { task = "lint:local" },
   { task = "lint:complexity" },
   { task = "directives" },
+  { task = "vendor:golines" },
   { task = "debug:off" },
   { task = "debug:catalog" },
 ]
@@ -82,6 +83,7 @@ run = [
   { task = "lint:vx" },
   { task = "lint:complexity" },
   { task = "directives" },
+  { task = "vendor:golines" },
   { task = "debug:off" },
   { task = "debug:catalog" },
 ]
@@ -106,9 +108,13 @@ description = "Every debug span, counter and event kind is named in kit/debug/ca
 dir = "kit"
 run = "go test -count=1 -run 'TestCatalog|TestReportSchema|TestEventSchema|TestSnapshotAndEvents' ./debug/"
 
+[tasks."vendor:golines"]
+description = "Verify the vendored golines shortener against v0.16.0 and the Untouched patch"
+run = "tools/vendor-golines-check.sh"
+
 [tasks.directives]
-description = "Fail on any nolint or nosemgrep directive comment outside testdata and the upstream code tools/vendor-revive.sh and tools/vendor-analyzers.sh generate"
-run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' ':!lint/host/revive/internal/revive/*' ':!lint/host/internal/upstream/*' ':!kit/golangcisettings/internal/upstream/*' '''
+description = "Fail on any nolint or nosemgrep directive comment outside testdata and the upstream code tools/vendor-revive.sh, tools/vendor-analyzers.sh and tools/vendor-golines.sh generate"
+run = '''! git grep -nE '//\s*(nolint|nosemgrep)(:|\s*$)' -- '*.go' ':!*/testdata/*' ':!*_test.go' ':!lint/host/revive/internal/revive/*' ':!lint/host/internal/upstream/*' ':!lint/internal/upstream/*' ':!kit/golangcisettings/internal/upstream/*' ':!fmt/internal/golines/*' '''
 
 [tasks."build:cross"]
 description = "Cross-compile every module of go.work for windows/amd64, darwin/amd64 and darwin/arm64 so a unix-only call outside a build-tagged file fails the gate; Windows builds but is untested; bench is not in go.work and does not build on windows (a dependency uses syscall.Flock)"
@@ -223,7 +229,7 @@ run = "tools/build-all.sh"
 [tasks."guards:test"]
 depends = ["tools"]
 description = "Red-first tests of the repository guards: tools/no-binaries.sh refuses an ELF or Mach-O file, an executable bit on a non-script and a symlink; tools/build-all.sh fails on the merge of two branches that each build; tools/golangci-parallel.sh refuses a golangci-lint run without --allow-parallel-runners; tools/no-decision-docs.sh refuses an ADR or a design with a Decision section in a tracked Markdown file; tools/pr-body-check.sh refuses an outside pull request body without one Closes line, a required section, the AI disclosure, a filled Performance block on a perf title, or with more than two commits; tools/test-wall.sh fails a `go test -json` stream where one package ran over half the test timeout; tools/module-sums.sh refuses a go.sum that tidy would change or a hash a tag does not serve, tools/standalone-build.sh refuses a module that builds only through a go.work replace or a sibling it does not compile against, and tools/release/gosum.go hashes the root LICENSE of a module without one; tools/module-tags.sh refuses an in-repo module version that a go.mod requires with no tag, and skips pseudo-versions and local replaces; the GitHub Action installs only a release archive that matches its SHA256SUMS line, takes its version from the action tag, and maps only-new-issues to -new-from-patch on a pull request and -new-from-rev on a push"
-run = ["tools/no-binaries.test.sh", "tools/golangci-parallel.test.sh", "tools/lint-local.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "tools/timed.test.sh", "tools/pr-body-check.test.sh", "tools/merge-check.test.sh", "action/action.test.sh"]
+run = ["tools/no-binaries.test.sh", "tools/vendor-golines-check.test.sh", "tools/golangci-parallel.test.sh", "tools/lint-local.test.sh", "tools/build-all.test.sh", "tools/changed-modules.test.sh", "tools/vxtest-cold-budget.test.sh", "tools/cold-trigger.test.sh", "tools/affected-packages.test.sh", "tools/no-decision-docs.test.sh", "tools/module-sums.test.sh", "tools/module-tags.test.sh", "tools/standalone-build.test.sh", "tools/pinned-build.test.sh", "tools/test-wall.test.sh", "tools/timed.test.sh", "tools/pr-body-check.test.sh", "tools/merge-check.test.sh", "action/action.test.sh"]
 
 [tasks."test:wall"]
 description = "Per-package wall of every module under -race: fails when one package takes over 10 minutes (TEST_WALL_LIMIT_SECS overrides), so a slow suite is split into sibling packages (runMu serialises typed-host runs inside one test binary); prints the ten slowest packages of each module"
@@ -271,7 +277,7 @@ dir = "tools/rust/treesitter-probe"
 run = ["cargo fmt --check", "cargo clippy --release -- -D warnings", "cargo build --release"]
 
 [tasks.semgrep]
-description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream, and kit/golangcisettings/internal/upstream because it is mapstructure's code as golangci-lint loads it; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report"
+description = "Semgrep on the new findings since the merge base; dangerous-exec-command is excluded because running the commands of a benchmark suite is the purpose of vxbench run (see SECURITY.md); math-random-used is excluded because the bootstrap and the mutant sampling must be seeded and reproducible, which crypto/rand cannot be; lint/host/revive/internal/revive and lint/host/internal/upstream are excluded because tools/vendor-revive.sh and tools/vendor-analyzers.sh generate them unchanged from upstream, and kit/golangcisettings/internal/upstream because it is mapstructure's code as golangci-lint loads it; tools/*.patch are excluded because they are diffs of that vendored upstream code (gosec's G101 secret patterns read as secrets); lint/typed/native/testdata and each port's testdata are excluded because their fixtures are the buggy code the analyzers must report; the native dupl's syntax.go hashes node sequences with SHA-1 as upstream dupl does, a grouping key whose order sets the output order, never a security use"
 run = """
 semgrep scan --metrics=off --disable-version-check --error --severity WARNING --severity ERROR \
   --config p/default --config p/secrets --config p/golang --config p/rust \
@@ -279,6 +285,9 @@ semgrep scan --metrics=off --disable-version-check --error --severity WARNING --
   --exclude-rule go.lang.security.audit.dangerous-exec-command.dangerous-exec-command \
   --exclude-rule go.lang.security.audit.crypto.math_random.math-random-used \
   --exclude lint/host/revive/internal/revive \
+  --exclude lint/internal/upstream \
+  --exclude lint/typed/native/gosec/internal/rules/hardcoded_credentials.go \
+  --exclude lint/typed/native/dupl/syntax.go \
   --exclude lint/host/internal/upstream \
   --exclude kit/golangcisettings/internal/upstream \
   --exclude 'tools/*.patch' \

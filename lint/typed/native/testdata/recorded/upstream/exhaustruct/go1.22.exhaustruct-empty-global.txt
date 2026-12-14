@@ -1,0 +1,1 @@
+exhaustruct empty_global/empty_global.go:46:6..0: "empty_global.TestStruct is missing field B" category="" url=""

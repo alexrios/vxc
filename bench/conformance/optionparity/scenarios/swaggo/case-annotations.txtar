@@ -1,0 +1,87 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity swaggo
+summary: swaggo case annotations
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [swaggo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-api/api.go --
+package api
+
+// Get godoc
+// @Summary   Get one
+// @Param  id   path  int  true  "Item ID"
+// @Success 200 {object} string
+// @Router /items/{id} [get]
+func Get() {}
+-- @recorded --
+exit: 1
+x-api/api.go:3:1: File is not properly formatted (swaggo)
+// Get godoc
+^
+1 issues:
+* swaggo: 1
+-- @recorded/fmt/x-api/api.go --
+package api
+
+// Get godoc
+//
+//	@Summary	Get one
+//	@Param		id	path		int	true	"Item ID"
+//	@Success	200	{object}	string
+//	@Router		/items/{id} [get]
+func Get() {}
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+formatters:
+  enable: [swaggo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-api/api.go:3:1: File is not properly formatted (swaggo)
+// Get godoc
+^
+1 issues:
+* swaggo: 1
+-- @base/fmt/x-api/api.go --
+package api
+
+// Get godoc
+//
+//	@Summary	Get one
+//	@Param		id	path		int	true	"Item ID"
+//	@Success	200	{object}	string
+//	@Router		/items/{id} [get]
+func Get() {}
+-- @defaults --
+exit: 1
+x-api/api.go:3:1: File is not properly formatted (swaggo)
+// Get godoc
+^
+1 issues:
+* swaggo: 1
+-- @defaults/fmt/x-api/api.go --
+package api
+
+// Get godoc
+//
+//	@Summary	Get one
+//	@Param		id	path		int	true	"Item ID"
+//	@Success	200	{object}	string
+//	@Router		/items/{id} [get]
+func Get() {}

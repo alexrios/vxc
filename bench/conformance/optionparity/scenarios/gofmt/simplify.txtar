@@ -50,3 +50,6 @@ package simplify
 func F(s []int) []int {
 	return s[1:]
 }
+-- @defaults --
+exit: 0
+0 issues.

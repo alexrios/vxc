@@ -591,3 +591,25 @@ func (s *S) TestArgs(n int) {}
 ^
 5 issues:
 * testifylint: 5
+-- @defaults --
+exit: 1
+x-suites/a.go:21:2: suite-extra-assert-call: use an explicit s.Assert().True (testifylint)
+	s.True(b)
+	^
+x-suites/a.go:25:2: suite-broken-parallel: testify v1 does not support suite's parallel tests and subtests (testifylint)
+	s.T().Parallel()
+	^
+x-suites/a.go:26:2: suite-subtest-run: use s.Run to run subtest (testifylint)
+	s.T().Run("subtest", func(t *testing.T) {
+	^
+x-suites/a.go:27:3: suite-dont-use-pkg: use s.Equal (testifylint)
+		assert.Equal(s.T(), 1, 2)
+		^
+x-suites/a.go:31:1: suite-method-signature: test method should not have any arguments or returning values (testifylint)
+func (s *S) TestArgs(n int) {}
+^
+x-suites/a.go:34:2: suite-extra-assert-call: use an explicit s.Assert().Equal (testifylint)
+	s.Equal(1, 2)
+	^
+6 issues:
+* testifylint: 6

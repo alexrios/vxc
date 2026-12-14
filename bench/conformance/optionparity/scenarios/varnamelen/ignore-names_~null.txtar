@@ -70,3 +70,16 @@ x-shortnames/shortnames.go:8:2: variable name 'i' is too short for the scope of 
 	^
 3 issues:
 * varnamelen: 3
+-- @defaults --
+exit: 1
+x-shortnames/shortnames.go:6:2: variable name 'x' is too short for the scope of its usage (varnamelen)
+	x := 1
+	^
+x-shortnames/shortnames.go:7:2: variable name 'fn' is too short for the scope of its usage (varnamelen)
+	fn := func() {}
+	^
+x-shortnames/shortnames.go:8:2: variable name 'i' is too short for the scope of its usage (varnamelen)
+	i := 2
+	^
+3 issues:
+* varnamelen: 3

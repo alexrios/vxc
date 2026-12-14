@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=tests is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - tests
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-testing/main_test.go --
+package checks
+
+import "testing"
+
+func Testbad(t *testing.T) {
+	go func() { t.Fatal("oops") }()
+}
+
+func repeat(xs []int) {
+	for _, x := range xs {
+		go func() { print(x) }()
+	}
+}
+-- @recorded --
+exit: 1
+x-testing/main_test.go:5:6: tests: Testbad has malformed name: first letter after 'Test' must not be lowercase (govet)
+func Testbad(t *testing.T) {
+     ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-testing/main_test.go:5:6: tests: Testbad has malformed name: first letter after 'Test' must not be lowercase (govet)
+func Testbad(t *testing.T) {
+     ^
+1 issues:
+* govet: 1

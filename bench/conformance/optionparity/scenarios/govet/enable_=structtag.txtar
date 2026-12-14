@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=structtag is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - structtag
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nested/nested.go --
+package nested
+
+import "unsafe"
+
+type padded struct {
+	b bool
+	x int
+	c bool
+}
+type tagged struct {
+	Field int `json:abc`
+}
+
+func check(n int, a uintptr) {
+	if n > 0 {
+		n := 1
+		print(n)
+	}
+	print(n)
+	_ = unsafe.Pointer(a)
+	var p *int
+	print(*p)
+}
+-- @recorded --
+exit: 1
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+1 issues:
+* govet: 1

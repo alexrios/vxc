@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/go/analysis/passes/composite/composite.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/go/analysis/passes/composite/composite.go; DO NOT EDIT.
 
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -65,11 +65,11 @@ func run(pass *analysis.Pass) (any, error) {
 		if typ == nil {
 			continue
 		}
-		ts := typeparams.TypeSetOf(typ)
-		if ts.Len() == 0 {
+		terms, err := typeparams.NormalTerms(typ)
+		if err != nil || len(terms) == 0 {
 			continue
 		}
-		t := ts.Term(0).Type()
+		t := terms[0].Type()
 		strct, ok := typeparams.Deref(t).Underlying().(*types.Struct)
 		if !ok {
 			continue

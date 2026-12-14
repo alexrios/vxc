@@ -1,0 +1,138 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity nilnil
+summary: nilnil checked-types[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nilnil]
+  settings:
+    nilnil:
+      checked-types:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-nilnil_pointers_only/nilnil_pointers_only.go --
+//golangcitest:args -Enilnil
+//golangcitest:config_path testdata/nilnil_pointers_only.yml
+package testdata
+
+import "unsafe"
+
+type User struct{}
+
+func primitivePtr() (*int, error) {
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+}
+
+func structPtr() (*User, error) {
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+}
+
+func unsafePtr() (unsafe.Pointer, error) {
+	return nil, nil
+}
+
+func uintPtr0o() (uintptr, error) {
+	return 0o000, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+}
+
+func chBi() (chan int, error) {
+	return nil, nil
+}
+
+func fun() (func(), error) {
+	return nil, nil
+}
+
+func anyType() (any, error) {
+	return nil, nil
+}
+
+func m1() (map[int]int, error) {
+	return nil, nil
+}
+-- @recorded --
+exit: 1
+up-nilnil_pointers_only/nilnil_pointers_only.go:10:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:14:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:18:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:22:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return 0o000, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:26:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:30:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:34:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:38:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+8 issues:
+* nilnil: 8
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [nilnil]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-nilnil_pointers_only/nilnil_pointers_only.go:10:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:14:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:18:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:22:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return 0o000, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:26:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:30:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:34:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:38:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+8 issues:
+* nilnil: 8
+-- @defaults --
+exit: 1
+up-nilnil_pointers_only/nilnil_pointers_only.go:10:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:14:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil // want "return both a `nil` error and an invalid value: use a sentinel error instead"
+	^
+up-nilnil_pointers_only/nilnil_pointers_only.go:18:2: return both a `nil` error and an invalid value: use a sentinel error instead (nilnil)
+	return nil, nil
+	^
+3 issues:
+* nilnil: 3

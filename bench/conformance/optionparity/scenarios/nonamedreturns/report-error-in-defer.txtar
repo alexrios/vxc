@@ -45,3 +45,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-deferred/deferred.go:3:11: named return "err" with type "error" found (nonamedreturns)
+func F() (err error) {
+          ^
+1 issues:
+* nonamedreturns: 1

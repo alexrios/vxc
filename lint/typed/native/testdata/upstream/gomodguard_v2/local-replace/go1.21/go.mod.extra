@@ -1,0 +1,11 @@
+
+require (
+	github.com/loc/sib v1.0.0
+	github.com/loc/unused/sub v1.0.0
+	github.com/loc/ok v1.0.0
+)
+
+replace github.com/loc/sib => ./stub/github.com_loc_sib
+replace github.com/loc/unused/sub => ./stub/github.com_loc_unused_sub
+replace github.com/loc/ok => ./stub/github.com_loc_ok
+replace github.com/loc/unused => ./missing

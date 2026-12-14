@@ -622,3 +622,8 @@ repo-default_config-whitespace/trailing_whitespace.go:93:1: unnecessary whitespa
 ^
 47 issues:
 * wsl_v5: 47
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+5 issues:
+* wsl_v5: 5

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/analysis/intconv/intconv.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/analysis/intconv/intconv.go; DO NOT EDIT.
 
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -78,11 +78,14 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 	}
 
 	T := tname.Type()
+	ttypes, err := structuralTypes(T)
+	if err != nil {
+		return
+	}
+
 	var T0 types.Type
 
-	ttypes := typeparams.TypeSetOf(T)
-	for term := range ttypes.Terms() {
-		tt := term.Type()
+	for _, tt := range ttypes {
 		u, _ := tt.Underlying().(*types.Basic)
 		if u != nil && u.Kind() == types.String {
 			T0 = tt
@@ -96,12 +99,14 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 	}
 
 	V := info.TypeOf(arg)
-	vtypes := typeparams.TypeSetOf(V)
+	vtypes, err := structuralTypes(V)
+	if err != nil {
+		return
+	}
 
 	var V0 types.Type
 
-	for term := range vtypes.Terms() {
-		vt := term.Type()
+	for _, vt := range vtypes {
 		u, _ := vt.Underlying().(*types.Basic)
 		if u != nil && u.Info()&types.IsInteger != 0 {
 			switch u.Kind() {
@@ -119,8 +124,8 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 	}
 
 	convertibleToRune := true
-	for term := range vtypes.Terms() {
-		if !types.ConvertibleTo(term.Type(), types.Typ[types.Rune]) {
+	for _, t := range vtypes {
+		if !types.ConvertibleTo(t, types.Typ[types.Rune]) {
 			convertibleToRune = false
 			break
 		}
@@ -162,7 +167,7 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 			edit(arg.End(), end, ")"))
 	}
 
-	sprintfOK := ttypes.Len() == 1 && vtypes.Len() == 1 && types.NewMethodSet(V0).Len() == 0
+	sprintfOK := len(ttypes) == 1 && len(vtypes) == 1 && types.NewMethodSet(V0).Len() == 0
 
 	if runeIsExact(info, arg, vtypes) {
 		addFix("Convert a single rune to a string",
@@ -185,15 +190,15 @@ func Check(info *types.Info, curCall inspector.Cursor) (_ analysis.Diagnostic, o
 	return diag, true
 }
 
-func runeIsExact(info *types.Info, x ast.Expr, vtypes typeparams.TypeSet) bool {
+func runeIsExact(info *types.Info, x ast.Expr, vtypes []types.Type) bool {
 
 	if tv := info.Types[x]; tv.Value != nil {
 		v, exact := constant.Int64Val(constant.ToInt(tv.Value))
 		return exact && math.MinInt32 <= v && v <= math.MaxInt32
 	}
 
-	for under := range vtypes.UnderlyingTypes() {
-		u, ok := under.(*types.Basic)
+	for _, t := range vtypes {
+		u, ok := t.Underlying().(*types.Basic)
 		if !ok {
 			return false
 		}
@@ -219,4 +224,20 @@ func isUntypedConst(info *types.Info, x ast.Expr) bool {
 func is[T any](x any) bool {
 	_, ok := x.(T)
 	return ok
+}
+
+func structuralTypes(t types.Type) ([]types.Type, error) {
+	var structuralTypes []types.Type
+	if tp, ok := types.Unalias(t).(*types.TypeParam); ok {
+		terms, err := typeparams.StructuralTerms(tp)
+		if err != nil {
+			return nil, err
+		}
+		for _, term := range terms {
+			structuralTypes = append(structuralTypes, term.Type())
+		}
+	} else {
+		structuralTypes = append(structuralTypes, t)
+	}
+	return structuralTypes, nil
 }

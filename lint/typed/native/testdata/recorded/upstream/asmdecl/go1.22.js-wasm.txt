@@ -1,3 +1,1 @@
 asmdecl a/asm9.s:13:1..0: "[wasm] returnbyte: RET without writing to 1-byte ret+8(FP)" category="" url=""
-asmdecl a/asm9.s:18:1..0: "[wasm] argint: invalid I32Load of x+0(FP); int is 8-byte value" category="" url=""
-asmdecl a/asm9.s:19:1..0: "[wasm] argint: invalid MOVW of y+8(FP); uint is 8-byte value" category="" url=""

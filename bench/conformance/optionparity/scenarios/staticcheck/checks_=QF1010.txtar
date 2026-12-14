@@ -1,0 +1,93 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=QF1010 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - QF1010
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-values/values.go --
+package values
+
+import (
+	"fmt"
+	"io"
+	"math"
+	"strings"
+	"time"
+)
+
+type inner struct{ Value int }
+type outer struct{ inner }
+
+func use(o outer, x float64, t, u time.Time, b []byte, w io.Writer) {
+	_ = o.inner.Value
+	_ = strings.Replace("", "", "", -1)
+	_ = math.Pow(x, 2)
+	if t == u {
+		print(x)
+	}
+	fmt.Print(b)
+	var _ float64 = math.Sin(x)
+	w.Write([]byte(fmt.Sprint(x, x)))
+}
+-- @recorded --
+exit: 1
+x-values/values.go:21:12: QF1010: could convert argument to string (staticcheck)
+	fmt.Print(b)
+	          ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-values/values.go:15:8: QF1008: could remove embedded field "inner" from selector (staticcheck)
+	_ = o.inner.Value
+	      ^
+x-values/values.go:16:6: QF1004: could use strings.ReplaceAll instead (staticcheck)
+	_ = strings.Replace("", "", "", -1)
+	    ^
+x-values/values.go:17:6: QF1005: could expand call to math.Pow (staticcheck)
+	_ = math.Pow(x, 2)
+	    ^
+x-values/values.go:18:5: QF1009: probably want to use time.Time.Equal instead (staticcheck)
+	if t == u {
+	   ^
+x-values/values.go:21:12: QF1010: could convert argument to string (staticcheck)
+	fmt.Print(b)
+	          ^
+x-values/values.go:22:8: QF1011: could omit type float64 from declaration; it will be inferred from the right-hand side (staticcheck)
+	var _ float64 = math.Sin(x)
+	      ^
+x-values/values.go:23:2: QF1012: Use fmt.Fprint(...) instead of Write([]byte(fmt.Sprint(...))) (staticcheck)
+	w.Write([]byte(fmt.Sprint(x, x)))
+	^
+7 issues:
+* staticcheck: 7
+-- @defaults --
+exit: 1
+x-values/values.go:21:12: QF1010: could convert argument to string (staticcheck)
+	fmt.Print(b)
+	          ^
+1 issues:
+* staticcheck: 1

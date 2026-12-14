@@ -1,0 +1,3 @@
+package versioned
+
+func F() {}

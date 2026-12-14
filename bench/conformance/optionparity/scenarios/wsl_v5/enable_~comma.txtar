@@ -55,3 +55,10 @@ x-cuddlegroup/a.go:9:2: missing whitespace above this line (too many lines above
 	^
 2 issues:
 * wsl_v5: 2
+-- @defaults --
+exit: 1
+x-cuddlegroup/a.go:8:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+1 issues:
+* wsl_v5: 1

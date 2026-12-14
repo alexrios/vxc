@@ -56,3 +56,10 @@ import "log"
        ^
 1 issues:
 * depguard: 1
+-- @defaults --
+exit: 1
+x-ignored/skip_ignore_file_rules.go:3:8: import 'log' is not allowed from list 'main': nope (depguard)
+import "log"
+       ^
+1 issues:
+* depguard: 1

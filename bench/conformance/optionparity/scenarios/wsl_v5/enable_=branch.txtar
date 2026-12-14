@@ -136,3 +136,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-label/label.go:13:4: missing whitespace above this line (too many lines above branch) (wsl_v5)
+			break // want `missing whitespace above this line \(too many lines above branch\)`
+			^
+1 issues:
+* wsl_v5: 1

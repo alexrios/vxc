@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/analysis/analyzerutil/version.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/analysis/analyzerutil/version.go; DO NOT EDIT.
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -16,10 +16,10 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
-func FileGoVersion(pass *analysis.Pass, file *ast.File) (version string, known bool) {
-	fileVersion := pass.TypesInfo.FileVersions[file]
-	if fileVersion == "" || !versions.IsValid(fileVersion) {
-		return "", false
+func FileUsesGoVersion(pass *analysis.Pass, file *ast.File, version string) (_res bool) {
+	fileVersion, ok := pass.TypesInfo.FileVersions[file]
+	if !ok {
+		return false
 	}
 
 	pkgpath := pass.Pkg.Path()
@@ -29,10 +29,5 @@ func FileGoVersion(pass *analysis.Pass, file *ast.File) (version string, known b
 		fileVersion = stdlib.BootstrapVersion.String()
 	}
 
-	return fileVersion, true
-}
-
-func FileUsesGoVersion(pass *analysis.Pass, file *ast.File, version string) bool {
-	fileVersion, known := FileGoVersion(pass, file)
-	return known && !versions.Before(fileVersion, version)
+	return !versions.Before(fileVersion, version)
 }

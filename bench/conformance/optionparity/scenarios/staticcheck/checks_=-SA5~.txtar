@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA5* is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA5*
+          - -SA5*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-declarations/declarations.go --
+package declarations
+
+type record struct {
+	F int `foo:"" foo:""`
+}
+
+const (
+	first  int = 1
+	second     = 2
+	third      = 3
+)
+
+func branch(b bool) {
+	if b {
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-declarations/declarations.go:4:8: SA5008: duplicate struct tag "foo" (staticcheck)
+	F int `foo:"" foo:""`
+	      ^
+x-declarations/declarations.go:8:2: SA9004: only the first constant in this group has an explicit type (staticcheck)
+	first  int = 1
+	^
+x-declarations/declarations.go:14:2: SA9003: empty branch (staticcheck)
+	if b {
+	^
+3 issues:
+* staticcheck: 3
+-- @defaults --
+exit: 0
+0 issues.

@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-incdec/a.go:6:2: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+	x++
+	^
+1 issues:
+* wsl_v5: 1

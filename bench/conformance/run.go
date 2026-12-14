@@ -189,8 +189,13 @@ func judge(tool Tool, s *Scenario, peer string, listed map[string]bool, mine, th
 		if want, ok := s.Class[side]; ok && o.Class != want {
 			return Fail, fmt.Sprintf("%s ended %s, the scenario pins %s\n%s", side, o.Class, want, diff(mine, theirs))
 		}
-		if want, ok := s.Expect[side]; ok && !strings.Contains(o.Reason, want) {
-			return Fail, fmt.Sprintf("%s error does not say %q: %s", side, want, o.Reason)
+		if want, ok := s.Expect[side]; ok {
+			if want == "" && o.Reason != "" {
+				return Fail, fmt.Sprintf("%s expected no diagnostic, got %q", side, o.Reason)
+			}
+			if !strings.Contains(o.Reason, want) {
+				return Fail, fmt.Sprintf("%s error does not say %q: %s", side, want, o.Reason)
+			}
 		}
 	}
 	same := equal(mine, theirs)

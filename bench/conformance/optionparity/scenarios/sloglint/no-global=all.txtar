@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-noctx/noctx.go:6:2: default logger should not be used (sloglint)
+	slog.Info("msg")
+	^
+1 issues:
+* sloglint: 1

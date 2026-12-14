@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gosec
+summary: gosec excludes[]=G115 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+      excludes:
+          - G115
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- repo-g115-s058/sample_58_0.go --
+package main
+
+import "fmt"
+
+func main() {
+	x := int64(-1)
+	y := uint64(x) //@ diag("G115: integer overflow conversion int64 -> uint64")
+	fmt.Println(y)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-g115-s058/sample_58_0.go:7:13: G115: integer overflow conversion int64 -> uint64 (gosec)
+	y := uint64(x) //@ diag("G115: integer overflow conversion int64 -> uint64")
+	           ^
+1 issues:
+* gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

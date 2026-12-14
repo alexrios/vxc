@@ -1,0 +1,1 @@
+non-constant format strings are not reported in a Go 1.23 module (golang/go#60529); the check starts with the Go 1.24 file

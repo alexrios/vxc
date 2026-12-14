@@ -1,0 +1,80 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gosec
+summary: gosec includes[]=G115 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      includes:
+          - G115
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- x-g304/a.go --
+package main
+
+import "os"
+
+func f(p string) {
+	_, _ = os.Open(p)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-g304/a.go:6:9: G304: Potential file inclusion via variable (gosec)
+	_, _ = os.Open(p)
+	       ^
+1 issues:
+* gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

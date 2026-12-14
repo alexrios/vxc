@@ -42,3 +42,6 @@ func F() string { return Tr("你好") }
                              ^
 1 issues:
 * gosmopolitan: 1
+-- @defaults --
+exit: 0
+0 issues.

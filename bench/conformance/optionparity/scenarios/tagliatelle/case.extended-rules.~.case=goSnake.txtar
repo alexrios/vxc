@@ -71,3 +71,16 @@ x-ignored/ignored.go:9:15: json(camel): got 'Wrong_Value' want 'wrongValue' (tag
 	             ^
 3 issues:
 * tagliatelle: 3
+-- @defaults --
+exit: 1
+x-ignored/ignored.go:4:14: json(goSnake): got 'Wrong_Name' want 'wrong_name' (tagliatelle)
+	Name string `json:"Wrong_Name"`
+	            ^
+x-ignored/ignored.go:5:14: json(goSnake): got 'Wrong_ID' want 'wrong_ID' (tagliatelle)
+	ID   string `json:"Wrong_ID"`
+	            ^
+x-ignored/ignored.go:9:15: json(goSnake): got 'Wrong_Value' want 'wrong_value' (tagliatelle)
+	Value string `json:"Wrong_Value"`
+	             ^
+3 issues:
+* tagliatelle: 3

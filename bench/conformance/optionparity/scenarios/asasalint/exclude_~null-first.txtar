@@ -1,0 +1,193 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity asasalint
+summary: asasalint exclude[] decoded as golangci-lint does: [null, count]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asasalint]
+  settings:
+    asasalint:
+      exclude:
+          - null
+          - count
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.24/interfaces.go --
+package main
+
+func count(args ...interface{}) int {
+	return len(args)
+}
+
+func interfaces() int {
+	values := []interface{}{1, 2, 3}
+	n := count(values)
+	n += count(values...)
+	n += count([]interface{}{4, 5})
+	n += count(1, values)
+	return n
+}
+-- repo-go1.24/logger.go --
+package main
+
+type Logger interface {
+	Debug(args ...interface{})
+	Debugf(format string, args ...interface{})
+	Debugln(args ...interface{})
+
+	Info(args ...interface{})
+	Infof(format string, args ...interface{})
+	Infoln(args ...interface{})
+
+	Print(args ...interface{})
+	Printf(format string, args ...interface{})
+	Println(args ...interface{})
+
+	Warn(args ...interface{})
+	Warnf(format string, args ...interface{})
+	Warnln(args ...interface{})
+
+	Warning(args ...interface{})
+	Warningf(format string, args ...interface{})
+	Warningln(args ...interface{})
+
+	Error(args ...interface{})
+	Errorf(format string, args ...interface{})
+	Errorln(args ...interface{})
+
+	Fatal(args ...interface{})
+	Fatalf(format string, args ...interface{})
+	Fatalln(args ...interface{})
+
+	Panic(args ...interface{})
+	Panicf(format string, args ...interface{})
+	Panicln(args ...interface{})
+}
+
+func fromLogger(logger Logger) {
+	var a = []any{1, 2, 3}
+
+	logger.Debug(a)
+	logger.Debugf("%v", a)
+	logger.Debugln(a)
+
+	logger.Info(a)
+	logger.Infof("%v", a)
+	logger.Infoln(a)
+
+	logger.Print(a)
+	logger.Printf("%v", a)
+	logger.Println(a)
+
+	logger.Warn(a)
+	logger.Warnf("%v", a)
+	logger.Warnln(a)
+
+	logger.Warning(a)
+	logger.Warningf("%v", a)
+	logger.Warningln(a)
+
+	logger.Error(a)
+	logger.Errorf("%v", a)
+	logger.Errorln(a)
+
+	logger.Fatal(a)
+	logger.Fatalf("%v", a)
+	logger.Fatalln(a)
+
+	logger.Panic(a)
+	logger.Panicf("%v", a)
+	logger.Panicln(a)
+}
+-- repo-go1.24/main.go --
+package main
+
+func main() {
+	var a = []any{1, 2, 3}
+
+	getArgsLength(a)
+	getArgsLength(a...)
+	getArgsLength(1, 2, 3)
+	getArgsLength([]any{1, 2, 3})
+	getArgsLength(append([]any{1, 2, 3}, 4, 5, 6))
+
+	getOneOrMore(a)
+	getOneOrMore(1, a)
+}
+
+func getArgsLength(args ...any) int {
+	return len(args)
+}
+
+func getOneOrMore(arg any, others ...any) int {
+	return len(append([]any{arg}, others...))
+}
+-- repo-go1.24/std.go --
+package main
+
+import (
+	"fmt"
+	"io"
+	"log"
+)
+
+func std() {
+	var a = []any{1, 2, 3}
+
+	fmt.Println(a)
+	fmt.Printf("%v", a)
+	fmt.Print(a)
+
+	fmt.Sprintln(a)
+	fmt.Sprintf("%v", a)
+	fmt.Sprint(a)
+
+	var w io.Writer
+	fmt.Fprintln(w, a)
+	fmt.Fprintf(w, "%v", a)
+	fmt.Fprint(w, a)
+
+	log.Println(a)
+	log.Printf("%v", a)
+	log.Print(a)
+
+	log.Fatalln(a)
+	log.Fatalf("%v", a)
+	log.Fatal(a)
+
+	log.Panicln(a)
+	log.Panicf("%v", a)
+	log.Panic(a)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asasalint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.24/interfaces.go:9:13: pass []any as any to func count func(args ...interface{}) int (asasalint)
+	n := count(values)
+	           ^
+repo-go1.24/interfaces.go:11:13: pass []any as any to func count func(args ...interface{}) int (asasalint)
+	n += count([]interface{}{4, 5})
+	           ^
+2 issues:
+* asasalint: 2
+-- @defaults --
+exit: 0
+0 issues.

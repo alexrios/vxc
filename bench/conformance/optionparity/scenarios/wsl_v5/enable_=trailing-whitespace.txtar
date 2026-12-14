@@ -238,3 +238,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-with_config-disable_all/disable.go:190:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+repo-with_config-disable_all/disable.go:192:1: unnecessary whitespace (trailing-whitespace) (wsl_v5)
+
+^
+2 issues:
+* wsl_v5: 2

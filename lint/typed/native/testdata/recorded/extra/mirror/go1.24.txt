@@ -1,0 +1,20 @@
+mirror fixes/a.go:15:6..212: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [fixes/a.go:15:6..240 -> "bytes.NewBufferString(\"x\")"]
+mirror fixes/a.go:16:6..246: "avoid allocations with bytes.NewBuffer" category="" url="" fix "Fix Issue With" [fixes/a.go:16:6..278 -> "bytes.NewBuffer(b)"]
+mirror fixes/a.go:17:6..284: "avoid allocations with strings.Compare" category="" url=""
+mirror fixes/a.go:20:6..392: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [fixes/a.go:20:6..416 -> "NewBufferString(\"dot\")"]
+mirror fixes/a.go:21:6..422: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [fixes/a.go:21:6..451 -> "bb.NewBufferString(\"alias\")"]
+mirror fixes/a.go:23:6..488: "avoid allocations with strings.ContainsRune" category="" url=""
+mirror fixes/a.go:24:6..528: "avoid allocations with maphash.Bytes" category="" url="" fix "Fix Issue With" [fixes/a.go:24:6..573 -> "maphash.Bytes(maphash.MakeSeed(), b)"]
+mirror fixes/a.go:25:6..579: "avoid allocations with maphash.String" category="" url="" fix "Fix Issue With" [fixes/a.go:25:6..623 -> "maphash.String(maphash.MakeSeed(), s)"]
+mirror fixes/a.go:26:6..629: "avoid allocations with utf8.RuneCountInString" category="" url="" fix "Fix Issue With" [fixes/a.go:26:6..654 -> "utf8.RuneCountInString(s)"]
+mirror fixes/a.go:27:6..660: "avoid allocations with utf8.RuneCount" category="" url="" fix "Fix Issue With" [fixes/a.go:27:6..693 -> "utf8.RuneCount(b)"]
+mirror fixes/a.go:28:9..702: "avoid allocations with (*os.File).WriteString" category="" url="" fix "Fix Issue With" [fixes/a.go:28:9..720 -> "f.WriteString(s)"]
+mirror fixes/a.go:29:9..729: "avoid allocations with (*os.File).Write" category="" url="" fix "Fix Issue With" [fixes/a.go:29:9..753 -> "f.Write(b)"]
+mirror fixes/a.go:30:9..762: "avoid allocations with (*bytes.Buffer).WriteString" category="" url="" fix "Fix Issue With" [fixes/a.go:30:9..780 -> "w.WriteString(s)"]
+mirror fixes/a.go:31:9..789: "avoid allocations with (*bytes.Buffer).WriteRune" category="" url="" fix "Fix Issue With" [fixes/a.go:31:9..813 -> "w.WriteRune(r)"]
+mirror fixes/a.go:33:6..844: "avoid allocations with (*regexp.Regexp).MatchString" category="" url="" fix "Fix Issue With" [fixes/a.go:33:6..863 -> "re.MatchString(s)"]
+mirror fixes/a.go:34:6..869: "avoid allocations with (*regexp.Regexp).Match" category="" url="" fix "Fix Issue With" [fixes/a.go:34:6..894 -> "re.Match(b)"]
+mirror fixes/a.go:36:9..938: "avoid allocations with (*bytes.Buffer).WriteString" category="" url=""
+mirror fixes/a.go:38:9..968: "avoid allocations with (*bytes.Buffer).WriteRune" category="" url=""
+mirror fixes/a_test.go:10:9..106: "avoid allocations with (*bytes.Buffer).WriteString" category="" url="" fix "Fix Issue With" [fixes/a_test.go:10:9..129 -> "w.WriteString(\"test\")"]
+mirror fixes/a_test.go:11:6..135: "avoid allocations with strings.Compare" category="" url=""

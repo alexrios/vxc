@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 )
 
 func TestCachedCgoOutputResolvesSourcesInItsOwnDirectory(t *testing.T) {
@@ -35,7 +36,9 @@ func checkCgoDir(t *testing.T, dir string, native bool) {
 		t.Fatal(err)
 	}
 	levers := typed.AllLevers()
-	levers.Native = native
+	if !native {
+		as = oracletest.Hosted(as)
+	}
 	res, err := typed.Run(t.Context(), typed.Options{
 		Dir: dir, Patterns: []string{"."}, Analyzers: as, Loader: typed.GoList{}, Workers: 2, Version: "cgo-cache", Levers: levers,
 	})

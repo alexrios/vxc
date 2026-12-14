@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity exhaustruct
+summary: exhaustruct allow-empty-declarations is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct]
+  settings:
+    exhaustruct:
+      allow-empty-declarations: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-decl/decl.go --
+package decl
+
+type Thing struct {
+	A string
+	B int
+}
+
+var Global = Thing{}
+
+func F() Thing {
+	var local = Thing{}
+	return local
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @recorded/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [exhaustruct]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-decl/decl.go:8:14: decl.Thing is missing fields A, B (exhaustruct)
+var Global = Thing{}
+             ^
+x-decl/decl.go:11:14: decl.Thing is missing fields A, B (exhaustruct)
+	var local = Thing{}
+	            ^
+2 issues:
+* exhaustruct: 2
+-- @base/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="The linter 'exhaustruct' is deprecated (since v2.13.0) due to: new major version. Replaced by exhaustruct_v5."

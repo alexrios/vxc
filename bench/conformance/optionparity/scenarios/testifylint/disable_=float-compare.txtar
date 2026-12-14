@@ -538,3 +538,6 @@ x-floatcmp/a.go:11:2: float-compare: use assert.InEpsilon (or InDelta) (testifyl
 	^
 1 issues:
 * testifylint: 1
+-- @defaults --
+exit: 0
+0 issues.

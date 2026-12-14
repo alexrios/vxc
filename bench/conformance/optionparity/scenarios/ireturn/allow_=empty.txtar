@@ -1,0 +1,87 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity ireturn
+summary: ireturn allow[]=empty is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ireturn]
+  settings:
+    ireturn:
+      allow:
+          - empty
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-ireturn_reject_stdlib/ireturn_reject_stdlib.go --
+//golangcitest:args -Eireturn
+//golangcitest:config_path testdata/ireturn_reject_stdlib.yml
+package testdata
+
+import (
+	"bytes"
+	"io"
+)
+
+func NewWriter() io.Writer { // want `NewWriter returns interface \(io.Writer\)`
+	var buf bytes.Buffer
+	return &buf
+}
+
+func TestError() error {
+	return nil
+}
+
+type Foo interface {
+	Foo()
+}
+type foo int
+
+func (f foo) Foo() {}
+
+func NewFoo() Foo {
+	return foo(1)
+}
+-- @recorded --
+exit: 1
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:10:1: NewWriter returns interface (io.Writer) (ireturn)
+func NewWriter() io.Writer { // want `NewWriter returns interface \(io.Writer\)`
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:15:1: TestError returns interface (error) (ireturn)
+func TestError() error {
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:26:1: NewFoo returns interface (example.com/m/up-ireturn_reject_stdlib.Foo) (ireturn)
+func NewFoo() Foo {
+^
+3 issues:
+* ireturn: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ireturn]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:10:1: NewWriter returns interface (io.Writer) (ireturn)
+func NewWriter() io.Writer { // want `NewWriter returns interface \(io.Writer\)`
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:15:1: TestError returns interface (error) (ireturn)
+func TestError() error {
+^
+up-ireturn_reject_stdlib/ireturn_reject_stdlib.go:26:1: NewFoo returns interface (example.com/m/up-ireturn_reject_stdlib.Foo) (ireturn)
+func NewFoo() Foo {
+^
+3 issues:
+* ireturn: 3

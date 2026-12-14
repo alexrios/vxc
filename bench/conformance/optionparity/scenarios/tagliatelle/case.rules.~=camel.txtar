@@ -77,3 +77,19 @@ x-tags/tags.go:11:21: header(header): got 'Some_odd-Name' want 'Some-Odd-Name' (
 	                   ^
 3 issues:
 * tagliatelle: 3
+-- @defaults --
+exit: 1
+x-tags/tags.go:4:21: json(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	JSONField   string `json:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:5:21: yaml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	YAMLField   string `yaml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:6:21: xml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	XMLField    string `xml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:11:21: header(header): got 'Some_odd-Name' want 'Some-Odd-Name' (tagliatelle)
+	HeaderField string `header:"Some_odd-Name"`
+	                   ^
+4 issues:
+* tagliatelle: 4

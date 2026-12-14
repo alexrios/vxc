@@ -196,7 +196,7 @@ func TestGocriticWarnsAboutParametersForInactiveChecker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `gocritic: ignoring parameters for inactive checker "hugeParam"`
+	want := `level=warning msg="[linters_context] hugeParam: settings were provided for disabled check \"gocritic\""`
 	if !strings.Contains(warnings.String(), want) {
 		t.Errorf("warnings = %q, want %q", warnings.String(), want)
 	}

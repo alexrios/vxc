@@ -1,0 +1,3 @@
+exhaustruct empty_patterns/empty_patterns.go:35:6..0: "empty_patterns.ForbiddenStruct is missing fields A, B" category="" url=""
+exhaustruct empty_patterns/empty_patterns.go:40:7..0: "empty_patterns.ForbiddenStruct is missing fields A, B" category="" url=""
+exhaustruct empty_patterns/empty_patterns.go:50:9..0: "empty_patterns.ForbiddenStruct is missing fields A, B" category="" url=""

@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typesinternal/element_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typesinternal/element_test.go; DO NOT EDIT.
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -29,7 +29,6 @@ type A = int
 type B = *map[chan int][]func() [2]bool
 
 type C = T
-type C2 = C
 
 type T struct{ x int }
 func (T) method() uint
@@ -95,7 +94,6 @@ type Hf64 = H[float64]
 		}},
 
 		{"C", []string{"T", "*T", "int", "uint", "complex128", "!complex64", "!struct{x int}"}},
-		{"C2", []string{"T", "*T", "int", "uint", "complex128", "!complex64", "!struct{x int}"}},
 
 		{"D", []string{"int"}},
 
@@ -119,8 +117,7 @@ type Hf64 = H[float64]
 			t.Errorf("no such type %q", test.name)
 			continue
 		}
-
-		T := tname.Type().(*types.Alias).Rhs()
+		T := types.Unalias(tname.Type())
 
 		toStr := func(T types.Type) string {
 			return types.TypeString(T, func(*types.Package) string { return "" })

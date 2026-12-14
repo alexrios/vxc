@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA1* is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-sort/sort.go --
+package sorting
+
+import "sort"
+
+func sortValues(a []string) {
+	a = sort.StringSlice(a)
+	sort.Slice(1, nil)
+}
+-- @recorded --
+exit: 1
+x-sort/sort.go:7:13: SA1028: sort.Slice must only be called on slices, was called on int (staticcheck)
+	sort.Slice(1, nil)
+	           ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-sort/sort.go:6:2: SA4029: sort.StringSlice is a type, not a function, and sort.StringSlice(a) doesn't sort your values; consider using sort.Strings instead (staticcheck)
+	a = sort.StringSlice(a)
+	^
+x-sort/sort.go:7:13: SA1028: sort.Slice must only be called on slices, was called on int (staticcheck)
+	sort.Slice(1, nil)
+	           ^
+2 issues:
+* staticcheck: 2
+-- @defaults --
+exit: 1
+x-sort/sort.go:7:13: SA1028: sort.Slice must only be called on slices, was called on int (staticcheck)
+	sort.Slice(1, nil)
+	           ^
+1 issues:
+* staticcheck: 1

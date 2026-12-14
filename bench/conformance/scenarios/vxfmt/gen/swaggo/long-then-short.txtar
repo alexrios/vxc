@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: a long attribute pads the short ones
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Description   a   long   description   of   the   endpoint   in   many   words
+// @ID  x
+func Handler(w http.ResponseWriter, r *http.Request) {}

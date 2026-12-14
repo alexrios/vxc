@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck http-status-code-whitelist[]=431 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+      http-status-code-whitelist:
+          - "431"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-status431/status.go --
+package status
+
+import "net/http"
+
+var statusText = http.StatusText(431)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-status431/status.go:5:34: ST1013: should use constant http.StatusRequestHeaderFieldsTooLarge instead of numeric literal 431 (staticcheck)
+var statusText = http.StatusText(431)
+                                 ^
+1 issues:
+* staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

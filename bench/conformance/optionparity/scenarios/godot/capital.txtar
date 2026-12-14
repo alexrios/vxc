@@ -1,0 +1,53 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godot
+summary: godot capital is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+  settings:
+    godot:
+      capital: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-caps/caps.go --
+package caps
+
+// first sentence is here. second sentence follows.
+func A() {
+	// inner comment without a period
+	_ = 1
+}
+-- @recorded --
+exit: 1
+x-caps/caps.go:3:1: Sentence should start with a capital letter (godot)
+// first sentence is here. second sentence follows.
+^
+1 issues:
+* godot: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godot]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-caps/caps.go:3:1: Sentence should start with a capital letter (godot)
+// first sentence is here. second sentence follows.
+^
+1 issues:
+* godot: 1

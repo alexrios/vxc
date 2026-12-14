@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA1010 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1010
+          - -SA1010
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-patterns/patterns.go --
+package patterns
+
+import (
+	"regexp"
+	"text/template"
+)
+
+func parse(r *regexp.Regexp, xs []string) {
+	regexp.MustCompile("(")
+	template.New("").Parse("{{.Name}")
+	_ = r.FindAll(nil, 0)
+	for _, s := range xs {
+		regexp.MatchString(".", s)
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-patterns/patterns.go:9:21: SA1000: error parsing regexp: missing closing ): `(` (staticcheck)
+	regexp.MustCompile("(")
+	                   ^
+x-patterns/patterns.go:10:25: SA1001: template: :1: bad character U+007D '}' (staticcheck)
+	template.New("").Parse("{{.Name}")
+	                       ^
+x-patterns/patterns.go:11:21: SA1010: calling a FindAll method with n == 0 will return no results, did you mean -1? (staticcheck)
+	_ = r.FindAll(nil, 0)
+	                   ^
+x-patterns/patterns.go:13:3: SA6000: calling regexp.MatchString in a loop has poor performance, consider using regexp.Compile (staticcheck)
+		regexp.MatchString(".", s)
+		^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

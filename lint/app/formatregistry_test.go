@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"testing"
 
 	fmtconfig "github.com/versatile-sh/vxc/fmt/config"
@@ -18,10 +19,13 @@ func TestNativeFormattersAreVxfmtInCoverage(t *testing.T) {
 			status[l.Name] = l.Status
 		}
 	}
-	if len(fmtconfig.Order) < len(nativeFormatters) {
-		t.Fatalf("vxfmt's pipeline lists %d formatters, fewer than the %d vxlint reproduces", len(fmtconfig.Order), len(nativeFormatters))
+	if len(nativeFormatters) != len(fmtconfig.Order) || len(status) != len(nativeFormatters) {
+		t.Fatalf("formatter lists disagree: vxlint %v, vxfmt %v, coverage %v", nativeFormatters, fmtconfig.Order, status)
 	}
-	for _, n := range append(append([]string{}, fmtconfig.Order...), nativeFormatters...) {
+	for _, n := range fmtconfig.Order {
+		if !slices.Contains(nativeFormatters, n) {
+			t.Errorf("vxlint does not run %s natively", n)
+		}
 		if status[n] != coverage.Vxfmt {
 			t.Errorf("vxfmt formats %s itself but lint/coverage/golangci.json marks it %q, so the option gate (bench/conformance/optionparity) never runs its settings: mark it vxfmt", n, status[n])
 		}

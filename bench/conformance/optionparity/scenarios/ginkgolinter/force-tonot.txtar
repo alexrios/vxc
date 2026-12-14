@@ -1,0 +1,308 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity ginkgolinter
+summary: ginkgolinter force-tonot is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/onsi/ginkgo/v2 v2.0.0
+	github.com/onsi/gomega v1.0.0
+)
+
+replace github.com/onsi/ginkgo/v2 => ./_stubs/ginkgo
+
+replace github.com/onsi/gomega => ./_stubs/gomega
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ginkgolinter]
+  settings:
+    ginkgolinter:
+      force-tonot: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stubs/ginkgo/ginkgo.go --
+package ginkgo
+
+func Describe(text string, args ...any) bool   { return true }
+func FDescribe(text string, args ...any) bool  { return true }
+func Context(text string, args ...any) bool    { return true }
+func When(text string, args ...any) bool       { return true }
+func It(text string, args ...any) bool         { return true }
+func FIt(text string, args ...any) bool        { return true }
+func BeforeEach(args ...any) bool              { return true }
+-- _stubs/ginkgo/go.mod --
+module github.com/onsi/ginkgo/v2
+
+go 1.24
+-- _stubs/gomega/go.mod --
+module github.com/onsi/gomega
+
+go 1.24
+-- _stubs/gomega/gomega.go --
+package gomega
+
+import "github.com/onsi/gomega/types"
+
+type OmegaMatcher = types.GomegaMatcher
+
+func Expect(actual interface{}, extra ...interface{}) types.Assertion { return nil }
+func Eventually(actualOrCtx interface{}, args ...interface{}) types.AsyncAssertion {
+	return nil
+}
+func Equal(expected interface{}) types.GomegaMatcher { return nil }
+func BeNil() types.GomegaMatcher                     { return nil }
+func BeTrue() types.GomegaMatcher                    { return nil }
+func BeFalse() types.GomegaMatcher                   { return nil }
+func BeZero() types.GomegaMatcher                    { return nil }
+func BeEmpty() types.GomegaMatcher                   { return nil }
+func HaveLen(count int) types.GomegaMatcher          { return nil }
+func HaveOccurred() types.GomegaMatcher              { return nil }
+func Succeed() types.GomegaMatcher                   { return nil }
+func BeNumerically(comparator string, compareTo ...interface{}) types.GomegaMatcher {
+	return nil
+}
+func Not(matcher types.GomegaMatcher) types.GomegaMatcher { return nil }
+-- _stubs/gomega/types/types.go --
+package types
+
+type GomegaMatcher interface {
+	Match(actual interface{}) (success bool, err error)
+	FailureMessage(actual interface{}) (message string)
+	NegatedFailureMessage(actual interface{}) (message string)
+}
+
+type Assertion interface {
+	Should(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ShouldNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	To(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ToNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	NotTo(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	WithOffset(offset int) Assertion
+	Error() Assertion
+}
+
+type AsyncAssertion interface {
+	Should(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ShouldNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	WithOffset(offset int) AsyncAssertion
+	WithTimeout(interval any) AsyncAssertion
+	WithPolling(interval any) AsyncAssertion
+	Within(timeout any) AsyncAssertion
+	ProbeEvery(interval any) AsyncAssertion
+	Error() AsyncAssertion
+}
+-- x-core/a.go --
+package m
+-- x-core/a_test.go --
+package m
+
+import (
+	"errors"
+	"time"
+
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+)
+
+func f() error { return errors.New("x") }
+
+var _ = Describe("things", func() {
+	It("len", func() {
+		s := []int{1}
+		Expect(len(s)).To(Equal(1))
+		Expect(len(s)).To(BeZero())
+		Expect(s).To(HaveLen(0))
+	})
+	It("nil", func() {
+		var p *int
+		Expect(p == nil).To(BeTrue())
+		Expect(p).To(Equal(nil))
+	})
+	It("err", func() {
+		err := f()
+		Expect(err).To(BeNil())
+		Expect(err == nil).To(BeTrue())
+		Expect(f()).To(BeNil())
+		Expect(err).ToNot(HaveOccurred())
+	})
+	It("compare", func() {
+		a, b := 1, 2
+		Expect(a == b).To(BeTrue())
+		Expect(a).Should(Equal(b))
+	})
+	It("async", func() {
+		Eventually(f()).Should(Succeed())
+		Eventually(f).WithTimeout(time.Second).WithPolling(time.Minute).Should(Succeed())
+	})
+	It("types", func() {
+		var x int32
+		var y uint32
+		Expect(x).To(Equal(y))
+	})
+	It("desc", func() {
+		Expect(1).To(Equal(1))
+	})
+})
+
+var _ = FDescribe("focused", func() {
+	FIt("x", func() {})
+})
+
+var _ = Describe("pollution", func() {
+	var v = 1
+	v = 2
+	It("x", func() { _ = v })
+})
+
+var _ = Describe("more", func() {
+	It("succeed", func() {
+		err := f()
+		Expect(err).To(Succeed())
+		Expect(f()).ToNot(HaveOccurred())
+		Expect(err).ToNot(HaveOccurred())
+	})
+	It("tonot", func() {
+		a, b := 1, 2
+		Expect(a).To(Not(Equal(b)))
+		Expect(a).Should(Not(Equal(b)))
+		Expect(a).NotTo(Equal(b))
+	})
+})
+-- @recorded --
+exit: 1
+x-core/a_test.go:16:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(HaveLen(1))` instead (ginkgolinter)
+		Expect(len(s)).To(Equal(1))
+		^
+x-core/a_test.go:17:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(len(s)).To(BeZero())
+		^
+x-core/a_test.go:18:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(s).To(HaveLen(0))
+		^
+x-core/a_test.go:22:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p == nil).To(BeTrue())
+		^
+x-core/a_test.go:23:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p).To(Equal(nil))
+		^
+x-core/a_test.go:27:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err).To(BeNil())
+		^
+x-core/a_test.go:28:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err == nil).To(BeTrue())
+		^
+x-core/a_test.go:29:3: ginkgo-linter: wrong error assertion. Consider using `Expect(f()).To(Succeed())` instead (ginkgolinter)
+		Expect(f()).To(BeNil())
+		^
+x-core/a_test.go:34:3: ginkgo-linter: wrong comparison assertion. Consider using `Expect(a).To(Equal(b))` instead (ginkgolinter)
+		Expect(a == b).To(BeTrue())
+		^
+x-core/a_test.go:38:3: ginkgo-linter: use a function call in Eventually. This actually checks nothing, because Eventually receives the function returned value, instead of function itself, and this value is never changed. Consider using `Eventually(f).Should(Succeed())` instead (ginkgolinter)
+		Eventually(f()).Should(Succeed())
+		^
+x-core/a_test.go:44:3: ginkgo-linter: use Equal with different types: Comparing int32 with uint32; either change the expected value type if possible, or use the BeEquivalentTo() matcher, instead of Equal() (ginkgolinter)
+		Expect(x).To(Equal(y))
+		^
+x-core/a_test.go:70:3: ginkgo-linter: simplify negation by removing the 'Not' matcher. Consider using `Expect(a).ToNot(Equal(b))` instead (ginkgolinter)
+		Expect(a).To(Not(Equal(b)))
+		^
+x-core/a_test.go:71:3: ginkgo-linter: simplify negation by removing the 'Not' matcher. Consider using `Expect(a).ShouldNot(Equal(b))` instead (ginkgolinter)
+		Expect(a).Should(Not(Equal(b)))
+		^
+13 issues:
+* ginkgolinter: 13
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ginkgolinter]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-core/a_test.go:16:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(HaveLen(1))` instead (ginkgolinter)
+		Expect(len(s)).To(Equal(1))
+		^
+x-core/a_test.go:17:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(len(s)).To(BeZero())
+		^
+x-core/a_test.go:18:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(s).To(HaveLen(0))
+		^
+x-core/a_test.go:22:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p == nil).To(BeTrue())
+		^
+x-core/a_test.go:23:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p).To(Equal(nil))
+		^
+x-core/a_test.go:27:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err).To(BeNil())
+		^
+x-core/a_test.go:28:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err == nil).To(BeTrue())
+		^
+x-core/a_test.go:29:3: ginkgo-linter: wrong error assertion. Consider using `Expect(f()).To(Succeed())` instead (ginkgolinter)
+		Expect(f()).To(BeNil())
+		^
+x-core/a_test.go:34:3: ginkgo-linter: wrong comparison assertion. Consider using `Expect(a).To(Equal(b))` instead (ginkgolinter)
+		Expect(a == b).To(BeTrue())
+		^
+x-core/a_test.go:38:3: ginkgo-linter: use a function call in Eventually. This actually checks nothing, because Eventually receives the function returned value, instead of function itself, and this value is never changed. Consider using `Eventually(f).Should(Succeed())` instead (ginkgolinter)
+		Eventually(f()).Should(Succeed())
+		^
+x-core/a_test.go:44:3: ginkgo-linter: use Equal with different types: Comparing int32 with uint32; either change the expected value type if possible, or use the BeEquivalentTo() matcher, instead of Equal() (ginkgolinter)
+		Expect(x).To(Equal(y))
+		^
+11 issues:
+* ginkgolinter: 11
+-- @defaults --
+exit: 1
+x-core/a_test.go:16:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(HaveLen(1))` instead (ginkgolinter)
+		Expect(len(s)).To(Equal(1))
+		^
+x-core/a_test.go:17:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(len(s)).To(BeZero())
+		^
+x-core/a_test.go:18:3: ginkgo-linter: wrong length assertion. Consider using `Expect(s).To(BeEmpty())` instead (ginkgolinter)
+		Expect(s).To(HaveLen(0))
+		^
+x-core/a_test.go:22:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p == nil).To(BeTrue())
+		^
+x-core/a_test.go:23:3: ginkgo-linter: wrong nil assertion. Consider using `Expect(p).To(BeNil())` instead (ginkgolinter)
+		Expect(p).To(Equal(nil))
+		^
+x-core/a_test.go:27:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err).To(BeNil())
+		^
+x-core/a_test.go:28:3: ginkgo-linter: wrong error assertion. Consider using `Expect(err).ToNot(HaveOccurred())` instead (ginkgolinter)
+		Expect(err == nil).To(BeTrue())
+		^
+x-core/a_test.go:29:3: ginkgo-linter: wrong error assertion. Consider using `Expect(f()).To(Succeed())` instead (ginkgolinter)
+		Expect(f()).To(BeNil())
+		^
+x-core/a_test.go:34:3: ginkgo-linter: wrong comparison assertion. Consider using `Expect(a).To(Equal(b))` instead (ginkgolinter)
+		Expect(a == b).To(BeTrue())
+		^
+x-core/a_test.go:38:3: ginkgo-linter: use a function call in Eventually. This actually checks nothing, because Eventually receives the function returned value, instead of function itself, and this value is never changed. Consider using `Eventually(f).Should(Succeed())` instead (ginkgolinter)
+		Eventually(f()).Should(Succeed())
+		^
+x-core/a_test.go:44:3: ginkgo-linter: use Equal with different types: Comparing int32 with uint32; either change the expected value type if possible, or use the BeEquivalentTo() matcher, instead of Equal() (ginkgolinter)
+		Expect(x).To(Equal(y))
+		^
+x-core/a_test.go:70:3: ginkgo-linter: simplify negation by removing the 'Not' matcher. Consider using `Expect(a).ToNot(Equal(b))` instead (ginkgolinter)
+		Expect(a).To(Not(Equal(b)))
+		^
+x-core/a_test.go:71:3: ginkgo-linter: simplify negation by removing the 'Not' matcher. Consider using `Expect(a).ShouldNot(Equal(b))` instead (ginkgolinter)
+		Expect(a).Should(Not(Equal(b)))
+		^
+13 issues:
+* ginkgolinter: 13

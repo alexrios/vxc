@@ -1,0 +1,7 @@
+inamedparam dummypkg/dummypkg.go:18:14..0: "interface method SingleParam must have named param for type context.Context" category="" url=""
+inamedparam dummypkg/dummypkg.go:23:3..0: "interface method WithoutName must have named param for type context.Context" category="" url=""
+inamedparam dummypkg/dummypkg.go:24:3..0: "interface method WithoutName must have named param for type int" category="" url=""
+inamedparam dummypkg/dummypkg.go:25:3..0: "interface method WithoutName must have named param for type bool" category="" url=""
+inamedparam dummypkg/dummypkg.go:26:3..0: "interface method WithoutName must have named param for type xtruct" category="" url=""
+inamedparam dummypkg/dummypkg.go:27:3..0: "interface method WithoutName must have named param for type Another" category="" url=""
+inamedparam dummypkg/dummypkg.go:28:3..0: "interface method WithoutName must have all named params" category="" url=""

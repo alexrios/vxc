@@ -50,3 +50,6 @@ x-mapindex/mapindex.go:6:2: variable name 'ok' is too short for the scope of its
 	^
 1 issues:
 * varnamelen: 1
+-- @defaults --
+exit: 0
+0 issues.

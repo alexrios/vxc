@@ -1,0 +1,1 @@
+default settings: golangci-lint 2.15.0 turns every decorder check off by default (disable-dec-num-check, disable-dec-order-check and disable-init-func-first-check are true), so the hosted decorder reports nothing here; the checks-on, custom-dec-order and disabled-* fixtures compare each check

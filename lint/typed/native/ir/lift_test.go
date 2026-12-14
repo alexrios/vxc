@@ -7,6 +7,7 @@ import (
 	"go/types"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestInsertBeforeAllocatesTheMapOnFirstWriteOnly(t *testing.T) {
@@ -77,5 +78,61 @@ func TestLiftAllocationsDoNotGrowWithTheBlockCount(t *testing.T) {
 	got := testing.AllocsPerRun(20, func() { lift(fn) })
 	if limit := float64(len(fn.Blocks)) / 4; got >= limit {
 		t.Fatalf("lift of a function with %d blocks and nothing to lift made %.0f allocations, want fewer than %.0f", len(fn.Blocks), got, limit)
+	}
+}
+
+func TestRenameLargeNestedComposite(t *testing.T) {
+	const n = 1 << 17
+	f := new(Function)
+	f.currentBlock = f.newBasicBlock("entry")
+	value := emitLoad(f, &Global{typ: types.NewPointer(types.Typ[types.Int])}, nil)
+	a := emitLocal(f, types.Typ[types.Int], nil, "a")
+	b := emitLocal(f, types.Typ[types.Int], nil, "b")
+	b.index = 1
+	f.emit(&Store{Addr: a, Val: value}, nil)
+	x := emitLoad(f, a, nil)
+	f.emit(&Store{Addr: b, Val: x}, nil)
+
+	inner := &CompositeValue{Values: make([]Value, n)}
+	for i := 0; i < n; i += 2 {
+		inner.Values[i] = emitLoad(f, b, nil)
+		inner.Values[i+1] = x
+	}
+	f.emit(inner, nil)
+	outer := &CompositeValue{Values: []Value{x, inner, x}}
+	f.emit(outer, nil)
+	buildReferrers(f)
+
+	done := make(chan struct{})
+	go func() {
+		rename(f.Blocks[0], make([]Value, 2), make(BlockMap[[]newPhi], 1))
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("renaming a %d-element literal timed out", n)
+	}
+
+	if outer.Values[0] != value || outer.Values[1] != inner || outer.Values[2] != value {
+		t.Fatal("wrong outer operands")
+	}
+	for i, v := range inner.Values {
+		if v != value {
+			t.Fatalf("wrong inner operand at %d", i)
+		}
+	}
+	refs := *value.Referrers()
+	if len(refs) != n+2 {
+		t.Fatalf("got %d referrers, want %d", len(refs), n+2)
+	}
+	for i, ref := range refs {
+		want := inner
+		if i == n/2 || i == n/2+1 {
+			want = outer
+		}
+		if ref != want {
+			t.Fatalf("wrong referrer at %d", i)
+		}
 	}
 }

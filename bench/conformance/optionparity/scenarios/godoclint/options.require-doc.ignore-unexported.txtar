@@ -1,0 +1,345 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint options.require-doc.ignore-unexported is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      options:
+          require-doc:
+              ignore-unexported: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-require_doc_good_disabled_config/good.go --
+package good
+
+// (NG: no godoc)
+
+const FooNG = 0
+
+type TFooNG int
+
+func FFooNG() {}
+
+func (*TFooNG) FooFooNG() {}
+
+func (*TFooNG) fooFooNG() {}
+
+const fooNG = 0
+
+type tFooNG int
+
+func fFooNG() {}
+
+func (*tFooNG) fooFooNG() {}
+
+func (*tFooNG) FooFooNG() {}
+-- repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go --
+package good_test
+
+// (NG: no godoc)
+
+const FooTestNG = 0
+
+type TFooTestNG int
+
+func FFooTestNG() {}
+
+func (*TFooTestNG) FooFooTest() {}
+
+func (*TFooTestNG) fooFooTest() {}
+
+const fooTestNG = 0
+
+type ttFooTestNG int
+
+func fFooTestNG() {}
+
+func (*ttFooTestNG) fooFooTestNG() {}
+
+func (*ttFooTestNG) FooFooTestNG() {}
+-- repo-go1.22-require_doc_good_disabled_config/good_test.go --
+package good
+
+// (NG: no godoc)
+
+const FooTestNG = 0
+
+type TFooTestNG int
+
+func FFooTestNG() {}
+
+func (*TFooTestNG) FooFooTest() {}
+
+func (*TFooTestNG) fooFooTest() {}
+
+const fooTestNG = 0
+
+type ttFooTestNG int
+
+func fFooTestNG() {}
+
+func (*ttFooTestNG) fooFooTestNG() {}
+
+func (*ttFooTestNG) FooFooTestNG() {}
+-- @recorded --
+exit: 1
+repo-go1.22-require_doc_good_disabled_config/good.go:1:9: package should have a godoc ("good") (godoclint)
+package good
+        ^
+repo-go1.22-require_doc_good_disabled_config/good.go:5:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good.go:7:6: symbol should have a godoc ("TFooNG") (godoclint)
+type TFooNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:9:6: symbol should have a godoc ("FFooNG") (godoclint)
+func FFooNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:11:16: symbol should have a godoc ("FooFooNG") (godoclint)
+func (*TFooNG) FooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:13:16: symbol should have a godoc ("fooFooNG") (godoclint)
+func (*TFooNG) fooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:15:7: symbol should have a godoc ("fooNG") (godoclint)
+const fooNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good.go:17:6: symbol should have a godoc ("tFooNG") (godoclint)
+type tFooNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:19:6: symbol should have a godoc ("fFooNG") (godoclint)
+func fFooNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:21:16: symbol should have a godoc ("fooFooNG") (godoclint)
+func (*tFooNG) fooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:23:16: symbol should have a godoc ("FooFooNG") (godoclint)
+func (*tFooNG) FooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:13:20: symbol should have a godoc ("fooFooTest") (godoclint)
+func (*TFooTestNG) fooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:15:7: symbol should have a godoc ("fooTestNG") (godoclint)
+const fooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:17:6: symbol should have a godoc ("ttFooTestNG") (godoclint)
+type ttFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:19:6: symbol should have a godoc ("fFooTestNG") (godoclint)
+func fFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:21:21: symbol should have a godoc ("fooFooTestNG") (godoclint)
+func (*ttFooTestNG) fooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:23:21: symbol should have a godoc ("FooFooTestNG") (godoclint)
+func (*ttFooTestNG) FooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:13:20: symbol should have a godoc ("fooFooTest") (godoclint)
+func (*TFooTestNG) fooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:15:7: symbol should have a godoc ("fooTestNG") (godoclint)
+const fooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:17:6: symbol should have a godoc ("ttFooTestNG") (godoclint)
+type ttFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:19:6: symbol should have a godoc ("fFooTestNG") (godoclint)
+func fFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:21:21: symbol should have a godoc ("fooFooTestNG") (godoclint)
+func (*ttFooTestNG) fooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:23:21: symbol should have a godoc ("FooFooTestNG") (godoclint)
+func (*ttFooTestNG) FooFooTestNG() {}
+                    ^
+31 issues:
+* godoclint: 31
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      options:
+          require-doc: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.22-require_doc_good_disabled_config/good.go:1:9: package should have a godoc ("good") (godoclint)
+package good
+        ^
+repo-go1.22-require_doc_good_disabled_config/good.go:5:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good.go:7:6: symbol should have a godoc ("TFooNG") (godoclint)
+type TFooNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:9:6: symbol should have a godoc ("FFooNG") (godoclint)
+func FFooNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:11:16: symbol should have a godoc ("FooFooNG") (godoclint)
+func (*TFooNG) FooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+13 issues:
+* godoclint: 13
+-- @defaults --
+exit: 1
+repo-go1.22-require_doc_good_disabled_config/good.go:1:9: package should have a godoc ("good") (godoclint)
+package good
+        ^
+repo-go1.22-require_doc_good_disabled_config/good.go:5:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good.go:7:6: symbol should have a godoc ("TFooNG") (godoclint)
+type TFooNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:9:6: symbol should have a godoc ("FFooNG") (godoclint)
+func FFooNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:11:16: symbol should have a godoc ("FooFooNG") (godoclint)
+func (*TFooNG) FooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:13:16: symbol should have a godoc ("fooFooNG") (godoclint)
+func (*TFooNG) fooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:15:7: symbol should have a godoc ("fooNG") (godoclint)
+const fooNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good.go:17:6: symbol should have a godoc ("tFooNG") (godoclint)
+type tFooNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:19:6: symbol should have a godoc ("fFooNG") (godoclint)
+func fFooNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good.go:21:16: symbol should have a godoc ("fooFooNG") (godoclint)
+func (*tFooNG) fooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good.go:23:16: symbol should have a godoc ("FooFooNG") (godoclint)
+func (*tFooNG) FooFooNG() {}
+               ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:13:20: symbol should have a godoc ("fooFooTest") (godoclint)
+func (*TFooTestNG) fooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:15:7: symbol should have a godoc ("fooTestNG") (godoclint)
+const fooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:17:6: symbol should have a godoc ("ttFooTestNG") (godoclint)
+type ttFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:19:6: symbol should have a godoc ("fFooTestNG") (godoclint)
+func fFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:21:21: symbol should have a godoc ("fooFooTestNG") (godoclint)
+func (*ttFooTestNG) fooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_pkg_test.go:23:21: symbol should have a godoc ("FooFooTestNG") (godoclint)
+func (*ttFooTestNG) FooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:5:7: symbol should have a godoc ("FooTestNG") (godoclint)
+const FooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:7:6: symbol should have a godoc ("TFooTestNG") (godoclint)
+type TFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:9:6: symbol should have a godoc ("FFooTestNG") (godoclint)
+func FFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:11:20: symbol should have a godoc ("FooFooTest") (godoclint)
+func (*TFooTestNG) FooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:13:20: symbol should have a godoc ("fooFooTest") (godoclint)
+func (*TFooTestNG) fooFooTest() {}
+                   ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:15:7: symbol should have a godoc ("fooTestNG") (godoclint)
+const fooTestNG = 0
+      ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:17:6: symbol should have a godoc ("ttFooTestNG") (godoclint)
+type ttFooTestNG int
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:19:6: symbol should have a godoc ("fFooTestNG") (godoclint)
+func fFooTestNG() {}
+     ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:21:21: symbol should have a godoc ("fooFooTestNG") (godoclint)
+func (*ttFooTestNG) fooFooTestNG() {}
+                    ^
+repo-go1.22-require_doc_good_disabled_config/good_test.go:23:21: symbol should have a godoc ("FooFooTestNG") (godoclint)
+func (*ttFooTestNG) FooFooTestNG() {}
+                    ^
+31 issues:
+* godoclint: 31

@@ -391,3 +391,6 @@ repo-mapsloop/mapsloop_dot.go:22:3: mapsloop: Replace m[k]=v loop with maps.Copy
 		^
 19 issues:
 * modernize: 19
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,15 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: an annotation comment as the last line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Get() {}
+
+// @Summary   Get

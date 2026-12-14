@@ -1,0 +1,85 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity godoclint
+summary: godoclint disable[]=single-pkg-doc is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      disable:
+          - single-pkg-doc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-pkg_doc_command_pkg/good.go --
+// some header
+
+// Foo is a fake command.
+//
+// This test is to ensure that the godoc for command packages (i.e. `main`
+// packages) are not enforced to begin with "Package main".
+//
+// See for more details:
+//   - https://github.com/godoc-lint/godoc-lint/issues/10
+//   - https://go.dev/doc/comment#cmd
+package main
+-- repo-go1.22-pkg_doc_command_pkg/good_pkg_test.go --
+// some header
+
+// Foo is a fake command.
+//
+// This test is to ensure that the godoc for command packages (i.e. `main`
+// packages) are not enforced to begin with "Package main".
+//
+// See for more details:
+//   - https://github.com/godoc-lint/godoc-lint/issues/10
+//   - https://go.dev/doc/comment#cmd
+package main_test
+-- repo-go1.22-pkg_doc_command_pkg/good_test.go --
+// some header
+
+// Foo is a fake command.
+//
+// This test is to ensure that the godoc for command packages (i.e. `main`
+// packages) are not enforced to begin with "Package main".
+//
+// See for more details:
+//   - https://github.com/godoc-lint/godoc-lint/issues/10
+//   - https://go.dev/doc/comment#cmd
+package main
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.22-pkg_doc_command_pkg/good.go:3:1: package has more than one godoc ("main") (godoclint)
+// Foo is a fake command.
+^
+repo-go1.22-pkg_doc_command_pkg/good_test.go:3:1: package has more than one godoc ("main") (godoclint)
+// Foo is a fake command.
+^
+2 issues:
+* godoclint: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,58 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive rules[].name=struct-tag is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: struct-tag
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-struct_tag_config_reset/struct_tag_config_reset.go --
+package fixtures
+
+type customOptionTag struct {
+	Field string `validate:"myOption"`
+}
+-- @recorded --
+exit: 1
+repo-struct_tag_config_reset/struct_tag_config_reset.go:4:15: struct-tag: unknown option "myOption" in validate tag (revive)
+	Field string `validate:"myOption"`
+	             ^
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 7
+0 issues.
+-- @base/stderr --
+level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 1
+repo-struct_tag_config_reset/struct_tag_config_reset.go:4:15: struct-tag: unknown option "myOption" in validate tag (revive)
+	Field string `validate:"myOption"`
+	             ^
+1 issues:
+* revive: 1

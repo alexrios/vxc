@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
 )
@@ -16,8 +17,12 @@ type FileHeaderRule struct {
 }
 
 var (
-	multiRegexp  = regexp.MustCompile(`^/\*`)
-	singleRegexp = regexp.MustCompile("^//")
+	multiRegexp = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile(`^/\*`)
+	})
+	singleRegexp = sync.OnceValue(func() *regexp.Regexp {
+		return regexp.MustCompile("^//")
+	})
 )
 
 var _ lint.ConfigurableRule = (*FileHeaderRule)(nil)
@@ -65,9 +70,9 @@ func (r *FileHeaderRule) Apply(file *lint.File, _ lint.Arguments) []lint.Failure
 	var comment strings.Builder
 	for _, c := range g.List {
 		text := c.Text
-		if multiRegexp.MatchString(text) {
+		if multiRegexp().MatchString(text) {
 			text = text[2 : len(text)-2]
-		} else if singleRegexp.MatchString(text) {
+		} else if singleRegexp().MatchString(text) {
 			text = text[2:]
 		}
 		comment.WriteString(text)

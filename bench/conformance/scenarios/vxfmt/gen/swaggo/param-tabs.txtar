@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: tabs between the fields of an @Param are kept as tabs and aligned
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Param	id	path	int	true	"User ID"
+// @Router /users/{id} [get]
+func Handler(w http.ResponseWriter, r *http.Request) {}

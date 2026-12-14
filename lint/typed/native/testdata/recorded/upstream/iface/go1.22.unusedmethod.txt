@@ -1,0 +1,7 @@
+iface basic/basic.go:20:2..0: "unusedmethod: method 'put()' is declared on interface 'store' but not used within the package" category="" url="" fix "Remove the unused method" [basic/basic.go:20:2..585 -> ""]
+iface basic/basic.go:22:2..0: "unusedmethod: method 'Set()' is declared on interface 'store' but not used within the package" category="" url=""
+iface basic/basic.go:9:2..0: "unusedmethod: method 'Debug()' is declared on interface 'Logger' but not used within the package" category="" url=""
+iface concrete/main.go:18:2..0: "unusedmethod: method 'm()' is declared on interface 'I' but not used within the package" category="" url="" fix "Remove the unused method" [concrete/main.go:18:2..247 -> ""]
+iface excludepkg/excludepkg.go:6:2..0: "unusedmethod: method 'Debug()' is declared on interface 'Logger' but not used within the package" category="" url=""
+iface excludepkg/excludepkg.go:8:2..0: "unusedmethod: method 'Error()' is declared on interface 'Logger' but not used within the package" category="" url=""
+iface typeparams/typeparams.go:41:2..0: "unusedmethod: method 'Acquire()' is declared on interface 'Resource' but not used within the package" category="" url=""

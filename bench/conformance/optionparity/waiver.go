@@ -79,7 +79,7 @@ type Waiver struct {
 	Reason           string
 }
 
-var scopeItem = regexp.MustCompile(`^@(recorded|base)/(exit|stdout|stderr|fmt|fmt-stderr|fmt-exit|delegated)(=\S+)?$`)
+var scopeItem = regexp.MustCompile(`^@(recorded|base|defaults)/(exit|stdout|stderr|fmt|fmt-stderr|fmt-exit|delegated)(=\S+)?$`)
 
 // ReadWaivers reads known.txt: lines of "linter scenario scope #issue: reason", where scope is a comma-separated list
 // of side/field[=pin]; blank lines and lines starting with # are skipped.
@@ -101,7 +101,7 @@ func ReadWaivers(path string) ([]Waiver, error) {
 		w := Waiver{Linter: f[0], Scenario: f[1], Scope: map[string]string{}, Reason: f[3]}
 		for item := range strings.SplitSeq(f[2], ",") {
 			if !scopeItem.MatchString(item) {
-				return nil, fmt.Errorf("%s:%d: %q is not @recorded or @base, a slash and a field (%s), with an optional =pin", path, i+1, item, strings.Join(fields, ", "))
+				return nil, fmt.Errorf("%s:%d: %q is not @recorded, @base or @defaults, a slash and a field (%s), with an optional =pin", path, i+1, item, strings.Join(fields, ", "))
 			}
 			key, pin, _ := strings.Cut(item, "=")
 			if _, dup := w.Scope[key]; dup {

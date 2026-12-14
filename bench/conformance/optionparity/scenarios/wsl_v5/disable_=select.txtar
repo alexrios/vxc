@@ -106,3 +106,6 @@ repo-default_config-select/select.go:53:2: missing whitespace above this line (t
 	^
 2 issues:
 * wsl_v5: 2
+-- @defaults --
+exit: 0
+0 issues.

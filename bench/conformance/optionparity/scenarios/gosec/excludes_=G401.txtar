@@ -1,0 +1,103 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosec
+summary: gosec excludes[]=G401 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+      excludes:
+          - G401
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- repo-g501-s000/sample_0_0.go --
+package main
+
+import (
+	"crypto/md5" //@ diag("G501: Blocklisted import crypto/md5: weak cryptographic primitive")
+	"fmt"
+	"os"
+)
+
+func main() {
+	for _, arg := range os.Args {
+		fmt.Printf("%x - %s\n", md5.Sum([]byte(arg)), arg) //@ diag("G401: Use of weak cryptographic primitive")
+	}
+}
+-- @recorded --
+exit: 1
+repo-g501-s000/sample_0_0.go:4:2: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+	"crypto/md5" //@ diag("G501: Blocklisted import crypto/md5: weak cryptographic primitive")
+	^
+1 issues:
+* gosec: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-g501-s000/sample_0_0.go:4:2: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+	"crypto/md5" //@ diag("G501: Blocklisted import crypto/md5: weak cryptographic primitive")
+	^
+repo-g501-s000/sample_0_0.go:11:27: G401: Use of weak cryptographic primitive (gosec)
+		fmt.Printf("%x - %s\n", md5.Sum([]byte(arg)), arg) //@ diag("G401: Use of weak cryptographic primitive")
+		                        ^
+2 issues:
+* gosec: 2
+-- @defaults --
+exit: 1
+repo-g501-s000/sample_0_0.go:4:2: G501: Blocklisted import crypto/md5: weak cryptographic primitive (gosec)
+	"crypto/md5" //@ diag("G501: Blocklisted import crypto/md5: weak cryptographic primitive")
+	^
+1 issues:
+* gosec: 1

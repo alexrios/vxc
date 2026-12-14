@@ -73,3 +73,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-with_config-cuddle_max_statements_whole_block/cuddle_max_statements_whole_block.go:27:2: missing whitespace above this line (no shared variables above switch) (wsl_v5)
+	switch {
+	^
+1 issues:
+* wsl_v5: 1

@@ -1,0 +1,4 @@
+ineffassign a.go:10:2..127: "ineffectual assignment to y" category="" url=""
+ineffassign a.go:18:3..246: "ineffectual assignment to z" category="" url=""
+ineffassign a.go:40:3..503: "ineffectual assignment to r" category="" url=""
+ineffassign a.go:4:2..36: "ineffectual assignment to x" category="" url=""

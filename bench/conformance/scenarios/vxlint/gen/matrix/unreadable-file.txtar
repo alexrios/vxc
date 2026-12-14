@@ -4,6 +4,8 @@ category: edge
 tags: matrix
 rules: no-init
 unreadablefile: b.go
+diverge: golangci-lint=unreadable-file
+class: vxlint=clean golangci-lint=findings
 summary: vxlint: a file without read permission next to a good file
 -- go.mod --
 module example.com/m

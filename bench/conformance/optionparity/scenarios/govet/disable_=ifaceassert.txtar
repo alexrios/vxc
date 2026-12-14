@@ -1,0 +1,106 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=ifaceassert is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - ifaceassert
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-methods/methods.go --
+package methods
+
+import (
+	"errors"
+	"reflect"
+)
+
+type value int
+
+func (value) ReadByte() byte { return 0 }
+
+type left interface{ Get() int }
+type right interface{ Get() bool }
+
+func check(v left, x, y error, a, b reflect.Value) {
+	_ = v.(right)
+	var target int
+	errors.As(x, &target)
+	reflect.DeepEqual(x, y)
+	_ = a == b
+}
+-- @recorded --
+exit: 1
+x-methods/methods.go:10:14: stdmethods: method ReadByte() byte should have signature ReadByte() (byte, error) (govet)
+func (value) ReadByte() byte { return 0 }
+             ^
+x-methods/methods.go:18:2: errorsas: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type (govet)
+	errors.As(x, &target)
+	^
+x-methods/methods.go:19:2: deepequalerrors: avoid using reflect.DeepEqual with errors (govet)
+	reflect.DeepEqual(x, y)
+	^
+x-methods/methods.go:20:6: reflectvaluecompare: avoid using == with reflect.Value (govet)
+	_ = a == b
+	    ^
+4 issues:
+* govet: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-methods/methods.go:10:14: stdmethods: method ReadByte() byte should have signature ReadByte() (byte, error) (govet)
+func (value) ReadByte() byte { return 0 }
+             ^
+x-methods/methods.go:16:9: ifaceassert: impossible type assertion: no type can implement both example.com/m/x-methods.left and example.com/m/x-methods.right (conflicting types for Get method) (govet)
+	_ = v.(right)
+	       ^
+x-methods/methods.go:18:2: errorsas: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type (govet)
+	errors.As(x, &target)
+	^
+x-methods/methods.go:19:2: deepequalerrors: avoid using reflect.DeepEqual with errors (govet)
+	reflect.DeepEqual(x, y)
+	^
+x-methods/methods.go:20:6: reflectvaluecompare: avoid using == with reflect.Value (govet)
+	_ = a == b
+	    ^
+5 issues:
+* govet: 5
+-- @defaults --
+exit: 1
+x-methods/methods.go:10:14: stdmethods: method ReadByte() byte should have signature ReadByte() (byte, error) (govet)
+func (value) ReadByte() byte { return 0 }
+             ^
+x-methods/methods.go:18:2: errorsas: second argument to errors.As must be a non-nil pointer to either a type that implements error, or to any interface type (govet)
+	errors.As(x, &target)
+	^
+x-methods/methods.go:19:2: deepequalerrors: avoid using reflect.DeepEqual with errors (govet)
+	reflect.DeepEqual(x, y)
+	^
+x-methods/methods.go:20:6: reflectvaluecompare: avoid using == with reflect.Value (govet)
+	_ = a == b
+	    ^
+4 issues:
+* govet: 4

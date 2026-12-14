@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gocyclo
+summary: gocyclo min-complexity is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gocyclo]
+  settings:
+    gocyclo:
+      min-complexity: 1
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-gocyclo/gocyclo.go --
+//golangcitest:args -Egocyclo
+//golangcitest:config_path testdata/gocyclo.yml
+package testdata
+
+import "net/http"
+
+func GocycloBigComplexity(s string) { // want "cyclomatic complexity .* of func .* is high .*"
+	if s == http.MethodGet || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+
+	if s == "1" || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+
+	if s == "1" || s == "2" || s == "3" || s == "4" || s == "5" || s == "6" || s == "7" {
+		return
+	}
+}
+-- @recorded --
+exit: 1
+up-gocyclo/gocyclo.go:7:1: cyclomatic complexity 22 of func `GocycloBigComplexity` is high (> 1) (gocyclo)
+func GocycloBigComplexity(s string) { // want "cyclomatic complexity .* of func .* is high .*"
+^
+1 issues:
+* gocyclo: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gocyclo]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+up-gocyclo/gocyclo.go:7:1: cyclomatic complexity 22 of func `GocycloBigComplexity` is high (> 1) (gocyclo)
+func GocycloBigComplexity(s string) { // want "cyclomatic complexity .* of func .* is high .*"
+^
+1 issues:
+* gocyclo: 1

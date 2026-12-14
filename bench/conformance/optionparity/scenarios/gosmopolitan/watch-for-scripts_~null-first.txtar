@@ -48,3 +48,10 @@ func F() string { return Tr("你好") }
                              ^
 1 issues:
 * gosmopolitan: 1
+-- @defaults --
+exit: 1
+x-hatch/hatch.go:5:30: string literal contains rune in Han script (gosmopolitan)
+func F() string { return Tr("你好") }
+                             ^
+1 issues:
+* gosmopolitan: 1

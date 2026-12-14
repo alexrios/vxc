@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: extra spaces between // and the attribute are removed
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+//   @Summary   Get
+//     @Router  /x [get]
+func Handler(w http.ResponseWriter, r *http.Request) {}

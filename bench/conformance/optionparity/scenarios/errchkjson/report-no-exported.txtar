@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity errchkjson
+summary: errchkjson report-no-exported is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errchkjson]
+  settings:
+    errchkjson:
+      report-no-exported: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.0-noexport/a.go --
+package example
+
+import (
+	"encoding/json"
+)
+
+// JSONMarshalStructWithoutExportedFields contains a struct without exported fields.
+func JSONMarshalStructWithoutExportedFields() {
+	var err error
+
+	var withoutExportedFields struct {
+		privateField            bool
+		ExportedButOmittedField bool `json:"-"`
+	}
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	_ = err
+}
+
+// JSONMarshalStructWithoutExportedFields contains a struct without exported fields.
+func JSONMarshalStructWithNestedStructWithoutExportedFields() {
+	var err error
+
+	var withNestedStructWithoutExportedFields struct {
+		ExportedStruct struct {
+			privatField bool
+		}
+	}
+	_, err = json.Marshal(withNestedStructWithoutExportedFields)
+	_ = err
+}
+-- @recorded --
+exit: 1
+repo-go1.0-noexport/a.go:15:11: Error argument passed to `encoding/json.Marshal` does not contain any exported field (errchkjson)
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	         ^
+1 issues:
+* errchkjson: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errchkjson]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.0-noexport/a.go:15:11: Error argument passed to `encoding/json.Marshal` does not contain any exported field (errchkjson)
+	_, err = json.Marshal(withoutExportedFields) //@ diag("Error argument passed to `encoding/json.Marshal` does not contain any exported field")
+	         ^
+1 issues:
+* errchkjson: 1

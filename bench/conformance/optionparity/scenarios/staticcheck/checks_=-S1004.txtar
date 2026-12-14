@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-S1004 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S1004
+          - -S1004
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-search/search.go --
+package search
+
+import (
+	"bytes"
+	"regexp"
+	"strings"
+)
+
+func search(s string, b *bytes.Buffer) {
+	_ = strings.Index(s, "x") > -1
+	_ = bytes.Compare(nil, nil) == 0
+	regexp.MustCompile("\\.")
+	if strings.HasPrefix(s, "abc") {
+		s = s[len("abc"):]
+	}
+	_ = []byte(b.String())
+	print(s)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-search/search.go:10:6: S1003: should use strings.Contains(s, "x") instead (staticcheck)
+	_ = strings.Index(s, "x") > -1
+	    ^
+x-search/search.go:11:6: S1004: should use bytes.Equal(nil, nil) instead (staticcheck)
+	_ = bytes.Compare(nil, nil) == 0
+	    ^
+x-search/search.go:12:21: S1007: should use raw string (`...`) with regexp.MustCompile to avoid having to escape twice (staticcheck)
+	regexp.MustCompile("\\.")
+	                   ^
+x-search/search.go:13:2: S1017: should replace this if statement with an unconditional strings.TrimPrefix (staticcheck)
+	if strings.HasPrefix(s, "abc") {
+	^
+x-search/search.go:16:6: S1030: should use b.Bytes() instead of []byte(b.String()) (staticcheck)
+	_ = []byte(b.String())
+	    ^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 0
+0 issues.

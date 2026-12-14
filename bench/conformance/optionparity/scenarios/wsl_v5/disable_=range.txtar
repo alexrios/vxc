@@ -85,3 +85,10 @@ repo-default_config-range/range.go:27:2: missing whitespace above this line (inv
 	^
 4 issues:
 * wsl_v5: 4
+-- @defaults --
+exit: 1
+repo-default_config-range/range.go:26:2: missing whitespace below this line (after-block) (wsl_v5)
+	}
+	^
+1 issues:
+* wsl_v5: 1

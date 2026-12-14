@@ -149,3 +149,13 @@ x-skipped/a_skip.go:6:9: avoid direct access to proto field m.S, use m.GetS() in
 	       ^
 3 issues:
 * protogetter: 3
+-- @defaults --
+exit: 1
+x-plain/a.go:6:7: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	s := m.S
+	     ^
+x-skipped/a_skip.go:6:9: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	return m.S
+	       ^
+2 issues:
+* protogetter: 2

@@ -1,0 +1,1 @@
+fatcontext no_function_literals/example.go:12:3..0: "nested context in loop" category="" url="" fix "replace `=` with `:=`" [no_function_literals/example.go:12:3..222 -> "ctx := context.WithValue(ctx, \"key\", i)"]

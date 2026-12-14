@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-bloat/bloat.go:3:8: the interface has more than 1 methods: 5 (interfacebloat)
+type I interface {
+       ^
+1 issues:
+* interfacebloat: 1

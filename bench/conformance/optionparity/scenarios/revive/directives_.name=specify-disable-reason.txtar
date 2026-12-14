@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive directives[].name=specify-disable-reason is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      directives:
+          - name: specify-disable-reason
+      severity: warning
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-plain/plain.go --
+// Package plain holds fixtures.
+package plain
+
+func g(a int) {}
+
+//revive:disable
+func h() {}
+
+//revive:enable
+-- @recorded --
+exit: 1
+x-plain/plain.go:6:1: specify-disable-reason: reason of lint disabling not found (revive)
+//revive:disable
+^
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      directives:
+          - {}
+      severity: warning
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-plain/plain.go:6:1: specify-disable-reason: reason of lint disabling not found (revive)
+//revive:disable
+^
+1 issues:
+* revive: 1

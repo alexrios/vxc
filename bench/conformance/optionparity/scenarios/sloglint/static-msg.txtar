@@ -51,3 +51,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dynamic/dynamic.go:9:12: message should be a string literal or a constant (sloglint)
+	slog.Info(msg)
+	          ^
+x-dynamic/dynamic.go:10:12: message should be a string literal or a constant (sloglint)
+	slog.Info(fmt.Sprintf("n=%d", 1))
+	          ^
+2 issues:
+* sloglint: 2

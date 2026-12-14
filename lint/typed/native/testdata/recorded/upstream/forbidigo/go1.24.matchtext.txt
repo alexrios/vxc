@@ -1,0 +1,8 @@
+forbidigo matchtext/matchtext.go:29:28..0: "use of `Shiny` forbidden by pattern `^Shiny`" category="" url=""
+forbidigo matchtext/matchtext.go:30:29..0: "use of `AlsoShiny` forbidden by pattern `^AlsoShiny`" category="" url=""
+forbidigo matchtext/matchtext.go:33:2..0: "use of `fmt.Println` forbidden by pattern `^(fmt\\.Print(|f|ln)|print|println)$`" category="" url=""
+forbidigo matchtext/matchtext.go:34:2..0: "use of `fmt.Printf` forbidden by pattern `^(fmt\\.Print(|f|ln)|print|println)$`" category="" url=""
+forbidigo matchtext/matchtext.go:35:2..0: "use of `print` forbidden by pattern `^(fmt\\.Print(|f|ln)|print|println)$`" category="" url=""
+forbidigo matchtext/matchtext.go:36:2..0: "use of `println` forbidden by pattern `^(fmt\\.Print(|f|ln)|print|println)$`" category="" url=""
+forbidigo matchtext/matchtext.go:69:2..0: "use of `renamed.ForbiddenFunc` forbidden by pattern `^renamed\\.Forbidden`" category="" url=""
+forbidigo matchtext/matchtext.go:77:9..0: "use of `fmt.Println` forbidden by pattern `^(fmt\\.Print(|f|ln)|print|println)$`" category="" url=""

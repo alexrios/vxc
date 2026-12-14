@@ -47,3 +47,6 @@ x-nusestdlibvars/n.go:4:11: directive `//nolint:usestdlibvars` should provide ex
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,229 @@
+mirror args.go:30:7..434: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:34:7..560: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:37:7..662: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:43:7..809: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:47:7..930: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:52:7..1099: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:57:7..1276: "avoid allocations with bytes.IndexAny" category="" url=""
+mirror args.go:61:7..1415: "avoid allocations with bytes.IndexAny" category="" url=""
+mirror args.go:66:7..1548: "avoid allocations with strings.IndexAny" category="" url=""
+mirror args.go:70:7..1680: "avoid allocations with strings.IndexAny" category="" url=""
+mirror born-to-rune.go:22:2..288: "avoid allocations with (*strings.Builder).Write" category="" url="" fix "Fix Issue With" [born-to-rune.go:22:2..330 -> "sbuf.Write([]byte(\"foobar\"))"]
+mirror born-to-rune.go:23:2..399: "avoid allocations with (*strings.Builder).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:23:2..429 -> "sbuf.WriteRune('п')"]
+mirror born-to-rune.go:24:2..515: "avoid allocations with (*strings.Builder).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:24:2..544 -> "sbuf.WriteRune('r')"]
+mirror born-to-rune.go:28:2..692: "avoid allocations with (*bytes.Buffer).Write" category="" url="" fix "Fix Issue With" [born-to-rune.go:28:2..734 -> "bbuf.Write([]byte(\"foobar\"))"]
+mirror born-to-rune.go:29:2..800: "avoid allocations with (*bytes.Buffer).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:29:2..830 -> "bbuf.WriteRune('п')"]
+mirror born-to-rune.go:30:2..913: "avoid allocations with (*bytes.Buffer).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:30:2..940 -> "bbuf.WriteRune(r)"]
+mirror born-to-rune.go:34:2..1087: "avoid allocations with (*bufio.Writer).Write" category="" url="" fix "Fix Issue With" [born-to-rune.go:34:2..1128 -> "buf.Write([]byte(\"foobar\"))"]
+mirror born-to-rune.go:35:2..1194: "avoid allocations with (*bufio.Writer).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:35:2..1223 -> "buf.WriteRune('п')"]
+mirror born-to-rune.go:36:2..1306: "avoid allocations with (*bufio.Writer).WriteRune" category="" url="" fix "Fix Issue With" [born-to-rune.go:36:2..1332 -> "buf.WriteRune(r)"]
+mirror bufio.go:12:10..113: "avoid allocations with (*bufio.Writer).WriteString" category="" url="" fix "Fix Issue With" [bufio.go:12:10..138 -> "b.WriteString(\"foobar\")"]
+mirror bufio.go:22:10..325: "avoid allocations with (*bufio.Writer).WriteString" category="" url="" fix "Fix Issue With" [bufio.go:22:10..350 -> "b.WriteString(\"foobar\")"]
+mirror bufio.go:32:10..535: "avoid allocations with (*bufio.Writer).WriteString" category="" url="" fix "Fix Issue With" [bufio.go:32:10..560 -> "b.WriteString(\"foobar\")"]
+mirror bufio.go:42:10..751: "avoid allocations with (*bufio.Writer).Write" category="" url="" fix "Fix Issue With" [bufio.go:42:10..810 -> "b.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bufio.go:52:10..969: "avoid allocations with (*bufio.Writer).Write" category="" url="" fix "Fix Issue With" [bufio.go:52:10..1028 -> "b.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bufio.go:62:10..1185: "avoid allocations with (*bufio.Writer).Write" category="" url="" fix "Fix Issue With" [bufio.go:62:10..1244 -> "b.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:107:7..1879: "avoid allocations with strings.Contains" category="" url=""
+mirror bytes.go:127:7..2262: "avoid allocations with strings.Contains" category="" url=""
+mirror bytes.go:132:7..2380: "avoid allocations with strings.ContainsAny" category="" url=""
+mirror bytes.go:142:7..2568: "avoid allocations with strings.ContainsAny" category="" url=""
+mirror bytes.go:152:7..2744: "avoid allocations with strings.ContainsAny" category="" url=""
+mirror bytes.go:162:7..2928: "avoid allocations with strings.ContainsRune" category="" url=""
+mirror bytes.go:172:7..3121: "avoid allocations with strings.ContainsRune" category="" url=""
+mirror bytes.go:182:7..3302: "avoid allocations with strings.ContainsRune" category="" url=""
+mirror bytes.go:207:7..3757: "avoid allocations with strings.Count" category="" url=""
+mirror bytes.go:227:7..4119: "avoid allocations with strings.Count" category="" url=""
+mirror bytes.go:247:7..4487: "avoid allocations with strings.Count" category="" url=""
+mirror bytes.go:267:7..4877: "avoid allocations with strings.EqualFold" category="" url=""
+mirror bytes.go:27:7..361: "avoid allocations with strings.Compare" category="" url=""
+mirror bytes.go:287:7..5259: "avoid allocations with strings.EqualFold" category="" url=""
+mirror bytes.go:307:7..5647: "avoid allocations with strings.EqualFold" category="" url=""
+mirror bytes.go:327:7..6045: "avoid allocations with strings.HasPrefix" category="" url=""
+mirror bytes.go:347:7..6427: "avoid allocations with strings.HasPrefix" category="" url=""
+mirror bytes.go:367:7..6815: "avoid allocations with strings.HasPrefix" category="" url=""
+mirror bytes.go:387:7..7213: "avoid allocations with strings.HasSuffix" category="" url=""
+mirror bytes.go:407:7..7595: "avoid allocations with strings.HasSuffix" category="" url=""
+mirror bytes.go:427:7..7983: "avoid allocations with strings.HasSuffix" category="" url=""
+mirror bytes.go:447:7..8369: "avoid allocations with strings.Index" category="" url=""
+mirror bytes.go:467:7..8731: "avoid allocations with strings.Index" category="" url=""
+mirror bytes.go:47:7..733: "avoid allocations with strings.Compare" category="" url=""
+mirror bytes.go:487:7..9099: "avoid allocations with strings.Index" category="" url=""
+mirror bytes.go:492:7..9211: "avoid allocations with strings.IndexAny" category="" url=""
+mirror bytes.go:502:7..9390: "avoid allocations with strings.IndexAny" category="" url=""
+mirror bytes.go:512:7..9557: "avoid allocations with strings.IndexAny" category="" url=""
+mirror bytes.go:522:7..9732: "avoid allocations with strings.IndexByte" category="" url=""
+mirror bytes.go:532:7..9914: "avoid allocations with strings.IndexByte" category="" url=""
+mirror bytes.go:542:7..10084: "avoid allocations with strings.IndexByte" category="" url=""
+mirror bytes.go:552:7..10262: "avoid allocations with strings.IndexFunc" category="" url=""
+mirror bytes.go:562:7..10500: "avoid allocations with strings.IndexFunc" category="" url=""
+mirror bytes.go:572:7..10726: "avoid allocations with strings.IndexFunc" category="" url=""
+mirror bytes.go:582:7..10960: "avoid allocations with strings.IndexRune" category="" url=""
+mirror bytes.go:592:7..11156: "avoid allocations with strings.IndexRune" category="" url=""
+mirror bytes.go:602:7..11340: "avoid allocations with strings.IndexRune" category="" url=""
+mirror bytes.go:627:7..11810: "avoid allocations with strings.LastIndex" category="" url=""
+mirror bytes.go:647:7..12192: "avoid allocations with strings.LastIndex" category="" url=""
+mirror bytes.go:667:7..12580: "avoid allocations with strings.LastIndex" category="" url=""
+mirror bytes.go:672:7..12700: "avoid allocations with strings.LastIndexAny" category="" url=""
+mirror bytes.go:67:7..1111: "avoid allocations with strings.Compare" category="" url=""
+mirror bytes.go:682:7..12893: "avoid allocations with strings.LastIndexAny" category="" url=""
+mirror bytes.go:692:7..13074: "avoid allocations with strings.LastIndexAny" category="" url=""
+mirror bytes.go:702:7..13263: "avoid allocations with strings.LastIndexByte" category="" url=""
+mirror bytes.go:712:7..13457: "avoid allocations with strings.LastIndexByte" category="" url=""
+mirror bytes.go:722:7..13639: "avoid allocations with strings.LastIndexByte" category="" url=""
+mirror bytes.go:732:7..13829: "avoid allocations with strings.LastIndexFunc" category="" url=""
+mirror bytes.go:742:7..14079: "avoid allocations with strings.LastIndexFunc" category="" url=""
+mirror bytes.go:752:7..14317: "avoid allocations with strings.LastIndexFunc" category="" url=""
+mirror bytes.go:762:7..14563: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [bytes.go:762:7..14596 -> "bytes.NewBufferString(\"foobar\")"]
+mirror bytes.go:772:7..14739: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [bytes.go:772:7..14766 -> "NewBufferString(\"foobar\")"]
+mirror bytes.go:782:7..14903: "avoid allocations with bytes.NewBufferString" category="" url="" fix "Fix Issue With" [bytes.go:782:7..14934 -> "pkg.NewBufferString(\"foobar\")"]
+mirror bytes.go:792:7..15075: "avoid allocations with bytes.NewBuffer" category="" url="" fix "Fix Issue With" [bytes.go:792:7..15142 -> "bytes.NewBuffer([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:802:7..15257: "avoid allocations with bytes.NewBuffer" category="" url="" fix "Fix Issue With" [bytes.go:802:7..15318 -> "NewBuffer([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:812:7..15427: "avoid allocations with bytes.NewBuffer" category="" url="" fix "Fix Issue With" [bytes.go:812:7..15492 -> "pkg.NewBuffer([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:822:10..15630: "avoid allocations with (*bytes.Buffer).WriteString" category="" url="" fix "Fix Issue With" [bytes.go:822:10..15656 -> "bb.WriteString(\"foobar\")"]
+mirror bytes.go:832:10..15846: "avoid allocations with (*bytes.Buffer).WriteString" category="" url="" fix "Fix Issue With" [bytes.go:832:10..15872 -> "bb.WriteString(\"foobar\")"]
+mirror bytes.go:842:10..16060: "avoid allocations with (*bytes.Buffer).WriteString" category="" url="" fix "Fix Issue With" [bytes.go:842:10..16086 -> "bb.WriteString(\"foobar\")"]
+mirror bytes.go:852:10..16280: "avoid allocations with (*bytes.Buffer).Write" category="" url="" fix "Fix Issue With" [bytes.go:852:10..16340 -> "bb.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:862:10..16502: "avoid allocations with (*bytes.Buffer).Write" category="" url="" fix "Fix Issue With" [bytes.go:862:10..16562 -> "bb.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:872:10..16722: "avoid allocations with (*bytes.Buffer).Write" category="" url="" fix "Fix Issue With" [bytes.go:872:10..16782 -> "bb.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror bytes.go:87:7..1502: "avoid allocations with strings.Contains" category="" url=""
+mirror maphash.go:102:10..1951: "avoid allocations with (*maphash.Hash).Write" category="" url="" fix "Fix Issue With" [maphash.go:102:10..2010 -> "h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:112:10..2167: "avoid allocations with (*maphash.Hash).Write" category="" url="" fix "Fix Issue With" [maphash.go:112:10..2226 -> "h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:122:10..2379: "avoid allocations with (*maphash.Hash).Write" category="" url="" fix "Fix Issue With" [maphash.go:122:10..2438 -> "h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:12:7..112: "avoid allocations with maphash.String" category="" url="" fix "Fix Issue With" [maphash.go:12:7..163 -> "maphash.String(maphash.MakeSeed(), \"foobar\")"]
+mirror maphash.go:22:7..317: "avoid allocations with maphash.String" category="" url="" fix "Fix Issue With" [maphash.go:22:7..360 -> "String(maphash.MakeSeed(), \"foobar\")"]
+mirror maphash.go:32:7..506: "avoid allocations with maphash.String" category="" url="" fix "Fix Issue With" [maphash.go:32:7..553 -> "pkg.String(maphash.MakeSeed(), \"foobar\")"]
+mirror maphash.go:42:7..703: "avoid allocations with maphash.Bytes" category="" url="" fix "Fix Issue With" [maphash.go:42:7..783 -> "maphash.Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:52:7..909: "avoid allocations with maphash.Bytes" category="" url="" fix "Fix Issue With" [maphash.go:52:7..981 -> "Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:62:7..1099: "avoid allocations with maphash.Bytes" category="" url="" fix "Fix Issue With" [maphash.go:62:7..1175 -> "pkg.Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror maphash.go:72:10..1321: "avoid allocations with (*maphash.Hash).WriteString" category="" url="" fix "Fix Issue With" [maphash.go:72:10..1346 -> "h.WriteString(\"foobar\")"]
+mirror maphash.go:82:10..1531: "avoid allocations with (*maphash.Hash).WriteString" category="" url="" fix "Fix Issue With" [maphash.go:82:10..1556 -> "h.WriteString(\"foobar\")"]
+mirror maphash.go:92:10..1737: "avoid allocations with (*maphash.Hash).WriteString" category="" url="" fix "Fix Issue With" [maphash.go:92:10..1762 -> "h.WriteString(\"foobar\")"]
+mirror os.go:12:10..97: "avoid allocations with (*os.File).WriteString" category="" url="" fix "Fix Issue With" [os.go:12:10..122 -> "f.WriteString(\"foobar\")"]
+mirror os.go:22:10..299: "avoid allocations with (*os.File).WriteString" category="" url="" fix "Fix Issue With" [os.go:22:10..324 -> "f.WriteString(\"foobar\")"]
+mirror os.go:32:10..502: "avoid allocations with (*os.File).WriteString" category="" url="" fix "Fix Issue With" [os.go:32:10..527 -> "f.WriteString(\"foobar\")"]
+mirror os.go:42:10..708: "avoid allocations with (*os.File).Write" category="" url="" fix "Fix Issue With" [os.go:42:10..767 -> "f.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror os.go:52:10..916: "avoid allocations with (*os.File).Write" category="" url="" fix "Fix Issue With" [os.go:52:10..975 -> "f.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror os.go:62:10..1125: "avoid allocations with (*os.File).Write" category="" url="" fix "Fix Issue With" [os.go:62:10..1184 -> "f.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:102:7..1997: "avoid allocations with (*regexp.Regexp).FindAllIndex" category="" url="" fix "Fix Issue With" [regexp.go:102:7..2067 -> "re.FindAllIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:112:7..2260: "avoid allocations with (*regexp.Regexp).FindAllIndex" category="" url="" fix "Fix Issue With" [regexp.go:112:7..2330 -> "re.FindAllIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:122:7..2520: "avoid allocations with (*regexp.Regexp).FindAllIndex" category="" url="" fix "Fix Issue With" [regexp.go:122:7..2590 -> "re.FindAllIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:12:10..96: "avoid allocations with regexp.MatchString" category="" url="" fix "Fix Issue With" [regexp.go:12:10..133 -> "regexp.MatchString(\"foo\", \"foobar\")"]
+mirror regexp.go:132:7..2787: "avoid allocations with (*regexp.Regexp).FindAllSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:132:7..2865 -> "re.FindAllSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:142:7..3074: "avoid allocations with (*regexp.Regexp).FindAllSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:142:7..3152 -> "re.FindAllSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:152:7..3358: "avoid allocations with (*regexp.Regexp).FindAllSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:152:7..3436 -> "re.FindAllSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'}, 1)"]
+mirror regexp.go:162:7..3649: "avoid allocations with (*regexp.Regexp).FindAllStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:162:7..3693 -> "re.FindAllStringSubmatchIndex(\"foobar\", 1)"]
+mirror regexp.go:172:7..3930: "avoid allocations with (*regexp.Regexp).FindAllStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:172:7..3974 -> "re.FindAllStringSubmatchIndex(\"foobar\", 1)"]
+mirror regexp.go:182:7..4208: "avoid allocations with (*regexp.Regexp).FindAllStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:182:7..4252 -> "re.FindAllStringSubmatchIndex(\"foobar\", 1)"]
+mirror regexp.go:192:7..4493: "avoid allocations with (*regexp.Regexp).FindStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:192:7..4523 -> "re.FindStringIndex(\"foobar\")"]
+mirror regexp.go:202:7..4735: "avoid allocations with (*regexp.Regexp).FindStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:202:7..4765 -> "re.FindStringIndex(\"foobar\")"]
+mirror regexp.go:212:7..4974: "avoid allocations with (*regexp.Regexp).FindStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:212:7..5004 -> "re.FindStringIndex(\"foobar\")"]
+mirror regexp.go:222:7..5220: "avoid allocations with (*regexp.Regexp).FindIndex" category="" url="" fix "Fix Issue With" [regexp.go:222:7..5284 -> "re.FindIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:22:10..283: "avoid allocations with regexp.MatchString" category="" url="" fix "Fix Issue With" [regexp.go:22:10..313 -> "MatchString(\"foo\", \"foobar\")"]
+mirror regexp.go:232:7..5468: "avoid allocations with (*regexp.Regexp).FindIndex" category="" url="" fix "Fix Issue With" [regexp.go:232:7..5532 -> "re.FindIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:242:7..5713: "avoid allocations with (*regexp.Regexp).FindIndex" category="" url="" fix "Fix Issue With" [regexp.go:242:7..5777 -> "re.FindIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:252:7..5965: "avoid allocations with (*regexp.Regexp).FindSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:252:7..6037 -> "re.FindSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:262:7..6237: "avoid allocations with (*regexp.Regexp).FindSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:262:7..6309 -> "re.FindSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:272:7..6506: "avoid allocations with (*regexp.Regexp).FindSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:272:7..6578 -> "re.FindSubmatchIndex([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:282:7..6782: "avoid allocations with (*regexp.Regexp).FindStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:282:7..6820 -> "re.FindStringSubmatchIndex(\"foobar\")"]
+mirror regexp.go:292:7..7048: "avoid allocations with (*regexp.Regexp).FindStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:292:7..7086 -> "re.FindStringSubmatchIndex(\"foobar\")"]
+mirror regexp.go:302:7..7311: "avoid allocations with (*regexp.Regexp).FindStringSubmatchIndex" category="" url="" fix "Fix Issue With" [regexp.go:302:7..7349 -> "re.FindStringSubmatchIndex(\"foobar\")"]
+mirror regexp.go:312:7..7581: "avoid allocations with (*regexp.Regexp).MatchString" category="" url="" fix "Fix Issue With" [regexp.go:312:7..7607 -> "re.MatchString(\"foobar\")"]
+mirror regexp.go:322:7..7811: "avoid allocations with (*regexp.Regexp).MatchString" category="" url="" fix "Fix Issue With" [regexp.go:322:7..7837 -> "re.MatchString(\"foobar\")"]
+mirror regexp.go:32:10..456: "avoid allocations with regexp.MatchString" category="" url="" fix "Fix Issue With" [regexp.go:32:10..490 -> "pkg.MatchString(\"foo\", \"foobar\")"]
+mirror regexp.go:332:7..8038: "avoid allocations with (*regexp.Regexp).MatchString" category="" url="" fix "Fix Issue With" [regexp.go:332:7..8064 -> "re.MatchString(\"foobar\")"]
+mirror regexp.go:342:7..8272: "avoid allocations with (*regexp.Regexp).Match" category="" url="" fix "Fix Issue With" [regexp.go:342:7..8332 -> "re.Match([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:352:7..8508: "avoid allocations with (*regexp.Regexp).Match" category="" url="" fix "Fix Issue With" [regexp.go:352:7..8568 -> "re.Match([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:362:7..8741: "avoid allocations with (*regexp.Regexp).Match" category="" url="" fix "Fix Issue With" [regexp.go:362:7..8801 -> "re.Match([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:42:10..637: "avoid allocations with regexp.Match" category="" url="" fix "Fix Issue With" [regexp.go:42:10..708 -> "regexp.Match(\"foo\", []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:52:10..830: "avoid allocations with regexp.Match" category="" url="" fix "Fix Issue With" [regexp.go:52:10..894 -> "Match(\"foo\", []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:62:10..1009: "avoid allocations with regexp.Match" category="" url="" fix "Fix Issue With" [regexp.go:62:10..1077 -> "pkg.Match(\"foo\", []byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror regexp.go:72:7..1225: "avoid allocations with (*regexp.Regexp).FindAllStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:72:7..1261 -> "re.FindAllStringIndex(\"foobar\", 1)"]
+mirror regexp.go:82:7..1482: "avoid allocations with (*regexp.Regexp).FindAllStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:82:7..1518 -> "re.FindAllStringIndex(\"foobar\", 1)"]
+mirror regexp.go:92:7..1736: "avoid allocations with (*regexp.Regexp).FindAllStringIndex" category="" url="" fix "Fix Issue With" [regexp.go:92:7..1772 -> "re.FindAllStringIndex(\"foobar\", 1)"]
+mirror strings.go:107:7..1839: "avoid allocations with bytes.Contains" category="" url=""
+mirror strings.go:127:7..2220: "avoid allocations with bytes.Contains" category="" url=""
+mirror strings.go:132:7..2392: "avoid allocations with bytes.ContainsAny" category="" url=""
+mirror strings.go:142:7..2592: "avoid allocations with bytes.ContainsAny" category="" url=""
+mirror strings.go:152:7..2776: "avoid allocations with bytes.ContainsAny" category="" url=""
+mirror strings.go:162:7..2968: "avoid allocations with bytes.ContainsRune" category="" url=""
+mirror strings.go:172:7..3163: "avoid allocations with bytes.ContainsRune" category="" url=""
+mirror strings.go:182:7..3342: "avoid allocations with bytes.ContainsRune" category="" url=""
+mirror strings.go:207:7..3745: "avoid allocations with bytes.Count" category="" url=""
+mirror strings.go:227:7..4107: "avoid allocations with bytes.Count" category="" url=""
+mirror strings.go:247:7..4473: "avoid allocations with bytes.Count" category="" url=""
+mirror strings.go:267:7..4867: "avoid allocations with bytes.EqualFold" category="" url=""
+mirror strings.go:27:7..319: "avoid allocations with bytes.Compare" category="" url=""
+mirror strings.go:287:7..5249: "avoid allocations with bytes.EqualFold" category="" url=""
+mirror strings.go:307:7..5635: "avoid allocations with bytes.EqualFold" category="" url=""
+mirror strings.go:327:7..6037: "avoid allocations with bytes.HasPrefix" category="" url=""
+mirror strings.go:347:7..6419: "avoid allocations with bytes.HasPrefix" category="" url=""
+mirror strings.go:367:7..6805: "avoid allocations with bytes.HasPrefix" category="" url=""
+mirror strings.go:387:7..7207: "avoid allocations with bytes.HasSuffix" category="" url=""
+mirror strings.go:407:7..7589: "avoid allocations with bytes.HasSuffix" category="" url=""
+mirror strings.go:427:7..7975: "avoid allocations with bytes.HasSuffix" category="" url=""
+mirror strings.go:447:7..8365: "avoid allocations with bytes.Index" category="" url=""
+mirror strings.go:467:7..8727: "avoid allocations with bytes.Index" category="" url=""
+mirror strings.go:47:7..691: "avoid allocations with bytes.Compare" category="" url=""
+mirror strings.go:487:7..9093: "avoid allocations with bytes.Index" category="" url=""
+mirror strings.go:492:7..9259: "avoid allocations with bytes.IndexAny" category="" url=""
+mirror strings.go:502:7..9440: "avoid allocations with bytes.IndexAny" category="" url=""
+mirror strings.go:512:7..9605: "avoid allocations with bytes.IndexAny" category="" url=""
+mirror strings.go:522:7..9778: "avoid allocations with bytes.IndexByte" category="" url=""
+mirror strings.go:532:7..9962: "avoid allocations with bytes.IndexByte" category="" url=""
+mirror strings.go:542:7..10130: "avoid allocations with bytes.IndexByte" category="" url=""
+mirror strings.go:552:7..10306: "avoid allocations with bytes.IndexFunc" category="" url=""
+mirror strings.go:562:7..10550: "avoid allocations with bytes.IndexFunc" category="" url=""
+mirror strings.go:572:7..10778: "avoid allocations with bytes.IndexFunc" category="" url=""
+mirror strings.go:582:7..11014: "avoid allocations with bytes.IndexRune" category="" url=""
+mirror strings.go:592:7..11212: "avoid allocations with bytes.IndexRune" category="" url=""
+mirror strings.go:602:7..11394: "avoid allocations with bytes.IndexRune" category="" url=""
+mirror strings.go:627:7..11812: "avoid allocations with bytes.LastIndex" category="" url=""
+mirror strings.go:647:7..12194: "avoid allocations with bytes.LastIndex" category="" url=""
+mirror strings.go:667:7..12580: "avoid allocations with bytes.LastIndex" category="" url=""
+mirror strings.go:672:7..12754: "avoid allocations with bytes.LastIndexAny" category="" url=""
+mirror strings.go:67:7..1067: "avoid allocations with bytes.Compare" category="" url=""
+mirror strings.go:682:7..12947: "avoid allocations with bytes.LastIndexAny" category="" url=""
+mirror strings.go:692:7..13124: "avoid allocations with bytes.LastIndexAny" category="" url=""
+mirror strings.go:702:7..13309: "avoid allocations with bytes.LastIndexByte" category="" url=""
+mirror strings.go:712:7..13505: "avoid allocations with bytes.LastIndexByte" category="" url=""
+mirror strings.go:722:7..13685: "avoid allocations with bytes.LastIndexByte" category="" url=""
+mirror strings.go:732:7..13873: "avoid allocations with bytes.LastIndexFunc" category="" url=""
+mirror strings.go:742:7..14129: "avoid allocations with bytes.LastIndexFunc" category="" url=""
+mirror strings.go:752:7..14369: "avoid allocations with bytes.LastIndexFunc" category="" url=""
+mirror strings.go:762:10..14650: "avoid allocations with (*strings.Builder).WriteString" category="" url="" fix "Fix Issue With" [strings.go:762:10..14681 -> "builder.WriteString(\"foobar\")"]
+mirror strings.go:772:10..14893: "avoid allocations with (*strings.Builder).WriteString" category="" url="" fix "Fix Issue With" [strings.go:772:10..14924 -> "builder.WriteString(\"foobar\")"]
+mirror strings.go:782:10..15132: "avoid allocations with (*strings.Builder).WriteString" category="" url="" fix "Fix Issue With" [strings.go:782:10..15163 -> "builder.WriteString(\"foobar\")"]
+mirror strings.go:792:10..15379: "avoid allocations with (*strings.Builder).Write" category="" url="" fix "Fix Issue With" [strings.go:792:10..15444 -> "builder.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror strings.go:802:10..15628: "avoid allocations with (*strings.Builder).Write" category="" url="" fix "Fix Issue With" [strings.go:802:10..15693 -> "builder.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror strings.go:812:10..15873: "avoid allocations with (*strings.Builder).Write" category="" url="" fix "Fix Issue With" [strings.go:812:10..15938 -> "builder.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror strings.go:87:7..1462: "avoid allocations with bytes.Contains" category="" url=""
+mirror utf8.go:102:10..1828: "avoid allocations with utf8.DecodeRune" category="" url="" fix "Fix Issue With" [utf8.go:102:10..1897 -> "utf8.DecodeRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:112:10..2020: "avoid allocations with utf8.DecodeRune" category="" url="" fix "Fix Issue With" [utf8.go:112:10..2084 -> "DecodeRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:122:10..2202: "avoid allocations with utf8.DecodeRune" category="" url="" fix "Fix Issue With" [utf8.go:122:10..2270 -> "pkg.DecodeRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:12:10..112: "avoid allocations with utf8.DecodeLastRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:12:10..149 -> "utf8.DecodeLastRuneInString(\"foobar\")"]
+mirror utf8.go:132:7..2389: "avoid allocations with utf8.FullRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:132:7..2420 -> "utf8.FullRuneInString(\"foobar\")"]
+mirror utf8.go:142:7..2561: "avoid allocations with utf8.FullRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:142:7..2587 -> "FullRuneInString(\"foobar\")"]
+mirror utf8.go:152:7..2723: "avoid allocations with utf8.FullRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:152:7..2753 -> "pkg.FullRuneInString(\"foobar\")"]
+mirror utf8.go:162:7..2893: "avoid allocations with utf8.FullRune" category="" url="" fix "Fix Issue With" [utf8.go:162:7..2960 -> "utf8.FullRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:172:7..3073: "avoid allocations with utf8.FullRune" category="" url="" fix "Fix Issue With" [utf8.go:172:7..3135 -> "FullRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:182:7..3243: "avoid allocations with utf8.FullRune" category="" url="" fix "Fix Issue With" [utf8.go:182:7..3309 -> "pkg.FullRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:192:7..3421: "avoid allocations with utf8.RuneCountInString" category="" url="" fix "Fix Issue With" [utf8.go:192:7..3453 -> "utf8.RuneCountInString(\"foobar\")"]
+mirror utf8.go:202:7..3596: "avoid allocations with utf8.RuneCountInString" category="" url="" fix "Fix Issue With" [utf8.go:202:7..3623 -> "RuneCountInString(\"foobar\")"]
+mirror utf8.go:212:7..3761: "avoid allocations with utf8.RuneCountInString" category="" url="" fix "Fix Issue With" [utf8.go:212:7..3792 -> "pkg.RuneCountInString(\"foobar\")"]
+mirror utf8.go:222:7..3934: "avoid allocations with utf8.RuneCount" category="" url="" fix "Fix Issue With" [utf8.go:222:7..4002 -> "utf8.RuneCount([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:22:10..308: "avoid allocations with utf8.DecodeLastRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:22:10..340 -> "DecodeLastRuneInString(\"foobar\")"]
+mirror utf8.go:232:7..4117: "avoid allocations with utf8.RuneCount" category="" url="" fix "Fix Issue With" [utf8.go:232:7..4180 -> "RuneCount([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:242:7..4290: "avoid allocations with utf8.RuneCount" category="" url="" fix "Fix Issue With" [utf8.go:242:7..4357 -> "pkg.RuneCount([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:252:7..4471: "avoid allocations with utf8.ValidString" category="" url="" fix "Fix Issue With" [utf8.go:252:7..4499 -> "utf8.ValidString(\"foobar\")"]
+mirror utf8.go:262:7..4632: "avoid allocations with utf8.ValidString" category="" url="" fix "Fix Issue With" [utf8.go:262:7..4655 -> "ValidString(\"foobar\")"]
+mirror utf8.go:272:7..4783: "avoid allocations with utf8.ValidString" category="" url="" fix "Fix Issue With" [utf8.go:272:7..4810 -> "pkg.ValidString(\"foobar\")"]
+mirror utf8.go:282:7..4942: "avoid allocations with utf8.Valid" category="" url="" fix "Fix Issue With" [utf8.go:282:7..5004 -> "utf8.Valid([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:292:7..5109: "avoid allocations with utf8.Valid" category="" url="" fix "Fix Issue With" [utf8.go:292:7..5166 -> "Valid([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:302:7..5266: "avoid allocations with utf8.Valid" category="" url="" fix "Fix Issue With" [utf8.go:302:7..5327 -> "pkg.Valid([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:32:10..494: "avoid allocations with utf8.DecodeLastRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:32:10..530 -> "pkg.DecodeLastRuneInString(\"foobar\")"]
+mirror utf8.go:42:10..688: "avoid allocations with utf8.DecodeLastRune" category="" url="" fix "Fix Issue With" [utf8.go:42:10..761 -> "utf8.DecodeLastRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:52:10..892: "avoid allocations with utf8.DecodeLastRune" category="" url="" fix "Fix Issue With" [utf8.go:52:10..960 -> "DecodeLastRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:62:10..1086: "avoid allocations with utf8.DecodeLastRune" category="" url="" fix "Fix Issue With" [utf8.go:62:10..1158 -> "pkg.DecodeLastRune([]byte{'f', 'o', 'o', 'b', 'a', 'r'})"]
+mirror utf8.go:72:10..1288: "avoid allocations with utf8.DecodeRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:72:10..1321 -> "utf8.DecodeRuneInString(\"foobar\")"]
+mirror utf8.go:82:10..1472: "avoid allocations with utf8.DecodeRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:82:10..1500 -> "DecodeRuneInString(\"foobar\")"]
+mirror utf8.go:92:10..1646: "avoid allocations with utf8.DecodeRuneInString" category="" url="" fix "Fix Issue With" [utf8.go:92:10..1678 -> "pkg.DecodeRuneInString(\"foobar\")"]

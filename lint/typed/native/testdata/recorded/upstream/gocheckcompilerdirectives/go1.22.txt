@@ -1,0 +1,3 @@
+gocheckcompilerdirectives code.go:16:1..212: "compiler directive contains space: // go:embed" category="" url=""
+gocheckcompilerdirectives code.go:18:1..292: "compiler directive contains space: //    go:embed" category="" url=""
+gocheckcompilerdirectives code.go:20:1..366: "compiler directive unrecognized: //go:genrate" category="" url=""

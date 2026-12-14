@@ -196,3 +196,14 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-n1/a.go:7:3: [critical] potential N+1 query: Query() called inside loop - Consider using a batch query with IN clause or JOIN
+  Suggestion: Collect all IDs before the loop, then use a single query with IN clause:
+  ids := make([]int, 0, len(items))
+  for _, item := range items { ids = append(ids, item.ID) }
+  db.Query("SELECT * FROM table WHERE id IN (?)", ids) (unqueryvet)
+		db.Query("SELECT name FROM users WHERE id = ?", id)
+		^
+1 issues:
+* unqueryvet: 1

@@ -1,0 +1,69 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity reassign
+summary: reassign patterns[] decoded as golangci-lint does: "DefaultClient,DefaultTransport"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [reassign]
+  settings:
+    reassign:
+      patterns: DefaultClient,DefaultTransport
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-reassign/reassign.go --
+//golangcitest:args -Ereassign
+package testdata
+
+import (
+	"io"
+	"net/http"
+)
+
+func reassignTest() {
+	http.DefaultClient = nil
+	http.DefaultTransport = nil
+	io.EOF = nil // want `reassigning variable EOF in other package io`
+}
+-- @recorded --
+exit: 1
+up-reassign/reassign.go:10:2: reassigning variable DefaultClient in other package http (reassign)
+	http.DefaultClient = nil
+	^
+up-reassign/reassign.go:11:2: reassigning variable DefaultTransport in other package http (reassign)
+	http.DefaultTransport = nil
+	^
+2 issues:
+* reassign: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [reassign]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-reassign/reassign.go:12:2: reassigning variable EOF in other package io (reassign)
+	io.EOF = nil // want `reassigning variable EOF in other package io`
+	^
+1 issues:
+* reassign: 1
+-- @defaults --
+exit: 1
+up-reassign/reassign.go:10:2: reassigning variable DefaultClient in other package http (reassign)
+	http.DefaultClient = nil
+	^
+up-reassign/reassign.go:11:2: reassigning variable DefaultTransport in other package http (reassign)
+	http.DefaultTransport = nil
+	^
+2 issues:
+* reassign: 2

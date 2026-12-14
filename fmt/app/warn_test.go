@@ -125,3 +125,15 @@ func TestNoPackageClausePrintsOnlyTheFirstPair(t *testing.T) {
 		t.Fatalf("out=%q stderr=%q err=%v, want one pair for d.go, f.go listed and ErrFatal", out, errOut, err)
 	}
 }
+
+func TestGolinesFailureOnValidGoWarnsLikeGolangciLintFmt(t *testing.T) {
+	const src = "package fx\n\nvar x = `a\n//golines:shorten:6`\n"
+	const warn = "level=warning msg=\"(golines) formatting file x.go: error formatting source: 3:9: raw string literal not terminated\"\n"
+	for _, args := range [][]string{{"-d", "x.go"}, {"-l", "x.go"}, {"-w", "x.go"}} {
+		tr := newTree(t, map[string]string{"x.go": src, ".golangci.yml": "version: \"2\"\nformatters:\n  enable: [golines]\n"})
+		out, errOut, err := tr.run("", args...)
+		if err != nil || out != "" || errOut != warn || tr.read("x.go") != src {
+			t.Fatalf("%v: out=%q stderr=%q err=%v, want golangci-lint fmt's warning %q, exit 0 and the file untouched", args, out, errOut, err, warn)
+		}
+	}
+}
