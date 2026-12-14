@@ -77,7 +77,11 @@ func (o *Objects) key(ctx context.Context, c compiler, pkg string, cfg importcfg
 		if err != nil {
 			return "", err
 		}
-		fmt.Fprintf(h, "file %s %s\x00", strings.Replace(f, c.work, "$WORK", 1), sum)
+		name := strings.Replace(f, c.work, "$WORK", 1)
+		if logical, ok := c.origin[f]; ok {
+			name = logical
+		}
+		fmt.Fprintf(h, "file %s %s\x00", name, sum)
 	}
 	paths := make([]string, 0, len(cfg))
 	for p := range cfg {
