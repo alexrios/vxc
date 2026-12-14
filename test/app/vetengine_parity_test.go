@@ -102,6 +102,7 @@ func TestTheVxlintVetEngineGivesTheVerdictAndTextOfGoTest(t *testing.T) {
 	for name, files := range vetFixtures {
 		t.Run(name, func(t *testing.T) {
 			dir := vetFixture(t, copyFiles(files))
+			freshVxtestCaches(t)
 			cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "./...")
 			cmd.Dir = dir
 			want, _ := cmd.CombinedOutput()

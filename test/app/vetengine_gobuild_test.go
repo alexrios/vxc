@@ -95,6 +95,7 @@ func TestTheVxlintVetEngineUnderBuildGoPrintsWhatGoTestPrintsWithoutRunningGoVet
 		for _, flags := range [][]string{nil, {"-json"}} {
 			t.Run(name+" "+strings.Join(flags, ""), func(t *testing.T) {
 				dir := vetFixture(t, copyFiles(files))
+				freshVxtestCaches(t)
 				want := goTestFull(t, dir, append(slices.Clone(flags), "./...")...)
 				_ = os.Remove(calls)
 				code, out, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "go", "-vet-engine", "vxlint", "-cache", t.TempDir(), "./...", "--", "-count=1"}, flags)...)
