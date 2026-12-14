@@ -507,15 +507,24 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 	t.Parallel()
 	var mu sync.Mutex
 	tot := irTotals{}
+	var cov coverage
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
+		cov.list()
 		for _, f := range irFixtures(t) {
+			cov.plan("all")
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+				cov.start("all")
 				t.Parallel()
 				dir := f.module(t)
 				vs, err := irCompareAll(t, dir, loader(t, dir), irModes)
 				if err != nil {
 					t.Fatal(err)
+				}
+				for _, m := range irModes {
+					if vs[m.name].functions == 0 {
+						t.Errorf("%s: no function compared in %s", m.name, f.dir)
+					}
 				}
 				mu.Lock()
 				defer mu.Unlock()
@@ -523,7 +532,13 @@ func TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData(t *testing.T) {
 			})
 		}
 	})
-	t.Cleanup(func() { tot.report(t) })
+	t.Cleanup(func() {
+		if !cov.whole("all") {
+			t.Log("only some of the fixtures ran in this process, so the check that every mode compared a function is judged where they all ran")
+			return
+		}
+		tot.report(t)
+	})
 }
 
 func dropFirst(match func(vxir.Instruction) bool) func([]*vxir.Function) {

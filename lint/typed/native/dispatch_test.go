@@ -27,15 +27,24 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 	}
 	var mu sync.Mutex
 	compared := map[string]int{}
+	var cov coverage
+	dispatchedChecks := map[string]bool{}
+	for _, p := range pairs {
+		dispatchedChecks[p.want.Name] = true
+	}
 	t.Run("fixtures", func(t *testing.T) {
 		t.Parallel()
+		cov.list()
 		for _, f := range fixtures(t) {
 			if !selected(t, f.check) {
 				continue
 			}
+			cov.plan("all")
 			t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+				cov.start("all")
 				t.Parallel()
-				for name, v := range f.compareAs(t, pairs, false) {
+				verdicts := f.compareAs(t, pairs, false)
+				for name, v := range verdicts {
 					for _, d := range v.diffs {
 						t.Errorf("%s: %s", name, d)
 					}
@@ -43,10 +52,19 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 					compared[name] += v.compared
 					mu.Unlock()
 				}
+				if dispatchedChecks[f.check] {
+					if err := f.uncompared(verdicts); err != nil {
+						t.Error(err)
+					}
+				}
 			})
 		}
 	})
 	t.Cleanup(func() {
+		if !cov.whole("all") {
+			t.Log("only some of the fixtures ran in this process, so the check that every dispatched check compared a diagnostic is judged where they all ran")
+			return
+		}
 		for _, p := range pairs {
 			if !selected(t, p.want.Name) {
 				continue
