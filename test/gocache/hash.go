@@ -1,11 +1,15 @@
 package gocache
 
 import (
+	"bufio"
 	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"hash"
 	"io"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -79,13 +83,15 @@ type fileEntry struct {
 }
 
 type fileHasher struct {
-	now func() time.Time
-	mu  sync.Mutex
-	m   map[string]fileEntry
+	now   func() time.Time
+	mu    sync.Mutex
+	m     map[string]fileEntry
+	dirty bool
+	seen  map[string]struct{}
 }
 
 func newFileHasher(now func() time.Time) *fileHasher {
-	return &fileHasher{m: map[string]fileEntry{}, now: now}
+	return &fileHasher{m: map[string]fileEntry{}, seen: map[string]struct{}{}, now: now}
 }
 
 func (f *fileHasher) sum(path string) ([hashSize]byte, error) {
@@ -97,6 +103,7 @@ func (f *fileHasher) sum(path string) ([hashSize]byte, error) {
 	racy := f.now().Sub(st.ModTime()) < racyWindow
 	f.mu.Lock()
 	e, ok := f.m[path]
+	f.seen[path] = struct{}{}
 	f.mu.Unlock()
 	if ok && e.key == key && !racy {
 		return e.hash, nil
@@ -115,7 +122,73 @@ func (f *fileHasher) sum(path string) ([hashSize]byte, error) {
 	if !racy {
 		f.mu.Lock()
 		f.m[path] = fileEntry{key, out}
+		f.dirty = true
 		f.mu.Unlock()
 	}
 	return out, nil
+}
+
+func (f *fileHasher) load(path string) error {
+	fh, err := os.Open(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	defer fh.Close()
+	sc := bufio.NewScanner(fh)
+	sc.Buffer(make([]byte, 0, 64<<10), 1<<20)
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for sc.Scan() {
+		parts := strings.SplitN(sc.Text(), " ", 4)
+		if len(parts) != 4 {
+			continue
+		}
+		mt, err1 := strconv.ParseInt(parts[0], 10, 64)
+		sz, err2 := strconv.ParseInt(parts[1], 10, 64)
+		var h [hashSize]byte
+		_, err3 := hex.Decode(h[:], []byte(parts[2]))
+		if err1 != nil || err2 != nil || err3 != nil {
+			continue
+		}
+		f.m[parts[3]] = fileEntry{fileKey{sz, mt}, h}
+	}
+	return sc.Err()
+}
+
+func (f *fileHasher) save(path string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if !f.dirty && len(f.seen) == len(f.m) {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
+		return err
+	}
+	tmp, err := createTemp(filepath.Dir(path))
+	if err != nil {
+		return err
+	}
+	w := bufio.NewWriterSize(tmp, 256<<10)
+	for p, e := range f.m {
+		if _, ok := f.seen[p]; !ok || strings.ContainsRune(p, '\n') {
+			continue
+		}
+		fmt.Fprintf(w, "%d %d %x %s\n", e.key.mtime, e.key.size, e.hash, p)
+	}
+	err = w.Flush()
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+		return err
+	}
+	f.dirty = false
+	return nil
 }

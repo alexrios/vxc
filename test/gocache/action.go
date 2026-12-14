@@ -87,10 +87,12 @@ type Result struct {
 
 // Resolver computes action IDs and looks packages up in, or stores them into, one GOCACHE.
 type Resolver struct {
-	Cache Cache
-	Env   Env
-	Trace bool
-	files *fileHasher
+	// HashCache is a file that keeps source hashes across processes, keyed by path, mtime and size.
+	HashCache string
+	Cache     Cache
+	Env       Env
+	Trace     bool
+	files     *fileHasher
 }
 
 // NewResolver returns a Resolver; now is the clock used to tell racily fresh sources.

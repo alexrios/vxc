@@ -175,3 +175,43 @@ func TestStoredObjectIsFoundByGo(t *testing.T) {
 		}
 	}
 }
+
+func TestHashCacheNeverServesAStaleSourceHash(t *testing.T) {
+	dir := writeFixture(t)
+	env := goEnv(t.TempDir())
+	genv, cacheDir, err := gocache.LoadEnv(t.Context(), dir, env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hashes := filepath.Join(t.TempDir(), "hashes")
+	resolve := func(now time.Time) string {
+		pkgs, err := gocache.ListPackages(t.Context(), dir, env, "./leaf")
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := gocache.NewResolver(gocache.Cache{Dir: cacheDir}, genv, func() time.Time { return now })
+		r.HashCache = hashes
+		for _, p := range pkgs {
+			if p.ImportPath == "fixture/leaf" {
+				return r.Resolve(pkgs)[p.ID].ActionString()
+			}
+		}
+		t.Fatal("fixture/leaf not listed")
+		return ""
+	}
+	future := time.Now().Add(time.Hour)
+	first := resolve(future)
+	if again := resolve(future); again != first {
+		t.Fatalf("same sources, ids %s and %s", first, again)
+	}
+	if _, err := os.Stat(hashes); err != nil {
+		t.Fatalf("hash cache not written: %v", err)
+	}
+	leaf := filepath.Join(dir, "leaf", "leaf.go")
+	if err := os.WriteFile(leaf, []byte("package leaf\n\nfunc Answer() int { return 43 }\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if changed := resolve(future); changed == first {
+		t.Fatal("an edited source kept its cached hash")
+	}
+}

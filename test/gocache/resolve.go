@@ -31,7 +31,13 @@ func (r *Resolver) prehash(pkgs []*Package) {
 
 // Resolve looks every package up bottom-up; a miss makes its dependents miss.
 func (r *Resolver) Resolve(pkgs []*Package) map[string]*Result {
+	if r.HashCache != "" {
+		_ = r.files.load(r.HashCache)
+	}
 	r.prehash(pkgs)
+	if r.HashCache != "" {
+		_ = r.files.save(r.HashCache)
+	}
 	byID := make(map[string]*Package, len(pkgs))
 	for _, p := range pkgs {
 		byID[p.ID] = p

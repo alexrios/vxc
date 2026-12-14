@@ -18,6 +18,7 @@ func main() {
 	graph := flag.String("actiongraph", "", "go -debug-actiongraph JSON to compare computed action IDs with")
 	showPre := flag.String("preimage", "", "print the computed preimage of this import path")
 	cpuprofile := flag.String("cpuprofile", "", "write a CPU profile of the resolve phase")
+	hashcache := flag.String("hashcache", "", "file keeping source hashes across runs")
 	flag.Parse()
 	ctx := context.Background()
 	start := time.Now()
@@ -27,6 +28,7 @@ func main() {
 	check(err)
 	loaded := time.Since(start)
 	r := gocache.NewResolver(gocache.Cache{Dir: cacheDir, Now: time.Now}, env, time.Now)
+	r.HashCache = *hashcache
 	r.Trace = *graph != "" || *showPre != ""
 	t1 := time.Now()
 	if *cpuprofile != "" {
