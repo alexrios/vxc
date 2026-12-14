@@ -17,9 +17,15 @@ type VetFailure struct {
 	Diagnostics []string
 }
 
-// StartVxlintVet starts a worker that checks patterns with the analyzers of the vet flags, in dir.
-func StartVxlintVet(ctx context.Context, exe, dir string, env, patterns, flags []string) *VxlintVet {
-	return &VxlintVet{run: startVxlint(ctx, exe, dir, env, patterns, vetAnalyzerNames(flags))}
+// VxlintFacts names where a vxlint worker keeps and finds its fact cache: Dir locally, Remote shared, Tags the build tags.
+type VxlintFacts struct {
+	Dir, Remote string
+	Tags        []string
+}
+
+// StartVxlintVet starts a worker that checks patterns with the analyzers of the vet flags, in dir, with the fact cache of facts.
+func StartVxlintVet(ctx context.Context, exe, dir string, env, patterns, flags []string, facts VxlintFacts) *VxlintVet {
+	return &VxlintVet{run: startVxlintWith(ctx, exe, dir, env, patterns, vetAnalyzerNames(flags), vxlintFacts{Dir: facts.Dir, Remote: facts.Remote, Tags: facts.Tags})}
 }
 
 // Failures waits for the worker and returns the vet failures of p, the package itself first and its external tests

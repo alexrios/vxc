@@ -83,7 +83,7 @@ func (b *Batch) buildVariant(ctx context.Context, c compiler, in Instrument, env
 		}
 		extra = append(extra, "-coveragecfg="+coveragecfg)
 	}
-	u := asmUnit{pkg: path, dir: l.Dir, obj: filepath.Join(work, strings.NewReplacer("/", "_", ".", "_").Replace(path)+".obj"), sfiles: l.SFiles, tags: in.fileTags()}
+	u := asmUnit{pkg: path, dir: l.Dir, obj: filepath.Join(work, strings.NewReplacer("/", "_", ".", "_").Replace(path)+".obj"), sfiles: l.SFiles, tags: in.FileTags()}
 	asmExtra, err := vc.prepareAsm(ctx, u, env)
 	if err != nil {
 		return err

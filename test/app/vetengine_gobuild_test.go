@@ -121,3 +121,23 @@ func TestTheVxlintVetEngineUnderBuildGoPrintsWhatGoTestPrintsWithoutRunningGoVet
 		}
 	}
 }
+
+func TestTheVxlintVetEngineUnderBuildGoKeepsItsFactsInTheGoCache(t *testing.T) {
+	exe, err := vxlintBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VXTEST_VXLINT", exe)
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	goCache := t.TempDir()
+	t.Setenv("GOCACHE", goCache)
+	for name, files := range goBuildVetFixtures {
+		dir := vetFixture(t, copyFiles(files))
+		run(t, dir, "-all", "-build", "go", "-vet-engine", "vxlint", "-cache", t.TempDir(), "./...", "--", "-count=1")
+		entries, err := os.ReadDir(filepath.Join(goCache, "vxtest", "vetfacts"))
+		if err != nil || len(entries) == 0 {
+			t.Fatalf("%s: the worker wrote no facts under $GOCACHE/vxtest/vetfacts (%v): a restored go cache would not carry them", name, err)
+		}
+		return
+	}
+}
