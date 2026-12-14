@@ -64,7 +64,6 @@ type Package struct {
 	TestEmbedFiles []string
 	XTestEmbeds    []string
 	Imports        []string
-	ImportMap      map[string]string
 	TestImports    []string
 	XTestImports   []string
 	Imported       []*Package

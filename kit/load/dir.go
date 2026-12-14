@@ -163,12 +163,6 @@ func (l *loader) importList(p *Package, raw []string) ([]string, []*Package) {
 		}
 		q := l.dep(p, imp)
 		paths[i] = q.ImportPath
-		if q.ImportPath != imp {
-			if p.ImportMap == nil {
-				p.ImportMap = map[string]string{}
-			}
-			p.ImportMap[imp] = q.ImportPath
-		}
 		direct = append(direct, q)
 	}
 	return paths, direct

@@ -94,16 +94,6 @@ func nodeFromLoad(p *load.Package) (*Node, error) {
 	}
 	n.GoFiles, n.CompiledGoFiles, n.CgoFiles, n.SFiles, n.SysoFiles = p.GoFiles, p.GoFiles, p.CgoFiles, p.SFiles, p.SysoFiles
 	n.Imports, n.Standard, n.Goroot = slices.Clone(p.Imports), p.Standard, p.Standard
-	if !(p.Name == "main" && strings.HasSuffix(p.ImportPath, ".test")) {
-		for _, q := range p.Imported {
-			if q.ImportPath == "runtime" && p.Name == "main" {
-				continue
-			}
-			if !slices.Contains(n.Imports, q.ImportPath) {
-				n.Imports = append(n.Imports, q.ImportPath)
-			}
-		}
-	}
 	if len(p.SFiles) > 0 {
 		n.HFiles = headers(p.Dir)
 	}
@@ -161,7 +151,9 @@ type godebugRow struct {
 
 func newGodebugs(goroot string) *godebugs { return &godebugs{root: goroot} }
 
-var godebugRowRE = regexp.MustCompile(`Name:\s*"([^"]+)"[^}]*?Changed:\s*(\d+),\s*Old:\s*"([^"]*)"`)
+var godebugRowRE = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`Name:\s*"([^"]+)"[^}]*?Changed:\s*(\d+),\s*Old:\s*"([^"]*)"`)
+})
 
 func (d *godebugs) table() ([]godebugRow, error) {
 	d.once.Do(func() {
@@ -170,7 +162,7 @@ func (d *godebugs) table() ([]godebugRow, error) {
 			d.err = fmt.Errorf("%w: godebug table: %w", ErrUnsupported, err)
 			return
 		}
-		for _, m := range godebugRowRE.FindAllSubmatch(raw, -1) {
+		for _, m := range godebugRowRE().FindAllSubmatch(raw, -1) {
 			n, _ := strconv.Atoi(string(m[2]))
 			d.rows = append(d.rows, godebugRow{name: string(m[1]), old: string(m[3]), changed: n})
 		}

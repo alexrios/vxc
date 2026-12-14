@@ -57,7 +57,7 @@ func (l *loader) testPackages(p *Package, importers map[*Package][]*Package) (pm
 	if len(p.XTestGoFiles) > 0 {
 		pxtest = &Package{
 			Name: p.Name + "_test", ImportPath: p.ImportPath + "_test", Dir: p.Dir, GoFiles: p.XTestGoFiles,
-			Imports: slices.Clone(p.XTestImports), ImportMap: p.ImportMap, ForTest: p.ImportPath, Module: p.Module, EmbedFiles: p.XTestEmbeds,
+			Imports: slices.Clone(p.XTestImports), ForTest: p.ImportPath, Module: p.Module, EmbedFiles: p.XTestEmbeds,
 		}
 		for _, q := range p.xtestDirect {
 			if q != p {

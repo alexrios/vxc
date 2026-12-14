@@ -234,10 +234,9 @@ func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNod
 }
 
 func markClosure(nodes map[string]*schedNode, id string) {
-	for _, imp := range nodes[id].pkg.Imports {
-		if d, ok := nodes[imp]; ok && !d.exported {
+	for _, dep := range nodes[id].pkg.Deps {
+		if d, ok := nodes[dep]; ok {
 			d.exported = true
-			markClosure(nodes, imp)
 		}
 	}
 }
