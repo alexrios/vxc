@@ -477,6 +477,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		o.natShare = newNativeShare(link)
 		defer o.natShare.close()
 	}
+	spec := o.spec.claim(ld.universe, missed, link, rf, ldflags, vg.covers(link))
 	reach := closureSizes(link)
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
 		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), reach[b]-reach[a])
@@ -491,7 +492,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 			gate <- struct{}{}
 			wg.Go(func() {
 				defer recovery.Done(ctx, func() { <-gate })
-				dst := filepath.Join(bins, strconv.Itoa(n))
+				dst := spec.target(filepath.Join(bins, strconv.Itoa(n)))
 				var mu sync.Mutex
 				sent := map[int]bool{}
 				var vetOn atomic.Bool
@@ -519,7 +520,9 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 						}
 					})
 				}
-				batchErr, runErr := compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
+				batchErr, runErr := spec.build(func() (string, error) {
+					return compileTests(ctx, dir, o, rf, ldflags, dst, batch, &failedBuilds, vetOn.Load())
+				})
 				stop()
 				if vetOn.Load() {
 					if vg.broken(batch) {
@@ -712,11 +715,7 @@ func compileTests(ctx context.Context, dir string, o options, rf goFlags, ldflag
 		}
 	}
 	graph := o.actionGraph()
-	var skipVet []string
-	if vetOff {
-		skipVet = []string{"-vet=off"}
-	}
-	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, graph.flag, rf.build(), skipVet, rf.coverBuild(), ldflags, importPaths(pkgs))
+	args := slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, testBuildArgs(graph.flag, rf, ldflags, vetOff), importPaths(pkgs))
 	var stderr bytes.Buffer
 	cmd := command(ctx, dir, "go", args...)
 	cmd.Stderr, cmd.Env = &stderr, append(cmd.Environ(), o.cacheProgEnv()...)

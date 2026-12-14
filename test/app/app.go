@@ -64,6 +64,7 @@ type options struct {
 	runs                                                                                                                      map[string]string
 	std                                                                                                                       *stdBundle
 	book                                                                                                                      func() *cost.Book
+	spec                                                                                                                      *specBuild
 }
 
 func (o options) withBookRead(ctx context.Context) options {
@@ -161,6 +162,10 @@ func runTest(ctx context.Context, dir string, args []string, stdout, stderr io.W
 		return 2
 	}
 	o.std = startStdBundle(ctx, dir, o)
+	if o.all && o.build == "go" {
+		o.spec = new(specBuild)
+		defer o.spec.release()
+	}
 	defer o.std.stop(stderr)
 	o.goFlags = vetFlag(ctx, o.vet, o.root, o.goFlags)
 	if o.format == "agent" && !o.dry {
@@ -519,6 +524,7 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 	if err != nil {
 		return loaded{}, fmt.Errorf("%w: %w", errGoEnv, err)
 	}
+	o.spec.start(ctx, dir, o, env)
 	cfg.Tests = true
 	cfg.CacheDir = loadCacheDir(env, o.cacheRoot())
 	if g := parseGoFlags(append(strings.Fields(env["GOFLAGS"]), o.goFlags...)); g.hasTags || g.race {
