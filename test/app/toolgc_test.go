@@ -25,8 +25,8 @@ func goListGC(t *testing.T) (shimDir, logPath string) {
 	return shimDir, logPath
 }
 
-func TestToolChildrenRunWithAGentleGCUnlessTheUserSetOne(t *testing.T) {
-	for _, c := range []struct{ name, set, want string }{{"default", "", "gc=400"}, {"user value", "100", "gc=100"}} {
+func TestToolChildrenNeverGetAGCSettingTheUserDidNotMake(t *testing.T) {
+	for _, c := range []struct{ name, set, want string }{{"default", "", "gc="}, {"user value", "100", "gc=100"}} {
 		t.Run(c.name, func(t *testing.T) {
 			env(t)
 			shim, logPath := goListGC(t)
