@@ -1,0 +1,122 @@
+[
+  {
+    "peer": "gremlins",
+    "setting": "unleash.cache-env-ignore=CI,GITHUB_*",
+    "reason": "no environment exclusions for the verdict cache key",
+    "source": ".gremlins.yaml:43"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.cache-salt=v1",
+    "reason": "no salt for the verdict cache key",
+    "source": ".gremlins.yaml:42"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.ci-output=ci.out",
+    "reason": "no key=value output file for CI actions",
+    "source": ".gremlins.yaml:8"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.compile-allowance=30s",
+    "reason": "no separate build allowance on the mutant timeout",
+    "source": ".gremlins.yaml:20"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.confirm-kills=3",
+    "reason": "no repeated runs to confirm a kill",
+    "source": ".gremlins.yaml:27"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.coverage-elapsed=1m",
+    "reason": "no reuse of a precomputed coverage profile",
+    "source": ".gremlins.yaml:12"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.coverage-profile-out=cover.out",
+    "reason": "no export of the coverage profile",
+    "source": ".gremlins.yaml:13"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.coverage-profile=cover.out",
+    "reason": "no reuse of a precomputed coverage profile",
+    "source": ".gremlins.yaml:11"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.coverpkg=./...",
+    "reason": "no custom cover package list",
+    "source": ".gremlins.yaml:10"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.exclude-files=^internal/(a|b)/",
+    "reason": "the pattern is a full regular expression; waivers take globs",
+    "source": ".gremlins.yaml:29"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.fail-on=timed-out,errored",
+    "reason": "no gate on timed-out, errored or flaky mutants",
+    "source": ".gremlins.yaml:26"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.map-workers=2",
+    "reason": "no parallel test mapping setting",
+    "source": ".gremlins.yaml:25"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.mutant=abc123",
+    "reason": "no run of a single mutant by id",
+    "source": ".gremlins.yaml:40"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.output-diff-statuses=lk",
+    "reason": "no diff printing per mutant status",
+    "source": ".gremlins.yaml:6"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.output-statuses=lctkvsref",
+    "reason": "no filter on which mutant statuses are printed",
+    "source": ".gremlins.yaml:5"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.retry-timed-out=true",
+    "reason": "timed-out mutants are not retried",
+    "source": ".gremlins.yaml:21"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.threshold.min-mutants=5",
+    "reason": "no minimum mutant count before thresholds apply",
+    "source": ".gremlins.yaml:36"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.threshold.mutant-coverage=90",
+    "reason": "no gate on the share of mutants covered by tests",
+    "source": ".gremlins.yaml:35"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "unleash.threshold.packages.example.com/x.efficacy=70",
+    "reason": "no per-package score thresholds",
+    "source": ".gremlins.yaml:39"
+  },
+  {
+    "peer": "gremlins",
+    "setting": "uses: go-gremlins/gremlins-action",
+    "reason": "action steps are not rewritten; replace the step with a run step",
+    "source": ".github/workflows/mutation.yml:11"
+  }
+]

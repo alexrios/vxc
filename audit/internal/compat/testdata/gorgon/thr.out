@@ -1,0 +1,6 @@
+Mutation Score  Killed  Survived  Compile Errors  Runtime Errors  Timeout  Untested  Invalid  Total
+41.94%          13      18        0               0               0        0         0        31
+
+Top Killing Tests:
+  TestClamp                                          11 kills
+  TestSum                                            2 kills

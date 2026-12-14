@@ -1,0 +1,104 @@
+vxaudit migrate: gremlins, go-mutesting, gorgon
+  source gremlins: Makefile:2
+  source go-mutesting: Makefile:3
+  source gorgon: Makefile:4
+
+mapping
+PEER          SETTING                                        OURS                                                   STATUS       REASON
+gremlins      mutants.arithmetic-base.enabled=true           -operators arith                                       exact        
+gremlins      mutants.conditionals-boundary.enabled=true     -operators boundary                                    exact        
+gremlins      mutants.conditionals-negation.enabled=true     -operators cond                                        exact        
+gremlins      mutants.increment-decrement.enabled=true       -operators incdec                                      exact        
+gremlins      mutants.invert-assignments.enabled=false       -                                                      exact        disabled: nothing to map
+gremlins      mutants.invert-bitwise.enabled=false           -                                                      exact        disabled: nothing to map
+gremlins      mutants.invert-bwassign.enabled=false          -                                                      exact        disabled: nothing to map
+gremlins      mutants.invert-logical.enabled=false           -                                                      exact        disabled: nothing to map
+gremlins      mutants.invert-loopctrl.enabled=false          -                                                      exact        disabled: nothing to map
+gremlins      mutants.invert-negatives.enabled=true          -operators invert-negatives                            exact        
+gremlins      mutants.remove-self-assignments.enabled=false  -                                                      exact        disabled: nothing to map
+gremlins      unleash.cross-package (default false)          -scope package                                         exact        
+gremlins      unleash.test-selection (default false)         -select cover                                          approximate  ours always runs the covering tests; the peer without selection runs the whole package
+gremlins      unleash.threshold.efficacy=90                  -fail-under 0.9                                        approximate  efficacy is killed/(killed+lived); our score is killed/(killed+survived), classified by our own rules; we count a kill only when a test fails on the mutant, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+gremlins      arg=./...                                      ./...                                                  exact        
+go-mutesting  arg=./...                                      ./...                                                  exact        
+go-mutesting  mutator arithmetic/assign_invert               -operators invert-assignments                          exact        
+go-mutesting  mutator arithmetic/assignment                  -operators invert-assignments,remove-self-assignments  approximate  the peer's assignment swap maps onto our assignment inversion and self-assignment removal
+go-mutesting  mutator arithmetic/base                        -operators arith                                       exact        
+go-mutesting  mutator arithmetic/bitwise                     -operators invert-bitwise                              exact        
+go-mutesting  mutator branch/case (disabled)                 -                                                      exact        disabled: nothing to map
+go-mutesting  mutator branch/else (disabled)                 -                                                      exact        disabled: nothing to map
+go-mutesting  mutator branch/if (disabled)                   -                                                      exact        disabled: nothing to map
+go-mutesting  mutator conditional/negated                    -operators cond                                        exact        
+go-mutesting  mutator expression/comparison                  -operators boundary                                    exact        
+go-mutesting  mutator expression/remove                      -operators expression-remove                           exact        
+go-mutesting  mutator loop/break                             -operators invert-loopctrl                             exact        
+go-mutesting  mutator loop/condition                         -operators loop-condition                              exact        
+go-mutesting  mutator loop/range_break                       -operators loop-break                                  exact        
+go-mutesting  mutator numbers/decrementer                    -operators numbers-decrementer                         exact        
+go-mutesting  mutator numbers/incrementer                    -operators numbers-incrementer                         exact        
+go-mutesting  mutator statement/remove                       -operators statement-remove                            exact        
+gorgon        operators: arithmetic_flip                     -operators arith-flip                                  exact        
+gorgon        operators: condition_negation                  -operators cond                                        exact        
+gorgon        operators: negate_condition                    -operators if-negate                                   exact        
+gorgon        operators: logical_operator                    -operators logic                                       exact        
+gorgon        operators: boundary_value                      -operators boundary                                    exact        
+gorgon        operators: assignment_operator                 -operators invert-assignments,assign-compound          exact        
+gorgon        operators: empty_body                          -operators extreme                                     approximate  ours replaces return values instead of emptying the body
+gorgon        operators: pointer_returns                     -operators return-zero                                 approximate  ours returns the zero value of the result type
+gorgon        operators: slice_returns                       -operators return-zero                                 approximate  ours returns the zero value of the result type
+gorgon        operators: map_returns                         -operators return-zero                                 approximate  ours returns the zero value of the result type
+gorgon        operators: interface_returns                   -operators return-zero                                 approximate  ours returns the zero value of the result type
+gorgon        operators: channel_returns                     -operators return-zero                                 approximate  ours returns the zero value of the result type
+gorgon        operators: switch_remove_default               -operators switch-default-removal                      exact        
+gorgon        operators: swap_case_bodies                    -operators case-body-swap                              exact        
+gorgon        operators: zero_value_return_numeric           -operators zero-return                                 exact        
+gorgon        operators: zero_value_return_string            -operators zero-return                                 exact        
+gorgon        operators: zero_value_return_bool              -operators zero-return                                 exact        
+gorgon        operators: zero_value_return_error             -operators zero-return                                 exact        
+gorgon        operators: binary_math                         -operators binary-math                                 exact        
+gorgon        operators: inc_dec_flip                        -operators incdec                                      exact        
+gorgon        operators: sign_toggle                         -operators invert-negatives,unary-plus                 exact        
+gorgon        operators: constant_replacement                -operators const-replacement                           exact        
+gorgon        operators: variable_replacement                -operators variable-replacement                        exact        
+gorgon        operators: early_return_removal                -operators early-return-removal                        exact        
+gorgon        operators: loop_body_removal                   -operators loop-body-removal                           exact        
+gorgon        operators: loop_break_first                    -operators loop-break-first                            exact        
+gorgon        operators: loop_break_removal                  -operators invert-loopctrl                             approximate  ours swaps break and continue
+gorgon        operators: defer_removal                       -operators defer-removal                               exact        
+gorgon        operators: if_condition_true                   -operators if-true                                     exact        
+gorgon        operators: if_condition_false                  -operators if-false                                    exact        
+gorgon        operators: for_condition_true                  -operators for-true                                    exact        
+gorgon        operators: for_condition_false                 -operators loop-condition                              exact        
+gorgon        operators: function_call_removal               -operators call-removal                                exact        
+gorgon        operators: nil_check_removal                   -operators nil-check-removal                           exact        
+gorgon        operators: error_return_nil                    -operators error-return-nil                            exact        
+gorgon        operators: error_check_removal                 -operators error-check-removal                         exact        
+gorgon        operators: goroutine_removal                   -operators goroutine-removal                           exact        
+gorgon        operators: panic_removal                       -operators panic-removal                               exact        
+gorgon        threshold=60                                   -fail-under 0.6                                        approximate  both tools count killed over total mutants by their own classification rules; Gorgon counts any failing run as a kill, vxaudit only a verified one, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+gorgon        arg=./...                                      ./...                                                  approximate  the peer takes a directory; ours takes a package pattern
+
+command
+  vxaudit -mutate -operators cond,boundary,arith,incdec,invert-negatives -scope package -fail-under 0.9 ./...
+
+command
+  vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer ./...
+
+command
+  vxaudit -mutate -operators extreme,cond,boundary,logic,incdec,invert-negatives,unary-plus,invert-assignments,arith-flip,binary-math,invert-loopctrl,loop-condition,return-zero,defer-removal,call-removal,error-check-removal,if-true,if-false,if-negate,for-true,error-return-nil,zero-return,switch-default-removal,case-body-swap,goroutine-removal,panic-removal,const-replacement,early-return-removal,assign-compound,nil-check-removal,loop-body-removal,loop-break-first,variable-replacement -fail-under 0.6 ./...
+
+ci diff
+--- a/Makefile
++++ b/Makefile
+@@ -2 +2 @@
+-	gremlins unleash --threshold-efficacy 90 ./...
++	vxaudit -mutate -operators cond,boundary,arith,incdec,invert-negatives -scope package -fail-under 0.9 ./...
+@@ -3 +3 @@
+-	go-mutesting --disable branch/* ./...
++	vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer ./...
+@@ -4 +4 @@
+-	gorgon -threshold=60 ./...
++	vxaudit -mutate -operators extreme,cond,boundary,logic,incdec,invert-negatives,unary-plus,invert-assignments,arith-flip,binary-math,invert-loopctrl,loop-condition,return-zero,defer-removal,call-removal,error-check-removal,if-true,if-false,if-negate,for-true,error-return-nil,zero-return,switch-default-removal,case-body-swap,goroutine-removal,panic-removal,const-replacement,early-return-removal,assign-compound,nil-check-removal,loop-body-removal,loop-break-first,variable-replacement -fail-under 0.6 ./...
+note: no gate or ignore setting to carry over; no config file written
+
+gaps: 0

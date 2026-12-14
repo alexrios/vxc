@@ -1,0 +1,8 @@
+test-efficacy=33.33
+mutations-coverage=85.71
+mutants-total=6
+mutants-killed=2
+mutants-lived=4
+mutants-not-covered=1
+mutants-not-viable=0
+report=@DIR@/g1.json

@@ -1,0 +1,107 @@
+vxaudit migrate: gorgon
+  source gorgon: gorgon.yml
+  source gorgon: scripts/mutate.sh:3
+  source gorgon: scripts/mutate.sh:4
+
+mapping
+PEER    SETTING                                            OURS                                                      STATUS       REASON
+gorgon  threshold=80                                       min_score 0.8                                             approximate  both tools count killed over total mutants by their own classification rules; Gorgon counts any failing run as a kill, vxaudit only a verified one, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+gorgon  concurrent=all                                     -j (default)                                              approximate  the peer uses every CPU; ours defaults to half, so pass -j by hand to match
+gorgon  cache=true                                         -cache (default)                                          exact        our cache is on by default
+gorgon  dry_run=false                                      -                                                         exact        off: nothing to map
+gorgon  progbar=true                                       -                                                         unsupported  no progress bar setting
+gorgon  unit_tests_enabled=true                            -                                                         unsupported  no switch to skip the unit tests
+gorgon  tests                                              -                                                         exact        unset: nothing to map
+gorgon  external_suites.enabled=false                      -                                                         exact        off: nothing to map
+gorgon  external_suites.run_mode=after_unit                -                                                         exact        external suites are disabled
+gorgon  external_suites.suites                             -                                                         exact        external suites are disabled
+gorgon  exclude=*_test.go                                  ignore path *_test.go                                     approximate  a waiver silences the matching mutants and findings; the peer never generates them
+gorgon  include                                            -                                                         exact        unset: nothing to map
+gorgon  skip=vendor/                                       ignore path vendor/**                                     approximate  a waiver silences the matching mutants and findings; the peer never generates them
+gorgon  skip_func=foo/bar.go:MyFunc                        -                                                         unsupported  no per-function skip list
+gorgon  diff=                                              -                                                         exact        unset
+gorgon  base=                                              -                                                         exact        unset: nothing to map
+gorgon  debug=false                                        -                                                         exact        off: nothing to map
+gorgon  go_version=                                        -                                                         exact        unset: nothing to map
+gorgon  chunk_large_files=true                             -                                                         exact        the peer default: nothing to map
+gorgon  build_tags=unit,integration                        -tags unit,integration                                    exact        
+gorgon  sub_config_mode=merge                              -                                                         exact        the peer default: nothing to map
+gorgon  threshold_inherit=false                            -                                                         exact        unset: nothing to map
+gorgon  violation_mode=fail                                -                                                         exact        the peer default: nothing to map
+gorgon  baseline.no_regression=true                        -baseline .gorgon-baseline.json                           approximate  our baseline is a ratchet of accepted findings; create it once with -update-baseline
+gorgon  baseline.tolerance=1.0                             -                                                         unsupported  no tolerance on the baseline ratchet
+gorgon  baseline.save=false                                -                                                         exact        off: nothing to map
+gorgon  show_killed=false                                  -                                                         exact        off: nothing to map
+gorgon  show_survived=true                                 -                                                         approximate  the report always lists survivors
+gorgon  outputs=textfile:report.txt                        -format pretty -o report.txt                              approximate  the report schema is ours, not the peer's
+gorgon  outputs=junit:mutation-results.xml                 -                                                         unsupported  no junit report format
+gorgon  outputs=sarif:mutation-results.sarif               -                                                         unsupported  one report file per run; run again for another format
+gorgon  cpu_profile=                                       -                                                         exact        unset: nothing to map
+gorgon  mem_profile=                                       -                                                         exact        unset: nothing to map
+gorgon  badge=json                                         -                                                         unsupported  no badge generation
+gorgon  dir_rules=2 entries                                -                                                         unsupported  no per-directory operator rules
+gorgon  suppress=pkg/calc/calc.go:12 arithmetic_flip       ignore path pkg/calc/calc.go line 12 operator arith-flip  approximate  a waiver silences the matching mutants after the run; the peer never generates them
+gorgon  suppress=pkg/calc/calc.go:12 condition_negation:9  ignore path pkg/calc/calc.go line 12 operator cond        approximate  a waiver silences the matching mutants after the run; the peer never generates them
+gorgon  suppress=pkg/calc/calc.go:30                       ignore path pkg/calc/calc.go line 30                      approximate  a waiver silences the matching mutants after the run; the peer never generates them
+gorgon  suppress=pkg/calc/calc.go:40 no_such_operator      -                                                         unsupported  no equivalent for the operator no_such_operator
+gorgon  operators: arithmetic_flip                         -operators arith-flip                                     exact        
+gorgon  operators: boundary_value                          -operators boundary                                       exact        
+gorgon  operators: zero_value_return_numeric               -operators zero-return                                    exact        
+gorgon  operators: zero_value_return_string                -operators zero-return                                    exact        
+gorgon  operators: zero_value_return_bool                  -operators zero-return                                    exact        
+gorgon  operators: zero_value_return_error                 -operators zero-return                                    exact        
+gorgon  operators: loop_body_removal                       -operators loop-body-removal                              exact        
+gorgon  operators: loop_break_first                        -operators loop-break-first                               exact        
+gorgon  operators: loop_break_removal                      -operators invert-loopctrl                                approximate  ours swaps break and continue
+gorgon  operators: sign_toggle                             -operators invert-negatives,unary-plus                    exact        
+gorgon  threshold=75                                       -fail-under 0.75                                          approximate  both tools count killed over total mutants by their own classification rules; Gorgon counts any failing run as a kill, vxaudit only a verified one, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+gorgon  concurrent=2                                       -j 2                                                      exact        
+gorgon  arg=./...                                          ./...                                                     approximate  the peer takes a directory; ours takes a package pattern
+gorgon  threshold=80                                       -fail-under 0.8                                           approximate  both tools count killed over total mutants by their own classification rules; Gorgon counts any failing run as a kill, vxaudit only a verified one, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold
+
+wrote .vxaudit.yaml
+min_score: 0.8
+ignore:
+  - path: "*_test.go"
+    reason: migrated from gorgon exclude
+  - path: vendor/**
+    reason: migrated from gorgon skip
+  - path: pkg/calc/calc.go
+    line: 12
+    operator: arith-flip
+    reason: migrated from gorgon suppress
+  - path: pkg/calc/calc.go
+    line: 12
+    column: 9
+    operator: cond
+    reason: migrated from gorgon suppress
+  - path: pkg/calc/calc.go
+    line: 30
+    reason: migrated from gorgon suppress
+
+command
+  vxaudit -mutate -operators boundary,arith-flip -tags unit,integration -j 2 -format pretty -o report.txt -fail-under 0.75 -baseline .gorgon-baseline.json ./...
+
+command
+  vxaudit -mutate -operators boundary,invert-negatives,unary-plus,arith-flip,invert-loopctrl,zero-return,loop-body-removal,loop-break-first -tags unit,integration -format pretty -o report.txt -fail-under 0.8 -baseline .gorgon-baseline.json ./...
+
+ci diff
+--- a/scripts/mutate.sh
++++ b/scripts/mutate.sh
+@@ -3 +3 @@
+-gorgon -threshold=75 -concurrent=2 -operators=arithmetic,boundary ./...
++vxaudit -mutate -operators boundary,arith-flip -tags unit,integration -j 2 -format pretty -o report.txt -fail-under 0.75 -baseline .gorgon-baseline.json ./...
+@@ -4 +4 @@
+-gorgon -config=gorgon.yml ./...
++vxaudit -mutate -operators boundary,invert-negatives,unary-plus,arith-flip,invert-loopctrl,zero-return,loop-body-removal,loop-break-first -tags unit,integration -format pretty -o report.txt -fail-under 0.8 -baseline .gorgon-baseline.json ./...
+
+gaps: 9
+  gorgon  badge=json: no badge generation
+  gorgon  baseline.tolerance=1.0: no tolerance on the baseline ratchet
+  gorgon  dir_rules=2 entries: no per-directory operator rules
+  gorgon  outputs=junit:mutation-results.xml: no junit report format
+  gorgon  outputs=sarif:mutation-results.sarif: one report file per run; run again for another format
+  gorgon  progbar=true: no progress bar setting
+  gorgon  skip_func=foo/bar.go:MyFunc: no per-function skip list
+  gorgon  suppress=pkg/calc/calc.go:40 no_such_operator: no equivalent for the operator no_such_operator
+  gorgon  unit_tests_enabled=true: no switch to skip the unit tests

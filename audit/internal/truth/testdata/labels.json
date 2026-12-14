@@ -1,0 +1,700 @@
+{
+  "tests": [
+    {
+      "file": "ledger/ledger_test.go",
+      "name": "TestTotal",
+      "rules": [],
+      "note": "kills helper.Triple from another package"
+    },
+    {
+      "file": "ledger/ledger_test.go",
+      "name": "TestLabelWeak",
+      "rules": [],
+      "note": "only checks the label has no newline"
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestSetGet",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestExpiry",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestLen",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestPurgeRemoves",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestCloseNil",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestFakeClockSleep",
+      "rules": [],
+      "note": "Sleep on a fake clock is not time.Sleep"
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestConcurrentSet",
+      "rules": []
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestFixtureOnly",
+      "rules": [
+        "VXA001"
+      ],
+      "note": "passes t to a fixture and a logger but asserts nothing"
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestIsSame",
+      "rules": [
+        "VXA002"
+      ]
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestIsEqual",
+      "rules": [],
+      "note": "assertion through a bound asserter"
+    },
+    {
+      "file": "cache/realtime_test.go",
+      "name": "TestExpiryRealSleep",
+      "rules": [
+        "VXA003"
+      ]
+    },
+    {
+      "file": "cache/realtime_test.go",
+      "name": "TestWaitUntilFlag",
+      "rules": [
+        "VXA003"
+      ]
+    },
+    {
+      "file": "cache/realtime_test.go",
+      "name": "TestWaitUntilTimeout",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestRoundCents",
+      "rules": [],
+      "note": "assertion only inside t.Run"
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestFormat",
+      "rules": [],
+      "note": "assertion through a helper in another file"
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestAdd",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestAddAgain",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestAddCommutes",
+      "rules": [],
+      "note": "two different calls are not a tautology"
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestPercentWeak",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestFloor",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestSplitSmoke",
+      "rules": [
+        "VXA001"
+      ]
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestRefunds",
+      "rules": [
+        "VXA005"
+      ]
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestSkipLater",
+      "rules": []
+    },
+    {
+      "file": "money/money_test.go",
+      "name": "TestRoundSame",
+      "rules": [
+        "VXA002"
+      ]
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseKV",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseKVError",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseKVStable",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseList",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseBoolValid",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestMustIntSmoke",
+      "rules": [
+        "VXA001"
+      ],
+      "note": "discards the result; Must prefix is not an assertion"
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestMustIntPanics",
+      "rules": []
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseFloatNaN",
+      "rules": [],
+      "note": "NaN idiom got == got is not a tautology"
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseDurationLater",
+      "rules": [
+        "VXA005"
+      ]
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentFatal",
+      "rules": [
+        "VXA006"
+      ]
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentWgGo",
+      "rules": [
+        "VXA006"
+      ],
+      "note": "t.Fatalf inside WaitGroup.Go runs on another goroutine"
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentError",
+      "rules": [],
+      "note": "t.Error is allowed in goroutines"
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentChan",
+      "rules": [],
+      "note": "Fatal runs on the test goroutine"
+    },
+    {
+      "file": "retry/retry_test.go",
+      "name": "TestBackoff",
+      "rules": []
+    },
+    {
+      "file": "retry/retry_test.go",
+      "name": "TestDoRetriesThenSucceeds",
+      "rules": []
+    },
+    {
+      "file": "retry/retry_test.go",
+      "name": "TestDoStopsOnPermanent",
+      "rules": []
+    },
+    {
+      "file": "retry/retry_test.go",
+      "name": "TestDoGivesUp",
+      "rules": []
+    },
+    {
+      "file": "retry/retry_test.go",
+      "name": "TestIsRetryable",
+      "rules": []
+    },
+    {
+      "file": "strutil/example_test.go",
+      "name": "TestExternalTruncate",
+      "rules": []
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestReverse",
+      "rules": []
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestTruncate",
+      "rules": []
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestIsPalindrome",
+      "rules": []
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestReverseTwice",
+      "rules": [],
+      "note": "property check on a call result"
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestSlugSame",
+      "rules": [
+        "VXA002"
+      ]
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestLenSame",
+      "rules": [
+        "VXA002"
+      ],
+      "note": "len(x) != len(x) is a tautology"
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestReflectSame",
+      "rules": [
+        "VXA002"
+      ]
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestDistinctPrint",
+      "rules": [],
+      "note": "different index expressions"
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestSkipOnly",
+      "rules": [],
+      "note": "pending test, skipped on purpose"
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestUnicodeShort",
+      "rules": []
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestNormalize",
+      "rules": [
+        "VXA005"
+      ]
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestLogOnly",
+      "rules": [
+        "VXA001"
+      ]
+    },
+    {
+      "file": "strutil/strutil_test.go",
+      "name": "TestChecksumSmoke",
+      "rules": [
+        "VXA001"
+      ],
+      "note": "discards the result; Checksum prefix is not an assertion"
+    },
+    {
+      "file": "money/helpers_test.go",
+      "name": "requireCents",
+      "helper": true,
+      "rules": [
+        "VXA004"
+      ],
+      "note": "fails the test without t.Helper"
+    },
+    {
+      "file": "money/helpers_test.go",
+      "name": "assertEqual",
+      "helper": true,
+      "rules": [],
+      "note": "calls t.Helper"
+    },
+    {
+      "file": "cache/helpers_test.go",
+      "name": "settle",
+      "helper": true,
+      "rules": [
+        "VXA003"
+      ],
+      "note": "fixed sleep in a test helper"
+    },
+    {
+      "file": "cache/helpers_test.go",
+      "name": "checkLen",
+      "helper": true,
+      "rules": [
+        "VXA004"
+      ],
+      "note": "fails the test without t.Helper"
+    },
+    {
+      "file": "cache/helpers_test.go",
+      "name": "logState",
+      "helper": true,
+      "rules": [],
+      "note": "only logs"
+    },
+    {
+      "file": "cache/helpers_test.go",
+      "name": "newCache",
+      "helper": true,
+      "rules": [],
+      "note": "calls t.Helper"
+    },
+    {
+      "file": "cache/cache_test.go",
+      "name": "TestCloseNil",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks Close returns nil"
+    },
+    {
+      "file": "parse/parse_test.go",
+      "name": "TestParseBoolValid",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks ParseBool returns no error"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestNormalizeNoError",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks err is nil"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestNormalizeViaHelper",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "weak helper resolved across the call"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestTagsNotEmpty",
+      "rules": [],
+      "note": "checks len > 0 on the value: a presence check, not a success check"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestIndexNotNil",
+      "rules": [],
+      "note": "checks the value is not nil: a presence check, not a success check"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestNotifyMockOnly",
+      "rules": [
+        "VXA008"
+      ],
+      "note": "only asserts the mock call count"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestTotalGood",
+      "rules": [],
+      "note": "checks err and compares the value"
+    },
+    {
+      "file": "filler/filler_test.go",
+      "name": "TestTotalEmptyGood",
+      "rules": [],
+      "note": "compares the error with the expected sentinel"
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentFatal",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks Do returns no error"
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentWgGo",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks Do returns no error"
+    },
+    {
+      "file": "retry/concurrent_test.go",
+      "name": "TestDoConcurrentError",
+      "rules": [
+        "VXA007"
+      ],
+      "note": "only checks Do returns no error"
+    }
+  ],
+  "functions": [
+    {
+      "package": "example.com/corpus/money",
+      "function": "RoundCents",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Add",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Format",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Negate",
+      "verdict": "not_covered"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Floor",
+      "verdict": "equivalent",
+      "note": "always 0 by definition"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Percent",
+      "verdict": "survived",
+      "note": "test only checks the sign"
+    },
+    {
+      "package": "example.com/corpus/money",
+      "function": "Split",
+      "verdict": "survived",
+      "note": "test discards the result"
+    },
+    {
+      "package": "example.com/corpus/parse",
+      "function": "ParseKV",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/parse",
+      "function": "ParseList",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/parse",
+      "function": "MustInt",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/parse",
+      "function": "ParseFloat",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/parse",
+      "function": "ParseBool",
+      "verdict": "survived",
+      "note": "test only checks the valid input"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "New",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).Set",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).Get",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).expired",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).Len",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "WaitUntil",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "System",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "systemClock.Now",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).Purge",
+      "verdict": "survived",
+      "note": "nobody checks the count or the map"
+    },
+    {
+      "package": "example.com/corpus/cache",
+      "function": "(*Cache).Close",
+      "verdict": "equivalent",
+      "note": "always returns nil"
+    },
+    {
+      "package": "example.com/corpus/retry",
+      "function": "Cap",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/retry",
+      "function": "Backoff",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/retry",
+      "function": "IsRetryable",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/retry",
+      "function": "Do",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "Reverse",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "Truncate",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "IsPalindrome",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "Slug",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "WordCount",
+      "verdict": "not_covered",
+      "note": "example has no Output comment, so it never runs"
+    },
+    {
+      "package": "example.com/corpus/strutil",
+      "function": "Checksum",
+      "verdict": "survived",
+      "note": "test discards the result"
+    },
+    {
+      "package": "example.com/corpus/helper",
+      "function": "Triple",
+      "verdict": "killed",
+      "note": "no tests of its own; killed by ledger.TestTotal"
+    },
+    {
+      "package": "example.com/corpus/helper",
+      "function": "Label",
+      "verdict": "survived",
+      "note": "only ledger.TestLabelWeak calls it and checks nothing a zero value breaks"
+    },
+    {
+      "package": "example.com/corpus/helper",
+      "function": "Orphan",
+      "verdict": "not_covered",
+      "note": "no test in any package calls it"
+    },
+    {
+      "package": "example.com/corpus/ledger",
+      "function": "Total",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/filler",
+      "function": "Normalize",
+      "verdict": "survived"
+    },
+    {
+      "package": "example.com/corpus/filler",
+      "function": "Tags",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/filler",
+      "function": "Index",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/filler",
+      "function": "Notify",
+      "verdict": "killed"
+    },
+    {
+      "package": "example.com/corpus/filler",
+      "function": "Total",
+      "verdict": "killed"
+    }
+  ]
+}

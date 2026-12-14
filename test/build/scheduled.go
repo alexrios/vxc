@@ -38,6 +38,7 @@ type schedBatch struct {
 	tagFlag   string
 	cover     *Cover
 	coverDeps []string
+	overlay   Instrument
 
 	exportOnce sync.Once
 	exports    map[string]listed
@@ -171,7 +172,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 		return nil, err
 	}
 	run, cancel := context.WithCancel(ctx)
-	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in)}
+	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
 	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched = s
 	recovery.Go(run, func() { s.start(run, g) })
@@ -440,7 +441,11 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	}
 	args = append(args, "-pack")
 	args = slices.Concat(args, c.flags)
-	files := abs(n.Dir, n.GoFiles)
+	files, origin, err := s.overlay.overlayFiles(n.Dir, n.GoFiles)
+	if err != nil {
+		return "", err
+	}
+	c.origin = origin
 	keyArgs := slices.Concat(args, mapped, []string{"-trimpath", c.trimpath(n.ImportPath, "$WORK")})
 	keyFiles := files
 	if len(n.SFiles) > 0 && c.objs != nil {

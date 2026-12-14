@@ -41,6 +41,10 @@ lint:
       rules: {slice-remove-in-loop: off}
     - files: ["lint/typed/native/ir/func.go"]
       rules: {fmt-on-hot-path: off}
+    - files: ["audit/internal/mutate/sandbox_linux.go"]
+      rules: {no-init: off, env-root: off}
+    - files: ["audit/internal/hostenv/hostenv.go"]
+      rules: {env-root: off}
   exclude:
     - fmt/internal/gofmt/rewrite.go
     - fmt/internal/goimports/fix.go

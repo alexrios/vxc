@@ -1,0 +1,576 @@
+{
+  "tool": "vxaudit",
+  "peers": [
+    "gremlins",
+    "go-mutesting",
+    "gorgon"
+  ],
+  "sources": [
+    "gremlins: Makefile:2",
+    "go-mutesting: Makefile:3",
+    "gorgon: Makefile:4"
+  ],
+  "config_path": ".vxaudit.yaml",
+  "config": "",
+  "written": false,
+  "commands": [
+    "vxaudit -mutate -operators cond,boundary,arith,incdec,invert-negatives -scope package -fail-under 0.9 ./...",
+    "vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer ./...",
+    "vxaudit -mutate -operators extreme,cond,boundary,logic,incdec,invert-negatives,unary-plus,invert-assignments,arith-flip,binary-math,invert-loopctrl,loop-condition,return-zero,defer-removal,call-removal,error-check-removal,if-true,if-false,if-negate,for-true,error-return-nil,zero-return,switch-default-removal,case-body-swap,goroutine-removal,panic-removal,const-replacement,early-return-removal,assign-compound,nil-check-removal,loop-body-removal,loop-break-first,variable-replacement -fail-under 0.6 ./..."
+  ],
+  "mappings": [
+    {
+      "peer": "gremlins",
+      "setting": "mutants.arithmetic-base.enabled=true",
+      "ours": "-operators arith",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.conditionals-boundary.enabled=true",
+      "ours": "-operators boundary",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.conditionals-negation.enabled=true",
+      "ours": "-operators cond",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.increment-decrement.enabled=true",
+      "ours": "-operators incdec",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-assignments.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-bitwise.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-bwassign.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-logical.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-loopctrl.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.invert-negatives.enabled=true",
+      "ours": "-operators invert-negatives",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "mutants.remove-self-assignments.enabled=false",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "unleash.cross-package (default false)",
+      "ours": "-scope package",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "unleash.test-selection (default false)",
+      "ours": "-select cover",
+      "status": "approximate",
+      "reason": "ours always runs the covering tests; the peer without selection runs the whole package",
+      "source": "default"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "unleash.threshold.efficacy=90",
+      "ours": "-fail-under 0.9",
+      "status": "approximate",
+      "reason": "efficacy is killed/(killed+lived); our score is killed/(killed+survived), classified by our own rules; we count a kill only when a test fails on the mutant, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold",
+      "source": "Makefile:2"
+    },
+    {
+      "peer": "gremlins",
+      "setting": "arg=./...",
+      "ours": "./...",
+      "status": "exact",
+      "source": "Makefile:2"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "arg=./...",
+      "ours": "./...",
+      "status": "exact",
+      "source": "Makefile:3"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator arithmetic/assign_invert",
+      "ours": "-operators invert-assignments",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator arithmetic/assignment",
+      "ours": "-operators invert-assignments,remove-self-assignments",
+      "status": "approximate",
+      "reason": "the peer's assignment swap maps onto our assignment inversion and self-assignment removal",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator arithmetic/base",
+      "ours": "-operators arith",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator arithmetic/bitwise",
+      "ours": "-operators invert-bitwise",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator branch/case (disabled)",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "Makefile:3"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator branch/else (disabled)",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "Makefile:3"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator branch/if (disabled)",
+      "ours": "-",
+      "status": "exact",
+      "reason": "disabled: nothing to map",
+      "source": "Makefile:3"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator conditional/negated",
+      "ours": "-operators cond",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator expression/comparison",
+      "ours": "-operators boundary",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator expression/remove",
+      "ours": "-operators expression-remove",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator loop/break",
+      "ours": "-operators invert-loopctrl",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator loop/condition",
+      "ours": "-operators loop-condition",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator loop/range_break",
+      "ours": "-operators loop-break",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator numbers/decrementer",
+      "ours": "-operators numbers-decrementer",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator numbers/incrementer",
+      "ours": "-operators numbers-incrementer",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "go-mutesting",
+      "setting": "mutator statement/remove",
+      "ours": "-operators statement-remove",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: arithmetic_flip",
+      "ours": "-operators arith-flip",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: condition_negation",
+      "ours": "-operators cond",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: negate_condition",
+      "ours": "-operators if-negate",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: logical_operator",
+      "ours": "-operators logic",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: boundary_value",
+      "ours": "-operators boundary",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: assignment_operator",
+      "ours": "-operators invert-assignments,assign-compound",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: empty_body",
+      "ours": "-operators extreme",
+      "status": "approximate",
+      "reason": "ours replaces return values instead of emptying the body",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: pointer_returns",
+      "ours": "-operators return-zero",
+      "status": "approximate",
+      "reason": "ours returns the zero value of the result type",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: slice_returns",
+      "ours": "-operators return-zero",
+      "status": "approximate",
+      "reason": "ours returns the zero value of the result type",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: map_returns",
+      "ours": "-operators return-zero",
+      "status": "approximate",
+      "reason": "ours returns the zero value of the result type",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: interface_returns",
+      "ours": "-operators return-zero",
+      "status": "approximate",
+      "reason": "ours returns the zero value of the result type",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: channel_returns",
+      "ours": "-operators return-zero",
+      "status": "approximate",
+      "reason": "ours returns the zero value of the result type",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: switch_remove_default",
+      "ours": "-operators switch-default-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: swap_case_bodies",
+      "ours": "-operators case-body-swap",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: zero_value_return_numeric",
+      "ours": "-operators zero-return",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: zero_value_return_string",
+      "ours": "-operators zero-return",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: zero_value_return_bool",
+      "ours": "-operators zero-return",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: zero_value_return_error",
+      "ours": "-operators zero-return",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: binary_math",
+      "ours": "-operators binary-math",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: inc_dec_flip",
+      "ours": "-operators incdec",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: sign_toggle",
+      "ours": "-operators invert-negatives,unary-plus",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: constant_replacement",
+      "ours": "-operators const-replacement",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: variable_replacement",
+      "ours": "-operators variable-replacement",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: early_return_removal",
+      "ours": "-operators early-return-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: loop_body_removal",
+      "ours": "-operators loop-body-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: loop_break_first",
+      "ours": "-operators loop-break-first",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: loop_break_removal",
+      "ours": "-operators invert-loopctrl",
+      "status": "approximate",
+      "reason": "ours swaps break and continue",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: defer_removal",
+      "ours": "-operators defer-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: if_condition_true",
+      "ours": "-operators if-true",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: if_condition_false",
+      "ours": "-operators if-false",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: for_condition_true",
+      "ours": "-operators for-true",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: for_condition_false",
+      "ours": "-operators loop-condition",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: function_call_removal",
+      "ours": "-operators call-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: nil_check_removal",
+      "ours": "-operators nil-check-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: error_return_nil",
+      "ours": "-operators error-return-nil",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: error_check_removal",
+      "ours": "-operators error-check-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: goroutine_removal",
+      "ours": "-operators goroutine-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "operators: panic_removal",
+      "ours": "-operators panic-removal",
+      "status": "exact",
+      "source": "default"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "threshold=60",
+      "ours": "-fail-under 0.6",
+      "status": "approximate",
+      "reason": "both tools count killed over total mutants by their own classification rules; Gorgon counts any failing run as a kill, vxaudit only a verified one, so calibrate: run vxaudit -mutate -update-baseline once and use that score as the threshold",
+      "source": "Makefile:4"
+    },
+    {
+      "peer": "gorgon",
+      "setting": "arg=./...",
+      "ours": "./...",
+      "status": "approximate",
+      "reason": "the peer takes a directory; ours takes a package pattern",
+      "source": "Makefile:4"
+    }
+  ],
+  "ci": [
+    {
+      "file": "Makefile",
+      "line": 2,
+      "before": "\tgremlins unleash --threshold-efficacy 90 ./...",
+      "after": "\tvxaudit -mutate -operators cond,boundary,arith,incdec,invert-negatives -scope package -fail-under 0.9 ./...",
+      "applied": false
+    },
+    {
+      "file": "Makefile",
+      "line": 3,
+      "before": "\tgo-mutesting --disable branch/* ./...",
+      "after": "\tvxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer ./...",
+      "applied": false
+    },
+    {
+      "file": "Makefile",
+      "line": 4,
+      "before": "\tgorgon -threshold=60 ./...",
+      "after": "\tvxaudit -mutate -operators extreme,cond,boundary,logic,incdec,invert-negatives,unary-plus,invert-assignments,arith-flip,binary-math,invert-loopctrl,loop-condition,return-zero,defer-removal,call-removal,error-check-removal,if-true,if-false,if-negate,for-true,error-return-nil,zero-return,switch-default-removal,case-body-swap,goroutine-removal,panic-removal,const-replacement,early-return-removal,assign-compound,nil-check-removal,loop-body-removal,loop-break-first,variable-replacement -fail-under 0.6 ./...",
+      "applied": false
+    }
+  ],
+  "diff": "--- a/Makefile\n+++ b/Makefile\n@@ -2 +2 @@\n-\tgremlins unleash --threshold-efficacy 90 ./...\n+\tvxaudit -mutate -operators cond,boundary,arith,incdec,invert-negatives -scope package -fail-under 0.9 ./...\n@@ -3 +3 @@\n-\tgo-mutesting --disable branch/* ./...\n+\tvxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer ./...\n@@ -4 +4 @@\n-\tgorgon -threshold=60 ./...\n+\tvxaudit -mutate -operators extreme,cond,boundary,logic,incdec,invert-negatives,unary-plus,invert-assignments,arith-flip,binary-math,invert-loopctrl,loop-condition,return-zero,defer-removal,call-removal,error-check-removal,if-true,if-false,if-negate,for-true,error-return-nil,zero-return,switch-default-removal,case-body-swap,goroutine-removal,panic-removal,const-replacement,early-return-removal,assign-compound,nil-check-removal,loop-body-removal,loop-break-first,variable-replacement -fail-under 0.6 ./...\n",
+  "notes": [
+    "no gate or ignore setting to carry over; no config file written"
+  ],
+  "gaps": []
+}

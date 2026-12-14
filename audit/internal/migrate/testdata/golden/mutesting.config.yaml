@@ -1,0 +1,5 @@
+ignore:
+  - path: internal/gen*/**
+    reason: migrated from go-mutesting exclude_dirs
+  - path: vendor/**
+    reason: migrated from go-mutesting exclude_dirs

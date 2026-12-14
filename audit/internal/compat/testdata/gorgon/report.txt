@@ -1,0 +1,40 @@
+Mutation Score  Killed  Survived  Compile Errors  Runtime Errors  Timeout  Untested  Invalid  Total
+43.33%          13      17        0               0               0        0         0        30
+
+Top Killing Tests:
+  TestClamp                                          11 kills
+  TestSum                                            2 kills
+
+Killed Mutants:
+- #4 @DIR@/calc.go:4:5 (if_condition_false) killed by TestClamp (3ms)
+- #5 @DIR@/calc.go:4:5 (negate_condition) killed by TestClamp (4ms)
+- #6 @DIR@/calc.go:4:5 (if_condition_true) killed by TestClamp (2ms)
+- #8 @DIR@/calc.go:4:10 (condition_negation) killed by TestClamp (3ms)
+- #11 @DIR@/calc.go:5:16 (variable_replacement) killed by TestClamp (4ms)
+- #12 @DIR@/calc.go:7:5 (if_condition_false) killed by TestClamp (3ms)
+- #13 @DIR@/calc.go:7:5 (negate_condition) killed by TestClamp (3ms)
+- #14 @DIR@/calc.go:7:5 (if_condition_true) killed by TestClamp (3ms)
+- #16 @DIR@/calc.go:7:10 (condition_negation) killed by TestClamp (2ms)
+- #19 @DIR@/calc.go:8:16 (variable_replacement) killed by TestClamp (2ms)
+- #20 @DIR@/calc.go:10:12 (variable_replacement) killed by TestClamp (2ms)
+- #21 @DIR@/calc.go:15:5 (loop_break_first) killed by TestSum (2ms)
+- #22 @DIR@/calc.go:15:5 (loop_body_removal) killed by TestSum (3ms)
+
+Survived Mutants:
+- survived in @DIR@/calc.go:3:12 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:3:15 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:3:19 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:4:8 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:4:10 (Operator: boundary_value)
+- survived in @DIR@/calc.go:4:12 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:7:8 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:7:10 (Operator: boundary_value)
+- survived in @DIR@/calc.go:7:12 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:16:15 (Operator: assignment_operator)
+- survived in @DIR@/calc.go:22:12 (Operator: sign_toggle)
+- survived in @DIR@/calc.go:26:6 (Operator: inc_dec_flip)
+- survived in @DIR@/calc.go:30:15 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:30:18 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:31:12 (Operator: variable_replacement)
+- survived in @DIR@/calc.go:31:14 (Operator: arithmetic_flip)
+- survived in @DIR@/calc.go:31:16 (Operator: variable_replacement)
