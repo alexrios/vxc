@@ -4,19 +4,30 @@ on:
   workflow_dispatch:
     inputs:
       old:
-        description: Ref to compare against
-        required: true
+        description: Ref to compare against (unused by k8s-vet-staticcheck)
+        required: false
       new:
-        description: Ref under test
-        required: true
+        description: Ref under test (unused by k8s-vet-staticcheck)
+        required: false
       runs:
         description: Timed runs per ref and corpus
         default: "5"
       tool:
-        description: Tool to measure, or all
+        description: Tool to measure, all, or k8s-vet-staticcheck for go vet and staticcheck against vxlint on kubernetes
         type: choice
-        options: [all, vxtest, vxlint, vxfmt]
+        options: [all, vxtest, vxlint, vxfmt, k8s-vet-staticcheck]
         default: all
+      vxc_ref:
+        description: k8s-vet-staticcheck only, ref whose vxlint is built
+        default: train/646-v5-riders
+      k8s_ref:
+        description: k8s-vet-staticcheck only, kubernetes commit
+        default: 43cbb94ee845ad387717fe851bf5f421b7284329
+      part:
+        description: k8s-vet-staticcheck only, which bar
+        type: choice
+        options: [both, vet, staticcheck]
+        default: both
   pull_request:
     types: [labeled]
 
@@ -29,7 +40,7 @@ env:
 
 jobs:
   first-run:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'measure'
+    if: (github.event_name == 'workflow_dispatch' && inputs.tool != 'k8s-vet-staticcheck') || github.event.label.name == 'measure'
     strategy:
       fail-fast: false
       matrix:
@@ -61,3 +72,43 @@ jobs:
           NEW: ${{ inputs.new || github.event.pull_request.head.sha }}
           RUNS: ${{ inputs.runs || '5' }}
         run: mise exec -- tools/first-run-bench.sh "$OLD" "$NEW" "$RUNS" "$TOOL"
+
+  k8s-vet-staticcheck:
+    if: github.event_name == 'workflow_dispatch' && inputs.tool == 'k8s-vet-staticcheck'
+    name: k8s-vet-staticcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          cache-key: measure
+      - name: scratch disk and /usr/bin/time
+        run: |
+          sudo mkdir -p /mnt/k8s-vet-bench
+          sudo chown "$USER" /mnt/k8s-vet-bench
+          [ -x /usr/bin/time ] || sudo apt-get install -y --no-install-recommends time
+          df -h /mnt /
+      - name: measure
+        env:
+          VXC_REF: ${{ inputs.vxc_ref }}
+          K8S_REF: ${{ inputs.k8s_ref }}
+          RUNS: ${{ inputs.runs }}
+          PART: ${{ inputs.part }}
+          BENCH_BASE: /mnt/k8s-vet-bench
+        run: mise exec -- tools/k8s-vet-bench.sh "$VXC_REF" "$K8S_REF" "$RUNS" "$PART"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: k8s-vet-staticcheck
+          path: |
+            /mnt/k8s-vet-bench/work/summary.md
+            /mnt/k8s-vet-bench/work/context.txt
+            /mnt/k8s-vet-bench/work/cells.tsv
+            /mnt/k8s-vet-bench/work/findings
+            /mnt/k8s-vet-bench/work/raw/*.time
+            /mnt/k8s-vet-bench/work/raw/*.mem
+          if-no-files-found: warn
