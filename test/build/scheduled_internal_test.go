@@ -49,3 +49,23 @@ func TestTheScheduledClosureCompilesOnlyWhatTheTestBinaryLinks(t *testing.T) {
 		t.Errorf("the graph misses the test variant: %v", g.Order())
 	}
 }
+
+func TestScheduledBlockerAllowsCoverOnlyWithALoadedGraph(t *testing.T) {
+	in := Instrument{Cover: &Cover{Mode: "set", Patterns: []string{"./..."}, Selected: []string{"p"}}}
+	if got := scheduledBlocker(in, nil, false); got == "" {
+		t.Fatal("coverage without a loaded graph must stay blocked")
+	}
+	if got := scheduledBlocker(in, nil, true); got != "" {
+		t.Fatalf("coverage with a loaded graph must schedule, blocked by %q", got)
+	}
+}
+
+func TestCoverSelectsOnlyListedPackagesWhenPatternsAreGiven(t *testing.T) {
+	c := &Cover{Mode: "set", Patterns: []string{"./..."}, Selected: []string{"a", "b"}}
+	if !c.selects("a") || c.selects("c") {
+		t.Fatal("selects must follow Selected")
+	}
+	if (&Cover{Mode: "set"}).selects("a") {
+		t.Fatal("no patterns means only the tested package is covered, never a dependency")
+	}
+}

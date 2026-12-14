@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -45,6 +46,70 @@ func (o options) sharedCache(override, name string) string {
 	return filepath.Join(o.cache, name)
 }
 
+type nativeShare struct {
+	ld     loaded
+	groups map[string][]build.Package
+	mu     sync.Mutex
+	runs   map[string]*shareRun
+}
+
+type shareRun struct {
+	once  sync.Once
+	batch *build.Batch
+	err   error
+}
+
+func newNativeShare(pkgs []*load.Package, ld loaded) *nativeShare {
+	s := &nativeShare{ld: ld, groups: map[string][]build.Package{}, runs: map[string]*shareRun{}}
+	for _, p := range pkgs {
+		if bp, ok := nativePackage(p); ok {
+			s.groups[p.Module.Dir] = append(s.groups[p.Module.Dir], bp)
+		}
+	}
+	return s
+}
+
+func (s *nativeShare) resolve(ctx context.Context, dir string, o options, objs *build.Objects, env []string, in build.Instrument) (*build.Batch, error) {
+	s.mu.Lock()
+	r, ok := s.runs[dir]
+	if !ok {
+		r = &shareRun{}
+		s.runs[dir] = r
+	}
+	s.mu.Unlock()
+	r.once.Do(func() {
+		if members := s.groups[dir]; len(members) > 0 {
+			r.batch, r.err = resolveBatch(ctx, o.build, objs, env, in, members, s.source(dir, o, in))
+		}
+	})
+	return r.batch, r.err
+}
+
+func (s *nativeShare) source(dir string, o options, in build.Instrument) *build.Source {
+	if o.build != "scheduled" || s.ld.res == nil || !slices.Equal(in.Tags, s.ld.cfg.Tags) || o.env.get("VXTEST_LOAD_GRAPH") == "off" {
+		return nil
+	}
+	src, err := build.SourceFromLoad(s.ld.res, s.ld.env, dir)
+	if err != nil {
+		if debug.Enabled() {
+			debug.Event("test.build", "load graph", err.Error())
+		}
+		return nil
+	}
+	return src
+}
+
+func (s *nativeShare) close() {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, r := range s.runs {
+		r.batch.Close()
+	}
+}
+
 func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
@@ -60,16 +125,24 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	failed := map[string]error{}
 	var mu sync.Mutex
 	var wg sync.WaitGroup
+	phase("-", "resolve_start")
 	for dir, members := range groups {
 		wg.Go(func() {
 			defer recovery.Catch(ctx)
-			b, err := resolveBatch(ctx, o.build, objs, env, in, members)
+			var b *build.Batch
+			var err error
+			if o.natShare != nil {
+				b, err = o.natShare.resolve(ctx, dir, o, objs, env, in)
+			} else {
+				b, err = resolveBatch(ctx, o.build, objs, env, in, members, nil)
+			}
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
 			mu.Unlock()
 		})
 	}
 	wg.Wait()
+	phase("-", "resolve_end")
 	gate := make(chan struct{}, max(1, workers))
 	errs := make([]error, len(pkgs))
 	built := make([]bool, len(pkgs))
@@ -85,8 +158,10 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		})
 	}
 	wg.Wait()
-	for _, b := range resolved {
-		b.Close()
+	if o.natShare == nil {
+		for _, b := range resolved {
+			b.Close()
+		}
 	}
 	var left []*load.Package
 	failures := map[string]error{}
@@ -109,9 +184,9 @@ func reportable(err error) bool {
 	return false
 }
 
-func resolveBatch(ctx context.Context, mode string, objs *build.Objects, env []string, in build.Instrument, members []build.Package) (*build.Batch, error) {
+func resolveBatch(ctx context.Context, mode string, objs *build.Objects, env []string, in build.Instrument, members []build.Package, src *build.Source) (*build.Batch, error) {
 	if mode == "scheduled" {
-		b, err := build.ResolveScheduled(ctx, members[0].Dir, env, in, members, objs)
+		b, err := build.ResolveScheduledFrom(ctx, members[0].Dir, env, in, members, objs, src)
 		if err == nil || !errors.Is(err, build.ErrUnsupported) {
 			return b, err
 		}
@@ -141,8 +216,10 @@ func buildNative(ctx context.Context, dst string, p build.Package, env []string,
 	defer os.RemoveAll(work)
 	bin := filepath.Join(work, execName(p.ImportPath)+".test")
 	req := build.Request{Package: p, Binary: bin, Work: filepath.Join(work, "w"), Env: env, Batch: b, Objects: objs, Instrument: in}
+	phase(p.ImportPath, "build_start")
 	if err := build.Build(ctx, req); err != nil {
 		return err
 	}
+	phase(p.ImportPath, "build_end")
 	return os.Rename(bin, filepath.Join(dst, execName(p.ImportPath)+".test"))
 }
