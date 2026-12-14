@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"sync/atomic"
 	"testing"
 )
 
@@ -31,16 +32,11 @@ func TestAStatOfAnInheritedDescriptorIsAReadOfItsFile(t *testing.T) {
 
 func TestAStatOfAnInheritedDescriptorStaysCompleteWhileTheMachineIsBusy(t *testing.T) {
 	dir := fixture(t)
-	stop := make(chan struct{})
-	defer close(stop)
+	var stop atomic.Bool
+	defer stop.Store(true)
 	for range 2 * runtime.NumCPU() {
 		go func() {
-			for {
-				select {
-				case <-stop:
-					return
-				default:
-				}
+			for !stop.Load() {
 			}
 		}()
 	}
