@@ -29,3 +29,14 @@ The repository is a Go workspace (`go.work`): `kit`, `lint`, `fmt`, `parser`, `t
 - Dependencies point inward (see `ARCHITECTURE.md`).
 - A fix ships a test that fails without it; tests never skip silently.
 - Commits: `type(scope): summary`, imperative, at most 72 characters.
+
+## Contributing workflow
+
+The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md); an agent working for a contributor follows them:
+
+- Open an issue first and wait for the `status: ready` label before opening a pull request. Typo and docs-only fixes are exempt. A speedup claim starts from the [performance claim](.github/ISSUE_TEMPLATE/perf-claim.yml) issue template.
+- Branch `<type>/<issue>-<topic>`.
+- Conventional Commits, at most two commits per pull request, every commit builds.
+- One pull request closes exactly one issue (`Closes #N`) and uses the [outside template](.github/PULL_REQUEST_TEMPLATE/outside.md), including the AI use disclosure.
+- The body carries evidence: before and after, and what was not verified. A fix ships a test that fails without it and passes with it.
+- Run `mise run check` before pushing.
