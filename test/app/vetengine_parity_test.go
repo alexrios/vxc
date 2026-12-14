@@ -98,10 +98,10 @@ func TestTheVxlintVetEngineGivesTheVerdictAndTextOfGoTest(t *testing.T) {
 	}
 	t.Setenv("VXTEST_VXLINT", exe)
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("GOCACHE", t.TempDir())
 	for name, files := range vetFixtures {
 		t.Run(name, func(t *testing.T) {
 			dir := vetFixture(t, copyFiles(files))
-			t.Setenv("GOCACHE", t.TempDir())
 			cmd := exec.CommandContext(t.Context(), "go", "test", "-count=1", "./...")
 			cmd.Dir = dir
 			want, _ := cmd.CombinedOutput()
