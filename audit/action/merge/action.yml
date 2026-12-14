@@ -1,0 +1,99 @@
+name: vxaudit ci merge
+description: Join the reports of the shards of one vxaudit ci pass, gate the merged report like an unsharded run, comment on the pull request and store the test times that balance the next run.
+inputs:
+  release-repo:
+    description: Repository whose releases hold the vxaudit binary.
+    default: versatile-labs/vxprove-bench
+  version:
+    description: Release tag of the vxaudit binary.
+    required: true
+  github-token:
+    description: Token used to download the binary and to comment on the pull request.
+    default: ${{ github.token }}
+  args:
+    description: Gate flags passed to vxaudit merge, such as -fail-under 0.8 or -max-survived 0.
+    default: ''
+  comment:
+    description: Post the merged report as a comment on the pull request.
+    default: 'true'
+  sarif:
+    description: Upload the findings to code scanning.
+    default: 'false'
+outputs:
+  report-dir:
+    description: Directory holding report.md, report.xml, report.sarif and report.ai.
+    value: ${{ steps.merge.outputs.report-dir }}
+runs:
+  using: composite
+  steps:
+    - name: Download the shard reports
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      with:
+        pattern: vxaudit-ci-shard-*
+        path: ${{ runner.temp }}/vxaudit-shards
+    - name: Restore the run history
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ${{ runner.temp }}/vxaudit-history
+        key: vxaudit-history-${{ runner.os }}-none-${{ github.run_id }}
+        restore-keys: |
+          vxaudit-history-${{ runner.os }}-
+    - name: Install vxaudit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        VERSION: ${{ inputs.version }}
+        RELEASE_REPO: ${{ inputs.release-repo }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/vxaudit-bin"
+        gh release download "$VERSION" -R "$RELEASE_REPO" -p vxaudit -D "$RUNNER_TEMP/vxaudit-bin" --clobber
+        chmod +x "$RUNNER_TEMP/vxaudit-bin/"*
+        echo "$RUNNER_TEMP/vxaudit-bin" >>"$GITHUB_PATH"
+    - name: Merge and gate
+      id: merge
+      shell: bash
+      env:
+        EXTRA_ARGS: ${{ inputs.args }}
+      run: |
+        out="$RUNNER_TEMP/vxaudit-report"
+        mkdir -p "$out" "$RUNNER_TEMP/vxaudit-history"
+        echo "report-dir=$out" >>"$GITHUB_OUTPUT"
+        set +e
+        vxaudit merge -format md -o "$out/report.md" -history "$RUNNER_TEMP/vxaudit-history/history.json" \
+          -emit "junit=$out/report.xml" -emit "sarif=$out/report.sarif" -emit "ai=$out/report.ai" \
+          $EXTRA_ARGS "$RUNNER_TEMP"/vxaudit-shards/*/report.json
+        code=$?
+        set -e
+        cat "$out/report.md" >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+        echo "exit-code=$code" >>"$GITHUB_OUTPUT"
+    - name: Save the run history
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      if: ${{ always() }}
+      with:
+        path: ${{ runner.temp }}/vxaudit-history
+        key: vxaudit-history-${{ runner.os }}-${{ github.run_id }}-${{ github.run_attempt }}
+    - name: Publish the merged report
+      if: ${{ always() }}
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: vxaudit-ci-report
+        path: ${{ steps.merge.outputs.report-dir }}
+    - name: Comment on the pull request
+      if: ${{ always() && inputs.comment == 'true' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        report="${{ steps.merge.outputs.report-dir }}/report.md"
+        [ -s "$report" ] || exit 0
+        vxaudit ci-comment -pr "$PR" -file "$report"
+    - name: Upload findings to code scanning
+      if: ${{ always() && inputs.sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+      with:
+        sarif_file: ${{ steps.merge.outputs.report-dir }}/report.sarif
+    - name: Fail when the pass failed
+      if: ${{ always() }}
+      shell: bash
+      run: exit ${{ steps.merge.outputs.exit-code || 0 }}

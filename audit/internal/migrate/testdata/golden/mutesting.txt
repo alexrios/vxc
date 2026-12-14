@@ -1,0 +1,77 @@
+vxaudit migrate: go-mutesting
+  source go-mutesting: .go-mutesting.yml
+  source go-mutesting: Makefile:2
+  source go-mutesting: Makefile:4
+
+mapping
+PEER          SETTING                                 OURS                                                   STATUS       REASON
+go-mutesting  config:skip_without_test=true           -                                                      exact        functions without covering tests are never mutated here
+go-mutesting  config:skip_with_build_tags=true        -                                                      unsupported  no skip of test files that carry build constraints
+go-mutesting  config:json_output=true                 -format json -o report.json                            approximate  the report schema is ours, not the peer's
+go-mutesting  config:html_output=true                 -                                                      unsupported  no HTML report
+go-mutesting  config:silent_mode=true                 -                                                      unsupported  no flag suppresses the statistics output
+go-mutesting  config:exclude_dirs=./internal/gen      ignore path internal/gen*/**                           approximate  the peer matches a path prefix; a waiver silences the mutants after they are generated
+go-mutesting  config:exclude_dirs=vendor/             ignore path vendor/**                                  approximate  the peer matches a path prefix; a waiver silences the mutants after they are generated
+go-mutesting  exec-timeout=20                         -min-timeout 20s                                       approximate  the peer's value is the whole timeout; ours is the lower bound of an adaptive timeout
+go-mutesting  do-not-remove-tmp-folder                -keep                                                  exact        
+go-mutesting  blacklist=.mutesting.blacklist          -                                                      unsupported  MD5 checksums of the peer's mutations cannot map to our mutant keys
+go-mutesting  exec=./exec.sh                          -                                                      unsupported  no custom per-mutant exec command
+go-mutesting  match=Foo.*                             -                                                      unsupported  no filter of mutated functions by name
+go-mutesting  test-recursive                          -scope module                                          approximate  the peer runs go test with /...; ours runs every selected package of the module
+go-mutesting  arg=./pkg/...                           ./pkg/...                                              exact        
+go-mutesting  mutator arithmetic/assign_invert        -operators invert-assignments                          exact        
+go-mutesting  mutator arithmetic/assignment           -operators invert-assignments,remove-self-assignments  approximate  the peer's assignment swap maps onto our assignment inversion and self-assignment removal
+go-mutesting  mutator arithmetic/base                 -operators arith                                       exact        
+go-mutesting  mutator arithmetic/bitwise              -operators invert-bitwise                              exact        
+go-mutesting  mutator branch/case (disabled)          -                                                      exact        disabled: nothing to map
+go-mutesting  mutator branch/else (disabled)          -                                                      exact        disabled: nothing to map
+go-mutesting  mutator branch/if (disabled)            -                                                      exact        disabled: nothing to map
+go-mutesting  mutator conditional/negated             -operators cond                                        exact        
+go-mutesting  mutator expression/comparison           -operators boundary                                    exact        
+go-mutesting  mutator expression/remove (disabled)    -                                                      exact        disabled: nothing to map
+go-mutesting  mutator loop/break                      -operators invert-loopctrl                             exact        
+go-mutesting  mutator loop/condition                  -operators loop-condition                              exact        
+go-mutesting  mutator loop/range_break                -operators loop-break                                  exact        
+go-mutesting  mutator numbers/decrementer (disabled)  -                                                      exact        disabled: nothing to map
+go-mutesting  mutator numbers/incrementer (disabled)  -                                                      exact        disabled: nothing to map
+go-mutesting  mutator statement/remove                -operators statement-remove                            exact        
+go-mutesting  arg=main.go                             -                                                      unsupported  single source files are not targets; ours takes package patterns
+go-mutesting  mutator branch/case                     -operators branch-case                                 exact        
+go-mutesting  mutator branch/else                     -operators branch-else                                 exact        
+go-mutesting  mutator branch/if                       -operators branch-if                                   exact        
+go-mutesting  mutator expression/remove               -operators expression-remove                           exact        
+go-mutesting  mutator numbers/decrementer             -operators numbers-decrementer                         exact        
+go-mutesting  mutator numbers/incrementer             -operators numbers-incrementer                         exact        
+
+wrote .vxaudit.yaml
+ignore:
+  - path: internal/gen*/**
+    reason: migrated from go-mutesting exclude_dirs
+  - path: vendor/**
+    reason: migrated from go-mutesting exclude_dirs
+
+command
+  vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,loop-break,loop-condition -min-timeout 20s -scope module -keep -format json -o report.json ./pkg/...
+
+command
+  vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,branch-if,branch-else,branch-case,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer -format json -o report.json ./...
+
+ci diff
+--- a/Makefile
++++ b/Makefile
+@@ -2 +2 @@
+-	go-mutesting --disable "branch/*" --disable expression/remove --disable numbers/* --exec-timeout 20 --do-not-remove-tmp-folder --blacklist .mutesting.blacklist --exec ./exec.sh --match 'Foo.*' --test-recursive ./pkg/...
++	vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,loop-break,loop-condition -min-timeout 20s -scope module -keep -format json -o report.json ./pkg/...
+@@ -4 +4 @@
+-	go-mutesting main.go
++	vxaudit -mutate -operators cond,boundary,arith,invert-assignments,invert-bitwise,invert-loopctrl,remove-self-assignments,statement-remove,branch-if,branch-else,branch-case,expression-remove,loop-break,loop-condition,numbers-incrementer,numbers-decrementer -format json -o report.json ./...
+note: Makefile:3 is not a test run; left as is
+
+gaps: 7
+  go-mutesting  arg=main.go: single source files are not targets; ours takes package patterns
+  go-mutesting  blacklist=.mutesting.blacklist: MD5 checksums of the peer's mutations cannot map to our mutant keys
+  go-mutesting  config:html_output=true: no HTML report
+  go-mutesting  config:silent_mode=true: no flag suppresses the statistics output
+  go-mutesting  config:skip_with_build_tags=true: no skip of test files that carry build constraints
+  go-mutesting  exec=./exec.sh: no custom per-mutant exec command
+  go-mutesting  match=Foo.*: no filter of mutated functions by name

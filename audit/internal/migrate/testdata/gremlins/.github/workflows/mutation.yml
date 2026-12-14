@@ -1,0 +1,16 @@
+name: mutation
+on: [push]
+env:
+  GREMLINS_UNLEASH_TIMEOUT_MIN: 7s
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.8.0
+      - uses: go-gremlins/gremlins-action@9dc8e981be89dbf79258cdd1400c54e762c770fe
+      - name: Run gremlins
+        run: gremlins unleash --tags x --threshold-efficacy 80 ./pkg
+      - run: |
+          gremlins unleash -E 'vendor/' --arithmetic-base=false --invert-logical ./...
+      - run: gremlins --help

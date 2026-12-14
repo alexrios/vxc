@@ -1,0 +1,44 @@
+[
+  {
+    "peer": "go-mutesting",
+    "setting": "arg=main.go",
+    "reason": "single source files are not targets; ours takes package patterns",
+    "source": "Makefile:4"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "blacklist=.mutesting.blacklist",
+    "reason": "MD5 checksums of the peer's mutations cannot map to our mutant keys",
+    "source": "Makefile:2"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "config:html_output=true",
+    "reason": "no HTML report",
+    "source": ".go-mutesting.yml:4"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "config:silent_mode=true",
+    "reason": "no flag suppresses the statistics output",
+    "source": ".go-mutesting.yml:5"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "config:skip_with_build_tags=true",
+    "reason": "no skip of test files that carry build constraints",
+    "source": ".go-mutesting.yml:2"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "exec=./exec.sh",
+    "reason": "no custom per-mutant exec command",
+    "source": "Makefile:2"
+  },
+  {
+    "peer": "go-mutesting",
+    "setting": "match=Foo.*",
+    "reason": "no filter of mutated functions by name",
+    "source": "Makefile:2"
+  }
+]

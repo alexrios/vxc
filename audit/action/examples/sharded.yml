@@ -1,0 +1,36 @@
+name: vxaudit ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  shard:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+      - uses: versatile-labs/vxprove-bench/audit/action@ec17d02096b230f8a99d0ae35b8e84c76322d472 # main
+        with:
+          version: vxaudit-ci-shard-1
+          shard: ${{ matrix.shard }}/4
+          args: -fail-under 0.8
+  merge:
+    needs: shard
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: versatile-labs/vxprove-bench/audit/action/merge@ec17d02096b230f8a99d0ae35b8e84c76322d472 # main
+        with:
+          version: vxaudit-ci-shard-1
+          args: -fail-under 0.8

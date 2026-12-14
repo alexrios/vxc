@@ -1,0 +1,8 @@
+min_score: 0.85
+ignore:
+  - path: "**/testdata/**"
+    reason: migrated from gremlins exclude-files
+  - path: "*_test.go"
+    reason: migrated from gremlins exclude-files
+  - path: "**/vendor/**"
+    reason: migrated from gremlins exclude-files

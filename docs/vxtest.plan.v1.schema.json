@@ -26,6 +26,12 @@
     },
     "granular": {
       "properties": {
+        "auto": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "build": {
           "items": {
             "type": "string"

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -116,14 +117,25 @@ func TestTraceFileIsWrittenWithoutAKeptTestBinary(t *testing.T) {
 	}
 }
 
-func goShim(t *testing.T) string {
+func goShim(t *testing.T, only ...string) string {
 	t.Helper()
 	real, err := exec.LookPath("go")
 	if err != nil {
 		t.Fatal("go is required: ", err)
 	}
 	shim, log := t.TempDir(), filepath.Join(t.TempDir(), "go.log")
-	script := "#!/bin/sh\necho \"$@\" >> " + log + "\nexec " + real + " \"$@\"\n"
+	record := "echo \"$@\" >> " + log
+	if len(only) > 0 {
+		var cases []string
+		for _, d := range only {
+			if resolved, err := filepath.EvalSymlinks(d); err == nil {
+				cases = append(cases, strconv.Quote(resolved), strconv.Quote(resolved+"/")+"*")
+			}
+			cases = append(cases, strconv.Quote(d), strconv.Quote(d+"/")+"*")
+		}
+		record = "case \"$PWD\" in " + strings.Join(cases, "|") + ") " + record + " ;; esac"
+	}
+	script := "#!/bin/sh\n" + record + "\nexec " + real + " \"$@\"\n"
 	if err := os.WriteFile(filepath.Join(shim, "go"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -133,7 +145,7 @@ func goShim(t *testing.T) string {
 
 func TestSeveralPackagesWithASingleTargetFlagFailAsGoTestDoesWithoutSpawningIt(t *testing.T) {
 	dir := coverRepo(t, benchModule)
-	log := goShim(t)
+	log := goShim(t, dir)
 	for _, flag := range []string{"-cpuprofile=c.prof", "-memprofile=m.prof", "-blockprofile=b.prof", "-mutexprofile=x.prof", "-trace=t.out", "-fuzz=FuzzAdd", "-cpuprofile=c.prof -trace=t.out"} {
 		args := strings.Fields(flag)
 		oracle := exec.Command("go", append([]string{"test", "-count=1"}, append(args, "./...")...)...)

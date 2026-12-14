@@ -1,0 +1,18 @@
+min_score: 0.8
+ignore:
+  - path: "*_test.go"
+    reason: migrated from gorgon exclude
+  - path: vendor/**
+    reason: migrated from gorgon skip
+  - path: pkg/calc/calc.go
+    line: 12
+    operator: arith-flip
+    reason: migrated from gorgon suppress
+  - path: pkg/calc/calc.go
+    line: 12
+    column: 9
+    operator: cond
+    reason: migrated from gorgon suppress
+  - path: pkg/calc/calc.go
+    line: 30
+    reason: migrated from gorgon suppress

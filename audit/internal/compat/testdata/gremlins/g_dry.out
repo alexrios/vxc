@@ -1,0 +1,15 @@
+Starting...
+go: no module dependencies to download
+Gathering coverage... done in 207.88944ms
+    RUNNABLE CONDITIONALS_BOUNDARY at calc.go:4:7 [calc.go:Clamp:CONDITIONALS_BOUNDARY#1]
+    RUNNABLE CONDITIONALS_BOUNDARY at calc.go:7:7 [calc.go:Clamp:CONDITIONALS_BOUNDARY#2]
+    RUNNABLE CONDITIONALS_NEGATION at calc.go:4:7 [calc.go:Clamp:CONDITIONALS_NEGATION#1]
+    RUNNABLE INVERT_NEGATIVES at calc.go:22:9 [calc.go:Neg:INVERT_NEGATIVES#1]
+    RUNNABLE CONDITIONALS_NEGATION at calc.go:7:7 [calc.go:Clamp:CONDITIONALS_NEGATION#2]
+ NOT COVERED ARITHMETIC_BASE at calc.go:31:11 [calc.go:Untested:ARITHMETIC_BASE#1]
+    RUNNABLE INCREMENT_DECREMENT at calc.go:26:3 [calc.go:Count:INCREMENT_DECREMENT#1]
+
+Dry run completed in 406 microseconds
+Runnable: 6, Not covered: 1
+Mutator coverage: 85.71%
+exit=0

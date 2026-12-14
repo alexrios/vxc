@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -24,23 +25,34 @@ const maxBackendConcurrency = 4
 var incomplete = []string{"bytes", "internal/poll", "net", "os", "runtime/metrics", "runtime/pprof", "runtime/trace", "sync", "syscall", "time"}
 
 type schedBatch struct {
-	work     string
-	cancel   context.CancelFunc
-	finished chan struct{}
-	nodes    map[string]*schedNode
-	running  atomic.Int32
-	budget   int
-	c        compiler
-	env      map[string]string
-	nodwarf  bool
+	work      string
+	cancel    context.CancelFunc
+	finished  chan struct{}
+	nodes     map[string]*schedNode
+	running   atomic.Int32
+	budget    int
+	c         compiler
+	env       map[string]string
+	nodwarf   bool
+	dir       string
+	tagFlag   string
+	cover     *Cover
+	coverDeps []string
+	overlay   Instrument
+
+	exportOnce sync.Once
+	exports    map[string]listed
+	exportErr  error
 }
 
 type schedNode struct {
-	pkg  *Node
-	done chan struct{}
-	once sync.Once
-	out  string
-	err  error
+	pkg      *Node
+	exported bool
+	root     bool
+	done     chan struct{}
+	once     sync.Once
+	out      string
+	err      error
 }
 
 func (n *schedNode) settle(out string, err error) {
@@ -72,10 +84,10 @@ func (b *Batch) Close() {
 	_ = os.RemoveAll(b.sched.work)
 }
 
-func scheduledBlocker(in Instrument, pkgs []Package) string {
+func scheduledBlocker(in Instrument, pkgs []Package, graphLoaded bool) string {
 	switch {
-	case in.Cover != nil:
-		return "coverage"
+	case in.Cover != nil && !graphLoaded:
+		return "coverage without a loaded graph"
 	case in.Fuzz:
 		return "fuzzing"
 	case in.Race:
@@ -86,7 +98,7 @@ func scheduledBlocker(in Instrument, pkgs []Package) string {
 		return "-gcflags or -asmflags"
 	}
 	for _, p := range pkgs {
-		if !in.objectsUsable(p.Dir) {
+		if in.pgoActive(p.Dir) {
 			return "profile-guided optimization"
 		}
 	}
@@ -100,12 +112,23 @@ func unsupported(format string, args ...any) error {
 // ResolveScheduled loads the package graph with go list and no build, then compiles every dependency itself as soon as its imports exist,
 // longest path first, so that each test binary links the moment its own inputs are ready. A graph it cannot build yet returns ErrUnsupported with the reason.
 func ResolveScheduled(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package, objs *Objects) (*Batch, error) {
-	if reason := scheduledBlocker(in, pkgs); reason != "" {
+	return ResolveScheduledFrom(ctx, dir, env, in, pkgs, objs, nil)
+}
+
+// ResolveScheduledFrom is ResolveScheduled over a Source that already holds the graph and the go env values; nil src runs go env and go list.
+func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Instrument, pkgs []Package, objs *Objects, src *Source) (*Batch, error) {
+	if reason := scheduledBlocker(in, pkgs, src != nil); reason != "" {
 		return nil, unsupported("%s", reason)
 	}
-	vals, err := goEnv(ctx, dir, env, toolEnv...)
-	if err != nil {
-		return nil, err
+	var vals map[string]string
+	var g *Graph
+	if src != nil {
+		vals, g = src.Env, src.Graph
+	} else {
+		var err error
+		if vals, err = goEnv(ctx, dir, env, toolEnv...); err != nil {
+			return nil, err
+		}
 	}
 	b := &Batch{env: vals, deps: map[string]listed{}}
 	b.tests = func() (map[string]listed, error) { return b.deps, nil }
@@ -116,13 +139,14 @@ func ResolveScheduled(ctx context.Context, dir string, env []string, in Instrume
 	if len(tested) == 0 {
 		return b, nil
 	}
-	flags, err := in.listFlags(vals["GOOS"], vals["GOARCH"], dir)
-	if err != nil {
-		return nil, err
-	}
-	g, err := LoadGraph(ctx, dir, env, flags, tested)
-	if err != nil {
-		return nil, err
+	if g == nil {
+		flags, err := in.listFlags(vals["GOOS"], vals["GOARCH"], dir)
+		if err != nil {
+			return nil, err
+		}
+		if g, err = LoadGraph(ctx, dir, env, flags, tested); err != nil {
+			return nil, err
+		}
 	}
 	nodes, err := schedulable(g, tested, in)
 	if err != nil {
@@ -148,10 +172,14 @@ func ResolveScheduled(ctx context.Context, dir string, env []string, in Instrume
 		return nil, err
 	}
 	run, cancel := context.WithCancel(ctx)
-	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug}
-	s.c = compiler{tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
+	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
+	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched = s
 	recovery.Go(run, func() { s.start(run, g) })
+	if err := b.adoptCompiled(run, s); err != nil {
+		b.Close()
+		return nil, err
+	}
 	b.prefetchVet(ctx, in, env, pkgs)
 	return b, nil
 }
@@ -189,15 +217,29 @@ func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNod
 			return nil, unsupported("%s was not reported by go list", id)
 		case n.Error != nil:
 			return nil, unsupported("package %s: %s", id, strings.TrimSpace(n.Error.Err))
-		case len(n.CgoFiles)+len(n.CFiles)+len(n.CXXFiles)+len(n.SysoFiles) > 0:
-			return nil, unsupported("cgo or C sources in the closure (%s)", id)
 		case len(n.EmbedFiles) > 0:
 			return nil, unsupported("embedded files in the closure (%s)", id)
+		case len(n.CgoFiles)+len(n.CFiles)+len(n.CXXFiles)+len(n.SysoFiles) > 0 && strings.Contains(id, " ["):
+			return nil, unsupported("cgo or C sources in a test variant (%s)", id)
 		}
-		nodes[id] = &schedNode{pkg: n, done: make(chan struct{})}
+		nodes[id] = &schedNode{pkg: n, done: make(chan struct{}), exported: len(n.CgoFiles)+len(n.CFiles)+len(n.CXXFiles)+len(n.SysoFiles) > 0}
 		todo = append(todo, n.Imports...)
 	}
+	for id, n := range nodes {
+		if n.exported && len(n.pkg.CgoFiles)+len(n.pkg.CFiles)+len(n.pkg.CXXFiles)+len(n.pkg.SysoFiles) > 0 {
+			n.root = true
+			markClosure(nodes, id)
+		}
+	}
 	return nodes, nil
+}
+
+func markClosure(nodes map[string]*schedNode, id string) {
+	for _, dep := range nodes[id].pkg.Deps {
+		if d, ok := nodes[dep]; ok {
+			d.exported = true
+		}
+	}
 }
 
 func (s *schedBatch) start(ctx context.Context, g *Graph) {
@@ -214,12 +256,15 @@ func (s *schedBatch) start(ctx context.Context, g *Graph) {
 		}
 		var deps []string
 		for _, imp := range n.pkg.Imports {
-			if imp != "unsafe" {
+			if imp != "unsafe" && !n.exported {
 				deps = append(deps, imp)
 			}
 		}
+		if s.covered(n.pkg) {
+			deps = append(deps, s.coverDeps...)
+		}
 		tasks = append(tasks, sched.Task{ID: id, Deps: deps, Cost: sourceBytes(n.pkg), Weight: 1, Run: func(ctx context.Context) error {
-			out, err := s.compile(ctx, n.pkg)
+			out, err := s.obtain(ctx, n)
 			n.settle(out, err)
 			return err
 		}})
@@ -228,6 +273,96 @@ func (s *schedBatch) start(ctx context.Context, g *Graph) {
 	for _, n := range s.nodes {
 		n.settle("", errors.New("skipped: a dependency did not build"))
 	}
+}
+
+func (b *Batch) adoptCompiled(ctx context.Context, s *schedBatch) error {
+	if !slices.ContainsFunc(slices.Collect(maps.Values(s.nodes)), func(n *schedNode) bool { return n.exported }) {
+		return nil
+	}
+	exports, err := s.exported(ctx)
+	if err != nil {
+		return err
+	}
+	for id, l := range exports {
+		d := b.deps[id]
+		d.CompiledGoFiles = l.CompiledGoFiles
+		b.deps[id] = d
+	}
+	return nil
+}
+
+func (c *Cover) selects(importPath string) bool {
+	return c != nil && len(c.Patterns) > 0 && slices.Contains(c.Selected, importPath)
+}
+
+func (s *schedBatch) covered(n *Node) bool {
+	return !n.Standard && s.cover.selects(n.ImportPath)
+}
+
+func coverClosure(nodes map[string]*schedNode, in Instrument) []string {
+	seen := map[string]bool{}
+	var visit func(id string)
+	visit = func(id string) {
+		if seen[id] || id == "unsafe" || id == "C" {
+			return
+		}
+		n, ok := nodes[id]
+		if !ok {
+			return
+		}
+		seen[id] = true
+		for _, imp := range n.pkg.Imports {
+			visit(imp)
+		}
+	}
+	if in.Cover == nil {
+		return nil
+	}
+	for _, r := range in.roots() {
+		visit(r)
+	}
+	return slices.Sorted(maps.Keys(seen))
+}
+
+func (s *schedBatch) obtain(ctx context.Context, n *schedNode) (string, error) {
+	if !n.exported {
+		return s.compile(ctx, n.pkg)
+	}
+	exports, err := s.exported(ctx)
+	if err != nil {
+		return "", err
+	}
+	if out := exports[n.pkg.ImportPath].Export; out != "" {
+		return out, nil
+	}
+	return "", unsupported("go list reported no export data for %s", n.pkg.ImportPath)
+}
+
+func (s *schedBatch) exported(ctx context.Context) (map[string]listed, error) {
+	s.exportOnce.Do(func() { s.exports, s.exportErr = s.listExports(ctx) })
+	return s.exports, s.exportErr
+}
+
+func (s *schedBatch) listExports(ctx context.Context) (map[string]listed, error) {
+	var ids []string
+	for id, n := range s.nodes {
+		if n.root {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	all, err := list(ctx, s.dir, s.c.env, "ImportPath,Export,Error,CompiledGoFiles", slices.Concat([]string{"-export", "-deps", s.tagFlag}, ids))
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]listed, len(all))
+	for _, l := range all {
+		if l.Error != nil {
+			return nil, unsupported("go list -export %s: %s", l.ImportPath, strings.TrimSpace(l.Error.Err))
+		}
+		out[l.ImportPath] = l
+	}
+	return out, nil
 }
 
 func sourceBytes(n *Node) float64 {
@@ -268,6 +403,14 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 			cfg[imp] = s.nodes[imp].out
 		}
 	}
+	covered := s.covered(n)
+	if covered {
+		for _, id := range s.coverDeps {
+			if d := s.nodes[id]; d != nil && d.out != "" {
+				cfg[id] = d.out
+			}
+		}
+	}
 	name := strings.NewReplacer("/", "_", ".", "_").Replace(n.ImportPath)
 	out := filepath.Join(s.work, name+".a")
 	cf := filepath.Join(s.work, name+".importcfg")
@@ -298,7 +441,11 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	}
 	args = append(args, "-pack")
 	args = slices.Concat(args, c.flags)
-	files := abs(n.Dir, n.GoFiles)
+	files, origin, err := s.overlay.overlayFiles(n.Dir, n.GoFiles)
+	if err != nil {
+		return "", err
+	}
+	c.origin = origin
 	keyArgs := slices.Concat(args, mapped, []string{"-trimpath", c.trimpath(n.ImportPath, "$WORK")})
 	keyFiles := files
 	if len(n.SFiles) > 0 && c.objs != nil {
@@ -309,9 +456,24 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 		keyArgs = append(keyArgs, "asm="+id)
 		keyFiles = slices.Concat(files, abs(n.Dir, n.SFiles), abs(n.Dir, n.HFiles))
 	}
+	if covered {
+		id, err := c.objs.toolID(ctx, c.tools, "cover", c.env)
+		if err != nil {
+			return "", err
+		}
+		keyArgs = append(keyArgs, "cover="+s.cover.Mode+":"+id)
+	}
 	hit, keep := c.cached(ctx, n.ImportPath, cfg, keyArgs, keyFiles, out)
 	if hit {
 		return out, nil
+	}
+	if covered {
+		var coveragecfg string
+		var err error
+		if files, coveragecfg, err = c.cover(ctx, "dep-"+name, n.ImportPath, n.Name, modulePath(n), s.cover.Mode, files); err != nil {
+			return "", err
+		}
+		args = append(args, "-coveragecfg="+coveragecfg)
 	}
 	extra, err := c.prepareAsm(ctx, u, s.env)
 	if err != nil {
@@ -331,4 +493,22 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	}
 	keep()
 	return out, nil
+}
+
+func modulePath(n *Node) string {
+	var m struct{ Path string }
+	if len(n.Module) > 0 && json.Unmarshal(n.Module, &m) == nil {
+		return m.Path
+	}
+	return ""
+}
+
+func (in Instrument) pgoActive(dir string) bool {
+	switch in.PGO {
+	case "off":
+		return false
+	case "":
+		return exists(filepath.Join(dir, "default.pgo"))
+	}
+	return true
 }

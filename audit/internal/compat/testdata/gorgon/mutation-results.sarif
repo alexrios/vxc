@@ -1,0 +1,410 @@
+{
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Gorgon",
+          "rules": [
+            {
+              "id": "variable_replacement",
+              "name": "variable_replacement",
+              "shortDescription": {
+                "text": "Mutation operator: variable_replacement"
+              }
+            },
+            {
+              "id": "boundary_value",
+              "name": "boundary_value",
+              "shortDescription": {
+                "text": "Mutation operator: boundary_value"
+              }
+            },
+            {
+              "id": "assignment_operator",
+              "name": "assignment_operator",
+              "shortDescription": {
+                "text": "Mutation operator: assignment_operator"
+              }
+            },
+            {
+              "id": "sign_toggle",
+              "name": "sign_toggle",
+              "shortDescription": {
+                "text": "Mutation operator: sign_toggle"
+              }
+            },
+            {
+              "id": "inc_dec_flip",
+              "name": "inc_dec_flip",
+              "shortDescription": {
+                "text": "Mutation operator: inc_dec_flip"
+              }
+            },
+            {
+              "id": "arithmetic_flip",
+              "name": "arithmetic_flip",
+              "shortDescription": {
+                "text": "Mutation operator: arithmetic_flip"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 3"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 12
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 3"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 15
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 3"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 3,
+                  "startColumn": 19
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 4"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 5
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "boundary_value",
+          "message": {
+            "text": "Mutant survived: boundary_value at line 4"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 7
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 4"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 7"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 5
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "boundary_value",
+          "message": {
+            "text": "Mutant survived: boundary_value at line 7"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 7
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 7"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "assignment_operator",
+          "message": {
+            "text": "Mutant survived: assignment_operator at line 16"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 16,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "sign_toggle",
+          "message": {
+            "text": "Mutant survived: sign_toggle at line 22"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 22,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "inc_dec_flip",
+          "message": {
+            "text": "Mutant survived: inc_dec_flip at line 26"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 26,
+                  "startColumn": 3
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 30"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 30,
+                  "startColumn": 15
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 30"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 30,
+                  "startColumn": 18
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 31"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 31,
+                  "startColumn": 9
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "arithmetic_flip",
+          "message": {
+            "text": "Mutant survived: arithmetic_flip at line 31"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 31,
+                  "startColumn": 11
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        },
+        {
+          "ruleId": "variable_replacement",
+          "message": {
+            "text": "Mutant survived: variable_replacement at line 31"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "@DIR@/calc.go"
+                },
+                "region": {
+                  "startLine": 31,
+                  "startColumn": 13
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        }
+      ],
+      "properties": {
+        "killed": 13,
+        "survived": 17,
+        "untested": 0,
+        "timeout": 0,
+        "compile_errors": 0,
+        "runtime_errors": 0,
+        "total_errors": 0,
+        "invalid": 0,
+        "total": 30,
+        "score": 43.333333333333336
+      }
+    }
+  ]
+}

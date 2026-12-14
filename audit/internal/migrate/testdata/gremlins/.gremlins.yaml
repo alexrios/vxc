@@ -1,0 +1,66 @@
+silent: false
+cache-dir: .cache/gremlins
+unleash:
+  dry-run: false
+  output-statuses: lctkvsref
+  output-diff-statuses: lk
+  output: out/gremlins.json
+  ci-output: ci.out
+  tags: integration,e2e
+  coverpkg: ./...
+  coverage-profile: cover.out
+  coverage-elapsed: 1m
+  coverage-profile-out: cover.out
+  workers: 4
+  test-cpu: 2
+  timeout-coefficient: 3
+  test-memory-limit: 2G
+  timeout-min: 5s
+  timeout-max: 1m
+  compile-allowance: 30s
+  retry-timed-out: true
+  integration: true
+  cross-package: true
+  test-selection: false
+  map-workers: 2
+  fail-on: timed-out,errored
+  confirm-kills: 3
+  exclude-files:
+    - "testdata/"
+    - '_test\.go$'
+    - '^internal/(a|b)/'
+  diff: main
+  threshold:
+    efficacy: 85
+    mutant-coverage: 90
+    min-mutants: 5
+    packages:
+      example.com/x:
+        efficacy: 70
+  mutant: abc123
+  cache-dir: .cache/verdicts
+  cache-salt: v1
+  cache-env-ignore: CI,GITHUB_*
+mutants:
+  arithmetic-base:
+    enabled: true
+  conditionals-boundary:
+    enabled: true
+  conditionals-negation:
+    enabled: false
+  increment-decrement:
+    enabled: true
+  invert-assignments:
+    enabled: true
+  invert-bitwise:
+    enabled: false
+  invert-bwassign:
+    enabled: true
+  invert-logical:
+    enabled: true
+  invert-loopctrl:
+    enabled: false
+  invert-negatives:
+    enabled: false
+  remove-self-assignments:
+    enabled: true
