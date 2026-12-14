@@ -2,9 +2,7 @@ tool: vxfmt
 peers: swaggo
 category: edge
 tags: vxfmt swaggo
-diverge: swaggo=generated-lax
-class: vxfmt=findings swaggo=clean
-summary: vxfmt formats a generated file named on the command line, golangci-lint fmt leaves it
+summary: a generated file named on the command line stays unchanged, as in golangci-lint fmt
 -- go.mod --
 module example.com/m
 

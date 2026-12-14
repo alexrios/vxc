@@ -5,6 +5,7 @@ package app
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -384,6 +385,7 @@ func golangciFormatters(o *options, cwd, top string) (*config.Config, string, er
 	if err != nil {
 		return nil, "", err
 	}
+	c.Origin = path
 	return c, "golangci-lint config, formatters read natively: " + path, nil
 }
 
@@ -613,10 +615,12 @@ func (r *runner) files(paths []string) error {
 	if err := walk.Check(paths); err != nil {
 		return err
 	}
-	explicit := map[string]bool{}
+	excluded := r.excluder()
+	explicit, skipped := map[string]bool{}, map[string]bool{}
 	for _, p := range paths {
 		if info, err := os.Stat(p); err == nil && !info.IsDir() {
 			explicit[p] = true
+			skipped[p] = excluded != nil && excluded(filepath.ToSlash(filepath.Clean(p)))
 		}
 	}
 	index, walked := map[string]int{}, 0
@@ -628,13 +632,18 @@ func (r *runner) files(paths []string) error {
 	var done []slot
 	var walkErr error
 	engine.RunFeed(func(emit func(string)) {
-		walkErr = walk.Each(paths, r.excluder(), func(f walk.File) {
+		walkErr = walk.Each(paths, excluded, func(f walk.File) {
 			index[f.Path] = walked
 			walked++
 			emit(f.Path)
 		})
 	}, workerCount(r.o.workers, paths, explicit), func() *format.Checker { return &format.Checker{SplitLongLines: r.o.splitLongLines} }, func(c *format.Checker, path string) {
-		res := r.one(c, walk.File{Path: path, Explicit: explicit[path]})
+		var res result
+		if skipped[path] {
+			res = r.skip(path)
+		} else {
+			res = r.one(c, walk.File{Path: path, Explicit: explicit[path]})
+		}
 		mu.Lock()
 		done = append(done, slot{path, res})
 		mu.Unlock()
@@ -714,8 +723,8 @@ func (r *runner) excluder() func(string) bool {
 		return r.cfg.Excluded
 	}
 	base := cwd
-	if r.cfg.Path != "" {
-		if abs, err := filepath.Abs(r.cfg.Path); err == nil {
+	if file := cmp.Or(r.cfg.Path, r.cfg.Origin); file != "" {
+		if abs, err := filepath.Abs(file); err == nil {
 			base = filepath.Dir(abs)
 		}
 	}
@@ -746,8 +755,26 @@ func underAny(p string, roots []string) bool {
 
 var fileSpan = debug.NewSpan("fmt.file")
 
+func (r *runner) configured() bool {
+	return r.cfg.Path != "" || r.cfg.Origin != ""
+}
+
+func (r *runner) skip(path string) result {
+	debug.Event("fmt.skip", path, "excluded path")
+	if r.o.mode != modePrint {
+		return result{}
+	}
+	src, err := os.ReadFile(path)
+	if err != nil {
+		r.failed.Add(1)
+		return result{err: err}
+	}
+	return result{text: src}
+}
+
 func (r *runner) one(c *format.Checker, f walk.File) result {
 	defer fileSpan.Start()()
+	named := f.Explicit && !r.configured()
 	info, err := os.Stat(f.Path)
 	if err != nil {
 		r.failed.Add(1)
@@ -766,8 +793,11 @@ func (r *runner) one(c *format.Checker, f walk.File) result {
 		return result{err: err}
 	}
 	head := &header{path: f.Path, src: src}
-	if !f.Explicit && r.cfg.Exclusions.Generated != "disable" && head.read().Generated(r.cfg.Exclusions.Generated) {
+	if !named && r.cfg.Exclusions.Generated != "disable" && head.read().Generated(r.cfg.Exclusions.Generated) {
 		debug.Event("fmt.skip", f.Path, "generated")
+		if f.Explicit && r.o.mode == modePrint {
+			return result{text: src}
+		}
 		return result{}
 	}
 	var key cache.Key
