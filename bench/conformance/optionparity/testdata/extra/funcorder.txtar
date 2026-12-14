@@ -1,0 +1,20 @@
+A struct whose constructors and exported methods are not in alphabetical order, followed by an unexported function
+before an exported one.
+-- order/order.go --
+package order
+
+type Box struct {
+	n int
+}
+
+func NewZed() *Box { return &Box{} }
+
+func NewAlpha() *Box { return &Box{} }
+
+func (b *Box) Zulu() int { return b.n }
+
+func (b *Box) Alpha() int { return b.n }
+
+func helper() int { return 1 }
+
+func Exported() int { return helper() }

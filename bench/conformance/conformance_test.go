@@ -24,6 +24,8 @@ var tool = Tool{Name: "vxlint", Self: Side{Name: "vxlint"}, Peers: []Side{{Name:
 
 func TestJudge(t *testing.T) {
 	finding := Observation{Class: Findings, Lines: []string{"a.go:1:1: x"}}
+	noisy := finding
+	noisy.Reason = "unexpected warning"
 	other := Observation{Class: Findings, Lines: []string{"a.go:2:1: x"}}
 	clean := Observation{Class: Clean}
 	failed := Observation{Class: Errored, Reason: "a.go:1:1: expected ')'"}
@@ -34,6 +36,8 @@ func TestJudge(t *testing.T) {
 		want         string
 	}{
 		{"equal finding", "category: finding", finding, finding, Equal},
+		{"quiet finding", "category: finding\nexpect.vxlint:", finding, finding, Equal},
+		{"unexpected warning", "category: finding\nexpect.vxlint:", noisy, finding, Fail},
 		{"different findings", "category: finding", finding, other, Fail},
 		{"finding scenario with no finding", "category: finding", clean, clean, Fail},
 		{"finding scenario that errored", "category: finding", failed, failed, Fail},
@@ -114,6 +118,19 @@ func TestLoadRejectsDuplicates(t *testing.T) {
 	}
 	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "same files") {
 		t.Errorf("Load = %v, want a duplicate error", err)
+	}
+}
+
+func TestGolangciCacheIsolatesUnreadableFiles(t *testing.T) {
+	first, second := t.TempDir(), t.TempDir()
+	plain := scenario(t, base+"category: edge")
+	locked := scenario(t, base+"category: edge\nunreadablefile: b.go")
+	if golangciCache(first, plain) != golangciCache(second, plain) {
+		t.Fatal("ordinary scenarios lost their shared cache")
+	}
+	cache := golangciCache(first, locked)
+	if cache == golangciCache(first, plain) || cache == golangciCache(second, locked) {
+		t.Fatal("an unreadable file can reuse a cached package result")
 	}
 }
 

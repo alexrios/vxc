@@ -54,3 +54,8 @@ x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
 	^
 1 issues:
 * exhaustive: 1
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="[linter] exhaustive: the option 'explicit-exhaustive-switch' has been replaced by 'explicit-exhaustive'."

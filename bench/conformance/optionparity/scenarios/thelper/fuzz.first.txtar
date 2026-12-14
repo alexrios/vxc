@@ -158,3 +158,43 @@ func misnamedTB(t testing.TB) { t.Helper() }
      ^
 13 issues:
 * thelper: 13
+-- @defaults --
+exit: 1
+x-helpers/helpers_test.go:5:6: test helper function should start from t.Helper() (thelper)
+func noHelperT(t *testing.T) { t.Log("x") }
+     ^
+x-helpers/helpers_test.go:7:6: test helper function should start from t.Helper() (thelper)
+func lateHelperT(t *testing.T) {
+     ^
+x-helpers/helpers_test.go:12:6: parameter *testing.T should be the first or after context.Context (thelper)
+func notFirstT(n int, t *testing.T) {
+     ^
+x-helpers/helpers_test.go:17:6: parameter *testing.T should have name t (thelper)
+func misnamedT(tt *testing.T) { tt.Helper() }
+     ^
+x-helpers/helpers_test.go:19:6: test helper function should start from b.Helper() (thelper)
+func noHelperB(b *testing.B) { b.Log("x") }
+     ^
+x-helpers/helpers_test.go:21:6: parameter *testing.B should be the first or after context.Context (thelper)
+func notFirstB(n int, b *testing.B) {
+     ^
+x-helpers/helpers_test.go:26:6: parameter *testing.B should have name b (thelper)
+func misnamedB(bb *testing.B) { bb.Helper() }
+     ^
+x-helpers/helpers_test.go:28:6: test helper function should start from f.Helper() (thelper)
+func noHelperF(f *testing.F) { f.Log("x") }
+     ^
+x-helpers/helpers_test.go:35:6: parameter *testing.F should have name f (thelper)
+func misnamedF(ff *testing.F) { ff.Helper() }
+     ^
+x-helpers/helpers_test.go:37:6: test helper function should start from tb.Helper() (thelper)
+func noHelperTB(tb testing.TB) { tb.Log("x") }
+     ^
+x-helpers/helpers_test.go:39:6: parameter testing.TB should be the first or after context.Context (thelper)
+func notFirstTB(n int, tb testing.TB) {
+     ^
+x-helpers/helpers_test.go:44:6: parameter testing.TB should have name tb (thelper)
+func misnamedTB(t testing.TB) { t.Helper() }
+     ^
+12 issues:
+* thelper: 12

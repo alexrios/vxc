@@ -549,3 +549,10 @@ x-blankimport/a.go:12:2: useless-assert: meaningless assertion (testifylint)
 	^
 3 issues:
 * testifylint: 3
+-- @defaults --
+exit: 1
+x-blankimport/a.go:12:2: useless-assert: meaningless assertion (testifylint)
+	assert.True(t, true)
+	^
+1 issues:
+* testifylint: 1

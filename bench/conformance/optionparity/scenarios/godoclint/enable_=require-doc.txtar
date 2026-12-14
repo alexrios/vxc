@@ -1,0 +1,76 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint enable[]=require-doc is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable:
+          - require-doc
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-default_config_good/good.go --
+// some header
+
+// this file has no issues under the default configuration
+
+// package has no godoc and it's okay since `require-pkg-doc` is disabled by default
+
+package default_config
+
+// symbol has no godoc and it's okay since `require-doc` is disabled by default
+
+const FooNG = 0
+
+// symbol has long godoc and it's okay since `max-len` is disabled by default
+
+// Bar is a const
+// ??????????????????????????????????????????????????????????????????????????????
+const Bar = 0
+
+// Baz is a const with an unused link
+//
+// [link]: https://foo.com
+const Baz = 0
+
+// Yolo godoc has a potential doc link to encoding/json.Encoder, but it's okay.
+const Yolo = 0
+-- @recorded --
+exit: 1
+repo-go1.22-default_config_good/good.go:11:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+1 issues:
+* godoclint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-default_config_good/good.go:11:7: symbol should have a godoc ("FooNG") (godoclint)
+const FooNG = 0
+      ^
+1 issues:
+* godoclint: 1

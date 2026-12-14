@@ -38,8 +38,10 @@ type delegation struct {
 	base        string
 	output      migrate.Output
 	mod         string
+	setup       migrate.LinterSetup
 
 	linterSeverity map[severityKey]string
+	reviveSeverity func(string) string
 }
 
 type golangciIssue struct {

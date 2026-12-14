@@ -1,0 +1,6 @@
+unusedwrite a/unusedwrite.go:15:5..0: "unused write to field x" category="" url=""
+unusedwrite a/unusedwrite.go:19:4..0: "unused write to array index 1:int" category="" url=""
+unusedwrite a/unusedwrite.go:24:5..0: "unused write to field x" category="" url=""
+unusedwrite a/unusedwrite.go:30:5..0: "unused write to field x" category="" url=""
+unusedwrite a/unusedwrite.go:45:4..0: "unused write to field x" category="" url=""
+unusedwrite a/unusedwrite.go:46:4..0: "unused write to field y" category="" url=""

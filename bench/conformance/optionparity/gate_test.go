@@ -60,11 +60,6 @@ func TestEveryPointIsCoveredOrAllowlisted(t *testing.T) {
 			}
 		}
 	}
-	for _, e := range allow {
-		if !known[e.Linter+" "+e.Key] {
-			t.Errorf("allowlist.txt lists %s %s, which is not in inventory.json", e.Linter, e.Key)
-		}
-	}
 	for linter, points := range cov {
 		for id := range points {
 			if !known[linter+" "+id] {
@@ -72,6 +67,42 @@ func TestEveryPointIsCoveredOrAllowlisted(t *testing.T) {
 			}
 		}
 	}
+	scenarios, err := conformance.Load("scenarios")
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := map[string][]string{}
+	for _, s := range scenarios {
+		linter, name, _ := strings.Cut(s.Name, "/")
+		id := linter + " " + DefaultsFile + "/" + name
+		known[id] = true
+		if err := checkDefaults(s.Files, listed[id]); err != nil {
+			missing[linter] = append(missing[linter], name+": "+err.Error())
+		}
+	}
+	for _, linter := range slices.Sorted(maps.Keys(missing)) {
+		t.Errorf("%s: %d uncovered defaults scenarios (first: %s). Run go test ./conformance/optionparity -run '^TestRecord$' -record-defaults -linters %s", linter, len(missing[linter]), missing[linter][0], linter)
+	}
+	for _, e := range allow {
+		if !known[e.Linter+" "+e.Key] {
+			t.Errorf("allowlist.txt lists %s %s, which is neither an inventory point nor a defaults scenario", e.Linter, e.Key)
+		}
+	}
+}
+
+func checkDefaults(files []txtar.File, listed bool) error {
+	_, found, err := decode(DefaultsFile, files)
+	switch {
+	case err != nil:
+		return err
+	case !found && !listed:
+		return fmt.Errorf("missing %s", DefaultsFile)
+	case found && listed:
+		return fmt.Errorf("%s recorded, delete its allowlist.txt entry", DefaultsFile)
+	case found:
+		_, err = defaultsFiles(files)
+	}
+	return err
 }
 
 func TestLiveRecordingsDifferWithoutTheirKey(t *testing.T) {
@@ -220,30 +251,46 @@ func (g gate) replay(t *testing.T, l Linter, s *conformance.Scenario) ([]Differe
 	t.Helper()
 	var out []Difference
 	var crashed []string
-	for _, side := range []struct{ result, config string }{{RecordedFile, ""}, {BaseFile, BaseConfig}} {
-		want, found, err := decode(side.result, s.Files)
+	for _, side := range []string{RecordedFile, BaseFile, DefaultsFile} {
+		want, found, err := decode(side, s.Files)
 		switch {
 		case err != nil:
 			return nil, err.Error(), ""
+		case !found && side == DefaultsFile:
+			continue
 		case !found:
-			return nil, "no " + side.result + " member", ""
+			return nil, "no " + side + " member", ""
 		}
-		got, delegated, err := g.run(t, l, s, side.config, want.Class() != conformance.Errored)
+		got, delegated, err := g.run(t, l, s, side, want.Class() != conformance.Errored)
 		if c := Crash(got.Result); c != "" {
-			crashed = append(crashed, side.result+": "+c)
+			crashed = append(crashed, side+": "+c)
 		}
 		if c := Crash(Result{Exit: got.FmtExit, Stderr: got.FmtStderr}); c != "" {
-			crashed = append(crashed, side.result+": vxfmt: "+c)
+			crashed = append(crashed, side+": vxfmt: "+c)
 		}
 		if err != nil {
-			return nil, side.result + ": " + err.Error(), strings.Join(crashed, "\n")
+			return nil, side + ": " + err.Error(), strings.Join(crashed, "\n")
 		}
-		out = append(out, Differences(side.result, want, got.Result)...)
+		if side == DefaultsFile && strings.HasPrefix(want.Stdout, outcomeMarker) {
+			issues, err := defaultCandidates(s.Files, l.Name)
+			if err != nil {
+				return nil, side + ": " + err.Error(), strings.Join(crashed, "\n")
+			}
+			rule, err := defaultOutcome(issues, l.Name, got.Stdout)
+			if err == nil && rule != want.Stdout {
+				err = fmt.Errorf("unexpected issue count, want %s", want.Stdout)
+			}
+			if err != nil {
+				out = append(out, Difference{Side: side, Field: FieldStdout, Got: got.Stdout, Text: fmt.Sprintf("%s stdout: %v\n%s", side, err, got.Stdout)})
+			}
+			want.Stdout = got.Stdout
+		}
+		out = append(out, Differences(side, want, got.Result)...)
 		if got.FmtExit != 0 {
-			out = append(out, Difference{Side: side.result, Field: FieldFmtExit, Got: strconv.Itoa(got.FmtExit), Text: fmt.Sprintf("%s vxfmt exited %d: %s", side.result, got.FmtExit, got.FmtStderr)})
+			out = append(out, Difference{Side: side, Field: FieldFmtExit, Got: strconv.Itoa(got.FmtExit), Text: fmt.Sprintf("%s vxfmt exited %d: %s", side, got.FmtExit, got.FmtStderr)})
 		}
 		if delegated != "" {
-			out = append(out, Difference{Side: side.result, Field: FieldDelegated, Got: delegated, Text: side.result + ": vxlint started golangci-lint, so it did not run natively:\n" + delegated})
+			out = append(out, Difference{Side: side, Field: FieldDelegated, Got: delegated, Text: side + ": vxlint started golangci-lint, so it did not run natively:\n" + delegated})
 		}
 	}
 	return out, "", strings.Join(crashed, "\n")
@@ -254,16 +301,24 @@ type replayed struct {
 	FmtExit int
 }
 
-func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string, format bool) (replayed, string, error) {
+func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, side string, format bool) (replayed, string, error) {
 	t.Helper()
 	dir := t.TempDir()
-	if err := Materialise(dir, s.Files); err != nil {
+	files := s.Files
+	if side == DefaultsFile {
+		var err error
+		files, err = defaultsFiles(files)
+		if err != nil {
+			return replayed{}, "", err
+		}
+	}
+	if err := Materialise(dir, files); err != nil {
 		return replayed{}, "", err
 	}
-	if config != "" {
-		i := slices.IndexFunc(s.Files, func(f txtar.File) bool { return f.Name == config })
+	if side == BaseFile {
+		i := slices.IndexFunc(s.Files, func(f txtar.File) bool { return f.Name == BaseConfig })
 		if i < 0 {
-			return replayed{}, "", fmt.Errorf("no %s member", config)
+			return replayed{}, "", fmt.Errorf("no %s member", BaseConfig)
 		}
 		if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), s.Files[i].Data, 0o600); err != nil {
 			return replayed{}, "", err
@@ -290,9 +345,6 @@ func (g gate) run(t *testing.T, l Linter, s *conformance.Scenario, config string
 			return r, "", err
 		}
 	}
-	r.Stdout = strings.ReplaceAll(r.Stdout, dir, "<dir>")
-	r.Stderr = strings.ReplaceAll(r.Stderr, dir, "<dir>")
-	r.FmtStderr = strings.ReplaceAll(r.FmtStderr, dir, "<dir>")
 	started, err := os.ReadFile(log)
 	if err != nil && !os.IsNotExist(err) {
 		return r, "", err

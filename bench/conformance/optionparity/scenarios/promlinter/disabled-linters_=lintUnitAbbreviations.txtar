@@ -142,3 +142,6 @@ x-abbrev/abbrev.go:7:26: Metric: cache_size_kb Error: metric names should not co
 	                        ^
 1 issues:
 * promlinter: 1
+-- @defaults --
+exit: 0
+0 issues.

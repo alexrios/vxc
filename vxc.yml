@@ -33,14 +33,20 @@ lint:
       rules: {clock-seam: off, forbid-call: off}
     - files: ["kit/load/cache.go", "fmt/cache/cache.go", "bench/conformance/load.go"]
       rules: {clock-seam: off}
-    - files: ["lint/typed/envmemo.go", "fmt/format/fumpt.go"]
+    - files: ["lint/typed/envmemo.go", "fmt/format/fumpt.go", "lint/typed/native/gocritic/regexpsimplify.go", "lint/typed/native/gocritic/ruleguard.go"]
       rules: {env-root: off}
     - files: ["test/cost/cost.go"]
       rules: {slice-remove-in-loop: off}
     - files: ["lint/typed/native/ir/lift.go"]
       rules: {slice-remove-in-loop: off}
+    - files: ["fmt/internal/swaggo/inplace.go"]
+      rules: {slice-remove-in-loop: off}
     - files: ["lint/typed/native/ir/func.go"]
       rules: {fmt-on-hot-path: off}
+    - files: ["lint/typed/native/gocritic/ruleguard.go", "lint/app/gocritic_warning_test.go"]
+      rules: {deny-import: off}
+    - files: ["lint/typed/native/spancheck/spancheck.go", "lint/typed/native/spancheck/warnings_test.go", "lint/app/typedhost/spancheck_test.go"]
+      rules: {deny-import: off}
     - files: ["audit/internal/mutate/sandbox_linux.go"]
       rules: {no-init: off, env-root: off}
     - files: ["audit/internal/hostenv/hostenv.go"]
@@ -51,9 +57,18 @@ lint:
     - fmt/internal/goprinter/comment.go
     - fmt/internal/goprinter/nodes.go
     - fmt/internal/goprinter/printer.go
+    - fmt/internal/golines/**
     - kit/golangcisettings/internal/upstream/**
     - lint/host/internal/upstream/**
+    - lint/internal/upstream/**
+    - lint/typed/native/revive/rules/**
+    - lint/typed/native/revive/internal/**
+    - lint/typed/native/ginkgolinter/internal/**
     - lint/host/revive/internal/revive/**
+    - lint/typed/native/ineffassign/ineffassign.go
+    - lint/typed/native/testifylint/checkers/**
+    - lint/typed/native/testifylint/testify/**
+    - lint/typed/native/testifylint/analysisutil/**
     - lint/typed/native/internal/xtools/analysis/**
     - lint/typed/native/internal/xtools/astutil/**
     - lint/typed/native/internal/xtools/cursorutil/**

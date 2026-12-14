@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typeparams/coretype.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typeparams/coretype.go; DO NOT EDIT.
 
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -9,8 +9,6 @@ package typeparams
 import (
 	"fmt"
 	"go/types"
-
-	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/moreiters"
 )
 
 func CoreType(T types.Type) types.Type {
@@ -19,28 +17,33 @@ func CoreType(T types.Type) types.Type {
 		return U
 	}
 
-	ts := TypeSetOf(U)
-	if ts.Len() == 0 {
+	terms, err := NormalTerms(U)
+	if len(terms) == 0 || err != nil {
 
 		return nil
 	}
-	seq := ts.UnderlyingTypes()
 
-	U = ts.Term(0).Type().Underlying()
-	if moreiters.Every(seq, func(u types.Type) bool { return types.Identical(U, u) }) {
+	U = terms[0].Type().Underlying()
+	var identical int
+	for identical = 1; identical < len(terms); identical++ {
+		if !types.Identical(U, terms[identical].Type().Underlying()) {
+			break
+		}
+	}
+
+	if identical == len(terms) {
 
 		return U
 	}
+	ch, ok := U.(*types.Chan)
+	if !ok {
+		return nil
+	}
 
-	var ch *types.Chan
-	for u := range seq {
-		curr, ok := u.(*types.Chan)
+	for chans := identical; chans < len(terms); chans++ {
+		curr, ok := terms[chans].Type().Underlying().(*types.Chan)
 		if !ok {
 			return nil
-		}
-		if ch == nil {
-			ch = curr
-			continue
 		}
 		if !types.Identical(ch.Elem(), curr.Elem()) {
 			return nil
@@ -54,6 +57,24 @@ func CoreType(T types.Type) types.Type {
 		}
 	}
 	return ch
+}
+
+func NormalTerms(T types.Type) ([]*types.Term, error) {
+
+	typ := types.Unalias(T)
+	if named, ok := typ.(*types.Named); ok {
+		typ = named.Underlying()
+	}
+	switch typ := typ.(type) {
+	case *types.TypeParam:
+		return StructuralTerms(typ)
+	case *types.Union:
+		return UnionTermSet(typ)
+	case *types.Interface:
+		return InterfaceTermSet(typ)
+	default:
+		return []*types.Term{types.NewTerm(false, T)}, nil
+	}
 }
 
 func Deref(t types.Type) types.Type {

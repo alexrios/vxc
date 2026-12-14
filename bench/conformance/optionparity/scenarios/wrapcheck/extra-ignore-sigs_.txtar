@@ -61,3 +61,10 @@ x-unwrapped/unwrapped.go:15:9: error returned from external package is unwrapped
 	       ^
 2 issues:
 * wrapcheck: 2
+-- @defaults --
+exit: 1
+x-unwrapped/unwrapped.go:15:9: error returned from external package is unwrapped: sig: func os.Open(name string) (*os.File, error) (wrapcheck)
+	return err
+	       ^
+1 issues:
+* wrapcheck: 1

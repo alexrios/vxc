@@ -44,3 +44,6 @@ x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (slogl
 	                         ^
 1 issues:
 * sloglint: 1
+-- @defaults --
+exit: 0
+0 issues.

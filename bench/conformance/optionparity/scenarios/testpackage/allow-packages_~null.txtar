@@ -51,3 +51,10 @@ package testpackage
         ^
 1 issues:
 * testpackage: 1
+-- @defaults --
+exit: 1
+x-testpackage/testpackage_test.go:1:9: package should be `testpackage_test` instead of `testpackage` (testpackage)
+package testpackage
+        ^
+1 issues:
+* testpackage: 1

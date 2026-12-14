@@ -1,0 +1,6 @@
+goprintffuncname p/p.go:26:1..0: "printf-like formatting function 'prinfLikeFunc' should be named 'prinfLikeFuncf'" category="" url=""
+goprintffuncname p/p.go:28:1..0: "printf-like formatting function 'prinfLikeFuncWithExtraArgs1' should be named 'prinfLikeFuncWithExtraArgs1f'" category="" url=""
+goprintffuncname p/p.go:30:1..0: "printf-like formatting function 'prinfLikeFuncWithExtraArgs2' should be named 'prinfLikeFuncWithExtraArgs2f'" category="" url=""
+goprintffuncname p/p.go:32:1..0: "printf-like formatting function 'prinfLikeFuncAny' should be named 'prinfLikeFuncAnyf'" category="" url=""
+goprintffuncname p/p.go:34:1..0: "printf-like formatting function 'prinfLikeFuncWithExtraArgs1Any' should be named 'prinfLikeFuncWithExtraArgs1Anyf'" category="" url=""
+goprintffuncname p/p.go:36:1..0: "printf-like formatting function 'prinfLikeFuncWithExtraArgs2Any' should be named 'prinfLikeFuncWithExtraArgs2Anyf'" category="" url=""

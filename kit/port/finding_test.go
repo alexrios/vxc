@@ -137,6 +137,36 @@ func TestCapSameTextKeepsTheFirstNOfEachMessage(t *testing.T) {
 	}
 }
 
+func TestUniqByLineAsUsesGocriticEmissionOrder(t *testing.T) {
+	first := Finding{Pos: token.Position{Filename: "a.go", Line: 3, Column: 15}, Rule: "unslice", Seq: 1}
+	second := Finding{Pos: token.Position{Filename: "a.go", Line: 3, Column: 9}, Rule: "unslice", Seq: 2}
+	got := UniqByLineAs([]Finding{second, first}, func(string) string { return "gocritic" })
+	if len(got) != 1 || got[0] != first {
+		t.Fatalf("kept %v, want the first emitted %v", got, first)
+	}
+}
+
+func TestGocriticCapsFollowEmissionOrderWithinEachFile(t *testing.T) {
+	at := func(file string, line, seq int, message string) Finding {
+		return Finding{Pos: token.Position{Filename: file, Line: line}, Rule: "gocritic", Message: message, Seq: seq}
+	}
+	in := []Finding{
+		at("a.go", 3, 4, "unslice: x"),
+		at("a.go", 4, 2, "unslice: x"),
+		{Pos: token.Position{Filename: "a.go", Line: 5}, Rule: "revive", Message: "another rule", Seq: 7},
+		at("a.go", 6, 3, "unslice: x"),
+		at("a.go", 7, 1, "dupArg: y"),
+		at("b/b.go", 1, 1, "unslice: x"),
+	}
+	want := []Finding{in[1], in[2], in[3], in[4]}
+	if got := CapSameText(slices.Clone(in), 2, nil); !slices.Equal(got, want) {
+		t.Errorf("same text kept %v, want %v", got, want)
+	}
+	if got := CapPerLinter(slices.Clone(in), 3, nil); !slices.Equal(got, want) {
+		t.Errorf("per linter kept %v, want %v", got, want)
+	}
+}
+
 func TestARelatedFindingSortsAfterItsMainAtTheSamePosition(t *testing.T) {
 	at := func(msg string) Finding {
 		return Finding{Pos: token.Position{Filename: "a.go", Line: 4, Column: 9}, Rule: "staticcheck", Message: msg}

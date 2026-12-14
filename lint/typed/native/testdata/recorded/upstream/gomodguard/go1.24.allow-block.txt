@@ -1,0 +1,7 @@
+gomodguard main.go:4:2..0: "import of package `github.com/gofrs/uuid` is blocked because the module has a local replace directive." category="" url=""
+gomodguard main.go:4:2..0: "import of package `github.com/gofrs/uuid` is blocked because the module is in the blocked modules list. `github.com/ryancurrah/gomodguard` is a recommended module. testing if module is not blocked when it is recommended." category="" url=""
+gomodguard main.go:5:2..0: "import of package `github.com/mitchellh/go-homedir` is blocked because the module has a local replace directive." category="" url=""
+gomodguard main.go:5:2..0: "import of package `github.com/mitchellh/go-homedir` is blocked because the module is in the blocked modules list. version `v1.1.0` is blocked because it does not meet the version constraint `<= 1.1.0`. testing if blocked version constraint works." category="" url=""
+gomodguard main.go:6:2..0: "import of package `github.com/ryancurrah/gomodguard` is blocked because the module has a local replace directive." category="" url=""
+gomodguard main.go:7:2..0: "import of package `github.com/uudashr/go-module` is blocked because the module has a local replace directive." category="" url=""
+gomodguard main.go:7:2..0: "import of package `github.com/uudashr/go-module` is blocked because the module is in the blocked modules list. `golang.org/x/mod` is a recommended module. `mod` is the official go.mod parser library." category="" url=""

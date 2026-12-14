@@ -394,3 +394,6 @@ repo-waitgroupgo/waitgroup_dot.go:18:2: waitgroupgo: Goroutine creation can be s
 	^
 20 issues:
 * modernize: 20
+-- @defaults --
+exit: 0
+0 issues.

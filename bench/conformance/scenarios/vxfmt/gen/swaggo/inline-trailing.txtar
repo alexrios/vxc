@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: a trailing comment on code is not aligned with the doc block
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+var X = 1 // @Param   id   path  int  true  "x"

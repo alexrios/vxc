@@ -61,3 +61,10 @@ x-enc/enc.go:11:14: the given struct should be annotated with the `` tag (mustta
 	            ^
 1 issues:
 * musttag: 1
+-- @defaults --
+exit: 1
+x-enc/enc.go:11:14: the given struct should be annotated with the `json` tag (musttag)
+	Encode("x", user)
+	            ^
+1 issues:
+* musttag: 1

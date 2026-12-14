@@ -1,0 +1,52 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity asasalint
+summary: asasalint use-builtin-exclusions is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asasalint]
+  settings:
+    asasalint:
+      use-builtin-exclusions: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-builtin/builtin.go --
+package builtin
+
+func Debug(logger interface{ Debug(args ...interface{}) }) {
+	values := []interface{}{1, 2}
+	logger.Debug(values)
+}
+-- @recorded --
+exit: 1
+x-builtin/builtin.go:5:15: pass []any as any to func logger.Debug func(args ...interface{}) (asasalint)
+	logger.Debug(values)
+	             ^
+1 issues:
+* asasalint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [asasalint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-builtin/builtin.go:5:15: pass []any as any to func logger.Debug func(args ...interface{}) (asasalint)
+	logger.Debug(values)
+	             ^
+1 issues:
+* asasalint: 1

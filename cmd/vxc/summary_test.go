@@ -51,15 +51,15 @@ func TestMigrateSummaryIsShortAndPointsToTheDetail(t *testing.T) {
 
 Parity   vxc reports what golangci-lint 2.15.0 reports.
 Lint     2 linters carried, 1 not carried
-Format   gofmt carried
-Missing  swaggo: keep golangci-lint for these
+Format   gofmt, swaggo carried
+Missing  run.issues-exit-code: keep golangci-lint for these
 
 Next
   vxc migrate -write   write vxc.yml
   vxc lint             run it
   vxc fmt -check       check formatting in CI: vxc lint does not report unformatted files
 
-keep .golangci.yml and run golangci-lint for what vxc.yml does not carry: swaggo (vxc migrate -strict fails on this)
+keep .golangci.yml and run golangci-lint for what vxc.yml does not carry: run.issues-exit-code (vxc migrate -strict fails on this)
 Per linter and setting: vxc migrate -v
 `
 	if errOut.String() != want {

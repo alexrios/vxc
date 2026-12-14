@@ -1,0 +1,59 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity forbidigo
+summary: forbidigo analyze-types is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+          - pattern: ^fmt\.Print.*$
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-renamed/renamed.go --
+package renamed
+
+import f "fmt"
+
+func F() {
+	f.Println("x")
+}
+-- @recorded --
+exit: 1
+x-renamed/renamed.go:6:2: use of `f.Println` forbidden by pattern `^fmt\.Print.*$` (forbidigo)
+	f.Println("x")
+	^
+1 issues:
+* forbidigo: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [forbidigo]
+  settings:
+    forbidigo:
+      forbid:
+          - pattern: ^fmt\.Print.*$
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-renamed/renamed.go:6:2: use of `f.Println` forbidden by pattern `^fmt\.Print.*$` (forbidigo)
+	f.Println("x")
+	^
+1 issues:
+* forbidigo: 1

@@ -1,0 +1,79 @@
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+-- gcst/types.go --
+package gcst
+
+//sumtype:decl
+type Shape interface {
+	isShape()
+}
+
+type Circle struct{}
+
+func (Circle) isShape() {}
+
+type Square struct{}
+
+func (*Square) isShape() {}
+
+type Triangle struct{}
+
+func (Triangle) isShape() {}
+
+type Hidden interface {
+	Public()
+}
+-- gcst/use.go --
+package gcst
+
+func Name(s Shape) string {
+	switch s.(type) {
+	case Circle:
+		return "circle"
+	}
+	return ""
+}
+
+func Full(s Shape) string {
+	switch s.(type) {
+	case Circle, *Square, Triangle:
+		return "all"
+	}
+	return ""
+}
+
+func Defaulted(s Shape) string {
+	switch s.(type) {
+	case Circle:
+		return "circle"
+	default:
+		return "other"
+	}
+}
+
+func Panicking(s Shape) {
+	switch s.(type) {
+	case Circle:
+	default:
+		panic("unknown")
+	}
+}
+-- gcstuser/user.go --
+package gcstuser
+
+import "example.com/m/gcst"
+
+func Describe(s gcst.Shape) string {
+	switch s.(type) {
+	case gcst.Circle:
+		return "round"
+	}
+	return ""
+}
+-- expected --
+gcst/use.go:29:2: exhaustiveness check failed for sum type "Shape" (from gcst/types.go:4:6): missing cases for Square, Triangle (gochecksumtype)
+gcst/use.go:4:2: exhaustiveness check failed for sum type "Shape" (from gcst/types.go:4:6): missing cases for Square, Triangle (gochecksumtype)
+gcstuser/user.go:6:2: exhaustiveness check failed for sum type "Shape" (from gcst/types.go:4:6): missing cases for Square, Triangle (gochecksumtype)

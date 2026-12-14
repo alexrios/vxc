@@ -19,8 +19,8 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	var b bytes.Buffer
 	write(&b, schema, "run", opts.Version, opts.Settings, env.GoVersion, env.GOOS, env.GOARCH, env.CgoEnabled, env.GoFlags, env.Experiment,
 		env.GOROOT, env.ModCache, env.GoMod, env.GoWork, strings.Join(env.Tags, ","), opts.Dir, fmt.Sprintf("%+v", opts.Levers))
-	if opts.goMod != "" {
-		write(&b, opts.goMod)
+	if opts.rootSalt != "" {
+		write(&b, opts.rootSalt)
 	}
 	write(&b, opts.Patterns...)
 	for _, a := range opts.Analyzers {

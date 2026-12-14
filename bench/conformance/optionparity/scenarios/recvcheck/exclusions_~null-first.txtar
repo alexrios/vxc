@@ -1,0 +1,80 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity recvcheck
+summary: recvcheck exclusions[] decoded as golangci-lint does: [null, Mixed.Get]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [recvcheck]
+  settings:
+    recvcheck:
+      exclusions:
+          - null
+          - Mixed.Get
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.24/a.go --
+package a
+
+type Mixed struct{ n int }
+
+func (m *Mixed) Set() { m.n = 1 }
+
+func (Mixed) Get() int { return 1 }
+
+type Decoded struct{ n int }
+
+func (d *Decoded) UnmarshalJSON(b []byte) error { d.n = len(b); return nil }
+
+func (Decoded) String() string { return "d" }
+
+type Wild struct{}
+
+func (w *Wild) Encode() {}
+
+func (Wild) Decode() {}
+
+type Plain struct{}
+
+func (p Plain) A() {}
+
+func (p Plain) B() {}
+-- @recorded --
+exit: 1
+repo-go1.24/a.go:15:6: the methods of "Wild" use pointer receiver and non-pointer receiver. (recvcheck)
+type Wild struct{}
+     ^
+1 issues:
+* recvcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [recvcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.24/a.go:3:6: the methods of "Mixed" use pointer receiver and non-pointer receiver. (recvcheck)
+type Mixed struct{ n int }
+     ^
+repo-go1.24/a.go:15:6: the methods of "Wild" use pointer receiver and non-pointer receiver. (recvcheck)
+type Wild struct{}
+     ^
+2 issues:
+* recvcheck: 2
+-- @defaults --
+exit: 1
+repo-go1.24/a.go:15:6: the methods of "Wild" use pointer receiver and non-pointer receiver. (recvcheck)
+type Wild struct{}
+     ^
+1 issues:
+* recvcheck: 1

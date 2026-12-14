@@ -1,0 +1,41 @@
+A package whose functions return package error values, compared with ==, and a Errorf that wraps two errors.
+-- errlint/pkg/pkg.go --
+package pkg
+
+import "errors"
+
+var (
+	ErrMagic = errors.New("magic")
+	ErrOther = errors.New("other")
+)
+
+func Magic() error { return ErrMagic }
+
+func Other() error { return ErrMagic }
+-- errlint/use/use.go --
+package use
+
+import (
+	"fmt"
+
+	"example.com/m/x-errlint/pkg"
+)
+
+func Compare() bool {
+	err := pkg.Magic()
+	return err == pkg.ErrMagic
+}
+
+func CompareOtherError() bool {
+	err := pkg.Magic()
+	return err == pkg.ErrOther
+}
+
+func CompareOtherFunction() bool {
+	err := pkg.Other()
+	return err == pkg.ErrMagic
+}
+
+func Join(a, b error) error {
+	return fmt.Errorf("%w and %w", a, b)
+}

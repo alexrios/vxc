@@ -164,7 +164,8 @@ func edgeScenarios(tool string) []gen {
 				strict.name += "-strict"
 				strict.args = "-fail-unreadable"
 				strict.summary = "vxlint -fail-unreadable: a file without read permission is an error"
-				strict.diverge, strict.class = "golangci-lint="+unreadableStrict, "vxlint=error golangci-lint=clean"
+				strict.diverge, strict.class = "golangci-lint="+unreadableStrict, "vxlint=error golangci-lint=findings"
+				strict.expect = []string{"vxlint: open b.go: permission denied"}
 				out = append(out, strict)
 			}
 		}
@@ -180,9 +181,15 @@ const (
 
 func markDivergence(tool, kind string, g *gen) {
 	switch {
+	case tool == "vxlint" && kind == "unreadable-file":
+		g.diverge = "golangci-lint=unreadable-file"
+		g.class = "vxlint=clean golangci-lint=findings"
 	case tool == "vxfmt" && kind == "generated-walk":
-		g.diverge = "goimports-embedded=" + generatedLax
-		g.class = "vxfmt=findings goimports-embedded=clean"
+		g.class = "vxfmt=clean"
+		for _, peer := range strings.Fields(fmtPeers) {
+			g.diverge = strings.TrimSpace(g.diverge + " " + peer + "=" + generatedLax)
+			g.class += " " + peer + "=findings"
+		}
 	}
 }
 

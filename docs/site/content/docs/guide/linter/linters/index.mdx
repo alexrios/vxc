@@ -1,114 +1,114 @@
 ---
 title: "Linters"
-description: "Every golangci-lint linter vxlint runs, native or hosted, with its upstream and licence."
+description: "Every golangci-lint linter vxlint runs, with its upstream and licence."
 source: "lint/coverage"
 ---
 
-vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native and 58 hosted, whose upstream analyzers run unmodified. Each keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working.
+vxlint runs all 115 linters of golangci-lint 2.15.0 natively. Each keeps its golangci-lint name, so a `.golangci.yml` and `//nolint:name` comments keep working.
 
 ## All linters
 
 | Linter | What it checks | Kind | Checks | Licence |
 |---|---|---|---|---|
 | `arangolint` | Flags ArangoDB driver calls | Native |  | MIT |
-| `asasalint` | Flags a slice passed as a single value | Hosted |  | MIT |
-| `asciicheck` | Flags identifiers that contain non-ASCII characters. | Hosted |  | MIT |
-| `bidichk` | Flags dangerous Unicode bidirectional control characters in source files. | Hosted |  | MIT |
+| `asasalint` | Flags a slice passed as a single value | Native |  | MIT |
+| `asciicheck` | Flags identifiers that contain non-ASCII characters. | Native |  | MIT |
+| `bidichk` | Flags dangerous Unicode bidirectional control characters in source files. | Native |  | MIT |
 | `bodyclose` | Flags HTTP response bodies that are never closed. | Native |  | MIT |
 | `canonicalheader` | Flags `net/http` header keys | Native |  | MIT |
 | `clickhouselint` | Flags ClickHouse driver batches | Native |  | Apache-2.0 |
 | `containedctx` | Flags structs that hold a `context.Context` in a field. | Native |  | MIT |
-| `contextcheck` | Flags functions | Hosted |  | Apache-2.0 |
-| `copyloopvar` | Flags copies of a loop variable | Hosted |  | MIT |
+| `contextcheck` | Flags functions | Native |  | Apache-2.0 |
+| `copyloopvar` | Flags copies of a loop variable | Native |  | MIT |
 | `cyclop` | Flags functions and packages whose cyclomatic complexity is above | Native |  | MIT |
-| `decorder` | Checks the order and the count | Hosted |  | MIT |
+| `decorder` | Checks the order and the count | Native |  | MIT |
 | `depguard` | Restricts which packages a file may import, by allow | Native ([`import-policy`](/docs/guide/linter/rules/import-policy), rule) |  | GPL-3.0 |
 | `dogsled` | Reports assignments | Native ([`blank-assign`](/docs/guide/linter/rules/blank-assign), rule) |  | GPL-3.0 |
-| `dupl` | Flags duplicated code fragments. | Hosted |  | MIT |
-| `dupword` | Flags a word repeated twice in a row | Hosted |  | MIT |
+| `dupl` | Flags duplicated code fragments. | Native |  | MIT |
+| `dupword` | Flags a word repeated twice in a row | Native |  | MIT |
 | `durationcheck` | Flags two `time.Duration` values multiplied together. | Native |  | Apache-2.0 |
-| `embeddedstructfieldcheck` | Requires embedded fields at the top | Hosted |  | Apache-2.0 |
-| `err113` | Flags errors created or compared in ways | Hosted |  | MIT |
+| `embeddedstructfieldcheck` | Requires embedded fields at the top | Native |  | Apache-2.0 |
+| `err113` | Flags errors created or compared in ways | Native |  | MIT |
 | `errcheck` | Flags calls whose returned error is ignored. | Native |  | MIT |
-| `errchkjson` | Flags values | Hosted |  | MIT |
+| `errchkjson` | Flags values | Native |  | MIT |
 | `errname` | Requires sentinel errors to be named `ErrX` and error | Native |  | MIT |
-| `errorlint` | Flags error comparisons, type assertions and `fmt.Errorf` verbs | Hosted |  | MIT |
+| `errorlint` | Flags error comparisons, type assertions and `fmt.Errorf` verbs | Native |  | MIT |
 | `exhaustive` | Flags `switch` statements over an enum | Native |  | BSD-3-Clause |
-| `exhaustruct` (deprecated) | Flags struct literals that leave fields unset. | Hosted |  | MIT |
+| `exhaustruct` (deprecated) | Flags struct literals that leave fields unset. | Native |  | MIT |
 | `exhaustruct_v5` | Flags struct literals | Native |  | MIT |
-| `exptostd` | Flags `golang.org/x/exp` functions that the standard library now provides. | Hosted |  | Apache-2.0 |
-| `fatcontext` | Flags contexts | Hosted |  | MIT |
-| `forbidigo` | Flags uses of identifiers that a pattern list forbids. | Hosted |  | Apache-2.0 |
+| `exptostd` | Flags `golang.org/x/exp` functions that the standard library now provides. | Native |  | Apache-2.0 |
+| `fatcontext` | Flags contexts | Native |  | MIT |
+| `forbidigo` | Flags uses of identifiers that a pattern list forbids. | Native |  | Apache-2.0 |
 | `forcetypeassert` | Flags type assertions | Native |  | MIT |
-| `funcorder` | Checks the order of constructors, exported methods and unexported | Hosted |  | Apache-2.0 |
+| `funcorder` | Checks the order of constructors, exported methods and unexported | Native |  | Apache-2.0 |
 | `funlen` | Flags functions | Native |  | MIT |
-| `ginkgolinter` | Enforces correct use of the Ginkgo and Gomega testing | Hosted |  | MIT |
-| `gocheckcompilerdirectives` | Flags malformed `//go:` compiler directives. | Hosted |  | MIT |
-| `gochecknoglobals` | Flags package-level variables. | Hosted |  | MIT |
+| `ginkgolinter` | Enforces correct use of the Ginkgo and Gomega testing | Native |  | MIT |
+| `gocheckcompilerdirectives` | Flags malformed `//go:` compiler directives. | Native |  | MIT |
+| `gochecknoglobals` | Flags package-level variables. | Native |  | MIT |
 | `gochecknoinits` | Flags `init` functions. | Native ([`no-init`](/docs/guide/linter/rules/no-init), rule) |  | GPL-3.0 |
-| `gochecksumtype` | Flags `switch` statements over a sum type | Hosted |  | MIT |
+| `gochecksumtype` | Flags `switch` statements over a sum type | Native |  | MIT |
 | `gocognit` | Flags functions whose cognitive complexity is above a limit. | Native |  | MIT |
 | `goconst` | Flags repeated string literals that could be constants. | Native |  | MIT |
-| [`gocritic`](/docs/guide/linter/linters/gocritic) | Runs a large set of opinionated checks | Hosted | [67](/docs/guide/linter/linters/gocritic) | MIT |
-| `gocyclo` | Flags functions whose cyclomatic complexity is above a limit. | Hosted |  | BSD-3-Clause |
-| `godoclint` | Checks the form and placement of doc comments. | Hosted |  | MIT |
-| `godot` | Requires comments to end in a period. | Hosted |  | MIT |
-| `godox` | Flags comments | Hosted |  | MIT |
+| [`gocritic`](/docs/guide/linter/linters/gocritic) | Runs a large set of opinionated checks | Native | [67](/docs/guide/linter/linters/gocritic) | MIT |
+| `gocyclo` | Flags functions whose cyclomatic complexity is above a limit. | Native |  | BSD-3-Clause |
+| `godoclint` | Checks the form and placement of doc comments. | Native |  | MIT |
+| `godot` | Requires comments to end in a period. | Native |  | MIT |
+| `godox` | Flags comments | Native |  | MIT |
 | `goheader` | Checks that every file starts | Native ([`file-header`](/docs/guide/linter/rules/file-header), rule) |  | GPL-3.0 |
-| `gomoddirectives` | Restricts the directives allowed in `go.mod`, such as `replace` | Hosted |  | Apache-2.0 |
-| `gomodguard` (deprecated) | Blocks imports of modules a list denies | Hosted |  | MIT |
-| `gomodguard_v2` | Blocks imports of modules a list | Hosted |  | MIT |
-| `goprintffuncname` | Requires printf-like functions to end their name in `f`. | Hosted |  | MIT |
-| [`gosec`](/docs/guide/linter/linters/gosec) | Finds security problems | Hosted | [61](/docs/guide/linter/linters/gosec) | Apache-2.0 |
+| `gomoddirectives` | Restricts the directives allowed in `go.mod`, such as `replace` | Native |  | Apache-2.0 |
+| `gomodguard` (deprecated) | Blocks imports of modules a list denies | Native |  | MIT |
+| `gomodguard_v2` | Blocks imports of modules a list | Native |  | MIT |
+| `goprintffuncname` | Requires printf-like functions to end their name in `f`. | Native |  | MIT |
+| [`gosec`](/docs/guide/linter/linters/gosec) | Finds security problems | Native | [61](/docs/guide/linter/linters/gosec) | Apache-2.0 |
 | `gosmopolitan` | Flags string literals in watched writing systems and uses | Native |  | GPL-3.0 |
-| [`govet`](/docs/guide/linter/linters/govet) | Runs the analyzers of `go vet` for suspicious constructs. | Hosted | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
+| [`govet`](/docs/guide/linter/linters/govet) | Runs the analyzers of `go vet` for suspicious constructs. | Native | [46](/docs/guide/linter/linters/govet) | BSD-3-Clause |
 | `grouper` | Checks how `import`, `const`, `type` and `var` declarations | Native ([`decl-groups`](/docs/guide/linter/rules/decl-groups), rule) |  | GPL-3.0 |
-| `iface` | Flags interface pollution | Hosted |  | Apache-2.0 |
-| `importas` | Enforces consistent import aliases. | Hosted |  | Apache-2.0 |
-| `inamedparam` | Requires interface method parameters to be named. | Hosted |  | MIT |
-| `ineffassign` | Flags assignments whose value is never used. | Hosted |  | MIT |
+| `iface` | Flags interface pollution | Native |  | Apache-2.0 |
+| `importas` | Enforces consistent import aliases. | Native |  | Apache-2.0 |
+| `inamedparam` | Requires interface method parameters to be named. | Native |  | MIT |
+| `ineffassign` | Flags assignments whose value is never used. | Native |  | MIT |
 | `interfacebloat` | Flags interfaces with too many methods. | Native |  | MIT |
-| `intrange` | Flags `for` loops that could range over an integer. | Hosted |  | MIT |
-| `iotamixing` | Flags const blocks that mix `iota` with other declarations. | Hosted |  | MIT |
-| `ireturn` | Flags functions | Hosted |  | MIT |
+| `intrange` | Flags `for` loops that could range over an integer. | Native |  | MIT |
+| `iotamixing` | Flags const blocks that mix `iota` with other declarations. | Native |  | MIT |
+| `ireturn` | Flags functions | Native |  | MIT |
 | `lll` | Flags lines longer than a limit. | Native ([`max-line-length`](/docs/guide/linter/rules/max-line-length), rule) |  | GPL-3.0 |
 | `loggercheck` | Checks key and value pairs passed to common loggers. | Native |  | MIT |
 | `maintidx` | Flags functions whose maintainability index is below a limit. | Native |  | MIT |
 | `makezero` | Flags slices made | Native |  | Apache-2.0 |
-| `mirror` | Flags `bytes` and `strings` calls | Hosted |  | MIT |
+| `mirror` | Flags `bytes` and `strings` calls | Native |  | MIT |
 | `misspell` | Flags common English misspellings in comments and strings. | Native |  | MIT |
-| `mnd` | Flags magic numbers. | Hosted |  | MIT |
+| `mnd` | Flags magic numbers. | Native |  | MIT |
 | `modernize` | Suggests newer Go constructs and standard library calls | Native |  | BSD-3-Clause |
 | `musttag` | Flags structs passed to encoding functions whose exported fields | Native |  | MPL-2.0 |
-| `nakedret` | Flags naked returns in functions longer than a limit. | Hosted |  | MIT |
-| `nestif` | Flags deeply nested `if` statements. | Hosted |  | BSD-2-Clause |
+| `nakedret` | Flags naked returns in functions longer than a limit. | Native |  | MIT |
+| `nestif` | Flags deeply nested `if` statements. | Native |  | BSD-2-Clause |
 | `nilerr` | Flags functions | Native |  | MIT |
 | `nilnesserr` | Flags an `err != nil` check | Native |  | MIT |
-| `nilnil` | Flags functions that return `nil, nil`. | Hosted |  | MIT |
+| `nilnil` | Flags functions that return `nil, nil`. | Native |  | MIT |
 | `nlreturn` | Requires a blank line before `return` and branch statements. | Native |  | MIT |
 | `noctx` | Flags HTTP requests and other calls made | Native |  | MIT |
 | `noinlineerr` | Flags error handling in the `if err := ... | Native |  | MIT |
 | `nolintlint` | Checks the form of `//nolint` directives and flags unused | Native ([`nolint-unused`](/docs/guide/linter/rules/nolint-unused), rule) |  | GPL-3.0 |
 | `nonamedreturns` | Flags named function results. | Native ([`named-result`](/docs/guide/linter/rules/named-result), rule) |  | GPL-3.0 |
-| `nosprintfhostport` | Flags `fmt.Sprintf` calls | Hosted |  | MIT |
-| `paralleltest` | Requires tests to call `t.Parallel`. | Hosted |  | MIT |
-| `perfsprint` | Flags `fmt.Sprintf` calls that a faster conversion can replace. | Hosted |  | MIT |
-| `prealloc` | Flags slices | Hosted |  | MIT |
-| `predeclared` | Flags declarations that shadow Go's predeclared identifiers. | Hosted |  | BSD-3-Clause |
+| `nosprintfhostport` | Flags `fmt.Sprintf` calls | Native |  | MIT |
+| `paralleltest` | Requires tests to call `t.Parallel`. | Native |  | MIT |
+| `perfsprint` | Flags `fmt.Sprintf` calls that a faster conversion can replace. | Native |  | MIT |
+| `prealloc` | Flags slices | Native |  | MIT |
+| `predeclared` | Flags declarations that shadow Go's predeclared identifiers. | Native |  | BSD-3-Clause |
 | `promlinter` | Checks Prometheus metric names and help text. | Native |  | Apache-2.0 |
 | `protogetter` | Flags direct reads of protobuf fields | Native |  | MIT |
-| `reassign` | Flags assignments to variables of other packages. | Hosted |  | MIT |
-| `recvcheck` | Flags types whose methods mix value and pointer receivers. | Hosted |  | MIT |
-| [`revive`](/docs/guide/linter/linters/revive) | Runs a configurable set of style and correctness | Hosted | [105](/docs/guide/linter/linters/revive) | MIT |
+| `reassign` | Flags assignments to variables of other packages. | Native |  | MIT |
+| `recvcheck` | Flags types whose methods mix value and pointer receivers. | Native |  | MIT |
+| [`revive`](/docs/guide/linter/linters/revive) | Runs a configurable set of style and correctness | Native | [105](/docs/guide/linter/linters/revive) | MIT |
 | `rowserrcheck` | Flags `sql.Rows` whose `Err` method is not checked. | Native |  | MIT |
 | `sloglint` | Checks `log/slog` calls | Native |  | MPL-2.0 |
 | `spancheck` | Flags OpenTelemetry and OpenCensus spans | Native |  | MIT |
 | `sqlclosecheck` | Flags `sql.Rows` and prepared statements that are never closed. | Native |  | MIT |
-| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style | Hosted | [160](/docs/guide/linter/linters/staticcheck) | MIT |
-| `tagalign` | Checks that struct tags are aligned and sorted. | Hosted |  | MIT |
+| [`staticcheck`](/docs/guide/linter/linters/staticcheck) | Runs the Staticcheck suite of bug, simplification, style | Native | [160](/docs/guide/linter/linters/staticcheck) | MIT |
+| `tagalign` | Checks that struct tags are aligned and sorted. | Native |  | MIT |
 | `tagliatelle` | Checks that struct tag names follow a naming | Native |  | Apache-2.0 |
-| `testableexamples` | Flags example functions that have no expected output. | Hosted |  | MIT |
-| `testifylint` | Flags misuse of the `testify` assertion library. | Hosted |  | MIT |
+| `testableexamples` | Flags example functions that have no expected output. | Native |  | MIT |
+| `testifylint` | Flags misuse of the `testify` assertion library. | Native |  | MIT |
 | `testpackage` | Requires tests to live in a separate `_test` package. | Native |  | MIT |
 | `thelper` | Requires test helpers to take `*testing.T` first and call | Native |  | MIT |
 | `tparallel` | Flags inconsistent use of `t.Parallel` between a test | Native |  | MIT |
@@ -116,13 +116,13 @@ vxlint runs 115 of the linters of golangci-lint 2.15.0: 57 native and 58 hosted,
 | `unparam` | Flags function parameters and results | Native |  | BSD-3-Clause |
 | `unqueryvet` | Flags `SELECT *` in SQL strings and query builders. | Native |  | MIT |
 | `unused` | Flags unused constants, variables, functions, types and fields. | Native |  | MIT |
-| `usestdlibvars` | Flags literals | Hosted |  | MIT |
+| `usestdlibvars` | Flags literals | Native |  | MIT |
 | `usetesting` | Flags `os` and `context` calls | Native |  | Apache-2.0 |
 | `varnamelen` | Flags variable names too short for the size | Native |  | MIT |
 | `wastedassign` | Flags assignments whose value is overwritten before it | Native |  | MIT |
 | `whitespace` | Flags needless blank lines at the start and end | Native |  | MIT |
 | `wrapcheck` | Flags errors returned from another package or an interface | Native |  | MIT |
-| `wsl` (deprecated) | Enforces blank lines between statements of different kinds. | Hosted |  | MIT |
+| `wsl` (deprecated) | Enforces blank lines between statements of different kinds. | Native |  | MIT |
 | `wsl_v5` | Enforces blank lines between statements of different | Native |  | MIT |
 | `zerologlint` | Flags `zerolog` events | Native |  | MIT |
 

@@ -66,3 +66,22 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-localmix/localmix.go:6:1: File is not properly formatted (goimports)
+	"example.com/m/x-localmix/a"
+^
+1 issues:
+* goimports: 1
+-- @defaults/fmt/x-localmix/localmix.go --
+package localmix
+
+import (
+	"fmt"
+
+	"github.com/example/lib"
+
+	"example.com/m/x-localmix/a"
+)
+
+var _ = fmt.Sprint(a.V, lib.V)

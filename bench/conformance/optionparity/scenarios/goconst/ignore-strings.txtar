@@ -57,3 +57,12 @@ x-repeated/repeated.go:7:7: string `alreadyconst` has 3 occurrences, make it a c
 	     ^
 2 issues:
 * goconst: 2
+-- @defaults --
+exit: 1
+x-repeated/repeated.go:7:7: string `alreadyconst` has 3 occurrences, make it a constant (goconst)
+	d := "alreadyconst"
+	     ^
+1 issues:
+* goconst: 1
+-- @defaults/stderr --
+level=warning msg="[config_reader] The configuration option `linters.settings.goconst.ignore-strings` is deprecated, please use `linters.settings.goconst.ignore-string-values`."

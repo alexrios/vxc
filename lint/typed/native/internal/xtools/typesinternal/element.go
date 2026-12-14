@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typesinternal/element.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typesinternal/element.go; DO NOT EDIT.
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -14,8 +14,6 @@ import (
 func ForEachElement(methodSetOf func(types.Type) *types.MethodSet, T types.Type, f func(T types.Type, access bool) bool) {
 	var visit func(T types.Type, access bool)
 	visit = func(T types.Type, access bool) {
-
-		T = types.Unalias(T)
 		if f(T, access) {
 			return
 		}
@@ -32,6 +30,9 @@ func ForEachElement(methodSetOf func(types.Type) *types.MethodSet, T types.Type,
 		}
 
 		switch T := T.(type) {
+		case *types.Alias:
+			visit(types.Unalias(T), access)
+
 		case *types.Basic:
 
 		case *types.Interface:

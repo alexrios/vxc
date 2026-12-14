@@ -12,9 +12,10 @@ import (
 	"github.com/versatile-sh/vxc/bench/conformance"
 )
 
-// Members of a scenario archive that are not materialised: the result with the key removed, its config, and under a
-// result its standard error, each file golangci-lint fmt rewrote and golangci-lint fmt's standard error.
+// Archive metadata includes results with default issue limits and with the key removed, the base config,
+// and each result's standard error, files rewritten by golangci-lint fmt and formatter standard error.
 const (
+	DefaultsFile    = "@defaults"
 	BaseFile        = "@base"
 	BaseConfig      = "@base.golangci.yml"
 	FmtDir          = "/fmt/"

@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nlll/n.go:4:11: directive `//nolint:lll` should provide explanation such as `//nolint:lll // this is why` (nolintlint)
+	return 1 //nolint:lll
+	         ^
+1 issues:
+* nolintlint: 1

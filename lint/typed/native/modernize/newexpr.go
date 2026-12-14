@@ -14,6 +14,7 @@ import (
 	"go/types"
 	"slices"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/versions"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/analysis/analyzerutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/modernize/internal/xtools/astutil"
@@ -133,7 +134,7 @@ func run(pass *analysis.Pass) (any, error) {
 
 				if tvarg.Value != nil {
 					info2 := &types.Info{Types: make(map[ast.Expr]types.TypeAndValue)}
-					if err := types.CheckExpr(token.NewFileSet(), pass.Pkg, token.NoPos, arg, info2); err != nil {
+					if err := checkexpr.Check(token.NewFileSet(), pass.Pkg, token.NoPos, arg, info2); err != nil {
 						continue
 					}
 					tvarg = info2.Types[arg]

@@ -47,3 +47,6 @@ x-rangeint/rangeint.go:5:6: rangeint: for loop can be modernized using range ove
 	    ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

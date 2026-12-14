@@ -45,3 +45,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-tempdir/tempdir_test.go:8:32: os.TempDir() could be replaced by t.TempDir() in TestA (usetesting)
+func TestA(t *testing.T) { _ = os.TempDir() }
+                               ^
+1 issues:
+* usetesting: 1

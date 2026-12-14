@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-constsingle/a.go:7:1: should only use a single global 'const' declaration, 2 found (grouper)
+const (
+^
+1 issues:
+* grouper: 1

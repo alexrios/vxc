@@ -157,3 +157,6 @@ x-both/a.go:13:1: return can be reached without calling span.End (spancheck)
 ^
 2 issues:
 * spancheck: 2
+-- @defaults --
+exit: 0
+0 issues.

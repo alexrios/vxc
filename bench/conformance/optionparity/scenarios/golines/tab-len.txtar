@@ -67,3 +67,6 @@ func F(a, b bool) {
 		}
 	}
 }
+-- @defaults --
+exit: 0
+0 issues.

@@ -59,3 +59,11 @@ func TestForbidigoBareStringIsAcceptedInV1(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestForbidigoV2DefaultsAnOmittedPatternToEmpty(t *testing.T) {
+	_, cfg := migrated(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [forbidigo]\n  settings:\n    forbidigo:\n      forbid: [{}, {msg: banned}]\n")
+	entries := cfg.TypedOpts["forbidigo"]["forbid"].([]any)
+	if len(entries) != 2 || entries[0].(map[string]any)["pattern"] != "" || entries[1].(map[string]any)["pattern"] != "" || entries[1].(map[string]any)["msg"] != "banned" {
+		t.Fatalf("forbid = %#v", entries)
+	}
+}

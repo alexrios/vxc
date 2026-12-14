@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-incdec/a.go:5:11: missing whitespace below this line (after-expr) (wsl_v5)
+	println()
+	         ^
+1 issues:
+* wsl_v5: 1

@@ -196,3 +196,11 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-txleak/a.go:6:2: [critical] unclosed transaction: tx - missing both Commit() and Rollback()
+  Suggestion: Add defer tx.Rollback() immediately after Begin(), then call Commit() on success (unqueryvet)
+	tx, err := db.Begin()
+	^
+1 issues:
+* unqueryvet: 1

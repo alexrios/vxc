@@ -1,0 +1,5 @@
+godot check/main.go:117:1..114:1: "Comment should end in a period" category="" url="" fix "" [check/main.go:117:1..114:1 -> "// third line without a period [PERIOD_DECL]."]
+godot check/main.go:127:1..124:14: "Comment should end in a period" category="" url="" fix "" [check/main.go:127:1..124:14 -> "// Кириллица [PERIOD_DECL]."]
+godot check/main.go:66:1..63:39: "Comment should end in a period" category="" url="" fix "" [check/main.go:66:1..63:39 -> "// Block comment [PERIOD_DECL]."]
+godot check/main.go:68:1..65:1: "Comment should end in a period" category="" url="" fix "" [check/main.go:68:1..65:1 -> "\t// Inside comment [PERIOD_DECL]."]
+godot check/main.go:74:1..71:25: "Comment should end in a period" category="" url="" fix "" [check/main.go:74:1..71:25 -> "// Declaration comment without a period [PERIOD_DECL]."]

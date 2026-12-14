@@ -6,16 +6,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/versatile-sh/vxc/tools/staticcheck/quickfix"
-	"github.com/versatile-sh/vxc/tools/staticcheck/simple"
-	"github.com/versatile-sh/vxc/tools/staticcheck/staticcheck"
-	"github.com/versatile-sh/vxc/tools/staticcheck/stylecheck"
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/versatile-sh/vxc/lint/host"
 	"github.com/versatile-sh/vxc/lint/rules/nonlatinliteral"
 	"github.com/versatile-sh/vxc/lint/rules/slogstyle"
 	"github.com/versatile-sh/vxc/lint/typed/errstring"
+	"github.com/versatile-sh/vxc/lint/typed/govetflag"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 	nativeconfig "github.com/versatile-sh/vxc/lint/typed/native/config"
 	"github.com/versatile-sh/vxc/lint/typed/native/wrapcheck"
@@ -25,23 +21,20 @@ import (
 )
 
 // Analyzer is an analyzer the engine can run; a package importing none of Imports (nil: any; ImportsFor: by settings)
-// gets no finding. Native is the vxc port, built by NativeConfigure, or by NativeConfigureAt for a run in a workdir.
+// gets no finding. ConfigureAt builds the analyzer for a run in a workdir.
 type Analyzer struct {
 	*analysis.Analyzer
-	Imports           []string
-	ImportsFor        func(settings map[string]any) []string
-	Linter            string
-	Configure         func(settings map[string]any) (*analysis.Analyzer, error)
-	Native            *analysis.Analyzer
-	NativeConfigure   func(settings map[string]any) (*analysis.Analyzer, error)
-	NativeConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
+	Imports     []string
+	ImportsFor  func(settings map[string]any) []string
+	Linter      string
+	Configure   func(settings map[string]any) (*analysis.Analyzer, error)
+	ConfigureAt func(settings map[string]any, workdir string) (*analysis.Analyzer, error)
 }
 
-// Registry lists every analyzer vxlint can run, by name: the go vet passes and staticcheck checks golangci-lint's govet
-// and staticcheck run, two of go-lint, and the golangci-lint linters of package host.
+// Registry lists every analyzer vxlint can run, by name.
 var Registry = registry()
 
-// Members lists every registered analyzer of a linter (govet, staticcheck, versatile, a host linter), sorted.
+// Members lists every registered analyzer of a linter (govet, staticcheck, versatile, an individual linter), sorted.
 var Members = members()
 
 // Groups names the analyzers a linter runs with no settings, as typedapi.Groups does.
@@ -50,6 +43,11 @@ var Groups = typedapi.Groups
 var slogImports = []string{"log/slog"}
 
 var vetImports = map[string][]string{"errorsas": {"errors"}, "lostcancel": {"context"}}
+
+var linterImports = map[string][]string{
+	"bodyclose": {"net/http"},
+	"exptostd":  {"golang.org/x/exp/maps", "golang.org/x/exp/slices", "golang.org/x/exp/constraints"},
+}
 
 func registry() map[string]Analyzer {
 	r := map[string]Analyzer{
@@ -60,40 +58,30 @@ func registry() map[string]Analyzer {
 		slogstyle.Analyzer.Name:   {Analyzer: slogstyle.Analyzer, Imports: slogImports, ImportsFor: slogstyle.Imports, Linter: slogstyle.Analyzer.Name, Configure: slogstyle.Configure},
 		zerologlint.Analyzer.Name: {Analyzer: zerologlint.Analyzer, Linter: zerologlint.Analyzer.Name},
 	}
-	for _, a := range host.GovetPasses {
-		r[a.Name] = Analyzer{Analyzer: a, Imports: vetImports[a.Name], Linter: "govet", Configure: func(m map[string]any) (*analysis.Analyzer, error) { return host.ConfigureGovet(a, m) }}
-	}
-	for _, l := range host.Linters {
-		r[l.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Name, Configure: l.Configure}
-	}
-	for _, a := range slices.Concat(staticcheck.Analyzers, simple.Analyzers, stylecheck.Analyzers, quickfix.Analyzers) {
-		r[a.Analyzer.Name] = Analyzer{Analyzer: a.Analyzer, Linter: "staticcheck"}
-	}
 	for _, a := range native.Checks {
-		hosted := r[a.Name]
-		hosted.Native = a
-		r[a.Name] = hosted
+		r[a.Name] = Analyzer{Analyzer: a, Linter: a.Name, Imports: linterImports[a.Name]}
 	}
-	for _, l := range native.Owned {
-		r[l.Analyzer.Name] = Analyzer{Analyzer: l.Analyzer, Linter: l.Analyzer.Name, Configure: l.Configure}
+	for _, l := range slices.Concat(native.Owned, native.Linters) {
+		name := l.Analyzer.Name
+		r[name] = Analyzer{Analyzer: l.Analyzer, Linter: name, Imports: linterImports[name], Configure: l.Configure, ConfigureAt: l.ConfigureAt}
 	}
-	for _, l := range native.Linters {
-		hosted := r[l.Analyzer.Name]
-		hosted.Native, hosted.NativeConfigure, hosted.NativeConfigureAt = l.Analyzer, l.Configure, l.ConfigureAt
-		r[l.Analyzer.Name] = hosted
-	}
-	return r
-}
-
-func ported(opts Options) ([]Analyzer, string) {
-	out, salt := slices.Clone(opts.Analyzers), opts.Settings
-	for i, a := range out {
-		if a.Native != nil && opts.Levers.Native && !slices.Contains(opts.Hosted, a.Name) && (opts.Levers.NativeIR || !slices.Contains(native.AwaitingFlip, a.Name)) {
-			out[i].Analyzer = a.Native
-			salt += ";native:" + a.Name
+	for _, group := range []string{"govet", "staticcheck"} {
+		for _, name := range typedapi.Members()[group] {
+			a, ok := r[name]
+			if !ok {
+				continue
+			}
+			a.Linter = group
+			if group == "govet" {
+				a.Imports = vetImports[name]
+				if a.Configure == nil {
+					a.Configure = govetflag.For(a.Analyzer)
+				}
+			}
+			r[name] = a
 		}
 	}
-	return out, salt
+	return r
 }
 
 func members() map[string][]string {
@@ -200,13 +188,7 @@ func settingsFailure(name string, err error) error {
 	return &typedapi.ExitError{Code: code, Err: err}
 }
 
-// SetWorkdir sets the directory the hosted dupl and goconst name the other copy of a duplicate relative to.
-func SetWorkdir(dir string) {
-	host.SetWorkdir(dir)
-}
-
-// Configure replaces each analyzer that settings names, and its native analyzer, with the ones its settings build, for
-// a run in the working directory of the process; the hosted staticcheck half travels in Options.Staticcheck.
+// Configure builds the selected analyzers with their settings in the process working directory.
 func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, error) {
 	return ConfigureAt(as, settings, "")
 }
@@ -215,70 +197,36 @@ func Configure(as []Analyzer, settings map[string]map[string]any) ([]Analyzer, e
 // directory name them relative to workdir.
 func ConfigureAt(as []Analyzer, settings map[string]map[string]any, workdir string) ([]Analyzer, error) {
 	out := slices.Clone(as)
-	for i := range out {
-		if _, named := settings[out[i].Name]; !named && out[i].NativeConfigureAt != nil {
-			a, err := out[i].NativeConfigureAt(nil, workdir)
-			if err != nil {
-				return nil, settingsFailure(out[i].Name, err)
-			}
-			out[i].Native = a
+	for i, a := range out {
+		s, named := settings[a.Name]
+		var err error
+		switch {
+		case a.ConfigureAt != nil:
+			out[i].Analyzer, err = a.ConfigureAt(s, workdir)
+		case !named && a.Linter != "govet":
+			continue
+		case a.Configure == nil:
+			return nil, fmt.Errorf("typed analyzer %s takes no settings", a.Name)
+		default:
+			out[i].Analyzer, err = a.Configure(s)
 		}
-		if _, named := settings[out[i].Name]; !named && out[i].Configure != nil {
-			if _, err := out[i].Configure(nil); err != nil {
-				return nil, settingsFailure(out[i].Name, err)
-			}
-			if out[i].NativeConfigure != nil && out[i].Linter == "govet" {
-				if _, err := out[i].NativeConfigure(nil); err != nil {
-					return nil, settingsFailure(out[i].Name, err)
-				}
-			}
+		if err != nil {
+			return nil, settingsFailure(a.Name, err)
+		}
+		if a.ImportsFor != nil && named {
+			out[i].Imports = a.ImportsFor(s)
 		}
 	}
-	for name, s := range settings {
-		if name == "staticcheck" {
-			st, _, err := host.StaticcheckConfig(s)
-			if err != nil {
-				return nil, err
-			}
-			fixed := nativeconfig.Fixed(nativeconfig.Settings(st.Initialisms, st.DotImportWhitelist, st.HTTPStatusCodeWhitelist))
-			for i := range out {
-				if out[i].Native != nil {
-					out[i].Native = nativeconfig.With(out[i].Native, fixed)
-				}
-			}
-			continue
-		}
-		i := slices.IndexFunc(out, func(a Analyzer) bool { return a.Name == name })
-		switch {
-		case i < 0:
-			continue
-		case out[i].Configure == nil:
-			return nil, fmt.Errorf("typed analyzer %s takes no settings", name)
-		}
-		a, err := out[i].Configure(s)
+	if s, ok := settings["staticcheck"]; ok {
+		st, err := typedapi.DecodeSettings[typedapi.StaticcheckSettings]("staticcheck", s)
 		if err != nil {
-			return nil, settingsFailure(name, err)
+			return nil, err
 		}
-		out[i].Analyzer = a
-		if out[i].ImportsFor != nil {
-			out[i].Imports = out[i].ImportsFor(s)
-		}
-		if out[i].Native == nil {
-			continue
-		}
-		if out[i].NativeConfigure == nil && out[i].Linter == "govet" && len(s) == 0 {
-			continue
-		}
-		if out[i].NativeConfigure == nil {
-			return nil, fmt.Errorf("the native typed analyzer %s takes no settings", name)
-		}
-		if out[i].NativeConfigureAt != nil {
-			out[i].Native, err = out[i].NativeConfigureAt(s, workdir)
-		} else {
-			out[i].Native, err = out[i].NativeConfigure(s)
-		}
-		if err != nil {
-			return nil, settingsFailure(name, err)
+		fixed := nativeconfig.Fixed(nativeconfig.Settings(st.Initialisms, st.DotImportWhitelist, st.HTTPStatusCodeWhitelist))
+		for i, a := range out {
+			if a.Linter == "staticcheck" {
+				out[i].Analyzer = nativeconfig.With(a.Analyzer, fixed)
+			}
 		}
 	}
 	return out, nil

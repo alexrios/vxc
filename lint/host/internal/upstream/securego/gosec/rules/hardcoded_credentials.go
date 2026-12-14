@@ -24,7 +24,7 @@ import (
 	"strconv"
 	"sync"
 
-	zxcvbn "github.com/versatile-sh/vxc/lint/host/internal/upstream/ccojocar/zxcvbn-go"
+	zxcvbn "github.com/versatile-sh/vxc/lint/internal/upstream/ccojocar/zxcvbn-go"
 
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec"
 	"github.com/versatile-sh/vxc/lint/host/internal/upstream/securego/gosec/issue"
@@ -36,7 +36,10 @@ type secretPattern struct {
 }
 
 // entropyCacheKey is the cache key for entropy analysis results.
-type entropyCacheKey string
+type entropyCacheKey struct {
+	s                                  string
+	entropyThreshold, perCharThreshold float64
+}
 
 // secretPatternCacheKey is the cache key for secret pattern scan results.
 type secretPatternCacheKey string
@@ -209,7 +212,7 @@ func (r *credentials) isHighEntropyString(str string) bool {
 		return false
 	}
 	s := truncate(str, r.truncate)
-	key := entropyCacheKey(s)
+	key := entropyCacheKey{s, r.entropyThreshold, r.perCharThreshold}
 	if val, ok := gosec.GlobalCache.Get(key); ok {
 		return val.(bool)
 	}

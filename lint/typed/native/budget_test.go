@@ -13,6 +13,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1000"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1029"
 	"github.com/versatile-sh/vxc/lint/typed/native/s1040"
@@ -56,7 +57,7 @@ func TestTypedRulesStayWithinTheirAllocationBudgetPerNode(t *testing.T) {
 		a      *analysis.Analyzer
 		budget float64
 	}{{s1000.Analyzer, 0.001}, {s1029.Analyzer, 0.03}, {s1040.Analyzer, 0.3}} {
-		if !selected(t, c.a.Name) {
+		if !oracletest.Selected(t, c.a.Name) {
 			continue
 		}
 		allocs := testing.AllocsPerRun(5, func() {

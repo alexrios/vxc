@@ -1,0 +1,100 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA9008 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA9008
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-assertions/assertions.go --
+package assertions
+
+import "io"
+
+type one interface{ Value() int }
+type two interface{ Value() string }
+
+func check(x interface{}, v one) {
+	switch x.(type) {
+	case io.Reader:
+		print(1)
+	case io.ReadCloser:
+		print(2)
+	}
+	_ = v.(two)
+	if x, ok :=
+		x.(int); ok {
+		print(x)
+	} else {
+		print(x)
+	}
+}
+-- @recorded --
+exit: 1
+x-assertions/assertions.go:16:5: SA9008(related information): this is the variable being read (staticcheck)
+	if x, ok :=
+	   ^
+x-assertions/assertions.go:17:3: SA9008(related information): this is the variable being shadowed (staticcheck)
+		x.(int); ok {
+		^
+x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type assertion and is a zero value, not the value that was being type-asserted (staticcheck)
+		print(x)
+		      ^
+3 issues:
+* staticcheck: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-assertions/assertions.go:12:2: SA4020: unreachable case clause: io.Reader will always match before io.ReadCloser (staticcheck)
+	case io.ReadCloser:
+	^
+x-assertions/assertions.go:15:6: SA5010: impossible type assertion; one and two contradict each other:
+	wrong type for Value method
+		have func() int
+		want func() string (staticcheck)
+	_ = v.(two)
+	    ^
+x-assertions/assertions.go:16:5: SA9008(related information): this is the variable being read (staticcheck)
+	if x, ok :=
+	   ^
+x-assertions/assertions.go:17:3: SA9008(related information): this is the variable being shadowed (staticcheck)
+		x.(int); ok {
+		^
+x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type assertion and is a zero value, not the value that was being type-asserted (staticcheck)
+		print(x)
+		      ^
+5 issues:
+* staticcheck: 5
+-- @defaults --
+exit: 1
+x-assertions/assertions.go:16:5: SA9008(related information): this is the variable being read (staticcheck)
+	if x, ok :=
+	   ^
+x-assertions/assertions.go:17:3: SA9008(related information): this is the variable being shadowed (staticcheck)
+		x.(int); ok {
+		^
+x-assertions/assertions.go:20:9: SA9008: x refers to the result of a failed type assertion and is a zero value, not the value that was being type-asserted (staticcheck)
+		print(x)
+		      ^
+3 issues:
+* staticcheck: 3

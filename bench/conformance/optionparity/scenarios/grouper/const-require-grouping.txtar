@@ -40,3 +40,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-constgroup/a.go:3:1: should only use grouped global 'const' declarations (grouper)
+const a = 1
+^
+1 issues:
+* grouper: 1

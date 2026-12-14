@@ -110,3 +110,6 @@ x-usezap/a.go:6:17: odd number of arguments passed as key-value pairs for loggin
 	               ^
 1 issues:
 * loggercheck: 1
+-- @defaults --
+exit: 0
+0 issues.

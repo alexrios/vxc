@@ -44,3 +44,6 @@ x-iface/iface.go:6:9: error returned from interface method should be wrapped: si
 	       ^
 1 issues:
 * wrapcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

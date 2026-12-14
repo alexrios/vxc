@@ -1,0 +1,105 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosec
+summary: gosec excludes[]=G108 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+      excludes:
+          - G108
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- repo-g108-s000/sample_0_0.go --
+package main
+
+import (
+	"fmt"
+	"log"
+	"net/http"
+	_ "net/http/pprof" //@ diag("G108: Profiling endpoint is automatically exposed on /debug/pprof")
+)
+
+func main() {
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, "Hello World!")
+	})
+	log.Fatal(http.ListenAndServe(":8080", nil)) //@ diag("G114: Use of net/http serve function that has no support for setting timeouts")
+}
+-- @recorded --
+exit: 1
+repo-g108-s000/sample_0_0.go:14:12: G114: Use of net/http serve function that has no support for setting timeouts (gosec)
+	log.Fatal(http.ListenAndServe(":8080", nil)) //@ diag("G114: Use of net/http serve function that has no support for setting timeouts")
+	          ^
+1 issues:
+* gosec: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-g108-s000/sample_0_0.go:7:2: G108: Profiling endpoint is automatically exposed on /debug/pprof (gosec)
+	_ "net/http/pprof" //@ diag("G108: Profiling endpoint is automatically exposed on /debug/pprof")
+	^
+repo-g108-s000/sample_0_0.go:14:12: G114: Use of net/http serve function that has no support for setting timeouts (gosec)
+	log.Fatal(http.ListenAndServe(":8080", nil)) //@ diag("G114: Use of net/http serve function that has no support for setting timeouts")
+	          ^
+2 issues:
+* gosec: 2
+-- @defaults --
+exit: 1
+repo-g108-s000/sample_0_0.go:14:12: G114: Use of net/http serve function that has no support for setting timeouts (gosec)
+	log.Fatal(http.ListenAndServe(":8080", nil)) //@ diag("G114: Use of net/http serve function that has no support for setting timeouts")
+	          ^
+1 issues:
+* gosec: 1

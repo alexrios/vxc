@@ -1,6 +1,6 @@
 # vxfmt
 
-`vxfmt` runs gofmt (with `-s` and rewrite rules), gofumpt, goimports, gci and golines in one process, in one pass over each file, in
+`vxfmt` runs gofmt (with `-s` and rewrite rules), gofumpt, goimports, swaggo, gci and golines in one process, in one pass over each file, in
 parallel. Its output is byte-identical to the pinned reference tools run one after the other in golangci-lint's
 order, and it never starts the `go` command.
 
@@ -9,8 +9,9 @@ order, and it never starts the `go` command.
 | gofmt | Go 1.27.3 (`go/printer` of the toolchain vxfmt is built with, and `cmd/gofmt` vendored from it) |
 | gofumpt | `mvdan.cc/gofumpt` v0.12.0 |
 | goimports | `golang.org/x/tools` v0.53.0, `internal/imports` vendored |
+| swaggo | `github.com/golangci/swaggoswag` at 77f2aca3143e (the fork golangci-lint 2.15.0 embeds, MIT), ported to `fmt/internal/swaggo`; its imports pass runs on the vendored goimports |
 | gci | `github.com/daixiang0/gci` v0.14.0, with the toolchain's standard packages for its `standard` section |
-| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), ported from its decorated tree to line breaks on the token stream (`fmt/internal/lines`) |
+| golines | `github.com/golangci/golines` v0.16.0 (the fork golangci-lint embeds), with its shortener vendored in `fmt/internal/golines` |
 
 `vxfmt version` prints the pins. Build it with Go 1.27.3: `go/printer` decides gofmt's output, and another Go release
 may print differently.
@@ -67,7 +68,7 @@ file for the whole suite; when the nearest `vxc.yml` has a `fmt:` section it win
 section, then `.vxfmt.yml`, then the formatters of a golangci-lint config, then plain gofmt. See [One file for the suite](configuration.md#one-file-for-the-suite-vxcyml).
 
 ```yaml
-enable: [gofmt, gofumpt, goimports, gci, golines]   # applied in this order, whatever the order here
+enable: [gofmt, gofumpt, goimports, swaggo, gci, golines]   # applied in this order, whatever the order here
 settings:
   gofmt:
     simplify: true                          # default true, as in golangci-lint
@@ -114,6 +115,7 @@ vxfmt reproduces each command's own behaviour, including what it reads besides t
 | gofmt | the file | `cmd/gofmt`: parse, `-r` rules, sort imports, `-s`, print |
 | gofumpt | the go.mod above the file | the gofumpt command: `-lang` and `-modpath` from that go.mod; its rules are skipped on generated files found by walking a directory, applied to files named on the command line and to standard input |
 | goimports | the file's siblings, the main modules, the build list, `vendor/` | the goimports command run from the current directory: `GOWORK`, else the go.mod above it; vendoring as the go command decides it |
+| swaggo | the file, and `settings.goimports.local-prefixes` even when goimports is off | golangci-lint 2.15.0's swaggo: align the `// @Attr` comment lines of each comment group with tabs (`@Param`, `@Success`, `@Failure`, `@Response` and `@Header` also split their fields), then run goimports with those prefixes, which fixes and sorts the imports of every file, annotated or not |
 | gci | `go.work` or `go.mod` in the current directory; with a golangci-lint config, the `go.mod` at or above it | the gci command, for the `localmodule` section; golangci-lint, which passes that one module path |
 
 The go environment (`GOROOT`, `GOMODCACHE`, `GOFLAGS`, `GOWORK`, `GOOS`, `GOARCH`, `CGO_ENABLED`) is read once from
@@ -160,7 +162,6 @@ and says why on standard error. Differences that remain by design:
 | golangci-lint 2.15.0 fmt | vxfmt |
 |---|---|
 | gci v0.13.7 and x/tools v0.52.0, embedded | gci v0.14.0 and x/tools v0.53.0, the standalone tools' versions |
-| swaggo | not supported; `migrate` reports it as unsupported |
 | serial, no cache | parallel, cached |
 
 Known byte differences and their causes are in [fmt/DIVERGENCES.md](../fmt/DIVERGENCES.md). One is deliberate: gci's `standard` section uses the toolchain's standard packages, not gci v0.14.0's built-in list, which lacks Go 1.27 packages such as `crypto/mldsa`; golangci-lint fmt does the same with its own Go 1.27.0 list.
@@ -184,6 +185,6 @@ standalone gofumpt run the same way ([divergence](../fmt/DIVERGENCES.md#gofumpt-
 
 ## Not in v1
 
-`swaggo`, and resolving a
+Resolving a
 missing import from a module outside the build list (goimports also scans the whole module cache; vxfmt searches the
 main modules, the build list or `vendor/`, and GOROOT, through its index).

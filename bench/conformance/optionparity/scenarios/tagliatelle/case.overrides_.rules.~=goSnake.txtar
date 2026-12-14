@@ -65,3 +65,13 @@ x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' 
 	                  ^
 2 issues:
 * tagliatelle: 2
+-- @defaults --
+exit: 1
+x-fieldnames/fieldnames.go:4:20: json(goSnake): got 'HTTPServer' want 'HTTP_server' (tagliatelle)
+	HTTPServer string `json:",omitempty"`
+	                  ^
+x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' (tagliatelle)
+	Some_Field string `yaml:",omitempty"`
+	                  ^
+2 issues:
+* tagliatelle: 2

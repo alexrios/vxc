@@ -302,6 +302,13 @@ func (e *goFailureError) Error() string {
 
 func (e *goFailureError) Unwrap() error { return e.status }
 
+func compileFailure(err error) error {
+	if _, ok := errors.AsType[*goFailureError](err); !ok {
+		return nil
+	}
+	return &typedapi.ExitError{Code: 5, Err: errors.New("level=error msg=" + strconv.Quote("Running error: context loading failed: no go files to analyze: running `go mod tidy` may solve the problem"))}
+}
+
 func loadFailure(err error) error {
 	gf, ok := errors.AsType[*goFailureError](err)
 	if !ok {

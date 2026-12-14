@@ -549,3 +549,13 @@ x-nilcmp/a.go:12:2: nil-compare: use assert.NotNil (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 1
+x-nilcmp/a.go:11:2: expected-actual: need to reverse actual and expected values (testifylint)
+	assert.Equal(t, arr, nil)
+	^
+x-nilcmp/a.go:12:2: expected-actual: need to reverse actual and expected values (testifylint)
+	assert.NotEqual(t, arr, nil)
+	^
+2 issues:
+* testifylint: 2

@@ -103,3 +103,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-long/long.go:3:6: Function 'F' is too long (32 > 5) (funlen)
+func F() int {
+     ^
+1 issues:
+* funlen: 1

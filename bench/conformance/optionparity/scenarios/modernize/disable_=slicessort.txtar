@@ -135,3 +135,6 @@ repo-slicessort/slicessort_dot.go:13:2: slicessort: sort.Slice can be modernized
 	^
 4 issues:
 * modernize: 4
+-- @defaults --
+exit: 0
+0 issues.

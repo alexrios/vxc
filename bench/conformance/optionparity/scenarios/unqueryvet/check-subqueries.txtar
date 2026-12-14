@@ -190,3 +190,6 @@ x-subq/a.go:6:11: avoid SELECT * - explicitly specify needed columns for better 
 	         ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

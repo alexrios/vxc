@@ -563,3 +563,10 @@ exit: 3
 -- @base/stderr --
 level=warning msg="[runner] Can't run linter goanalysis_metalinter: testifylint: build checkers: all checkers were disabled, but no one checker was enabled: at least one must be enabled"
 level=error msg="Running error: can't run linter goanalysis_metalinter\ntestifylint: build checkers: all checkers were disabled, but no one checker was enabled: at least one must be enabled"
+-- @defaults --
+exit: 1
+x-suites/a.go:25:2: suite-broken-parallel: testify v1 does not support suite's parallel tests and subtests (testifylint)
+	s.T().Parallel()
+	^
+1 issues:
+* testifylint: 1

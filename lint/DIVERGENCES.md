@@ -24,9 +24,15 @@ Under a native config (`vxc.yml`, `.vxlint.yml`), a `//nolint` directive in `vxl
 
 The new-code flags (`-new-from-rev`, `-new-from-patch` and the others) read a patch line of any length. golangci-lint's filter, golangci/revgrep v0.8.0, reads the patch with a 4,096-byte line buffer and skips the pieces of a longer line, so an added line of 4,096 bytes or more is not new for it and its findings are dropped. `vxlint` counts that line as new. `mise run parity-diff` skips such files and prints how many it skipped (8 file diffs in prometheus's last 300 non-merge commits).
 
+## unreadable-file
+
+In `matrix/unreadable-file`, the user can read `a.go` but cannot open `b.go`. By default `vxlint` skips `b.go` and exits 0. With an empty issue cache, golangci-lint 2.15.0 reports `a.go:1: : open b.go: permission denied` as a `typecheck` finding and exits 1.
+
+`go list` reports the open error and leaves `b.go` out of the compiled and ignored files. golangci-lint hashes those files but omits the load error. A clean result cached for the same package with only `a.go` therefore makes it skip analysis and exit 0. Both unreadable-file scenarios give golangci-lint a fresh cache so the result is independent of run order.
+
 ## fail-unreadable
 
-Status: an explicit option, off by default. By default `vxlint` skips a `.go` file without read permission silently, exits 0 and reports nothing for it, as golangci-lint 2.15.0 does. With `-fail-unreadable` it exits 2 with the open error, because a clean exit would claim a check that did not happen. Scenario `matrix/unreadable-file-strict` pins the option; `matrix/unreadable-file` pins the default.
+With `-fail-unreadable`, `vxlint` reports the open error and exits 2. Scenario `matrix/unreadable-file-strict` pins this option against the same `typecheck` finding and exit 1 described under [unreadable-file](#unreadable-file).
 
 ## patch-path-forms
 
@@ -80,7 +86,7 @@ With `issues.fix: true`, golangci-lint 2.15.0 applies the suggested fixes and th
 
 Status: no difference in findings; recorded because vxlint builds the G101 rule of gosec from a patched copy of zxcvbn-go.
 
-Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/host/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
+Builds from this repository vendor `github.com/ccojocar/zxcvbn-go` v1.0.4 (MIT) under `lint/internal/upstream/ccojocar/zxcvbn-go` with `tools/zxcvbn-lazy-init.patch`: the frequency lists, the keyboard graphs and the keypad figures of the entropy calculator are built on first use instead of at init, and the matchers load once through `sync.OnceFunc`. `PasswordStrength` returns the same entropy, score, crack time and matches, except for the order of equal-scoring matches, which the upstream copy already varies between runs because it ranges over Go maps. Covered by `TestPasswordStrengthEntropyUnchangedOnConcurrentFirstUse` and by `TestStartupInitWorkStaysInBudget`.
 ## syntax-error-load-failure
 
 A file that does not parse ends the whole run, as golangci-lint 2.15.0 does: vxlint prints the parse error as a `typecheck` finding, runs no rule anywhere and exits 1, the same lines and exit status golangci-lint gives. vlint treats the same file as a load failure: it prints the error on stderr and exits with an error, so its observation is the error class where vxlint's is findings. vxlint follows golangci-lint here, the peer whose behaviour its output and exit codes track; vlint is the one that differs. Conformance scenario: `syntax-error-vlint`.
@@ -109,9 +115,9 @@ Status: not rendered in v1. `output.formats.html` (and `-format html`) is not pr
 
 ## hosted-linter-severity
 
-Status: open for the hosted `gosec` and `revive`; the severity rules of a golangci-lint config are applied as golangci-lint 2.15.0 applies them (`TestReadThroughSeverityMatchesGolangciLint`).
+Status: open for `gosec`. vxlint applies the severity rules in a golangci-lint config as golangci-lint 2.15.0 does (`TestReadThroughSeverityMatchesGolangciLint`). For `revive`, vxlint uses the severity of the rule or directive, falling back to the linter setting (`TestReviveSeverityInheritsAndOverrides`).
 
-golangci-lint keeps the severity `gosec` and `revive` give each issue (`medium`, `warning`) when no severity rule or `severity.default` sets one, or when the rule or default is `@linter`. vxlint keeps it for the linters it delegates to golangci-lint, but the hosted `gosec` and `revive` give none, so their findings carry an empty severity there (`"Severity": ""` in json, the printer's default in checkstyle, sarif, code-climate and teamcity).
+golangci-lint keeps the severity `gosec` gives each issue when no severity rule or `severity.default` sets one, or when the rule or default is `@linter`. In those cases vxlint reports an empty severity for `gosec` (`"Severity": ""` in JSON, the printer's default in checkstyle, sarif, code-climate and teamcity).
 
 ## gosec-lazy-secret-patterns
 

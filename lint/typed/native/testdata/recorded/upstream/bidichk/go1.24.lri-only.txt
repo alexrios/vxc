@@ -1,0 +1,3 @@
+bidichk commenting-out-lri-only/commenting-out-lri-only.go:11:27..0: "found dangerous unicode character sequence LEFT-TO-RIGHT-ISOLATE" category="" url=""
+bidichk commenting-out-lri-only/commenting-out-lri-only.go:9:10..0: "found dangerous unicode character sequence LEFT-TO-RIGHT-ISOLATE" category="" url=""
+bidichk commenting-out-lri-only/commenting-out-lri-only.go:9:29..0: "found dangerous unicode character sequence LEFT-TO-RIGHT-ISOLATE" category="" url=""

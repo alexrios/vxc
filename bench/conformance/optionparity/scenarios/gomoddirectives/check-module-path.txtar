@@ -1,0 +1,151 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gomoddirectives
+summary: gomoddirectives check-module-path is live
+-- go.mod --
+module m
+
+go 1.25.0
+
+toolchain go1.27.3
+
+godebug default=go1.21
+
+ignore ./gen
+
+ignore ./testdata
+
+tool example.com/tools/gen
+
+exclude example.com/bad v1.0.0
+
+replace example.com/a => example.com/a v1.2.3
+
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+
+replace example.com/loc => ./loc
+
+retract v1.0.0
+
+retract (
+	v1.0.1 // reason
+	v1.0.2
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomoddirectives]
+  settings:
+    gomoddirectives:
+      check-module-path: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-main/main.go --
+package main
+
+func main() {}
+-- @recorded --
+exit: 1
+go.mod:1:1: malformed module path "m": missing dot in first path element (gomoddirectives)
+module m
+^
+go.mod:11:1: directories named 'testdata' are ignored by default (gomoddirectives)
+ignore ./testdata
+^
+go.mod:17:1: replacement are not allowed: example.com/a (gomoddirectives)
+replace example.com/a => example.com/a v1.2.3
+^
+go.mod:19:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:21:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:23:1: replacement are not allowed: example.com/d (gomoddirectives)
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+^
+go.mod:25:1: local replacement are not allowed: example.com/loc (gomoddirectives)
+replace example.com/loc => ./loc
+^
+go.mod:27:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+retract v1.0.0
+^
+go.mod:31:2: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+	v1.0.2
+	^
+9 issues:
+* gomoddirectives: 9
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomoddirectives]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+go.mod:11:1: directories named 'testdata' are ignored by default (gomoddirectives)
+ignore ./testdata
+^
+go.mod:17:1: replacement are not allowed: example.com/a (gomoddirectives)
+replace example.com/a => example.com/a v1.2.3
+^
+go.mod:19:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:21:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:23:1: replacement are not allowed: example.com/d (gomoddirectives)
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+^
+go.mod:25:1: local replacement are not allowed: example.com/loc (gomoddirectives)
+replace example.com/loc => ./loc
+^
+go.mod:27:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+retract v1.0.0
+^
+go.mod:31:2: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+	v1.0.2
+	^
+8 issues:
+* gomoddirectives: 8
+-- @defaults --
+exit: 1
+go.mod:1:1: malformed module path "m": missing dot in first path element (gomoddirectives)
+module m
+^
+go.mod:11:1: directories named 'testdata' are ignored by default (gomoddirectives)
+ignore ./testdata
+^
+go.mod:17:1: replacement are not allowed: example.com/a (gomoddirectives)
+replace example.com/a => example.com/a v1.2.3
+^
+go.mod:19:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:21:1: replacement are not allowed: example.com/c (gomoddirectives)
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+^
+go.mod:23:1: replacement are not allowed: example.com/d (gomoddirectives)
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+^
+go.mod:25:1: local replacement are not allowed: example.com/loc (gomoddirectives)
+replace example.com/loc => ./loc
+^
+go.mod:27:1: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+retract v1.0.0
+^
+go.mod:31:2: a comment is mandatory to explain why the version has been retracted (gomoddirectives)
+	v1.0.2
+	^
+9 issues:
+* gomoddirectives: 9

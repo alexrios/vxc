@@ -49,3 +49,6 @@ x-general/general.go:8:19: directive `//nolint:all // because` is unused (nolint
 	                 ^
 2 issues:
 * nolintlint: 2
+-- @defaults --
+exit: 0
+0 issues.

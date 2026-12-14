@@ -1,0 +1,4 @@
+dupword a_ignore_the/a.go:32:10..1317: "Duplicate words (and) found" category="" url="" fix "Update" [a_ignore_the/a.go:32:10..1317 -> "\"print the line, and print the  line.\""]
+dupword a_ignore_the/a.go:34:2..1449: "Duplicate words (so) found" category="" url="" fix "Update" [a_ignore_the/a.go:34:2..1449 -> "// so this file done. //@ diag(re`Duplicate words \\(so\\) found`)"]
+dupword a_ignore_the/a.go:36:2..1665: "Duplicate words (样) found" category="" url="" fix "Update" [a_ignore_the/a.go:36:2..1665 -> "// 除 非 写 成 这 样 子 ！  //@ diag(re`Duplicate words \\(样\\) found`)"]
+dupword a_ignore_the/doc.go:1:1..101: "Duplicate words (and) found" category="" url="" fix "Update" [a_ignore_the/doc.go:1:1..101 -> "// Package a this comment include duplicated word and //@ diag(re`Duplicate words \\(and\\) found`)"]

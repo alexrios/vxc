@@ -1,0 +1,2 @@
+recvcheck a.go:15:6..0: "the methods of \"Wild\" use pointer receiver and non-pointer receiver." category="" url=""
+recvcheck a.go:3:6..0: "the methods of \"Mixed\" use pointer receiver and non-pointer receiver." category="" url=""

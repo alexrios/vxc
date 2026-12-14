@@ -72,3 +72,20 @@ import (
 )
 
 var _ = fmt.Sprint(archsimd.Int8x16{})
+-- @defaults --
+exit: 1
+x-simd/simd.go:4:1: File is not properly formatted (gci)
+	"fmt"
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-simd/simd.go --
+package simd
+
+import (
+	"fmt"
+
+	"simd/archsimd"
+)
+
+var _ = fmt.Sprint(archsimd.Int8x16{})

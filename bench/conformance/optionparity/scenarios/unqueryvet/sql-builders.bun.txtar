@@ -198,3 +198,10 @@ x-bun/a.go:6:2: bun Raw() with SELECT * - specify columns explicitly (unqueryvet
 	^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 1
+x-bun/a.go:6:11: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	b.NewRaw("SELECT * FROM users")
+	         ^
+1 issues:
+* unqueryvet: 1

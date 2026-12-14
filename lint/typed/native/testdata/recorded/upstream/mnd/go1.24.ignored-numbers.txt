@@ -1,0 +1,2 @@
+mnd numbers.go:24:12..0: "Magic number: 5, in <assign> detected" category="" url=""
+mnd numbers.go:31:15..0: "Magic number: 3.1415_9265, in <argument> detected" category="" url=""

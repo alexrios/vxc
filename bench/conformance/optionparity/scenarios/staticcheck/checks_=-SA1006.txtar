@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA1006 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1006
+          - -SA1006
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-formats/formats.go --
+package formats
+
+import (
+	"errors"
+	"fmt"
+)
+
+func format(s string) {
+	_ = fmt.Sprintf("%s", s)
+	_ = errors.New(fmt.Sprintf("%d", 0))
+	fmt.Print(fmt.Sprintf("%d", 1))
+	_ = fmt.Sprint("foo")
+	fmt.Printf(s)
+	fmt.Printf("%b", "hi")
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-formats/formats.go:9:6: S1025: the argument is already a string, there's no need to use fmt.Sprintf (staticcheck)
+	_ = fmt.Sprintf("%s", s)
+	    ^
+x-formats/formats.go:10:6: S1028: should use fmt.Errorf(...) instead of errors.New(fmt.Sprintf(...)) (staticcheck)
+	_ = errors.New(fmt.Sprintf("%d", 0))
+	    ^
+x-formats/formats.go:11:2: S1038: should use fmt.Printf instead of fmt.Print(fmt.Sprintf(...)) (staticcheck)
+	fmt.Print(fmt.Sprintf("%d", 1))
+	^
+x-formats/formats.go:12:6: S1039: unnecessary use of fmt.Sprint (staticcheck)
+	_ = fmt.Sprint("foo")
+	    ^
+x-formats/formats.go:13:2: SA1006: printf-style function with dynamic format string and no further arguments should use print-style function instead (staticcheck)
+	fmt.Printf(s)
+	^
+x-formats/formats.go:14:13: SA5009: Printf format %b has arg #1 of wrong type string (staticcheck)
+	fmt.Printf("%b", "hi")
+	           ^
+6 issues:
+* staticcheck: 6
+-- @defaults --
+exit: 0
+0 issues.

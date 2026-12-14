@@ -56,3 +56,17 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-returns/returns.go:5:1: File is not properly formatted (gofumpt)
+	return
+^
+1 issues:
+* gofumpt: 1
+-- @defaults/fmt/x-returns/returns.go --
+package returns
+
+func F() (n int, err error) {
+	n = 1
+	return n, err
+}

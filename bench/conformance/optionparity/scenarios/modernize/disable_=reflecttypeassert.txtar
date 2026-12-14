@@ -46,3 +46,6 @@ x-reflecttypeassert/reflecttypeassert.go:6:11: reflecttypeassert: Interface().(s
 	         ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

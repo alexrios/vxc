@@ -1,0 +1,119 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - null
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-simple/simple.go --
+package simple
+
+func write() {
+	var a [5]int
+	a[1] = 3
+}
+
+func run(a []int, n int, b bool) {
+	_ = append(a)
+	n = n
+	_ = b && b
+	_ = n << 64
+	_ = string(n)
+	return
+	print(n)
+}
+-- @recorded --
+exit: 1
+x-simple/simple.go:5:3: unusedwrite: unused write to array index 1:int (govet)
+	a[1] = 3
+	 ^
+x-simple/simple.go:9:6: appends: append with no values (govet)
+	_ = append(a)
+	    ^
+x-simple/simple.go:10:2: assign: self-assignment of n (govet)
+	n = n
+	^
+x-simple/simple.go:11:6: bools: redundant and: b && b (govet)
+	_ = b && b
+	    ^
+x-simple/simple.go:12:6: shift: n (64 bits) too small for shift of 64 (govet)
+	_ = n << 64
+	    ^
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+x-simple/simple.go:15:2: unreachable: unreachable code (govet)
+	print(n)
+	^
+7 issues:
+* govet: 7
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-simple/simple.go:9:6: appends: append with no values (govet)
+	_ = append(a)
+	    ^
+x-simple/simple.go:10:2: assign: self-assignment of n (govet)
+	n = n
+	^
+x-simple/simple.go:11:6: bools: redundant and: b && b (govet)
+	_ = b && b
+	    ^
+x-simple/simple.go:12:6: shift: n (64 bits) too small for shift of 64 (govet)
+	_ = n << 64
+	    ^
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+x-simple/simple.go:15:2: unreachable: unreachable code (govet)
+	print(n)
+	^
+6 issues:
+* govet: 6
+-- @defaults --
+exit: 1
+x-simple/simple.go:5:3: unusedwrite: unused write to array index 1:int (govet)
+	a[1] = 3
+	 ^
+x-simple/simple.go:9:6: appends: append with no values (govet)
+	_ = append(a)
+	    ^
+x-simple/simple.go:10:2: assign: self-assignment of n (govet)
+	n = n
+	^
+x-simple/simple.go:11:6: bools: redundant and: b && b (govet)
+	_ = b && b
+	    ^
+x-simple/simple.go:12:6: shift: n (64 bits) too small for shift of 64 (govet)
+	_ = n << 64
+	    ^
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+x-simple/simple.go:15:2: unreachable: unreachable code (govet)
+	print(n)
+	^
+7 issues:
+* govet: 7

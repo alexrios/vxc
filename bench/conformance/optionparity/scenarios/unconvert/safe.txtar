@@ -44,3 +44,6 @@ x-safe/safe.go:6:17: unnecessary conversion (unconvert)
 	               ^
 1 issues:
 * unconvert: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -88,7 +89,7 @@ const (
 	literal kind = iota
 	text
 	pattern
-	anything
+	unknown
 )
 
 type segment struct {
@@ -102,6 +103,7 @@ type segment struct {
 
 type plan struct {
 	template string
+	valueErr string
 	segs     []segment
 	res      resolver
 	usesMod  bool
@@ -110,6 +112,7 @@ type plan struct {
 
 func newPlan(o Options, year int) (*plan, error) {
 	p := &plan{template: o.Template, res: resolver{year: strconv.Itoa(year), consts: upper(o.Values.Const), regexps: upper(o.Values.Regexp)}}
+	p.valueErr = p.res.valueError()
 	at := 0
 	for at < len(o.Template) {
 		open, name, end, closed := placeholder(o.Template, at)
@@ -121,18 +124,13 @@ func newPlan(o Options, year int) (*plan, error) {
 			p.segs = append(p.segs, segment{kind: literal, start: at, end: open})
 		}
 		seg := segment{start: open, end: end}
-		if !closed {
-			seg.kind = anything
-			p.segs = append(p.segs, seg)
-			break
-		}
 		v, err := p.res.lookup(name, "2000", nil)
 		if err != nil {
 			return nil, err
 		}
 		switch {
 		case !v.ok:
-			seg.kind = anything
+			seg.kind, seg.name = unknown, strings.ToLower(name)
 		case v.pattern:
 			seg.kind, seg.text, seg.name, seg.dynamic = pattern, v.text, name, v.dynamic
 			if seg.re, err = regexp.Compile(v.text); err != nil {
@@ -146,6 +144,9 @@ func newPlan(o Options, year int) (*plan, error) {
 		}
 		p.usesMod = p.usesMod || v.dynamic
 		p.segs = append(p.segs, seg)
+		if !closed {
+			break
+		}
 		at = end
 	}
 	return p, nil
@@ -167,7 +168,7 @@ func placeholder(s string, from int) (open int, name string, end int, closed boo
 	open += from
 	j := strings.IndexByte(s[open+2:], '}')
 	if j < 0 {
-		return open, "", len(s), false
+		return open, strings.ToUpper(strings.TrimSpace(s[open+2:])), len(s), false
 	}
 	return open, strings.ToUpper(strings.TrimSpace(s[open+2 : open+2+j])), min(open+2+j+2, len(s)), true
 }
@@ -211,6 +212,56 @@ func (r *resolver) lookup(name, mod string, stack []string) (value, error) {
 		return value{text: yearRange(r.year), pattern: true, ok: true}, nil
 	}
 	return value{}, nil
+}
+
+func (r *resolver) valueError() string {
+	names := make([]string, 0, len(r.consts)+len(r.regexps))
+	for n := range r.consts {
+		names = append(names, n)
+	}
+	for n := range r.regexps {
+		if _, ok := r.consts[n]; !ok {
+			names = append(names, n)
+		}
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		if msg := r.calcError(n); msg != "" {
+			return msg
+		}
+	}
+	return ""
+}
+
+func (r *resolver) raw(name string) (string, bool) {
+	if v, ok := r.regexps[name]; ok {
+		return v, true
+	}
+	v, ok := r.consts[name]
+	return v, ok
+}
+
+func (r *resolver) calcError(name string) string {
+	s, _ := r.raw(name)
+	for {
+		open := strings.Index(s, "{{")
+		if open < 0 {
+			return ""
+		}
+		end := strings.Index(s, "}}")
+		switch {
+		case end < 0:
+			return "missed value ending"
+		case end < open+2:
+			return ""
+		}
+		raw := strings.TrimSpace(s[open+2 : end])
+		sub := strings.ToUpper(raw)
+		if _, ok := r.raw(sub); !ok && !slices.Contains([]string{"YEAR", "YEAR-RANGE", "MOD-YEAR", "MOD-YEAR-RANGE"}, sub) {
+			return "unknown value name " + strings.ToLower(raw)
+		}
+		s = s[end+2:]
+	}
 }
 
 func (r *resolver) expand(s, mod string, stack []string, pattern bool) (value, error) {
@@ -268,6 +319,13 @@ func (p *plan) check(src []byte, path string, base token.Pos, report port.Report
 	if f == nil || !f.Package.IsValid() {
 		return
 	}
+	slash := len(f.Comments) > 0 && f.Comments[0].Pos() < f.Package && !strings.HasPrefix(f.Comments[0].List[0].Text, "/*")
+	if p.valueErr != "" {
+		if !slash {
+			report(base, "%s", p.valueErr)
+		}
+		return
+	}
 	if len(f.Comments) == 0 || f.Comments[0].Pos() > f.Package {
 		report(base, "Missed header for check")
 		return
@@ -288,7 +346,13 @@ func (p *plan) check(src []byte, path string, base token.Pos, report port.Report
 		mod = p.modYear(path)
 	}
 	at, msg := p.match(header, mod)
-	if msg == "" {
+	switch {
+	case msg == "":
+		return
+	case at < 0:
+		if !slash {
+			report(base, "%s", strings.TrimRight(msg, " \t\r\n"))
+		}
 		return
 	}
 	report(base+token.Pos(offset(src, header, at, shift)), "%s", strings.TrimRight(msg, " \t\r\n"))
@@ -327,8 +391,8 @@ func (p *plan) match(header, mod string) (int, string) {
 			return at, "Missed string: " + p.template[s.start:]
 		}
 		switch s.kind {
-		case anything:
-			return 0, ""
+		case unknown:
+			return -1, "Template has unknown value: " + s.name
 		case literal:
 			lit := p.template[s.start:s.end]
 			for k := 0; k < len(lit); k++ {

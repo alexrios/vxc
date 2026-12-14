@@ -543,3 +543,6 @@ x-contains/a.go:13:2: contains: use assert.NotContains (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

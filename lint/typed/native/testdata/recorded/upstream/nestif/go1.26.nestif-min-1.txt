@@ -1,0 +1,8 @@
+nestif a.go:9:1..0: "`if b1` has complex nested blocks (complexity: 1)" category="" url=""
+nestif b.go:5:1..0: "`if b1` has complex nested blocks (complexity: 9)" category="" url=""
+nestif c.go:14:1..0: "`if b1` has complex nested blocks (complexity: 4)" category="" url=""
+nestif c.go:6:1..0: "`if b1` has complex nested blocks (complexity: 4)" category="" url=""
+nestif d.go:11:1..0: "`if b1` has complex nested blocks (complexity: 1)" category="" url=""
+nestif d.go:16:1..0: "`if b1` has complex nested blocks (complexity: 3)" category="" url=""
+nestif d.go:6:1..0: "`if b1` has complex nested blocks (complexity: 1)" category="" url=""
+nestif generated.go:10:1..0: "`if b1` has complex nested blocks (complexity: 1)" category="" url=""

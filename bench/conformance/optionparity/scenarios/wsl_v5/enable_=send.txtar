@@ -73,3 +73,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-send/send.go:15:2: missing whitespace above this line (no shared variables above send) (wsl_v5)
+	ch <- 1 // want `missing whitespace above this line \(no shared variables above send\)`
+	^
+repo-default_config-send/send.go:18:2: missing whitespace above this line (no shared variables above send) (wsl_v5)
+	ch <- func() int { // want `missing whitespace above this line \(no shared variables above send\)`
+	^
+2 issues:
+* wsl_v5: 2

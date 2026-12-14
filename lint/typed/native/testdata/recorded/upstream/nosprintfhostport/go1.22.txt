@@ -1,0 +1,6 @@
+nosprintfhostport p/p.go:36:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""
+nosprintfhostport p/p.go:38:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""
+nosprintfhostport p/p.go:44:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""
+nosprintfhostport p/p.go:46:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""
+nosprintfhostport p/p.go:49:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""
+nosprintfhostport p/p.go:52:6..0: "host:port in url should be constructed with net.JoinHostPort and not directly with fmt.Sprintf" category="" url=""

@@ -1,0 +1,55 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity prealloc
+summary: prealloc for-loops is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [prealloc]
+  settings:
+    prealloc:
+      for-loops: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-forloop/forloop.go --
+package forloop
+
+func Plain(n int) []int {
+	var out []int
+	for i := 0; i < n; i++ {
+		out = append(out, i)
+	}
+	return out
+}
+-- @recorded --
+exit: 1
+x-forloop/forloop.go:4:6: Consider preallocating out with capacity n (prealloc)
+	var out []int
+	    ^
+1 issues:
+* prealloc: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [prealloc]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-forloop/forloop.go:4:6: Consider preallocating out with capacity n (prealloc)
+	var out []int
+	    ^
+1 issues:
+* prealloc: 1

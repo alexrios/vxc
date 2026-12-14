@@ -1,0 +1,8 @@
+Fixtures of asasalint that golangci-lint's testdata lacks: a call the built-in exclusions skip, with a []interface{} argument that the analyzer can see.
+-- builtin/builtin.go --
+package builtin
+
+func Debug(logger interface{ Debug(args ...interface{}) }) {
+	values := []interface{}{1, 2}
+	logger.Debug(values)
+}

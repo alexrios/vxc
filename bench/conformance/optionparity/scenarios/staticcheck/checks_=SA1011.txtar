@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA1011 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1011
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-text/text.go --
+package text
+
+import (
+	"io"
+	"strconv"
+	"strings"
+)
+
+func process(s, t string, b []byte) {
+	_ = strings.Trim(s, "\xff")
+	_ = strings.Replace(s, "", "", 0)
+	_ = strings.TrimLeft(s, "http://")
+	strconv.ParseFloat("", 16)
+	strings.NewReplacer("one")
+	if strings.ToLower(s) == strings.ToLower(t) {
+		print(s)
+	}
+	io.WriteString(nil, string(b))
+}
+-- @recorded --
+exit: 1
+x-text/text.go:10:22: SA1011: argument is not a valid UTF-8 encoded string (staticcheck)
+	_ = strings.Trim(s, "\xff")
+	                    ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-text/text.go:10:22: SA1011: argument is not a valid UTF-8 encoded string (staticcheck)
+	_ = strings.Trim(s, "\xff")
+	                    ^
+x-text/text.go:11:33: SA1018: calling strings.Replace with n == 0 will return no results, did you mean -1? (staticcheck)
+	_ = strings.Replace(s, "", "", 0)
+	                               ^
+x-text/text.go:12:26: SA1024: cutset contains duplicate characters (staticcheck)
+	_ = strings.TrimLeft(s, "http://")
+	                        ^
+x-text/text.go:13:25: SA1030: 'bitSize' argument is invalid, must be either 32 or 64 (staticcheck)
+	strconv.ParseFloat("", 16)
+	                       ^
+x-text/text.go:14:22: SA5012: variadic argument "oldnew" is expected to have even number of elements, but has 1 elements (staticcheck)
+	strings.NewReplacer("one")
+	                    ^
+x-text/text.go:15:5: SA6005: should use strings.EqualFold instead (staticcheck)
+	if strings.ToLower(s) == strings.ToLower(t) {
+	   ^
+x-text/text.go:18:2: SA6006: use io.Writer.Write instead of converting from []byte to string to use io.WriteString (staticcheck)
+	io.WriteString(nil, string(b))
+	^
+7 issues:
+* staticcheck: 7
+-- @defaults --
+exit: 1
+x-text/text.go:10:22: SA1011: argument is not a valid UTF-8 encoded string (staticcheck)
+	_ = strings.Trim(s, "\xff")
+	                    ^
+1 issues:
+* staticcheck: 1

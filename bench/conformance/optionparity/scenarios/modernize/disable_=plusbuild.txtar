@@ -42,3 +42,6 @@ x-plusbuild/plusbuild.go:2:1: plusbuild: +build line is no longer needed (modern
 ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,148 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity ginkgolinter
+summary: ginkgolinter force-assertion-description is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/onsi/ginkgo/v2 v2.0.0
+	github.com/onsi/gomega v1.0.0
+)
+
+replace github.com/onsi/ginkgo/v2 => ./_stubs/ginkgo
+
+replace github.com/onsi/gomega => ./_stubs/gomega
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ginkgolinter]
+  settings:
+    ginkgolinter:
+      force-assertion-description: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stubs/ginkgo/ginkgo.go --
+package ginkgo
+
+func Describe(text string, args ...any) bool   { return true }
+func FDescribe(text string, args ...any) bool  { return true }
+func Context(text string, args ...any) bool    { return true }
+func When(text string, args ...any) bool       { return true }
+func It(text string, args ...any) bool         { return true }
+func FIt(text string, args ...any) bool        { return true }
+func BeforeEach(args ...any) bool              { return true }
+-- _stubs/ginkgo/go.mod --
+module github.com/onsi/ginkgo/v2
+
+go 1.24
+-- _stubs/gomega/go.mod --
+module github.com/onsi/gomega
+
+go 1.24
+-- _stubs/gomega/gomega.go --
+package gomega
+
+import "github.com/onsi/gomega/types"
+
+type OmegaMatcher = types.GomegaMatcher
+
+func Expect(actual interface{}, extra ...interface{}) types.Assertion { return nil }
+func Eventually(actualOrCtx interface{}, args ...interface{}) types.AsyncAssertion {
+	return nil
+}
+func Equal(expected interface{}) types.GomegaMatcher { return nil }
+func BeNil() types.GomegaMatcher                     { return nil }
+func BeTrue() types.GomegaMatcher                    { return nil }
+func BeFalse() types.GomegaMatcher                   { return nil }
+func BeZero() types.GomegaMatcher                    { return nil }
+func BeEmpty() types.GomegaMatcher                   { return nil }
+func HaveLen(count int) types.GomegaMatcher          { return nil }
+func HaveOccurred() types.GomegaMatcher              { return nil }
+func Succeed() types.GomegaMatcher                   { return nil }
+func BeNumerically(comparator string, compareTo ...interface{}) types.GomegaMatcher {
+	return nil
+}
+func Not(matcher types.GomegaMatcher) types.GomegaMatcher { return nil }
+-- _stubs/gomega/types/types.go --
+package types
+
+type GomegaMatcher interface {
+	Match(actual interface{}) (success bool, err error)
+	FailureMessage(actual interface{}) (message string)
+	NegatedFailureMessage(actual interface{}) (message string)
+}
+
+type Assertion interface {
+	Should(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ShouldNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	To(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ToNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	NotTo(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	WithOffset(offset int) Assertion
+	Error() Assertion
+}
+
+type AsyncAssertion interface {
+	Should(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	ShouldNot(matcher GomegaMatcher, optionalDescription ...interface{}) bool
+	WithOffset(offset int) AsyncAssertion
+	WithTimeout(interval any) AsyncAssertion
+	WithPolling(interval any) AsyncAssertion
+	Within(timeout any) AsyncAssertion
+	ProbeEvery(interval any) AsyncAssertion
+	Error() AsyncAssertion
+}
+-- x-clean/c.go --
+package clean
+-- x-clean/c_test.go --
+package clean
+
+import (
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+)
+
+var _ = Describe("clean", func() {
+	It("fine", func() {
+		s := []int{1}
+		Expect(s).To(HaveLen(1))
+		Expect(s).ToNot(BeEmpty())
+	})
+})
+-- @recorded --
+exit: 1
+x-clean/c_test.go:11:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).To(HaveLen(1))
+		^
+x-clean/c_test.go:12:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).ToNot(BeEmpty())
+		^
+2 issues:
+* ginkgolinter: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ginkgolinter]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-clean/c_test.go:11:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).To(HaveLen(1))
+		^
+x-clean/c_test.go:12:3: ginkgo-linter: missing assertion description (ginkgolinter)
+		Expect(s).ToNot(BeEmpty())
+		^
+2 issues:
+* ginkgolinter: 2

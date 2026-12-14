@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typesinternal/assignedaddress.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typesinternal/assignedaddress.go; DO NOT EDIT.
 
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -48,15 +48,8 @@ outer:
 			}
 		case edge.IndexExpr_X, edge.SliceExpr_X:
 
-			t := info.TypeOf(cur.Node().(ast.Expr))
-			if t == nil || t == types.Typ[types.Invalid] {
-				return true
-			}
-			if !is[*types.Array](t.Underlying()) {
+			if !is[*types.Array](info.TypeOf(cur.Node().(ast.Expr)).Underlying()) {
 				return false
-			}
-			if cur.ParentEdgeKind() == edge.SliceExpr_X {
-				return true
 			}
 		default:
 			break outer
@@ -68,10 +61,7 @@ outer:
 		if assign.Tok != token.DEFINE {
 			return true
 		}
-		id, ok := cur.Node().(*ast.Ident)
-		if !ok {
-			return true
-		}
+		id := cur.Node().(*ast.Ident)
 
 		if _, ok := info.Uses[id]; ok {
 			return true

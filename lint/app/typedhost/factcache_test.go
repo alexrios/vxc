@@ -131,7 +131,7 @@ func TestAChangedFlagOrTagMissesTheFactCache(t *testing.T) {
 		t.Fatalf("the same request missed: %+v", again.Stats)
 	}
 	flag := f.request(dir)
-	flag.Names = []string{"printf", "bools"}
+	flag.Names = []string{"printf", "lostcancel"}
 	if o := runFacts(t, flag); o.Stats.Hits != 0 {
 		t.Fatalf("another analyzer set reused %d entries", o.Stats.Hits)
 	}

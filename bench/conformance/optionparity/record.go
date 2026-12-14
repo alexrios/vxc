@@ -23,6 +23,7 @@ import (
 	"golang.org/x/tools/txtar"
 
 	"github.com/versatile-sh/vxc/bench/conformance"
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 // RecordedFile is the archive member holding golangci-lint's result with the settings; the gate strips the members
@@ -60,6 +61,7 @@ type Recorder struct {
 	Workers  int
 	Log      io.Writer
 	Env      []string
+	Now      port.Clock
 
 	mu    sync.Mutex
 	cache map[string]Result
@@ -127,7 +129,8 @@ func (r *Recorder) Record(ctx context.Context, inv Inventory, names []string) (C
 		cov[name] = got
 		uncovered = append(uncovered, miss...)
 	}
-	return cov, uncovered, nil
+	miss, err := r.recordDefaults(ctx, inv, names)
+	return cov, append(uncovered, miss...), err
 }
 
 type outcome struct {
@@ -244,7 +247,7 @@ func (t Table) isDefault(p Point) bool {
 func (r *Recorder) point(ctx context.Context, l Linter, t Table, fx fixture, pkgs []string, p Point) (outcome, error) {
 	probes := t.Probes(p, pkgs)
 	all := fx.names()
-	extra := t.extra(p.Path)
+	extra := t.extra(p)
 	ambiguous, weak := false, false
 	for _, pr := range probes {
 		base, err := r.loose(ctx, l, extra, pr.Base, fx, all)
@@ -325,7 +328,9 @@ func byUnit(o Result) map[string][]string {
 	for _, l := range o.Lines() {
 		if m := issueHead.FindStringSubmatch(l); m != nil {
 			unit, _, _ = strings.Cut(m[1], "/")
-		} else if summaryLine.MatchString(l) {
+		} else if m := fileHead.FindStringSubmatch(l); m != nil {
+			unit, _, _ = strings.Cut(m[1], "/")
+		} else if summaryLine.MatchString(l) || strings.TrimSpace(l) == "</file>" {
 			unit = ""
 			continue
 		}
@@ -339,6 +344,8 @@ func byUnit(o Result) map[string][]string {
 	}
 	return out
 }
+
+var fileHead = regexp.MustCompile(`^\s*<file name="([^"]+)">`)
 
 var summaryLine = regexp.MustCompile(`^(\d+ issues?:|\* \S+: \d+)$`)
 
@@ -510,7 +517,12 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 		return Result{}, err
 	}
 	env := append(conformance.Env(base, &conformance.Scenario{}), "GOLANGCI_LINT_CACHE="+filepath.Join(dir, "cache"))
-	run := exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--max-issues-per-linter=0", "--max-same-issues=0", "--output.text.path=stdout", "./...")
+	var run *exec.Cmd
+	if formatsSet(fs) {
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "./...")
+	} else {
+		run = exec.CommandContext(ctx, "golangci-lint", "run", "--allow-parallel-runners", "-c", ".golangci.yml", "--output.text.path=stdout", "./...")
+	}
 	run.Dir, run.Env, run.WaitDelay = work, env, time.Second
 	o, err := peer(ctx, run)
 	if err != nil || !format || o.Class() == conformance.Errored {
@@ -530,6 +542,11 @@ func Golangci(ctx context.Context, base []string, fs []txtar.File, format bool) 
 	return o, err
 }
 
+func formatsSet(fs []txtar.File) bool {
+	i := slices.IndexFunc(fs, func(f txtar.File) bool { return f.Name == ".golangci.yml" })
+	return i >= 0 && bytes.Contains(fs[i].Data, []byte("\noutput:\n"))
+}
+
 func peer(ctx context.Context, cmd *exec.Cmd) (Result, error) {
 	o, err := capture(cmd)
 	switch {
@@ -541,13 +558,24 @@ func peer(ctx context.Context, cmd *exec.Cmd) (Result, error) {
 	return o, nil
 }
 
+func placeholder(out, work string) string {
+	out = strings.ReplaceAll(out, work, "<dir>")
+	if real, err := filepath.EvalSymlinks(work); err == nil && real != work {
+		out = strings.ReplaceAll(out, real, "<dir>")
+	}
+	return out
+}
+
 var logStamp = regexp.MustCompile(`(?m)^\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} `)
 
 func capture(cmd *exec.Cmd) (Result, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
-	o := Result{Stdout: stdout.String(), Stderr: logStamp.ReplaceAllString(stderr.String(), "0000/00/00 00:00:00 ")}
+	o := Result{
+		Stdout: placeholder(stdout.String(), cmd.Dir),
+		Stderr: placeholder(logStamp.ReplaceAllString(stderr.String(), "0000/00/00 00:00:00 "), cmd.Dir),
+	}
 	var ee *exec.ExitError
 	switch {
 	case errors.As(err, &ee) && ee.ExitCode() < 0:
@@ -723,6 +751,12 @@ func (r *Recorder) fixture(name string, t Table) (fixture, error) {
 // Refresh reruns golangci-lint on every recording (of only, when set) and, once every run succeeds unchanged but for
 // stderr with no new error line, replaces each file whole with the new stderr; otherwise it writes nothing.
 func (r *Recorder) Refresh(ctx context.Context, inv Inventory, only []string) error {
+	return r.rewrite(inv, only, func(l Linter, path string) ([]byte, error) {
+		return r.refresh(ctx, l, path)
+	})
+}
+
+func (r *Recorder) rewrite(inv Inventory, only []string, update func(Linter, string) ([]byte, error)) error {
 	root := filepath.Join(r.Dir, "scenarios")
 	var paths []string
 	var linters []Linter
@@ -755,7 +789,7 @@ func (r *Recorder) Refresh(ctx context.Context, inv Inventory, only []string) er
 		go func() {
 			defer wg.Done()
 			defer func() { <-sem }()
-			staged[i], errs[i] = r.refresh(ctx, linters[i], path)
+			staged[i], errs[i] = update(linters[i], path)
 		}()
 	}
 	wg.Wait()
@@ -815,8 +849,11 @@ func (r *Recorder) refresh(ctx context.Context, l Linter, path string) ([]byte, 
 	for _, side := range []struct {
 		name   string
 		config []byte
-	}{{RecordedFile, nil}, {BaseFile, base}} {
+	}{{RecordedFile, nil}, {BaseFile, base}, {DefaultsFile, nil}} {
 		want, found, err := decode(side.name, a.Files)
+		if !found && side.name == DefaultsFile {
+			continue
+		}
 		if err != nil || !found {
 			return nil, fmt.Errorf("%s: no %s member or a malformed one: %w", path, side.name, err)
 		}
@@ -828,7 +865,12 @@ func (r *Recorder) refresh(ctx context.Context, l Linter, path string) ([]byte, 
 			}
 			fs[i].Data = side.config
 		}
-		got, err := Golangci(ctx, r.Env, fs, l.Section == "formatters")
+		var got Result
+		if side.name == DefaultsFile {
+			got, err = r.defaults(ctx, l, a.Files)
+		} else {
+			got, err = Golangci(ctx, r.Env, fs, l.Section == "formatters")
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %s: %w", path, side.name, err)
 		}

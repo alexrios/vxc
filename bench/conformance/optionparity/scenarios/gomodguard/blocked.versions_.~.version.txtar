@@ -1,0 +1,111 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gomodguard
+summary: gomodguard blocked.versions[].*.version is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/gofrs/uuid v1.0.0
+	github.com/mitchellh/go-homedir v1.1.0
+	github.com/uudashr/go-module v1.0.0
+	golang.org/x/text v0.3.0
+)
+
+replace (
+	github.com/gofrs/uuid => ./_stub/uuid
+	github.com/mitchellh/go-homedir => ./_stub/homedir
+	github.com/uudashr/go-module => ./_stub/gomodule
+	golang.org/x/text => ./_stub/text
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomodguard]
+  settings:
+    gomodguard:
+      blocked:
+          versions:
+              - github.com/mitchellh/go-homedir:
+                  version: <=1.1.0
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/uuid/go.mod --
+module github.com/gofrs/uuid
+
+go 1.24
+-- _stub/uuid/stub.go --
+package uuid
+-- _stub/homedir/go.mod --
+module github.com/mitchellh/go-homedir
+
+go 1.24
+-- _stub/homedir/stub.go --
+package homedir
+-- _stub/gomodule/go.mod --
+module github.com/uudashr/go-module
+
+go 1.24
+-- _stub/gomodule/stub.go --
+package gomodule
+-- _stub/text/go.mod --
+module golang.org/x/text
+
+go 1.24
+-- _stub/text/stub.go --
+package text
+-- x-app/main.go --
+package main
+
+import (
+	_ "github.com/gofrs/uuid"
+	_ "github.com/mitchellh/go-homedir"
+	_ "github.com/uudashr/go-module"
+	_ "golang.org/x/text"
+)
+
+func main() {}
+-- @recorded --
+exit: 1
+x-app/main.go:5:2: import of package `github.com/mitchellh/go-homedir` is blocked because the module is in the blocked modules list. version `v1.1.0` is blocked because it does not meet the version constraint `<=1.1.0`. (gomodguard)
+	_ "github.com/mitchellh/go-homedir"
+	^
+1 issues:
+* gomodguard: 1
+-- @recorded/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomodguard]
+  settings:
+    gomodguard:
+      blocked:
+          versions:
+              - github.com/mitchellh/go-homedir: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @base/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"
+-- @defaults --
+exit: 1
+x-app/main.go:5:2: import of package `github.com/mitchellh/go-homedir` is blocked because the module is in the blocked modules list. version `v1.1.0` is blocked because it does not meet the version constraint `<=1.1.0`. (gomodguard)
+	_ "github.com/mitchellh/go-homedir"
+	^
+1 issues:
+* gomodguard: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n"

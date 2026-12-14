@@ -74,3 +74,16 @@ x-modes/modes.go:6:2: import 'log' is not allowed from list 'main': nope (depgua
 	^
 1 issues:
 * depguard: 1
+-- @defaults --
+exit: 1
+x-modes/modes.go:4:2: import 'compress/gzip' is not allowed from list 'main' (depguard)
+	"compress/gzip"
+	^
+x-modes/modes.go:5:2: import 'fmt' is not allowed from list 'main' (depguard)
+	"fmt"
+	^
+x-modes/modes.go:6:2: import 'log' is not allowed from list 'main': nope (depguard)
+	"log"
+	^
+3 issues:
+* depguard: 3

@@ -20,6 +20,7 @@ var FmtPeers = map[string][]string{
 	"goimports":          {"-no-config", "-enable", "goimports"},
 	"goimports-embedded": {"-no-config", "-enable", "goimports"},
 	"golines":            {"-config", ".conform-golines.yml"},
+	"swaggo":             {"-config", ".conform-swaggo.yml"},
 	"golangci-fmt":       {},
 }
 
@@ -27,6 +28,8 @@ const (
 	onlyGolines       = "enable: [golines]\n"
 	golangciGoimports = "version: \"2\"\nformatters:\n  enable: [goimports]\n"
 	golangciLines     = "version: \"2\"\nformatters:\n  enable: [golines]\n"
+	onlySwaggo        = "enable: [swaggo]\n"
+	golangciSwaggo    = "version: \"2\"\nformatters:\n  enable: [swaggo]\n"
 )
 
 func goFiles(s *Scenario) []string {
@@ -43,6 +46,22 @@ type filter func(file string) (ran, error)
 
 func formatted(ctx context.Context, dir string, env []string, s *Scenario, name string, args ...string) (Observation, map[string][]byte, error) {
 	return formattedWith(s, func(f string) (ran, error) { return command(ctx, dir, env, name, append(args, f)...) })
+}
+
+func formatInPlace(ctx context.Context, dir string, env []string, bin string, args ...string) filter {
+	return func(f string) (ran, error) {
+		r, err := command(ctx, dir, env, bin, append(args, f)...)
+		if err != nil || r.exit != 0 {
+			return r, err
+		}
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			return r, err
+		}
+		defer root.Close()
+		r.stdout, err = root.ReadFile(f)
+		return r, err
+	}
 }
 
 func formattedWith(s *Scenario, run filter) (Observation, map[string][]byte, error) {
@@ -99,9 +118,13 @@ func Vxfmt(base []string, bin string) Side {
 			if err := os.WriteFile(filepath.Join(dir, ".conform-golines.yml"), []byte(onlyGolines), 0o600); err != nil {
 				return Observation{}, err
 			}
+			if err := os.WriteFile(filepath.Join(dir, ".conform-swaggo.yml"), []byte(onlySwaggo), 0o600); err != nil {
+				return Observation{}, err
+			}
 			env := append(Env(base, s), "VXFMT_CACHE="+filepath.Join(dir, ".conform-cache"), "XDG_CACHE_HOME="+filepath.Join(dir, ".conform-cache"))
-			args = append([]string{"-no-cache"}, args...)
-			o, outs, err := formatted(ctx, dir, env, s, bin, args...)
+			args = append([]string{"-no-cache", "-w"}, args...)
+			run := formatInPlace(ctx, dir, env, bin, args...)
+			o, outs, err := formattedWith(s, run)
 			if err != nil {
 				return o, err
 			}
@@ -109,10 +132,7 @@ func Vxfmt(base []string, bin string) Side {
 				if slices.Contains(s.Tags, unstablePeer) {
 					continue
 				}
-				if err := os.WriteFile(filepath.Join(dir, f), out, 0o600); err != nil {
-					return o, err
-				}
-				r, err := command(ctx, dir, env, bin, append(args, f)...)
+				r, err := run(f)
 				if err != nil {
 					return o, err
 				}
@@ -147,20 +167,8 @@ func GolangciFmt(base []string, peer, config string, version func(ctx context.Co
 			if err := os.WriteFile(cfg, []byte(config), 0o600); err != nil {
 				return Observation{}, err
 			}
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
-			o, _, err := formattedWith(s, func(f string) (ran, error) {
-				r, err := command(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg, f)
-				if err != nil || r.exit != 0 {
-					return r, err
-				}
-				root, err := os.OpenRoot(dir)
-				if err != nil {
-					return r, err
-				}
-				defer root.Close()
-				r.stdout, err = root.ReadFile(f)
-				return r, err
-			})
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(dir, s))
+			o, _, err := formattedWith(s, formatInPlace(ctx, dir, env, "golangci-lint", "fmt", "-c", cfg))
 			return o, err
 		},
 	}
@@ -173,20 +181,8 @@ func GolangciFmtFolder(base []string, peer string, version func(ctx context.Cont
 		Name:    peer,
 		Version: version,
 		Run: func(ctx context.Context, dir string, s *Scenario) (Observation, error) {
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
-			o, _, err := formattedWith(s, func(f string) (ran, error) {
-				r, err := command(ctx, dir, env, "golangci-lint", "fmt", f)
-				if err != nil || r.exit != 0 {
-					return r, err
-				}
-				root, err := os.OpenRoot(dir)
-				if err != nil {
-					return r, err
-				}
-				defer root.Close()
-				r.stdout, err = root.ReadFile(f)
-				return r, err
-			})
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(dir, s))
+			o, _, err := formattedWith(s, formatInPlace(ctx, dir, env, "golangci-lint", "fmt"))
 			return o, err
 		},
 	}

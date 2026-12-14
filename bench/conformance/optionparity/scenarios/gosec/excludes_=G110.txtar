@@ -1,0 +1,115 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gosec
+summary: gosec excludes[]=G110 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+      excludes:
+          - G110
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- repo-g110-s000/sample_0_0.go --
+package main
+
+import (
+	"bytes"
+	"compress/zlib"
+	"io"
+	"os"
+)
+
+func main() {
+	buff := []byte{120, 156, 202, 72, 205, 201, 201, 215, 81, 40, 207,
+		47, 202, 73, 225, 2, 4, 0, 0, 255, 255, 33, 231, 4, 147}
+	b := bytes.NewReader(buff)
+
+	r, err := zlib.NewReader(b)
+	if err != nil {
+		panic(err)
+	}
+	_, err = io.Copy(os.Stdout, r) //@ diag("G110: Potential DoS vulnerability via decompression bomb")
+	if err != nil {
+		panic(err)
+	}
+
+	r.Close() //@ diag("G104: Errors unhandled")
+}
+-- @recorded --
+exit: 1
+repo-g110-s000/sample_0_0.go:24:2: G104: Errors unhandled (gosec)
+	r.Close() //@ diag("G104: Errors unhandled")
+	^
+1 issues:
+* gosec: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-g110-s000/sample_0_0.go:19:11: G110: Potential DoS vulnerability via decompression bomb (gosec)
+	_, err = io.Copy(os.Stdout, r) //@ diag("G110: Potential DoS vulnerability via decompression bomb")
+	         ^
+repo-g110-s000/sample_0_0.go:24:2: G104: Errors unhandled (gosec)
+	r.Close() //@ diag("G104: Errors unhandled")
+	^
+2 issues:
+* gosec: 2
+-- @defaults --
+exit: 1
+repo-g110-s000/sample_0_0.go:24:2: G104: Errors unhandled (gosec)
+	r.Close() //@ diag("G104: Errors unhandled")
+	^
+1 issues:
+* gosec: 1

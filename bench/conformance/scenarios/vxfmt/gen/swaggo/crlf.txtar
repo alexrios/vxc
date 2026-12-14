@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: carriage returns in the comment block
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// Get godoc
+// @Summary   Get
+// @Param   id   path  int  true  "x"
+func Get() {}

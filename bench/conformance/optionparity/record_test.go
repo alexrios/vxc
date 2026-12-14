@@ -9,16 +9,18 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/versatile-sh/vxc/bench/conformance"
 )
 
 var (
-	record  = flag.Bool("record", false, "run golangci-lint on each probed linter's fixtures and rewrite scenarios/ and coverage.json")
-	only    = flag.String("linters", "", "comma-separated linters to record (default: every linter of Probes)")
-	seed    = flag.Bool("seed-allowlist", false, "with -record, rewrite allowlist.txt with every point left uncovered")
-	workers = flag.Int("workers", 4, "probes run in parallel by -record")
-	refresh = flag.Bool("refresh", false, "run golangci-lint again on every recording (of -linters, when set) and rewrite them with what it prints now on standard error; nothing is written when a run fails, crashes, times out or prints another exit code, output, rewritten file or a new error line")
+	defaultsOnly = flag.Bool("record-defaults", false, "record only @defaults for existing scenarios, optionally selected with -linters")
+	record       = flag.Bool("record", false, "run golangci-lint on each probed linter's fixtures and rewrite scenarios/ and coverage.json")
+	only         = flag.String("linters", "", "comma-separated linters to record (default: every linter of Probes)")
+	seed         = flag.Bool("seed-allowlist", false, "with -record, rewrite allowlist.txt with every point left uncovered")
+	workers      = flag.Int("workers", 4, "probes run in parallel by -record")
+	refresh      = flag.Bool("refresh", false, "run golangci-lint again on every recording (of -linters, when set) and rewrite them with what it prints now on standard error; nothing is written when a run fails, crashes, times out or prints another exit code, output, rewritten file or a new error line")
 )
 
 const allowlistHeader = `# Points of inventory.json that no scenario covers yet, one per line: linter, point, reason.
@@ -38,7 +40,7 @@ func TestRefresh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec := &Recorder{Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ()}
+	rec := &Recorder{Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ(), Now: time.Now}
 	var names []string
 	if *only != "" {
 		names = strings.Split(*only, ",")
@@ -49,7 +51,7 @@ func TestRefresh(t *testing.T) {
 }
 
 func TestRecord(t *testing.T) {
-	if !*record {
+	if !*record && !*defaultsOnly {
 		probedAreRecorded(t)
 		return
 	}
@@ -61,11 +63,28 @@ func TestRecord(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	names := slices.Sorted(maps.Keys(Probes))
+	var names []string
 	if *only != "" {
 		names = strings.Split(*only, ",")
+		for _, name := range names {
+			if _, ok := inv.Find(name); !ok {
+				t.Fatalf("%s is not in the inventory", name)
+			}
+		}
+	} else if !*defaultsOnly {
+		names = slices.Sorted(maps.Keys(Probes))
 	}
-	rec := &Recorder{Root: filepath.Join("..", "..", ".."), ModCache: modCache(t), Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ()}
+	rec := &Recorder{Root: filepath.Join("..", "..", ".."), ModCache: modCache(t), Dir: ".", Workers: *workers, Log: testWriter{t}, Env: os.Environ(), Now: time.Now}
+	if *defaultsOnly {
+		miss, err := rec.recordDefaults(ctx, inv, names)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, u := range miss {
+			t.Errorf("%s %s %s", u.Linter, u.Point, u.Reason)
+		}
+		return
+	}
 	got, uncovered, err := rec.Record(ctx, inv, names)
 	if err != nil {
 		t.Fatal(err)

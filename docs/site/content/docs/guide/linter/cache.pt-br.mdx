@@ -50,7 +50,7 @@ Assim, editar um arquivo analisa aquele arquivo de novo; um override de um glob 
 
 `-no-cache` e `cache: false` não leem nem escrevem `typed/`. As entradas têm como chave o conteúdo dos arquivos, a versão do Go, `GOOS`, `GOARCH`, `CGO_ENABLED`, `GOFLAGS`, as build tags, os analisadores e o build do vxlint, nunca as datas de modificação, então uma entrada obsoleta não pode ser lida; qualquer um deles mudando é um erro de cache. Nada é removido ainda: apague a pasta, ou rode `vxlint cache clean`, para liberar o espaço (cerca de 90 MB para o prometheus com os seis analisadores do `govet`).
 
-{/* i18n-section:9a9e8c8c1ad2 */}
+{/* i18n-section:021a92ddb959 */}
 
 ## Onde o motor tipado roda [#where-the-typed-engine-runs]
 
@@ -78,7 +78,7 @@ O executável do motor tipado que `subprocess` e `daemon` iniciam também é con
 
 `-loader kit` (o padrão) lista pacotes com o carregador próprio do vxc e recorre ao `go list` para o modo GOPATH, os padrões `all`, `std` e `cmd` e qualquer pacote que falhe ao carregar; `-loader go-list` sempre roda `go list`.
 
-`-typed-off` desliga otimizações do motor para medição (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `printf-scan`, `scoped-facts`, `shared-imports`, `export-data`, `list-cache`, `memory-budget`, `native`, `vendor-deps`); os achados não mudam. Todas as alavancas: [referência da CLI](/docs/guide/linter/cli).
+`-typed-off` desliga otimizações do motor para medição (`signature-deps`, `cutoff`, `prefilter`, `critical-path`, `printf-scan`, `scoped-facts`, `shared-imports`, `export-data`, `list-cache`, `memory-budget`, `vendor-deps`); os achados não mudam. Todas as alavancas: [referência da CLI](/docs/guide/linter/cli).
 
 {/* i18n-section:ff05db229217 */}
 

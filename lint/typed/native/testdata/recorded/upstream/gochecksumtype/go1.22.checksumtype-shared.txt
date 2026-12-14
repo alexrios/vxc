@@ -1,0 +1,1 @@
+gochecksumtype subtype_in_switch/main.go:33:2..0: "exhaustiveness check failed for sum type \"T1\" (from subtype_in_switch/main.go:4:6): missing cases for B, C" category="" url=""

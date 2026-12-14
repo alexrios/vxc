@@ -136,3 +136,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-label/label.go:64:1: unnecessary whitespace (leading-whitespace) (wsl_v5)
+
+^
+1 issues:
+* wsl_v5: 1

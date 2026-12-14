@@ -1,0 +1,91 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity errorlint
+summary: errorlint allowed-errors-wildcard[].fun is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errorlint]
+  settings:
+    errorlint:
+      allowed-errors-wildcard:
+          - err: example.com/m/x-errlint/pkg.Err
+            fun: example.com/m/x-errlint/pkg.Magic
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-errlint/pkg/pkg.go --
+package pkg
+
+import "errors"
+
+var (
+	ErrMagic = errors.New("magic")
+	ErrOther = errors.New("other")
+)
+
+func Magic() error { return ErrMagic }
+
+func Other() error { return ErrMagic }
+-- x-errlint/use/use.go --
+package use
+
+import (
+	"fmt"
+
+	"example.com/m/x-errlint/pkg"
+)
+
+func Compare() bool {
+	err := pkg.Magic()
+	return err == pkg.ErrMagic
+}
+
+func CompareOtherError() bool {
+	err := pkg.Magic()
+	return err == pkg.ErrOther
+}
+
+func CompareOtherFunction() bool {
+	err := pkg.Other()
+	return err == pkg.ErrMagic
+}
+
+func Join(a, b error) error {
+	return fmt.Errorf("%w and %w", a, b)
+}
+-- @recorded --
+exit: 1
+x-errlint/use/use.go:21:9: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	return err == pkg.ErrMagic
+	       ^
+1 issues:
+* errorlint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errorlint]
+  settings:
+    errorlint:
+      allowed-errors-wildcard:
+          - err: example.com/m/x-errlint/pkg.Err
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-errlint/use/use.go:21:9: comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error (errorlint)
+	return err == pkg.ErrMagic
+	       ^
+1 issues:
+* errorlint: 1

@@ -211,6 +211,7 @@ func newIssue(analyzerID string, desc string, fileSet *token.FileSet,
 
 	return &issue.Issue{
 		RuleID:     analyzerID,
+		Pos:        pos,
 		File:       file.Name(),
 		Line:       strconv.Itoa(line),
 		Col:        strconv.Itoa(col),

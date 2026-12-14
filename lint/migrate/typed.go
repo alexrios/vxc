@@ -1,9 +1,14 @@
 package migrate
 
 import (
+	"fmt"
+	"io/fs"
 	"maps"
+	"os"
 	"slices"
 	"strings"
+
+	"golang.org/x/mod/modfile"
 
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/lint/typedapi"
@@ -22,12 +27,17 @@ func (p *plan) useTyped(source, linter string, names []string, st Status, note s
 	slices.Sort(p.typed)
 }
 
-func (p *plan) govet(d *doc, s map[string]any, source string) bool {
+func (p *plan) govet(d *doc, s map[string]any, source, goVersion string) bool {
+	settings := d.obj(s, "settings")
+	if goVersion == "" && p.delegateGaps && len(settings) != 0 {
+		goVersion = govetModuleVersion(p.modRoot)
+	}
 	supported := typedapi.Members()["govet"]
 	enable, disable := d.strs(s, "enable"), d.strs(s, "disable")
 	var on []string
 	for _, n := range supported {
 		switch {
+		case n == "loopclosure" && goAtLeast(goVersion, "1.22"):
 		case d.flag(s, "enable-all"):
 			if !slices.Contains(disable, n) {
 				on = append(on, n)
@@ -39,11 +49,21 @@ func (p *plan) govet(d *doc, s map[string]any, source string) bool {
 			on = append(on, n)
 		}
 	}
+	names := slices.Sorted(maps.Keys(settings))
+	for _, name := range names {
+		if !slices.Contains(on, name) {
+			if p.delegateGaps && d.err == nil {
+				d.err = govetConfigError(fmt.Sprintf("settings key %q must be valid analyzer name, valid analyzers: %v", name, on))
+			}
+			return false
+		}
+	}
 	var notes []string
-	if bad := slices.DeleteFunc(slices.Clone(enable), func(n string) bool { return slices.Contains(supported, n) }); len(bad) > 0 {
+	bad := slices.DeleteFunc(slices.Clone(enable), func(n string) bool { return n == "" || slices.Contains(supported, n) })
+	if len(bad) > 0 && !p.delegateGaps {
 		notes = append(notes, "unknown analyzers "+strings.Join(bad, ", "))
 	}
-	notes = append(notes, p.govetSettings(d, d.obj(s, "settings"))...)
+	notes = append(notes, p.govetSettings(d, settings, names)...)
 	st := Migrated
 	if len(notes) > 0 {
 		st = Partial
@@ -51,15 +71,59 @@ func (p *plan) govet(d *doc, s map[string]any, source string) bool {
 	if slices.Equal(on, typedapi.Groups()["govet"]) {
 		on = []string{"govet"}
 	}
-	p.useTyped(source, "govet", on, st, strings.Join(notes, "; "))
-	return len(on) > 0
+	if len(on) == 0 {
+		p.add(source, "govet", "typecheck", st, strings.Join(notes, "; "))
+	} else {
+		p.useTyped(source, "govet", on, st, strings.Join(notes, "; "))
+	}
+	return true
 }
 
-func (p *plan) govetSettings(d *doc, settings map[string]any) []string {
+func govetModuleVersion(root string) string {
+	data, err := fs.ReadFile(os.DirFS(root), "go.mod")
+	if err != nil {
+		return ""
+	}
+	m, err := modfile.ParseLax("go.mod", data, nil)
+	if err != nil {
+		return ""
+	}
+	if m.Toolchain != nil {
+		return m.Toolchain.Name
+	}
+	if m.Go != nil {
+		return m.Go.Version
+	}
+	return ""
+}
+
+func govetConfigError(reason string) error {
+	msg := "failed to pre-run govet: failed to configure analyzers: " + reason
+	warning := logWarning("runner", "Can't run linter goanalysis_metalinter: "+msg)
+	return fmt.Errorf("%s\nlevel=error msg=%q", warning, "Running error: can't run linter goanalysis_metalinter\n"+msg)
+}
+
+func govetFlagError(name string, opts map[string]any) error {
+	valid := typedapi.GovetSettings[name]
+	reason := "analyzer doesn't have settings"
+	for _, key := range slices.Sorted(maps.Keys(opts)) {
+		if len(valid) > 0 && !slices.Contains(valid, key) {
+			reason = fmt.Sprintf("analyzer doesn't have setting %q, valid settings: %v", key, valid)
+			break
+		}
+	}
+	return govetConfigError("failed to configure analyzer " + name + ": " + reason)
+}
+
+func (p *plan) govetSettings(d *doc, settings map[string]any, names []string) []string {
 	var notes []string
-	for _, name := range slices.Sorted(maps.Keys(settings)) {
+	for _, name := range names {
 		opts := d.obj(settings, name)
 		if _, err := typedapi.GovetFlags(name, opts); err != nil {
+			if p.delegateGaps && d.err == nil {
+				d.err = govetFlagError(name, opts)
+				return nil
+			}
 			notes = append(notes, err.Error()+"; the analyzer runs with its defaults")
 			continue
 		}

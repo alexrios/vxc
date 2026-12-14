@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity godox
+summary: godox keywords[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godox]
+  settings:
+    godox:
+      keywords:
+          - FIXME
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-godox/godox.go --
+//golangcitest:args -Egodox
+//golangcitest:config_path testdata/godox.yml
+package testdata
+
+func todoLeftInCode() {
+	// TODO implement me // want `Line contains FIXME/TODO: "TODO implement me`
+	//TODO no space // want `Line contains FIXME/TODO: "TODO no space`
+	// TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	//TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	//TODO(author) 456 // want `Line contains FIXME/TODO: "TODO\(author\) 456`
+	// TODO: qwerty // want `Line contains FIXME/TODO: "TODO: qwerty`
+	// todo 789 // want `Line contains FIXME/TODO: "todo 789`
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godox]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-godox/godox.go:6:3: Line contains TODO/BUG/FIXME: "TODO implement me // want `Line contains..." (godox)
+	// TODO implement me // want `Line contains FIXME/TODO: "TODO implement me`
+	 ^
+up-godox/godox.go:7:3: Line contains TODO/BUG/FIXME: "TODO no space // want `Line contains FIX..." (godox)
+	//TODO no space // want `Line contains FIXME/TODO: "TODO no space`
+	 ^
+up-godox/godox.go:8:3: Line contains TODO/BUG/FIXME: "TODO(author): 123 // want `Line contains..." (godox)
+	// TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	 ^
+up-godox/godox.go:9:3: Line contains TODO/BUG/FIXME: "TODO(author): 123 // want `Line contains..." (godox)
+	//TODO(author): 123 // want `Line contains FIXME/TODO: "TODO\(author\): 123`
+	 ^
+up-godox/godox.go:10:3: Line contains TODO/BUG/FIXME: "TODO(author) 456 // want `Line contains ..." (godox)
+	//TODO(author) 456 // want `Line contains FIXME/TODO: "TODO\(author\) 456`
+	 ^
+up-godox/godox.go:11:3: Line contains TODO/BUG/FIXME: "TODO: qwerty // want `Line contains FIXM..." (godox)
+	// TODO: qwerty // want `Line contains FIXME/TODO: "TODO: qwerty`
+	 ^
+up-godox/godox.go:12:3: Line contains TODO/BUG/FIXME: "todo 789 // want `Line contains FIXME/TO..." (godox)
+	// todo 789 // want `Line contains FIXME/TODO: "todo 789`
+	 ^
+7 issues:
+* godox: 7
+-- @defaults --
+exit: 0
+0 issues.

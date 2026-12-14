@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: an annotated block the formatter already printed stays
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Summary	Get
+// @Router	/x [get]
+func Handler(w http.ResponseWriter, r *http.Request) {}

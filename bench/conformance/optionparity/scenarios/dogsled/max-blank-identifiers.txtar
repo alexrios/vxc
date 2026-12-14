@@ -59,3 +59,16 @@ x-blanks/blanks.go:8:2: declaration has 3 blank identifiers (dogsled)
 	^
 1 issues:
 * dogsled: 1
+-- @defaults --
+exit: 1
+x-blanks/blanks.go:8:2: declaration has 3 blank identifiers (dogsled)
+	_, _, _ = three()
+	^
+x-blanks/blanks.go:9:2: declaration has 2 blank identifiers (dogsled)
+	_, _ = two()
+	^
+x-blanks/blanks.go:10:2: declaration has 2 blank identifiers (dogsled)
+	_, b, _ := three()
+	^
+3 issues:
+* dogsled: 3

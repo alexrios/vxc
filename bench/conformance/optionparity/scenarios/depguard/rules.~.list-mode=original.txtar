@@ -1,0 +1,104 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity depguard
+summary: depguard rules.*.list-mode=original is default
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              allow:
+                  - compress/gzip
+              deny:
+                  - desc: nope
+                    pkg: compress
+              list-mode: original
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-local/local.go --
+package local
+
+import (
+	"compress/gzip"
+	"log"
+
+	"example.com/m/x-local/settings"
+)
+
+func Level() int {
+	if settings.Fast {
+		log.Print("fast compression")
+		return gzip.BestSpeed
+	}
+	return gzip.DefaultCompression
+}
+-- x-local/settings/settings.go --
+package settings
+
+var Fast bool
+-- @recorded --
+exit: 1
+x-local/local.go:4:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+x-local/local.go:5:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+x-local/local.go:7:2: import 'example.com/m/x-local/settings' is not allowed from list 'main' (depguard)
+	"example.com/m/x-local/settings"
+	^
+3 issues:
+* depguard: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+          main:
+              allow:
+                  - compress/gzip
+              deny:
+                  - desc: nope
+                    pkg: compress
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-local/local.go:4:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+x-local/local.go:5:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+x-local/local.go:7:2: import 'example.com/m/x-local/settings' is not allowed from list 'main' (depguard)
+	"example.com/m/x-local/settings"
+	^
+3 issues:
+* depguard: 3
+-- @defaults --
+exit: 1
+x-local/local.go:4:2: import 'compress/gzip' is not allowed from list 'main': nope (depguard)
+	"compress/gzip"
+	^
+x-local/local.go:5:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+x-local/local.go:7:2: import 'example.com/m/x-local/settings' is not allowed from list 'main' (depguard)
+	"example.com/m/x-local/settings"
+	^
+3 issues:
+* depguard: 3

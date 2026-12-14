@@ -1,0 +1,59 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity fatcontext
+summary: fatcontext check-loops is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+  settings:
+    fatcontext:
+      check-loops: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-suggestedfix/fix.go --
+package suggestedfix
+
+import "context"
+
+func _() {
+	ctx := context.Background()
+
+	for i := 0; i < 10; i++ {
+		ctx := context.WithValue(ctx, "key", i)
+		ctx = context.WithValue(ctx, "other", "val")
+	}
+
+	for i := 0; i < 10; i++ {
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		ctx = context.WithValue(ctx, "other", "val")
+	}
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.22-suggestedfix/fix.go:14:3: nested context in loop (fatcontext)
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		^
+1 issues:
+* fatcontext: 1
+-- @defaults --
+exit: 0
+0 issues.

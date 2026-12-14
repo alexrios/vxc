@@ -1,0 +1,230 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity perfsprint
+summary: perfsprint errorf is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [perfsprint]
+  settings:
+    perfsprint:
+      errorf: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-perfsprint_custom/perfsprint_custom.go --
+//golangcitest:args -Eperfsprint
+//golangcitest:config_path testdata/perfsprint_custom.yml
+package testdata
+
+import (
+	"fmt"
+)
+
+func TestPerfsprint2() {
+	var (
+		s   string
+		err error
+		b   bool
+		i   int
+		i64 int64
+		ui  uint
+	)
+
+	fmt.Sprintf("%s", s)   // want "fmt.Sprintf can be replaced with just using the string"
+	fmt.Sprint(s)          // want "fmt.Sprint can be replaced with just using the string"
+	fmt.Sprintf("%s", err) // want "fmt.Sprintf can be replaced with err.Error()"
+	fmt.Sprint(err)        // want "fmt.Sprint can be replaced with err.Error()"
+	fmt.Sprintf("%t", b)   // want "fmt.Sprintf can be replaced with faster strconv.FormatBool"
+	fmt.Sprint(b)          // want "fmt.Sprint can be replaced with faster strconv.FormatBool"
+	fmt.Sprintf("%d", i)   // want "fmt.Sprintf can be replaced with faster strconv.Itoa"
+	fmt.Sprint(i)          // want "fmt.Sprint can be replaced with faster strconv.Itoa"
+	fmt.Sprintf("%d", i64) // want "fmt.Sprintf can be replaced with faster strconv.FormatInt"
+	fmt.Sprint(i64)        // want "fmt.Sprint can be replaced with faster strconv.FormatInt"
+	fmt.Sprintf("%d", ui)
+	fmt.Sprint(ui)
+	fmt.Sprintf("%x", []byte{'a'}) // want "fmt.Sprintf can be replaced with faster hex.EncodeToString"
+	fmt.Errorf("hello")
+	fmt.Sprintf("Hello %s", s) // want "fmt.Sprintf can be replaced with string concatenation"
+
+	fmt.Sprint("test", 42)
+	fmt.Sprint(42, 42)
+	fmt.Sprintf("test")
+	fmt.Sprintf("%v")
+	fmt.Sprintf("%d")
+	fmt.Sprintf("%d", 42, 42)
+	fmt.Sprintf("%#d", 42)
+	fmt.Sprintf("value %d", 42)
+	fmt.Sprintf("val%d", 42)
+	fmt.Sprintf("%s %v", "hello", "world")
+	fmt.Sprintf("%#v", 42)
+	fmt.Sprintf("%T", struct{ string }{})
+	fmt.Sprintf("%%v", 42)
+	fmt.Sprintf("%3d", 42)
+	fmt.Sprintf("% d", 42)
+	fmt.Sprintf("%-10d", 42)
+	fmt.Sprintf("%[2]d %[1]d\n", 11, 22)
+	fmt.Sprintf("%[3]*.[2]*[1]f", 12.0, 2, 6)
+	fmt.Sprintf("%d %d %#[1]x %#x", 16, 17)
+}
+-- @recorded --
+exit: 1
+up-perfsprint_custom/perfsprint_custom.go:19:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%s", s)   // want "fmt.Sprintf can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:20:2: string-format: fmt.Sprint can be replaced with just using the string (perfsprint)
+	fmt.Sprint(s)          // want "fmt.Sprint can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:23:2: bool-format: fmt.Sprintf can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprintf("%t", b)   // want "fmt.Sprintf can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:24:2: bool-format: fmt.Sprint can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprint(b)          // want "fmt.Sprint can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:25:2: integer-format: fmt.Sprintf can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprintf("%d", i)   // want "fmt.Sprintf can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:26:2: integer-format: fmt.Sprint can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprint(i)          // want "fmt.Sprint can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:27:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprintf("%d", i64) // want "fmt.Sprintf can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:28:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprint(i64)        // want "fmt.Sprint can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:29:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprintf("%d", ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:30:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprint(ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:31:2: hex-format: fmt.Sprintf can be replaced with faster hex.EncodeToString (perfsprint)
+	fmt.Sprintf("%x", []byte{'a'}) // want "fmt.Sprintf can be replaced with faster hex.EncodeToString"
+	^
+up-perfsprint_custom/perfsprint_custom.go:33:2: string-format: fmt.Sprintf can be replaced with string concatenation (perfsprint)
+	fmt.Sprintf("Hello %s", s) // want "fmt.Sprintf can be replaced with string concatenation"
+	^
+up-perfsprint_custom/perfsprint_custom.go:37:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("test")
+	^
+up-perfsprint_custom/perfsprint_custom.go:38:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%v")
+	^
+up-perfsprint_custom/perfsprint_custom.go:39:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%d")
+	^
+15 issues:
+* perfsprint: 15
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [perfsprint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-perfsprint_custom/perfsprint_custom.go:19:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%s", s)   // want "fmt.Sprintf can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:20:2: string-format: fmt.Sprint can be replaced with just using the string (perfsprint)
+	fmt.Sprint(s)          // want "fmt.Sprint can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:23:2: bool-format: fmt.Sprintf can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprintf("%t", b)   // want "fmt.Sprintf can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:24:2: bool-format: fmt.Sprint can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprint(b)          // want "fmt.Sprint can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:25:2: integer-format: fmt.Sprintf can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprintf("%d", i)   // want "fmt.Sprintf can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:26:2: integer-format: fmt.Sprint can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprint(i)          // want "fmt.Sprint can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:27:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprintf("%d", i64) // want "fmt.Sprintf can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:28:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprint(i64)        // want "fmt.Sprint can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:29:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprintf("%d", ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:30:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprint(ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:31:2: hex-format: fmt.Sprintf can be replaced with faster hex.EncodeToString (perfsprint)
+	fmt.Sprintf("%x", []byte{'a'}) // want "fmt.Sprintf can be replaced with faster hex.EncodeToString"
+	^
+up-perfsprint_custom/perfsprint_custom.go:32:2: error-format: fmt.Errorf can be replaced with errors.New (perfsprint)
+	fmt.Errorf("hello")
+	^
+up-perfsprint_custom/perfsprint_custom.go:33:2: string-format: fmt.Sprintf can be replaced with string concatenation (perfsprint)
+	fmt.Sprintf("Hello %s", s) // want "fmt.Sprintf can be replaced with string concatenation"
+	^
+up-perfsprint_custom/perfsprint_custom.go:37:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("test")
+	^
+up-perfsprint_custom/perfsprint_custom.go:38:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%v")
+	^
+up-perfsprint_custom/perfsprint_custom.go:39:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%d")
+	^
+16 issues:
+* perfsprint: 16
+-- @defaults --
+exit: 1
+up-perfsprint_custom/perfsprint_custom.go:19:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%s", s)   // want "fmt.Sprintf can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:20:2: string-format: fmt.Sprint can be replaced with just using the string (perfsprint)
+	fmt.Sprint(s)          // want "fmt.Sprint can be replaced with just using the string"
+	^
+up-perfsprint_custom/perfsprint_custom.go:23:2: bool-format: fmt.Sprintf can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprintf("%t", b)   // want "fmt.Sprintf can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:24:2: bool-format: fmt.Sprint can be replaced with faster strconv.FormatBool (perfsprint)
+	fmt.Sprint(b)          // want "fmt.Sprint can be replaced with faster strconv.FormatBool"
+	^
+up-perfsprint_custom/perfsprint_custom.go:25:2: integer-format: fmt.Sprintf can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprintf("%d", i)   // want "fmt.Sprintf can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:26:2: integer-format: fmt.Sprint can be replaced with faster strconv.Itoa (perfsprint)
+	fmt.Sprint(i)          // want "fmt.Sprint can be replaced with faster strconv.Itoa"
+	^
+up-perfsprint_custom/perfsprint_custom.go:27:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprintf("%d", i64) // want "fmt.Sprintf can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:28:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatInt (perfsprint)
+	fmt.Sprint(i64)        // want "fmt.Sprint can be replaced with faster strconv.FormatInt"
+	^
+up-perfsprint_custom/perfsprint_custom.go:29:2: integer-format: fmt.Sprintf can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprintf("%d", ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:30:2: integer-format: fmt.Sprint can be replaced with faster strconv.FormatUint (perfsprint)
+	fmt.Sprint(ui)
+	^
+up-perfsprint_custom/perfsprint_custom.go:31:2: hex-format: fmt.Sprintf can be replaced with faster hex.EncodeToString (perfsprint)
+	fmt.Sprintf("%x", []byte{'a'}) // want "fmt.Sprintf can be replaced with faster hex.EncodeToString"
+	^
+up-perfsprint_custom/perfsprint_custom.go:33:2: string-format: fmt.Sprintf can be replaced with string concatenation (perfsprint)
+	fmt.Sprintf("Hello %s", s) // want "fmt.Sprintf can be replaced with string concatenation"
+	^
+up-perfsprint_custom/perfsprint_custom.go:37:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("test")
+	^
+up-perfsprint_custom/perfsprint_custom.go:38:2: string-format: fmt.Sprintf can be replaced with just using the string (perfsprint)
+	fmt.Sprintf("%v")
+	^
+14 issues:
+* perfsprint: 14
