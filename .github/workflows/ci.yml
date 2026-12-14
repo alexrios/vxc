@@ -136,9 +136,16 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: sampler start
+        run: |
+          date +%s >"$RUNNER_TEMP/t0"
+          nohup tools/ci-sample.sh "$RUNNER_TEMP/sample" >/dev/null 2>&1 &
       - uses: ./.github/actions/setup
         with:
           cache-key: test-${{ matrix.group }}
+      - name: caches after restore
+        run: |
+          { echo "t=$(date +%s)"; du -sm ~/.cache/go-build ~/go/pkg/mod 2>&1; find ~/.cache/go-build -type f | wc -l; } >"$RUNNER_TEMP/sample/cache-restored.txt"
       - run: mise run tools
       - name: module cache the tests read (a download that fails is reported here and fails the test that needs it)
         run: mise exec -- tools/ci-modcache.sh || echo "::warning::tools/ci-modcache.sh could not download every module"
@@ -160,6 +167,17 @@ jobs:
           CI_AFFECTED: ${{ needs.plan.outputs.affected }}
           CI_RACE: ${{ needs.plan.outputs.race }}
           VXTEST_CACHE: ${{ runner.temp }}/vxtest-cache
+      - name: sampler collect
+        if: always()
+        run: |
+          { echo "t=$(date +%s)"; du -sm ~/.cache/go-build ~/go/pkg/mod 2>&1; find ~/.cache/go-build -type f | wc -l; } >"$RUNNER_TEMP/sample/cache-final.txt"
+          cp "$RUNNER_TEMP/t0" "$RUNNER_TEMP/sample/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sample-${{ matrix.group }}
+          path: ${{ runner.temp }}/sample
+          retention-days: 3
       - name: results and run records of this group, for the seed job
         if: success() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.plan.outputs.heavy == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
