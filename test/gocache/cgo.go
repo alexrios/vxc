@@ -85,7 +85,7 @@ func splitFields(s string) []string {
 	return out
 }
 
-func (c *CgoEnv) compilerID(name, language string) (string, error) {
+func (c *CgoEnv) compilerID(ctx context.Context, name, language string) (string, error) {
 	key := name + "." + language
 	c.mu.Lock()
 	if v, ok := c.ids[key]; ok {
@@ -93,15 +93,15 @@ func (c *CgoEnv) compilerID(name, language string) (string, error) {
 		return v.id, v.err
 	}
 	c.mu.Unlock()
-	id, err := gccToolID(c.Environ, name, language)
+	id, err := gccToolID(ctx, c.Environ, name, language)
 	c.mu.Lock()
 	c.ids[key] = ccID{id, err}
 	c.mu.Unlock()
 	return id, err
 }
 
-func gccToolID(environ []string, name, language string) (string, error) {
-	cmd := exec.Command(name, "-###", "-x", language, "-c", "-")
+func gccToolID(ctx context.Context, environ []string, name, language string) (string, error) {
+	cmd := exec.CommandContext(ctx, name, "-###", "-x", language, "-c", "-")
 	cmd.Env = append(slicesClone(environ), "LC_ALL=C")
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -133,7 +133,7 @@ find:
 	return version, nil
 }
 
-func (c *CgoEnv) write(h *actionHash, p *Package) error {
+func (c *CgoEnv) write(ctx context.Context, h *actionHash, p *Package) error {
 	if c == nil {
 		return fmt.Errorf("cgo environment not loaded")
 	}
@@ -147,14 +147,14 @@ func (c *CgoEnv) write(h *actionHash, p *Package) error {
 	ldflags := append(slicesClone(c.LDFLAGS), p.CgoLDFLAGS...)
 	h.printf("cgo %q\n", c.ToolID)
 	h.printf("CC=%q %q %q %q\n", c.CC, cppflags, cflags, ldflags)
-	if id, err := c.compilerID(c.CC[0], "c"); err == nil {
+	if id, err := c.compilerID(ctx, c.CC[0], "c"); err == nil {
 		h.printf("CC ID=%q\n", id)
 	} else {
 		h.printf("CC ID ERROR=%q\n", err)
 	}
 	if len(p.CXXFiles)+len(p.SwigCXXFiles) > 0 {
 		h.printf("CXX=%q %q\n", c.CXX, cxxflags)
-		if id, err := c.compilerID(c.CXX[0], "c++"); err == nil {
+		if id, err := c.compilerID(ctx, c.CXX[0], "c++"); err == nil {
 			h.printf("CXX ID=%q\n", id)
 		} else {
 			h.printf("CXX ID ERROR=%q\n", err)
@@ -162,7 +162,7 @@ func (c *CgoEnv) write(h *actionHash, p *Package) error {
 	}
 	if len(p.FFiles) > 0 {
 		h.printf("FC=%q %q\n", c.FC, fflags)
-		if id, err := c.compilerID(c.FC[0], "f95"); err == nil {
+		if id, err := c.compilerID(ctx, c.FC[0], "f95"); err == nil {
 			h.printf("FC ID=%q\n", id)
 		} else {
 			h.printf("FC ID ERROR=%q\n", err)

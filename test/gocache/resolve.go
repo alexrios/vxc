@@ -1,6 +1,7 @@
 package gocache
 
 import (
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -30,7 +31,7 @@ func (r *Resolver) prehash(pkgs []*Package) {
 }
 
 // Resolve looks every package up bottom-up; a miss makes its dependents miss.
-func (r *Resolver) Resolve(pkgs []*Package) map[string]*Result {
+func (r *Resolver) Resolve(ctx context.Context, pkgs []*Package) map[string]*Result {
 	if r.HashCache != "" {
 		_ = r.files.load(r.HashCache)
 	}
@@ -72,7 +73,7 @@ func (r *Resolver) Resolve(pkgs []*Package) map[string]*Result {
 			}
 			deps = append(deps, dr.BuildID)
 		}
-		r.lookup(p, deps, res)
+		r.lookup(ctx, p, deps, res)
 		return res
 	}
 	for _, p := range pkgs {
@@ -81,8 +82,8 @@ func (r *Resolver) Resolve(pkgs []*Package) map[string]*Result {
 	return out
 }
 
-func (r *Resolver) lookup(p *Package, deps []string, res *Result) {
-	id, trace, err := r.actionID(p, deps)
+func (r *Resolver) lookup(ctx context.Context, p *Package, deps []string, res *Result) {
+	id, trace, err := r.actionID(ctx, p, deps)
 	res.Preimage = trace
 	if err != nil {
 		res.Reason, res.Detail = ReasonUnsupport, err.Error()
@@ -116,8 +117,8 @@ func (r *Resolver) lookup(p *Package, deps []string, res *Result) {
 }
 
 // Store seals a freshly compiled object with its content build ID and writes it to GOCACHE.
-func (r *Resolver) Store(p *Package, deps []string, compiled string) (*Result, error) {
-	id, trace, err := r.actionID(p, deps)
+func (r *Resolver) Store(ctx context.Context, p *Package, deps []string, compiled string) (*Result, error) {
+	id, trace, err := r.actionID(ctx, p, deps)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +174,7 @@ func subkey(parent [hashSize]byte, desc string) [hashSize]byte {
 
 // Lookup resolves one package from the final build IDs of its dependencies, in depPaths order without "C".
 // A miss still carries ActionID, so the caller can compile with -buildid and call Store.
-func (r *Resolver) Lookup(p *Package, depBuildIDs []string) *Result {
+func (r *Resolver) Lookup(ctx context.Context, p *Package, depBuildIDs []string) *Result {
 	res := &Result{}
 	switch {
 	case p.ImportPath == "unsafe":
@@ -183,7 +184,7 @@ func (r *Resolver) Lookup(p *Package, depBuildIDs []string) *Result {
 	case len(depBuildIDs) != len(p.depPaths()):
 		res.Reason, res.Detail = ReasonUnsupport, "dependency build IDs do not match the imports"
 	default:
-		r.lookup(p, depBuildIDs, res)
+		r.lookup(ctx, p, depBuildIDs, res)
 	}
 	return res
 }

@@ -3,6 +3,7 @@
 package gocache
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -104,7 +105,7 @@ func NewResolver(c Cache, env Env, now func() time.Time) *Resolver {
 	return &Resolver{Cache: c, Env: env, files: newFileHasher(now)}
 }
 
-func (r *Resolver) actionID(p *Package, depBuildIDs []string) ([hashSize]byte, []string, error) {
+func (r *Resolver) actionID(ctx context.Context, p *Package, depBuildIDs []string) ([hashSize]byte, []string, error) {
 	if p.CoverMode != "" {
 		return [hashSize]byte{}, nil, errCover
 	}
@@ -136,7 +137,7 @@ func (r *Resolver) actionID(p *Package, depBuildIDs []string) ([hashSize]byte, [
 		h.printf("forcelibrary\n")
 	}
 	if p.usesCgo() {
-		if err := env.Cgo.write(h, p); err != nil {
+		if err := env.Cgo.write(ctx, h, p); err != nil {
 			return [hashSize]byte{}, trace, err
 		}
 	}

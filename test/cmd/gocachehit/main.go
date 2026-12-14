@@ -37,7 +37,7 @@ func main() {
 		check(err)
 		check(pprof.StartCPUProfile(f))
 	}
-	res := r.Resolve(pkgs)
+	res := r.Resolve(ctx, pkgs)
 	if *cpuprofile != "" {
 		pprof.StopCPUProfile()
 	}

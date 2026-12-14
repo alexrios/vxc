@@ -82,7 +82,7 @@ func TestComputedActionIDsEqualTheOnesGoUses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res := gocache.NewResolver(gocache.Cache{Dir: cacheDir, Now: time.Now}, genv, time.Now).Resolve(pkgs)
+	res := gocache.NewResolver(gocache.Cache{Dir: cacheDir, Now: time.Now}, genv, time.Now).Resolve(t.Context(), pkgs)
 
 	hits := 0
 	for _, p := range pkgs {
@@ -140,18 +140,18 @@ func TestStoredObjectIsFoundByGo(t *testing.T) {
 		t.Fatal("fixture/leaf not listed")
 	}
 	r := gocache.NewResolver(gocache.Cache{Dir: cacheDir, Now: time.Now}, genv, time.Now)
-	id := r.Resolve([]*gocache.Package{leaf})[leaf.ID]
+	id := r.Resolve(t.Context(), []*gocache.Package{leaf})[leaf.ID]
 	if id.Hit || id.ActionID == [32]byte{} {
 		t.Fatalf("empty cache: %+v", id)
 	}
 	placeholder := id.ActionString() + "/" + id.ActionString()
 	obj := filepath.Join(t.TempDir(), "leaf.a")
 	run(t, dir, env, "tool", "compile", "-p", "fixture/leaf", "-buildid", placeholder, "-pack", "-complete", "-o", obj, filepath.Join(dir, "leaf", "leaf.go"))
-	stored, err := r.Store(leaf, nil, obj)
+	stored, err := r.Store(t.Context(), leaf, nil, obj)
 	if err != nil {
 		t.Fatal(err)
 	}
-	again := r.Resolve([]*gocache.Package{leaf})[leaf.ID]
+	again := r.Resolve(t.Context(), []*gocache.Package{leaf})[leaf.ID]
 	if !again.Hit || again.BuildID != stored.BuildID {
 		t.Fatalf("stored object not found by the lookup: %+v", again)
 	}
@@ -193,7 +193,7 @@ func TestHashCacheNeverServesAStaleSourceHash(t *testing.T) {
 		r.HashCache = hashes
 		for _, p := range pkgs {
 			if p.ImportPath == "fixture/leaf" {
-				return r.Resolve(pkgs)[p.ID].ActionString()
+				return r.Resolve(t.Context(), pkgs)[p.ID].ActionString()
 			}
 		}
 		t.Fatal("fixture/leaf not listed")
@@ -234,17 +234,17 @@ func TestLookupGivesTheActionIDOfAMissFromItsDependencies(t *testing.T) {
 		}
 	}
 	r := gocache.NewResolver(gocache.Cache{Dir: cacheDir, Now: time.Now}, genv, time.Now)
-	byTree := r.Resolve([]*gocache.Package{leaf})[leaf.ID]
-	one := r.Lookup(leaf, nil)
+	byTree := r.Resolve(t.Context(), []*gocache.Package{leaf})[leaf.ID]
+	one := r.Lookup(t.Context(), leaf, nil)
 	if one.Hit || one.ActionID == [32]byte{} || one.ActionID != byTree.ActionID {
 		t.Fatalf("lookup %+v, resolve %+v", one, byTree)
 	}
 	covered := *leaf
 	covered.CoverMode = "set"
-	if c := r.Lookup(&covered, nil); c.Hit || c.ActionID != [32]byte{} || c.Reason != gocache.ReasonUnsupport {
+	if c := r.Lookup(t.Context(), &covered, nil); c.Hit || c.ActionID != [32]byte{} || c.Reason != gocache.ReasonUnsupport {
 		t.Fatalf("a coverage-instrumented package was resolved: %+v", c)
 	}
-	if bad := r.Lookup(leaf, []string{"x"}); bad.Hit || bad.ActionID != [32]byte{} {
+	if bad := r.Lookup(t.Context(), leaf, []string{"x"}); bad.Hit || bad.ActionID != [32]byte{} {
 		t.Fatalf("mismatched dependency list accepted: %+v", bad)
 	}
 }
