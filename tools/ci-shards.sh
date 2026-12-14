@@ -245,6 +245,11 @@ vxtest_call() {
   return $rc
 }
 
+launch() {
+  while [ "$(jobs -rp | wc -l)" -ge "${CI_JOBS:-1}" ]; do wait -n || rc=1; done
+  vxtest_call "$@" &
+}
+
 run() {
   local its it shard part parts rows dir line flags pkgs names re rc=0 ran=0 d
   local -A whole=() wflags=()
@@ -265,13 +270,14 @@ run() {
       names=$(cd "$dir" && shard_tests "$pkgs" "$part" "$parts" | paste -sd'|')
       [ -n "$names" ] || { echo "ci-shards: $it: no test falls in part $part of $parts" >&2; exit 1; }
       re="^($names)\$"
-      vxtest_call "$dir" "$flags" "$pkgs" "-run $re" || rc=1
+      launch "$dir" "$flags" "$pkgs" "-run $re"
     else
       whole[$dir]="${whole[$dir]-} $(tr '\n' ' ' <<<"$pkgs")"
       wflags[$dir]=$flags
     fi
   done <<<"$its"
-  for d in "${!whole[@]}"; do vxtest_call "$d" "${wflags[$d]}" "${whole[$d]}" "" || rc=1; done
+  for d in "${!whole[@]}"; do launch "$d" "${wflags[$d]}" "${whole[$d]}" ""; done
+  while [ -n "$(jobs -rp)" ]; do wait -n || rc=1; done
   if [ "$ran" = 0 ]; then
     [ "${CI_AFFECTED-all}" = all ] || { echo "ci-shards: $1: the change reaches no package of this group" >&2; exit 0; }
     echo "ci-shards: no package in group $1" >&2
