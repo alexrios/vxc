@@ -473,6 +473,10 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		at[p] = i
 		link = append(link, p)
 	}
+	if o.build != "go" {
+		o.natShare = newNativeShare(link)
+		defer o.natShare.close()
+	}
 	reach := closureSizes(link)
 	slices.SortStableFunc(link, func(a, b *load.Package) int {
 		return cmp.Or(book.Compare(a.ImportPath, b.ImportPath), reach[b]-reach[a])
