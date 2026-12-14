@@ -2,9 +2,7 @@ tool: vxfmt
 peers: gofmt-s
 category: finding
 tags: vxfmt edge
-diverge: gofmt-s=generated-lax
-class: vxfmt=clean gofmt-s=findings
-summary: vxfmt skips a named generated file by default and gofmt formats it
+summary: a generated file named on the command line is formatted, as the standalone tools do
 -- go.mod --
 module example.com/m
 
