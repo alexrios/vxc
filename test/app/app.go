@@ -365,7 +365,7 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 	if c := o.cacheRoot(); c != "" && !filepath.IsAbs(c) {
 		return o, fmt.Errorf("cache directory %q (-cache, VXTEST_CACHE or the config file) is not an absolute path", c)
 	}
-	if err := o.resolveVetEngine(); err != nil {
+	if err := o.resolveVetEngine(ctx, stderr); err != nil {
 		return o, err
 	}
 	if o.cpuset != "" {

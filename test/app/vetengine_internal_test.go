@@ -1,6 +1,8 @@
 package app
 
 import (
+	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -26,10 +28,7 @@ func TestVetEngineFollowsFlagThenEnvThenConfig(t *testing.T) {
 }
 
 func TestVetEngineDefaultsToVxlintWhenItsBinaryIsFound(t *testing.T) {
-	exe := filepath.Join(t.TempDir(), "vxlint")
-	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	exe := fakeVxlint(t, fmt.Sprint(vetProtocol))
 	t.Setenv("VXTEST_VET_ENGINE", "")
 	t.Setenv("VXTEST_VXLINT", exe)
 	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, io.Discard)
@@ -71,3 +70,56 @@ func TestVetOffNeedsNoVxlintWorker(t *testing.T) {
 		t.Fatalf("want the missing-binary error, got %v", err)
 	}
 }
+
+func fakeVxlint(t *testing.T, protocol string) string {
+	t.Helper()
+	exe := filepath.Join(t.TempDir(), "vxlint")
+	script := "#!/bin/sh\ncase \"$1\" in\n-vet-protocol) " + protocol + " ;;\n--version) echo 'vxlint v0.0.1' ;;\nesac\n"
+	if protocol != "" {
+		script = strings.Replace(script, ") "+protocol+" ;;", ") echo "+protocol+" ;;", 1)
+	}
+	if err := os.WriteFile(exe, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	return exe
+}
+
+func TestAutoFallsBackToGoWithOneWarningWhenTheVxlintOnPathIsOld(t *testing.T) {
+	for _, protocol := range []string{"", "0", fmt.Sprint(vetProtocol + 1)} {
+		exe := fakeVxlint(t, protocol)
+		t.Setenv("VXTEST_VET_ENGINE", "")
+		t.Setenv("VXTEST_VXLINT", "")
+		t.Setenv("PATH", filepath.Dir(exe))
+		var warn bytes.Buffer
+		o, err := parse(t.Context(), suite(t, map[string]string{}), nil, &warn)
+		if err != nil || o.vetEngine != "go" || o.vxlintExe != "" {
+			t.Fatalf("protocol %q: %q %q %v", protocol, o.vetEngine, o.vxlintExe, err)
+		}
+		if got := warn.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "vxlint v0.0.1") || !strings.Contains(got, "vxtest ") || !strings.Contains(got, "go vet engine runs instead") {
+			t.Fatalf("protocol %q: want one warning naming both versions, got %q", protocol, got)
+		}
+	}
+}
+
+func TestAutoUsesTheVxlintOnPathWhenItsProtocolMatches(t *testing.T) {
+	exe := fakeVxlint(t, fmt.Sprint(vetProtocol))
+	t.Setenv("VXTEST_VET_ENGINE", "")
+	t.Setenv("VXTEST_VXLINT", "")
+	t.Setenv("PATH", filepath.Dir(exe))
+	var warn bytes.Buffer
+	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, &warn)
+	if err != nil || o.vetEngine != "vxlint" || o.vxlintExe != exe || warn.Len() != 0 {
+		t.Fatalf("%q %q %v %q", o.vetEngine, o.vxlintExe, err, warn.String())
+	}
+}
+
+func TestAnExplicitVxlintEngineWithAnOldBinaryIsAnError(t *testing.T) {
+	exe := fakeVxlint(t, "")
+	t.Setenv("VXTEST_VET_ENGINE", "vxlint")
+	t.Setenv("VXTEST_VXLINT", exe)
+	if _, err := parse(t.Context(), suite(t, map[string]string{}), nil, io.Discard); err == nil || !strings.Contains(err.Error(), "is not the vxlint of this vxtest") {
+		t.Fatalf("an explicit vxlint with an old binary must be an error: %v", err)
+	}
+}
+
+const VetProtocolForTests = vetProtocol
