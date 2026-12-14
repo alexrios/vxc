@@ -70,11 +70,13 @@ func TestKeptTestBinariesLiveInTheGoBuildCacheAndASecondFreshResultCacheLinksNot
 
 func TestAVetErrorFailsLikeGoTestOnEveryRunAndKeepsNoBinary(t *testing.T) {
 	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
 		aVetErrorFailsLikeGoTestOnEveryRunAndKeepsNoBinary(t)
 	})
 }
 
 func aVetErrorFailsLikeGoTestOnEveryRunAndKeepsNoBinary(t *testing.T) {
+	t.Helper()
 	dir := coverRepo(t, map[string]string{
 		"go.mod":      "module example.com/m\n\ngo 1.24\n",
 		"a/a.go":      "package a\n\nfunc A() int { return 1 }\n",
@@ -115,11 +117,13 @@ func vetLines(s string) string {
 
 func TestAnExternalTestPackageVetFailureIsPrintedBesideThePackagesOwn(t *testing.T) {
 	eachVetEngine(t, func(t *testing.T, _ string) {
+		t.Helper()
 		anExternalTestPackageVetFailureIsPrintedBesideThePackagesOwn(t)
 	})
 }
 
 func anExternalTestPackageVetFailureIsPrintedBesideThePackagesOwn(t *testing.T) {
+	t.Helper()
 	dir := coverRepo(t, map[string]string{
 		"go.mod":        "module example.com/m\n\ngo 1.24\n",
 		"a/a.go":        "package a\n\nfunc A(x int) bool { return x == 1 || x == 1 }\n",

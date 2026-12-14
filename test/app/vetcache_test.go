@@ -9,11 +9,13 @@ import (
 
 func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) {
 	eachVetEngine(t, func(t *testing.T, engine string) {
+		t.Helper()
 		vetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t, engine)
 	})
 }
 
 func vetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T, engine string) {
+	t.Helper()
 	env(t)
 	t.Setenv("VXTEST_VET_CACHE", "")
 	t.Setenv("VXTEST_OBJECT_CACHE", "")

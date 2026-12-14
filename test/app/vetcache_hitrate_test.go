@@ -51,11 +51,13 @@ func chain(a string) map[string]string {
 
 func TestABodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t *testing.T) {
 	eachVetEngine(t, func(t *testing.T, engine string) {
+		t.Helper()
 		aBodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t, engine)
 	})
 }
 
 func aBodyOnlyChangeOfADependencyKeepsTheVetFactsAndObjectsOfItsDependents(t *testing.T, engine string) {
+	t.Helper()
 	bodyVet := 0
 	cases := []struct {
 		name   string
