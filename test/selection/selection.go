@@ -133,7 +133,8 @@ func Select(in Input) Result {
 				}
 			}
 		}
-		if t.Class != Ignored && path.Ext(c.Path) != ".go" {
+		moduleNoop := t.Class == Require && len(in.Bumps[filepath.Join(in.Root, filepath.FromSlash(t.File))]) == 0
+		if t.Class != Ignored && !moduleNoop && path.Ext(c.Path) != ".go" {
 			for _, pkg := range in.Unrecorded {
 				keep(tests, pkg, Trigger{Class: Unrecorded, File: t.File, Package: pkg})
 			}
