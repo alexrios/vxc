@@ -7,7 +7,7 @@ durations=${CI_SHARD_DURATIONS:-shard-durations.json}
 group_secs=${CI_GROUP_SECS:-1500}
 unknown_secs=${CI_UNKNOWN_SECS:-300}
 vxtest=${CI_VXTEST:-$root/.bin/vxtest}
-usage="usage: tools/ci-shards.sh check | matrix | groups | pkgs <shard> | tests <shard> | run <group> | rest | affected < paths | select"
+usage="usage: tools/ci-shards.sh check | balance | matrix | groups | pkgs <shard> | tests <shard> | run <group> | rest | affected < paths | select"
 
 runs() { mise tasks info test --json | jq -r '.run[]'; }
 suites() { runs | grep -E '(^|&& )(\.\./)*\.bin/vxtest --all ' || true; }
@@ -71,11 +71,15 @@ shard_tests() {
   dir=${line%% *}
   files=${line#* }
   [ -n "${files// /}" ] || return 0
-  (cd "$dir" && awk -v part="$part" -v parts="$parts" '
+  local wf=${CI_TEST_WEIGHTS:-$root/.github/test-weights.txt} key=${dir#"$root"/} wfile=()
+  [ ! -f "$wf" ] || wfile=("$wf")
+  (cd "$dir" && awk -v part="$part" -v parts="$parts" -v key="$key" -v wf="$wf" '
+    FILENAME == wf { if ($1 == key) { m[$2] = $3; haveweights = 1 } next }
     FNR == 1 { cur = "" }
     /^func / { cur = ""; if (match($0, /^func (Test([A-Z0-9_][A-Za-z0-9_]*)?|Example[A-Za-z0-9_]*)\(/)) { cur = substr($0, 6, RLENGTH - 6); if (!(cur in w)) order[++n] = cur } }
     cur != "" { w[cur]++ }
     END {
+      if (haveweights) for (t in w) w[t] = (t in m) ? m[t] : 0.5
       for (i = 2; i <= n; i++) { v = order[i]; j = i - 1; while (j >= 1 && (w[order[j]] < w[v] || (w[order[j]] == w[v] && order[j] > v))) { order[j + 1] = order[j]; j-- } order[j + 1] = v }
       for (i = 1; i <= n; i++) {
         if (part == "") { print order[i]; continue }
@@ -84,7 +88,7 @@ shard_tests() {
         load[best] += w[order[i]]
         if (best == part) print order[i]
       }
-    }' $files)
+    }' "${wfile[@]}" $files)
 }
 
 reached() {
@@ -130,16 +134,40 @@ groups() {
       if (it ~ /@[0-9]+of[0-9]+$/) { sub(/@.*$/, "", base); parts = it; sub(/^.*of/, "", parts) }
       frac = 1
       if (narrow) { if (!(base in r)) next; frac = r[base] / c[base]; if (frac < 0.05) frac = 0.05 }
-      w[it] = ((base in d) ? d[base] / parts : unk) * frac
+      w[it] = ((it in d) ? d[it] : (base in d) ? d[base] / parts : unk) * frac
       order[++n] = it; total += w[it]
     }
     END {
       if (!n) exit
       g = int((total + target - 1) / target); if (g < 1) g = 1
       for (i = 2; i <= n; i++) { v = order[i]; j = i - 1; while (j >= 1 && (w[order[j]] < w[v] || (w[order[j]] == w[v] && order[j] > v))) { order[j + 1] = order[j]; j-- } order[j + 1] = v }
-      for (k = 1; k <= g; k++) load[k] = 0
-      for (i = 1; i <= n; i++) { best = 1; for (k = 2; k <= g; k++) if (load[k] < load[best]) best = k; load[best] += w[order[i]]; if (secs) print "g" best, order[i], int(w[order[i]]); else print "g" best, order[i] }
+      for (;;) {
+        for (k = 1; k <= g; k++) load[k] = 0
+        mx = 0
+        for (i = 1; i <= n; i++) { best = 1; for (k = 2; k <= g; k++) if (load[k] < load[best]) best = k; load[best] += w[order[i]]; at[i] = best; if (load[best] > mx) mx = load[best] }
+        if (mx <= target || g >= n) break
+        g++
+      }
+      for (i = 1; i <= n; i++) if (secs) print "g" at[i], order[i], int(w[order[i]]); else print "g" at[i], order[i]
     }' | sort -k1.2,1n -k2,2
+}
+
+balance() {
+  local rows unknown
+  rows=$(CI_AFFECTED=all CI_GROUPS_SECS=1 groups)
+  [ -n "$rows" ] || { echo "ci-shards: no groups to balance" >&2; exit 1; }
+  unknown=$(awk '{ print $2 }' <<<"$rows" | while read -r it; do b=${it%@*}; jq -e --arg i "$it" --arg b "$b" 'has($i) or has($b)' "$durations" >/dev/null || echo "$it"; done)
+  [ -z "$unknown" ] || { echo "ci-shards: shards with no recorded duration in $durations: $unknown" >&2; exit 1; }
+  awk -v budget="$group_secs" -v ratio="${CI_BALANCE_RATIO:-1.25}" '
+    { s[$1] += $3; if ($3 > budget) { print "ci-shards: " $2 " alone takes " $3 "s, over the " budget "s budget" > "/dev/stderr"; bad = 1 } }
+    END {
+      for (g in s) { n++; t += s[g]; if (s[g] > mx) mx = s[g] }
+      mean = t / n
+      printf "ci-shards: %d groups, max %ds, mean %ds, max/mean %.2f\n", n, mx, mean, mx / mean > "/dev/stderr"
+      if (mx > budget) { print "ci-shards: the longest group is over the " budget "s budget" > "/dev/stderr"; bad = 1 }
+      if (mx > ratio * mean) { print "ci-shards: the longest group is over " ratio " times the mean" > "/dev/stderr"; bad = 1 }
+      exit bad
+    }' <<<"$rows"
 }
 
 in_list() {
@@ -220,6 +248,7 @@ vxtest_call() {
 run() {
   local its it shard part parts rows dir line flags pkgs names re rc=0 ran=0 d
   local -A whole=() wflags=()
+  local started=$SECONDS est
   its=$(groups | awk -v g="$1" '$1 == g { print $2 }')
   [ -n "$its" ] || { echo "ci-shards: no group $1" >&2; exit 1; }
   while IFS= read -r it; do
@@ -248,7 +277,20 @@ run() {
     echo "ci-shards: no package in group $1" >&2
     exit 1
   fi
+  if [ "${CI_AFFECTED-all}" = all ] && [ "${CI_RACE:-true}" = true ]; then
+    est=$(CI_GROUPS_SECS=1 groups | awk -v g="$1" '$1 == g { t += $3 } END { print int(t) }')
+    drift "$1" "$est" $((SECONDS - started)) || rc=1
+  fi
   exit $rc
+}
+
+drift() {
+  awk -v g="$1" -v est="$2" -v got="$3" -v ratio="${CI_DRIFT_RATIO:-1.5}" 'BEGIN {
+    if (est > 0 && (got > ratio * est || got * ratio < est)) {
+      printf "::error::ci-shards: group %s ran %ds, recorded %ds: refresh shard-durations.json (drift beyond %.1fx)\n", g, got, est, ratio > "/dev/stderr"; exit 1
+    }
+    printf "ci-shards: group %s ran %ds, recorded %ds\n", g, got, est > "/dev/stderr"
+  }'
 }
 
 rest() {
@@ -262,6 +304,7 @@ rest() {
 
 case "${1:-}" in
   check) check ;;
+  balance) balance ;;
   matrix) check; matrix ;;
   groups) groups ;;
   select) select_pkgs ;;
