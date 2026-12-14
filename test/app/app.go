@@ -397,7 +397,7 @@ func parse(ctx context.Context, dir string, args []string, stderr io.Writer) (op
 	case o.build != "go" && o.build != "native" && o.build != "scheduled":
 		return o, fmt.Errorf("unknown -build %q: go, native or scheduled", o.build)
 	case o.vetEngine != "go" && o.vetEngine != "vxlint":
-		return o, fmt.Errorf("unknown -vet-engine %q: go or vxlint", o.vetEngine)
+		return o, fmt.Errorf("unknown -vet-engine %q: auto, go or vxlint", o.vetEngine)
 	}
 	return o, nil
 }
@@ -431,7 +431,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.shard, "shard", "", "run only shard i of n, such as 2/4, balanced by recorded run time")
 	fs.StringVar(&o.build, "build", "go", "how test binaries are built: go (go test -c), native (vxtest compiles and links them itself; packages it cannot build yet use go) or scheduled (native, with vxtest compiling the dependencies itself as soon as their imports exist; a run it cannot schedule uses native)")
 	fs.StringVar(&o.vet, "vet", "on", "go test's vet: on (unchanged), off, or auto (drop the analyzers the typed: list of .vxlint.yml runs)")
-	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "go"), "configurable: which engine runs vet: go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
+	fs.StringVar(&o.vetEngine, "vet-engine", cmp.Or(o.env.get("VXTEST_VET_ENGINE"), "auto"), "configurable: which engine runs vet: auto (vxlint when its binary is found, else go), go (the go toolchain vet, as go test) or vxlint (one vxlint worker per run); beats VXTEST_VET_ENGINE and vet-engine of the config file")
 	fs.Var(&o.ignore, "ignore", "glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree")
 	cf.register(fs)
 	fs.Usage = func() {

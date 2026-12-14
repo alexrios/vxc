@@ -10,6 +10,16 @@ import (
 const vxlintInstall = "go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest"
 
 func (o *options) resolveVetEngine() error {
+	if o.vetEngine == "auto" {
+		o.vetEngine = "go"
+		if o.vet == "off" {
+			return nil
+		}
+		if exe, err := locateVxlint(o.env); err == nil {
+			o.vetEngine, o.vxlintExe = "vxlint", exe
+		}
+		return nil
+	}
 	if o.vetEngine != "vxlint" || o.vet == "off" {
 		return nil
 	}
