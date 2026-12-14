@@ -66,12 +66,14 @@ func looseConfigDir(t *testing.T, site, value string) string {
 }
 
 func TestBoolAndListSettingsDecodeLooselyAsGolangciLint(t *testing.T) {
+	t.Parallel()
 	rows := looseConfigPeer(t)
 	if len(rows) < 150 {
 		t.Fatalf("%d peer rows, want every site and value", len(rows))
 	}
 	for _, row := range rows {
 		t.Run(row.site+"="+row.value, func(t *testing.T) {
+			t.Parallel()
 			var out, errOut bytes.Buffer
 			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", looseConfigDir(t, row.site, row.value)}, &out, &errOut)
 			if code != row.exit {
