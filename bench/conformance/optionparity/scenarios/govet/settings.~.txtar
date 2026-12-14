@@ -1,0 +1,59 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet settings.* is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      settings:
+          printf:
+              funcs:
+                  - logf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-flags/flags.go --
+package flags
+
+func logf(format string, args ...any) {}
+
+func test() {
+	logf("%s", 1)
+}
+-- @recorded --
+exit: 1
+x-flags/flags.go:6:8: printf: example.com/m/x-flags.logf format %s has arg 1 of wrong type int (govet)
+	logf("%s", 1)
+	      ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      settings: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-flags/flags.go:6:8: printf: example.com/m/x-flags.logf format %s has arg 1 of wrong type int (govet)
+	logf("%s", 1)
+	      ^
+1 issues:
+* govet: 1

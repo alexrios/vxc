@@ -1,0 +1,119 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gomodguard
+summary: gomodguard blocked.modules[].*.reason is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+
+require (
+	github.com/gofrs/uuid v1.0.0
+	github.com/mitchellh/go-homedir v1.1.0
+	github.com/uudashr/go-module v1.0.0
+	golang.org/x/text v0.3.0
+)
+
+replace (
+	github.com/gofrs/uuid => ./_stub/uuid
+	github.com/mitchellh/go-homedir => ./_stub/homedir
+	github.com/uudashr/go-module => ./_stub/gomodule
+	golang.org/x/text => ./_stub/text
+)
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomodguard]
+  settings:
+    gomodguard:
+      blocked:
+          modules:
+              - github.com/gofrs/uuid:
+                  reason: use google
+                  recommendations:
+                      - github.com/google/uuid
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/uuid/go.mod --
+module github.com/gofrs/uuid
+
+go 1.24
+-- _stub/uuid/stub.go --
+package uuid
+-- _stub/homedir/go.mod --
+module github.com/mitchellh/go-homedir
+
+go 1.24
+-- _stub/homedir/stub.go --
+package homedir
+-- _stub/gomodule/go.mod --
+module github.com/uudashr/go-module
+
+go 1.24
+-- _stub/gomodule/stub.go --
+package gomodule
+-- _stub/text/go.mod --
+module golang.org/x/text
+
+go 1.24
+-- _stub/text/stub.go --
+package text
+-- x-app/main.go --
+package main
+
+import (
+	_ "github.com/gofrs/uuid"
+	_ "github.com/mitchellh/go-homedir"
+	_ "github.com/uudashr/go-module"
+	_ "golang.org/x/text"
+)
+
+func main() {}
+-- @recorded --
+exit: 1
+x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because the module is in the blocked modules list. `github.com/google/uuid` is a recommended module. use google. (gomodguard)
+	_ "github.com/gofrs/uuid"
+	^
+1 issues:
+* gomodguard: 1
+-- @recorded/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      blocked:\n        - module: github.com/gofrs/uuid\n          recommendations:\n            - github.com/google/uuid\n          reason: use google\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gomodguard]
+  settings:
+    gomodguard:
+      blocked:
+          modules:
+              - github.com/gofrs/uuid:
+                  recommendations:
+                      - github.com/google/uuid
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because the module is in the blocked modules list. `github.com/google/uuid` is a recommended module. (gomodguard)
+	_ "github.com/gofrs/uuid"
+	^
+1 issues:
+* gomodguard: 1
+-- @base/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      blocked:\n        - module: github.com/gofrs/uuid\n          recommendations:\n            - github.com/google/uuid\n"
+-- @defaults --
+exit: 1
+x-app/main.go:4:2: import of package `github.com/gofrs/uuid` is blocked because the module is in the blocked modules list. `github.com/google/uuid` is a recommended module. use google. (gomodguard)
+	_ "github.com/gofrs/uuid"
+	^
+1 issues:
+* gomodguard: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'gomodguard' is deprecated (since v2.12.0) due to: new major version. Replaced by gomodguard_v2."
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - gomodguard_v2\n  settings:\n    gomodguard_v2:\n      blocked:\n        - module: github.com/gofrs/uuid\n          recommendations:\n            - github.com/google/uuid\n          reason: use google\n"

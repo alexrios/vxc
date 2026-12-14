@@ -1,0 +1,69 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity funcorder
+summary: funcorder alphabetical is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funcorder]
+  settings:
+    funcorder:
+      alphabetical: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-order/order.go --
+package order
+
+type Box struct {
+	n int
+}
+
+func NewZed() *Box { return &Box{} }
+
+func NewAlpha() *Box { return &Box{} }
+
+func (b *Box) Zulu() int { return b.n }
+
+func (b *Box) Alpha() int { return b.n }
+
+func helper() int { return 1 }
+
+func Exported() int { return helper() }
+-- @recorded --
+exit: 1
+x-order/order.go:9:1: constructor "NewAlpha" for struct "Box" should be placed before constructor "NewZed" (funcorder)
+func NewAlpha() *Box { return &Box{} }
+^
+x-order/order.go:13:1: method "Alpha" for struct "Box" should be placed before method "Zulu" (funcorder)
+func (b *Box) Alpha() int { return b.n }
+^
+2 issues:
+* funcorder: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funcorder]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-order/order.go:9:1: constructor "NewAlpha" for struct "Box" should be placed before constructor "NewZed" (funcorder)
+func NewAlpha() *Box { return &Box{} }
+^
+x-order/order.go:13:1: method "Alpha" for struct "Box" should be placed before method "Zulu" (funcorder)
+func (b *Box) Alpha() int { return b.n }
+^
+2 issues:
+* funcorder: 2

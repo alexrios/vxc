@@ -1,0 +1,38 @@
+Fixture of gomoddirectives: a go.mod holding every directive the settings judge, and one package to load.
+-- go.mod --
+module m
+
+go 1.25.0
+
+toolchain go1.27.3
+
+godebug default=go1.21
+
+ignore ./gen
+
+ignore ./testdata
+
+tool example.com/tools/gen
+
+exclude example.com/bad v1.0.0
+
+replace example.com/a => example.com/a v1.2.3
+
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+
+replace example.com/c v1.0.0 => example.com/c v1.1.0
+
+replace example.com/d v1.0.0 => example.com/d v1.0.0
+
+replace example.com/loc => ./loc
+
+retract v1.0.0
+
+retract (
+	v1.0.1 // reason
+	v1.0.2
+)
+-- main/main.go --
+package main
+
+func main() {}

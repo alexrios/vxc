@@ -540,3 +540,10 @@ exit: 3
 -- @base/stderr --
 level=warning msg="[runner] Can't run linter goanalysis_metalinter: testifylint: build checkers: all checkers were disabled, but no one checker was enabled: at least one must be enabled"
 level=error msg="Running error: can't run linter goanalysis_metalinter\ntestifylint: build checkers: all checkers were disabled, but no one checker was enabled: at least one must be enabled"
+-- @defaults --
+exit: 1
+x-floatcmp/a.go:11:2: float-compare: use assert.InEpsilon (or InDelta) (testifylint)
+	assert.Equal(t, 42.42, f)
+	^
+1 issues:
+* testifylint: 1

@@ -110,3 +110,6 @@ x-useklog/a.go:6:20: odd number of arguments passed as key-value pairs for loggi
 	                  ^
 1 issues:
 * loggercheck: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA4019 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA4019
+          - -SA4019
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-constraints/constraints.go --
+//go:build (one || go1.1) && (go1.1 || one)
+// +build one go1.1
+// +build go1.1 one
+
+// Package constraints checks build tags.
+package constraints
+
+func active(b bool) bool { return b == true }
+-- x-constraints/os_linux.go --
+package constraints
+
+import "runtime"
+
+var bad = runtime.GOOS == "windows"
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-constraints/constraints.go:6:1: SA4019: identical build constraints "one go1.1" and "go1.1 one" (staticcheck)
+package constraints
+^
+x-constraints/constraints.go:8:35: S1002: should omit comparison to bool constant, can be simplified to b (staticcheck)
+func active(b bool) bool { return b == true }
+                                  ^
+x-constraints/os_linux.go:5:11: SA4032: due to the file's build constraints, runtime.GOOS will never equal "windows" (staticcheck)
+var bad = runtime.GOOS == "windows"
+          ^
+3 issues:
+* staticcheck: 3
+-- @defaults --
+exit: 0
+0 issues.

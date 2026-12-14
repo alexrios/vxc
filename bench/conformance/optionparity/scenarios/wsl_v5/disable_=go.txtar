@@ -312,3 +312,8 @@ repo-with_config-whole_block/block.go:138:3: missing whitespace above this line 
 		^
 23 issues:
 * wsl_v5: 23
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+14 issues:
+* wsl_v5: 14

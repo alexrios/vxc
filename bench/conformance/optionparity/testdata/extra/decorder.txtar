@@ -1,0 +1,20 @@
+Fixture of decorder: one package, because decorder v0.4.2 shares a map between the packages it checks and golangci-lint
+crashes on it when it checks several at once. Types, constants and variables each in separate declarations, in the
+default order but for one variable after the functions, with the init function after another function.
+-- d/d.go --
+package d
+
+type A int
+type B int
+
+const C1 = 1
+const C2 = 2
+
+var _ = 1
+var _ = 2
+
+func f() {}
+
+func init() {}
+
+var late = 3

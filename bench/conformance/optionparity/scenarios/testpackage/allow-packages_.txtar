@@ -47,3 +47,6 @@ package testpackage
         ^
 1 issues:
 * testpackage: 1
+-- @defaults --
+exit: 0
+0 issues.

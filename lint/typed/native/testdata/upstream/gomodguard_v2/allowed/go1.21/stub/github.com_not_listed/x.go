@@ -1,0 +1,3 @@
+package listed
+
+func F() {}

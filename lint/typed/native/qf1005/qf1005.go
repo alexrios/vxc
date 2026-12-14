@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
 
+	"github.com/versatile-sh/vxc/lint/typed/internal/checkexpr"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/check"
 )
 
@@ -31,7 +32,7 @@ func conversion(pass *analysis.Pass, x ast.Expr) (bool, bool) {
 		return false, true
 	}
 	info := types.Info{Types: map[ast.Expr]types.TypeAndValue{}}
-	if err := types.CheckExpr(pass.Fset, pass.Pkg, x.Pos(), x, &info); err != nil {
+	if err := checkexpr.Check(pass.Fset, pass.Pkg, x.Pos(), x, &info); err != nil {
 		return false, false
 	}
 	if t, ok := info.Types[x].Type.(*types.Basic); ok {

@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=httpresponse is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - httpresponse
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-web/web.go --
+package web
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+)
+
+func web(h string, mux *http.ServeMux) {
+	net.Dial("tcp", fmt.Sprintf("%s:%d", h, 1))
+	mux.Handle("GET /items/{id}", nil)
+	resp, err := http.Get(h)
+	defer resp.Body.Close()
+	if err != nil {
+		panic(err)
+	}
+}
+-- @recorded --
+exit: 1
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-web/web.go:13:8: httpresponse: using resp before checking for errors (govet)
+	defer resp.Body.Close()
+	      ^
+1 issues:
+* govet: 1

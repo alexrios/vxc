@@ -8,7 +8,7 @@ Keys live in `.vxfmt.yml` or under `fmt:` in `vxc.yml`, and match golangci-lint 
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
-| `enable` | list | `[gofmt]` | Formatters: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`; always run in that order |
+| `enable` | list | `[gofmt]` | Formatters: `gofmt`, `gofumpt`, `goimports`, `swaggo`, `gci`, `golines`; always run in that order |
 | `settings.gofmt.simplify` | bool | `true` | `-s` |
 | `settings.gofmt.rewrite-rules` | list of `{pattern, replacement}` | none | `-r` rules |
 | `settings.gofmt.token-check` | bool | `true` | vxfmt only. Prove a formatted file without `go/printer` |

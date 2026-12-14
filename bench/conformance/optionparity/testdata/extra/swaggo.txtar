@@ -1,0 +1,13 @@
+-- api/api.go --
+package api
+
+// Get godoc
+// @Summary   Get one
+// @Param  id   path  int  true  "Item ID"
+// @Success 200 {object} string
+// @Router /items/{id} [get]
+func Get() {}
+-- clean/clean.go --
+package clean
+
+func Get() {}

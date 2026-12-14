@@ -1,0 +1,9 @@
+A call to fmt.Println through a renamed import, which only a linter that resolves types sees as fmt.Println.
+-- renamed/renamed.go --
+package renamed
+
+import f "fmt"
+
+func F() {
+	f.Println("x")
+}

@@ -1,0 +1,108 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=fieldalignment is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - fieldalignment
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nested/nested.go --
+package nested
+
+import "unsafe"
+
+type padded struct {
+	b bool
+	x int
+	c bool
+}
+type tagged struct {
+	Field int `json:abc`
+}
+
+func check(n int, a uintptr) {
+	if n > 0 {
+		n := 1
+		print(n)
+	}
+	print(n)
+	_ = unsafe.Pointer(a)
+	var p *int
+	print(*p)
+}
+-- @recorded --
+exit: 1
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+x-nested/nested.go:16:3: shadow: declaration of "n" shadows declaration at line 14 (govet)
+		n := 1
+		^
+x-nested/nested.go:20:6: unsafeptr: possible misuse of unsafe.Pointer (govet)
+	_ = unsafe.Pointer(a)
+	    ^
+x-nested/nested.go:22:8: nilness: nil dereference in load (govet)
+	print(*p)
+	      ^
+4 issues:
+* govet: 4
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-nested/nested.go:5:13: fieldalignment: padded has size 24 but the optimal size is 16 leading to a waste of 8 bytes (33%) (govet)
+type padded struct {
+            ^
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+x-nested/nested.go:16:3: shadow: declaration of "n" shadows declaration at line 14 (govet)
+		n := 1
+		^
+x-nested/nested.go:20:6: unsafeptr: possible misuse of unsafe.Pointer (govet)
+	_ = unsafe.Pointer(a)
+	    ^
+x-nested/nested.go:22:8: nilness: nil dereference in load (govet)
+	print(*p)
+	      ^
+5 issues:
+* govet: 5
+-- @defaults --
+exit: 1
+x-nested/nested.go:11:2: structtag: struct field tag `json:abc` not compatible with reflect.StructTag.Get: bad syntax for struct tag value (govet)
+	Field int `json:abc`
+	^
+x-nested/nested.go:16:3: shadow: declaration of "n" shadows declaration at line 14 (govet)
+		n := 1
+		^
+x-nested/nested.go:20:6: unsafeptr: possible misuse of unsafe.Pointer (govet)
+	_ = unsafe.Pointer(a)
+	    ^
+x-nested/nested.go:22:8: nilness: nil dereference in load (govet)
+	print(*p)
+	      ^
+4 issues:
+* govet: 4

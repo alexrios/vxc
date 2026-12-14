@@ -1,0 +1,77 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl
+summary: wsl force-short-decl-cuddling is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+  settings:
+    wsl:
+      force-short-decl-cuddling: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-block/block.go --
+package block
+
+func test(b bool) {
+	n := 1
+	if b {
+		print(b)
+		print(n)
+	}
+}
+-- @recorded --
+exit: 1
+x-block/block.go:4:2: short declaration should cuddle only with other short declarations (wsl)
+	n := 1
+	^
+x-block/block.go:5:2: if statements should only be cuddled with assignments used in the if statement itself (wsl)
+	if b {
+	^
+2 issues:
+* wsl: 2
+-- @recorded/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      enable:\n        - assign-exclusive\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-block/block.go:5:2: if statements should only be cuddled with assignments used in the if statement itself (wsl)
+	if b {
+	^
+1 issues:
+* wsl: 1
+-- @base/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"
+-- @defaults --
+exit: 1
+x-block/block.go:4:2: short declaration should cuddle only with other short declarations (wsl)
+	n := 1
+	^
+x-block/block.go:5:2: if statements should only be cuddled with assignments used in the if statement itself (wsl)
+	if b {
+	^
+2 issues:
+* wsl: 2
+-- @defaults/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      enable:\n        - assign-exclusive\n"

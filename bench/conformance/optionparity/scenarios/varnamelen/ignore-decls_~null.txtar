@@ -55,3 +55,10 @@ x-typeassert/typeassert.go:6:2: variable name 'ok' is too short for the scope of
 	^
 1 issues:
 * varnamelen: 1
+-- @defaults --
+exit: 1
+x-typeassert/typeassert.go:6:2: variable name 'ok' is too short for the scope of its usage (varnamelen)
+	value, ok := x.(int)
+	^
+1 issues:
+* varnamelen: 1

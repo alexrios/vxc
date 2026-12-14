@@ -1,0 +1,24 @@
+diff -ruN a/rules/hardcoded_credentials.go b/rules/hardcoded_credentials.go
+--- a/rules/hardcoded_credentials.go
++++ b/rules/hardcoded_credentials.go
+@@ -36,7 +36,10 @@
+ }
+ 
+ // entropyCacheKey is the cache key for entropy analysis results.
+-type entropyCacheKey string
++type entropyCacheKey struct {
++	s                                  string
++	entropyThreshold, perCharThreshold float64
++}
+ 
+ // secretPatternCacheKey is the cache key for secret pattern scan results.
+ type secretPatternCacheKey string
+@@ -209,7 +212,7 @@
+ 		return false
+ 	}
+ 	s := truncate(str, r.truncate)
+-	key := entropyCacheKey(s)
++	key := entropyCacheKey{s, r.entropyThreshold, r.perCharThreshold}
+ 	if val, ok := gosec.GlobalCache.Get(key); ok {
+ 		return val.(bool)
+ 	}

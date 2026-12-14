@@ -78,3 +78,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-for/for.go:5:2: missing whitespace above this line (too many statements above for) (wsl_v5)
+	b := 2 // want `missing whitespace above this line \(too many statements above for\)`
+	^
+repo-default_config-for/for.go:16:2: missing whitespace above this line (no shared variables above for) (wsl_v5)
+	for i := 0; i < b; i++ { // want `missing whitespace above this line \(no shared variables above for\)`
+	^
+repo-default_config-for/for.go:27:2: missing whitespace above this line (invalid statement above for) (wsl_v5)
+	for i := 0; i < 1; i++ { // want `missing whitespace above this line \(invalid statement above for\)`
+	^
+3 issues:
+* wsl_v5: 3

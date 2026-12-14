@@ -544,3 +544,6 @@ x-encoded/a.go:14:2: encoded-compare: use assert.JSONEq (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

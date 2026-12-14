@@ -43,3 +43,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-importsplit/importsplit.go:4:1: should only use a single 'import' declaration, 2 found (grouper)
+import "os"
+^
+1 issues:
+* grouper: 1

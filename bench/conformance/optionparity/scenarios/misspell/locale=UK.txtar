@@ -44,3 +44,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-american/american.go:3:4: `Color` is a misspelling of `Colour` (misspell)
+// Color is an American spelling.
+   ^
+x-american/american.go:4:5: `Color` is a misspelling of `Colour` (misspell)
+var Color = 1
+    ^
+2 issues:
+* misspell: 2

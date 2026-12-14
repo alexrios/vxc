@@ -56,3 +56,10 @@ x-repeated/repeated.go:7:7: string `alreadyconst` has 3 occurrences, make it a c
 	     ^
 2 issues:
 * goconst: 2
+-- @defaults --
+exit: 1
+x-repeated/repeated.go:7:7: string `alreadyconst` has 3 occurrences, make it a constant (goconst)
+	d := "alreadyconst"
+	     ^
+1 issues:
+* goconst: 1

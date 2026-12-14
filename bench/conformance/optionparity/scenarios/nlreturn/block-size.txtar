@@ -64,3 +64,13 @@ x-blocks/blocks.go:13:2: return with no blank line before (nlreturn)
 	^
 3 issues:
 * nlreturn: 3
+-- @defaults --
+exit: 1
+x-blocks/blocks.go:11:3: return with no blank line before (nlreturn)
+		return a
+		^
+x-blocks/blocks.go:13:2: return with no blank line before (nlreturn)
+	return 0
+	^
+2 issues:
+* nlreturn: 2

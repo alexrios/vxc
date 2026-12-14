@@ -1,0 +1,11 @@
+Fixtures of revive that golangci-lint's testdata lacks: a package whose only findings sit on lines of their own, an unused parameter and a disable directive with no reason, so that rules enabled together print the same lines on every run.
+-- plain/plain.go --
+// Package plain holds fixtures.
+package plain
+
+func g(a int) {}
+
+//revive:disable
+func h() {}
+
+//revive:enable

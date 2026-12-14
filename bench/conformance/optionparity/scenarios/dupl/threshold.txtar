@@ -1,0 +1,159 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity dupl
+summary: dupl threshold is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupl]
+  settings:
+    dupl:
+      threshold: 10
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-copies/a.go --
+package p
+
+import "fmt"
+
+func Report(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+-- repo-go1.22-copies/b.go --
+package p
+
+import "fmt"
+
+func Summarize(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+-- @recorded --
+exit: 1
+repo-go1.22-copies/a.go:1: 1-19 lines are duplicate of `repo-go1.22-copies/b.go:1-19` (dupl)
+package p
+
+import "fmt"
+
+func Report(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+repo-go1.22-copies/b.go:1: 1-19 lines are duplicate of `repo-go1.22-copies/a.go:1-19` (dupl)
+package p
+
+import "fmt"
+
+func Summarize(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+2 issues:
+* dupl: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-copies/a.go:1: 1-19 lines are duplicate of `repo-go1.22-copies/b.go:1-19` (dupl)
+package p
+
+import "fmt"
+
+func Report(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+repo-go1.22-copies/b.go:1: 1-19 lines are duplicate of `repo-go1.22-copies/a.go:1-19` (dupl)
+package p
+
+import "fmt"
+
+func Summarize(name string, values []int, limit int) error {
+	total := 0
+	for _, v := range values {
+		if v > limit {
+			total += v - limit
+		} else {
+			total += v
+		}
+	}
+	if total == 0 {
+		return fmt.Errorf("%s: nothing to report", name)
+	}
+	fmt.Println(name, total)
+	return nil
+}
+2 issues:
+* dupl: 2

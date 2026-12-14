@@ -93,3 +93,6 @@ repo-slicesclip/slicesclip.go:30:20: slicesclip: x[:len(x):len(x)] can be simpli
 	                  ^
 4 issues:
 * modernize: 4
+-- @defaults --
+exit: 0
+0 issues.

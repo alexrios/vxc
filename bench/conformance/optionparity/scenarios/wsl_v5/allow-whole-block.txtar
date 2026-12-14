@@ -68,3 +68,6 @@ repo-with_config-first_in_block_n1/block.go:16:2: missing whitespace above this 
 	^
 1 issues:
 * wsl_v5: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -114,3 +114,6 @@ x-uselogr/a.go:7:19: odd number of arguments passed as key-value pairs for loggi
 	                 ^
 2 issues:
 * loggercheck: 2
+-- @defaults --
+exit: 0
+0 issues.

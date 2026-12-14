@@ -53,3 +53,6 @@ x-repeated/repeated.go:7:7: string `alreadyconst` has 3 occurrences, make it a c
 	     ^
 2 issues:
 * goconst: 2
+-- @defaults --
+exit: 0
+0 issues.

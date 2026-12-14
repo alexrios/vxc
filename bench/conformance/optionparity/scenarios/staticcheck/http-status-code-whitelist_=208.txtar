@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck http-status-code-whitelist[]=208 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+      http-status-code-whitelist:
+          - "208"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-status208/status.go --
+package status
+
+import "net/http"
+
+var statusText = http.StatusText(208)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-status208/status.go:5:34: ST1013: should use constant http.StatusAlreadyReported instead of numeric literal 208 (staticcheck)
+var statusText = http.StatusText(208)
+                                 ^
+1 issues:
+* staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

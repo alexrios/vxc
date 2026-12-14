@@ -1,0 +1,2 @@
+asasalint interfaces.go:11:13..205: "pass []any as any to func count func(args ...interface{}) int" category="asasalint" url=""
+asasalint interfaces.go:9:13..149: "pass []any as any to func count func(args ...interface{}) int" category="asasalint" url=""

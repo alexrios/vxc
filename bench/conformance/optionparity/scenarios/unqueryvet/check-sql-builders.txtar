@@ -194,3 +194,10 @@ x-gorm/a.go:6:2: GORM Raw() with SELECT * - specify columns explicitly (unqueryv
 	^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 1
+x-gorm/a.go:6:8: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	g.Raw("SELECT * FROM users")
+	      ^
+1 issues:
+* unqueryvet: 1

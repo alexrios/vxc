@@ -1,0 +1,9 @@
+One string with a left-to-right override and one with a right-to-left override, so a setting that names only the first
+leaves the second unreported.
+-- override/override.go --
+package override
+
+var (
+	lro = "a‭b"
+	rlo = "a‮b"
+)

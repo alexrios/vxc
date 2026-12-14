@@ -1,0 +1,67 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity wsl
+summary: wsl allow-cuddle-with-calls[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+  settings:
+    wsl:
+      allow-cuddle-with-calls:
+          - before
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-calls/calls.go --
+package calls
+
+func before()    {}
+func after() int { return 0 }
+
+func order(x int) {
+	before()
+	x = after()
+
+	print(x)
+	x = 1
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @recorded/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-calls/calls.go:8:2: assignments should only be cuddled with other assignments (wsl)
+	x = after()
+	^
+1 issues:
+* wsl: 1
+-- @base/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"

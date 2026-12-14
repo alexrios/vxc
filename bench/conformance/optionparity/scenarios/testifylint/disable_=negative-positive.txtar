@@ -542,3 +542,6 @@ x-negpos/a.go:12:2: negative-positive: use assert.Positive (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

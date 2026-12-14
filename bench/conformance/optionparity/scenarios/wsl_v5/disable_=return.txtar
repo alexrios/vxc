@@ -57,3 +57,10 @@ x-exclusive/a.go:7:2: missing whitespace above this line (too many lines above r
 	^
 2 issues:
 * wsl_v5: 2
+-- @defaults --
+exit: 1
+x-exclusive/a.go:6:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a = 3
+	^
+1 issues:
+* wsl_v5: 1

@@ -118,3 +118,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-stringkey/a.go:6:19: logging keys are expected to be inlined constant strings, please replace "key" provided with string (loggercheck)
+	slog.Info("msg", key, 1)
+	                 ^
+x-stringkey/a.go:7:19: logging keys are expected to be inlined constant strings, please replace "n" provided with string (loggercheck)
+	slog.Info("msg", n, 1)
+	                 ^
+x-stringkey/a.go:8:19: logging keys are expected to be alphanumeric strings, please remove any non-latin characters from "ключ" (loggercheck)
+	slog.Info("msg", "ключ", 1)
+	                 ^
+3 issues:
+* loggercheck: 3

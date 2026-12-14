@@ -202,15 +202,16 @@ func TestMigrateForRunEnablesNothingWithoutAFormatter(t *testing.T) {
 	}
 }
 
-func TestOnlyUnsupportedFormattersExitOneWithAReason(t *testing.T) {
+func TestAnUnknownFormatterFailsToLoadNamingIt(t *testing.T) {
 	dir := t.TempDir()
-	write(t, dir, ".golangci.yml", "version: \"2\"\nformatters:\n  enable: [swaggo]\n")
+	write(t, dir, ".golangci.yml", "version: \"2\"\nformatters:\n  enable: [madeup]\n")
 	var out, errOut bytes.Buffer
-	if err := migrate.Run([]string{"-format", "json", dir}, &out, &errOut); !errors.Is(err, migrate.ErrNothing) {
-		t.Fatalf("got %v, want ErrNothing", err)
+	err := migrate.Run([]string{"-format", "json", dir}, &out, &errOut)
+	if err == nil || errors.Is(err, migrate.ErrNothing) || !strings.Contains(err.Error(), "can't load config: madeup is not a formatter") {
+		t.Fatalf("got %v, want the golangci-lint load error naming madeup", err)
 	}
-	if !strings.Contains(errOut.String(), "swaggo") {
-		t.Fatalf("exit 1 without a reason on stderr: %q", errOut.String())
+	if out.Len() != 0 {
+		t.Fatalf("a config that fails to load proposed %q", out.String())
 	}
 }
 

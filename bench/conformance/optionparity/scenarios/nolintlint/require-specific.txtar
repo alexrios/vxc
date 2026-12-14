@@ -53,3 +53,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-general/general.go:7:19: directive `//nolint // because` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	fmt.Println("2") //nolint // because
+	                 ^
+x-general/general.go:8:19: directive `//nolint:all // because` should mention specific linter such as `//nolint:my-linter` (nolintlint)
+	fmt.Println("3") //nolint:all // because
+	                 ^
+2 issues:
+* nolintlint: 2

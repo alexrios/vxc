@@ -188,3 +188,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sqli/a.go:4:9: [medium] potential SQL injection: string concatenation with SQL keywords - use parameterized queries (unqueryvet)
+	return "DELETE FROM users WHERE id = '" + id + "'"
+	       ^
+1 issues:
+* unqueryvet: 1

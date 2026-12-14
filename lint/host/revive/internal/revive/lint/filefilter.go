@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // FileFilter filters file to exclude some files for a rule.
@@ -58,7 +59,9 @@ func (ff *FileFilter) MatchFileName(name string) bool {
 	return ff.rx.MatchString(name)
 }
 
-var fileFilterInvalidGlobRegexp = regexp.MustCompile(`[^/]\*\*[^/]`)
+var fileFilterInvalidGlobRegexp = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`[^/]\*\*[^/]`)
+})
 
 func (ff *FileFilter) prepareRegexp() error {
 	var err error
@@ -76,7 +79,7 @@ func (ff *FileFilter) prepareRegexp() error {
 	src = strings.ReplaceAll(src, "\\", "/")
 	/* globs */
 	if strings.Contains(src, "*") {
-		if fileFilterInvalidGlobRegexp.MatchString(src) {
+		if fileFilterInvalidGlobRegexp().MatchString(src) {
 			return fmt.Errorf("invalid file filter [%s], invalid glob pattern", ff.raw)
 		}
 		var rxBuild strings.Builder

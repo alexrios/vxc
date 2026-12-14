@@ -316,3 +316,6 @@ repo-stringsbuilder/stringsbuilder.go:217:3: stringsbuilder: using string += str
 		^
 16 issues:
 * modernize: 16
+-- @defaults --
+exit: 0
+0 issues.

@@ -49,3 +49,6 @@ var v int32  //@ diag(re`atomictypes: var v int32 may be simplified using atomic
     ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -52,3 +52,6 @@ type T struct {
 	A    int    `json:"a"    yaml:"a"`
 	Bbbb string `json:"bbbb" yaml:"bbbb"`
 }
+-- @defaults --
+exit: 0
+0 issues.

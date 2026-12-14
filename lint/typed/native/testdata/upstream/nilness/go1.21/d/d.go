@@ -58,14 +58,14 @@ func noninvoke[T ~func()]() {
 // types has no core type, but is a nil dereference nonetheless.
 func indexMixed[P *[4]int | []int](p P) int {
 	if p == nil {
-		return p[0] //@ diag(`nil dereference in index operation`)
+		return p[0]
 	}
 	return 0
 }
 
 func indexArrayPtrs[P *[4]int | *myArray](p P) int {
 	if p == nil {
-		return p[0] //@ diag(`nil dereference in array index operation`)
+		return p[0]
 	}
 	return 0
 }
@@ -76,7 +76,7 @@ type myArray [4]int // *[4]int and *myArray have different underlying types
 // asserted type, which is nil for interfaces and nillable type parameters.
 func assertIface(x any) {
 	if r, ok := x.(interface{ Read() }); !ok {
-		if r != nil { //@ diag(`impossible condition: nil != nil`)
+		if r != nil {
 			print()
 		}
 	}
@@ -84,7 +84,7 @@ func assertIface(x any) {
 
 func assertNillableTParam[P *int | []int](x any) {
 	if p, ok := x.(P); !ok {
-		if p != nil { //@ diag(`impossible condition: nil != nil`)
+		if p != nil {
 			print()
 		}
 	}

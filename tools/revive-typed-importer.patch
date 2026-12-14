@@ -1,0 +1,122 @@
+--- a/lint/linter.go
++++ b/lint/linter.go
+@@ -7,6 +7,7 @@
+ 	"bytes"
+ 	"fmt"
+ 	"go/token"
++	"go/types"
+ 	"log/slog"
+ 	"os"
+ 	"path/filepath"
+@@ -28,6 +29,13 @@
+ 	reader         ReadFile
+ 	fileReadTokens chan struct{}
+ 	logger         *slog.Logger
++	importer       types.Importer
++}
++
++// WithImporter makes packages resolve their imports through imp first, falling back to the default importer.
++func (l Linter) WithImporter(imp types.Importer) Linter {
++	l.importer = imp
++	return l
+ }
+ 
+ // New creates a new Linter.
+@@ -144,6 +152,7 @@
+ 		fset:      token.NewFileSet(),
+ 		files:     map[string]*File{},
+ 		goVersion: gover,
++		importer:  l.importer,
+ 	}
+ 	for _, filename := range filenames {
+ 		content, err := l.readFile(filename)
+--- a/lint/package.go
++++ b/lint/package.go
+@@ -26,6 +26,7 @@
+ 	goVersion *goversion.Version
+ 	typesPkg  *types.Package
+ 	typesInfo *types.Info
++	importer  types.Importer
+ 	// sortable is the set of types in the package that implement sort.Interface.
+ 	sortable map[string]bool
+ 	// main is whether this is a "main" package.
+@@ -113,6 +114,20 @@
+ 	importerImp  types.ImporterFrom
+ )
+ 
++// UseDefaultImporter replaces the shared fallback importer and returns a function restoring the previous one.
++func UseDefaultImporter(imp types.ImporterFrom) func() {
++	sharedImporter()
++	importerMu.Lock()
++	defer importerMu.Unlock()
++	prev := importerImp
++	importerImp = imp
++	return func() {
++		importerMu.Lock()
++		defer importerMu.Unlock()
++		importerImp = prev
++	}
++}
++
+ func sharedImporter() types.Importer {
+ 	importerOnce.Do(func() {
+ 		importerImp = importer.Default().(types.ImporterFrom)
+@@ -148,7 +163,7 @@
+ 	config := &types.Config{
+ 		// By setting a no-op error reporter, the type checker does as much work as possible.
+ 		Error:    func(error) {},
+-		Importer: sharedImporter(),
++		Importer: chainImporter{first: p.importer, then: sharedImporter()},
+ 	}
+ 	info := &types.Info{
+ 		Types:  map[ast.Expr]types.TypeAndValue{},
+@@ -279,3 +294,14 @@
+ 		return 0
+ 	}
+ }
++
++type chainImporter struct{ first, then types.Importer }
++
++func (c chainImporter) Import(path string) (*types.Package, error) {
++	if c.first != nil {
++		if pkg, err := c.first.Import(path); err == nil && pkg != nil {
++			return pkg, nil
++		}
++	}
++	return c.then.Import(path)
++}
+--- /dev/null
++++ b/lint/importer_test.go
+@@ -0,0 +1,32 @@
++package lint
++
++import (
++	"fmt"
++	"go/token"
++	"go/types"
++	"testing"
++)
++
++type fakeImporter map[string]*types.Package
++
++func (f fakeImporter) Import(path string) (*types.Package, error) {
++	if p, ok := f[path]; ok {
++		return p, nil
++	}
++	return nil, fmt.Errorf("unknown %s", path)
++}
++
++func TestTypeCheckResolvesImportsThroughTheImporterItIsGiven(t *testing.T) {
++	dep := types.NewPackage("example.invalid/dep", "dep")
++	dep.Scope().Insert(types.NewTypeName(token.NoPos, dep, "Flag", types.Typ[types.Uint32]))
++	dep.MarkComplete()
++	pkg := &Package{fset: token.NewFileSet(), files: map[string]*File{}, importer: fakeImporter{dep.Path(): dep}}
++	f, err := NewFile("a.go", []byte("package a\n\nimport \"example.invalid/dep\"\n\nvar x dep.Flag\n"), pkg)
++	if err != nil {
++		t.Fatal(err)
++	}
++	pkg.files["a.go"] = f
++	if err := pkg.TypeCheck(); err != nil {
++		t.Fatalf("the given importer was not used: %v", err)
++	}
++}

@@ -60,3 +60,12 @@ x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
 	^
 1 issues:
 * exhaustive: 1
+-- @defaults --
+exit: 1
+x-local/local.go:10:2: missing cases in expression switch: B (exhaustive)
+	switch e {
+	^
+1 issues:
+* exhaustive: 1
+-- @defaults/stderr --
+level=warning msg="[linter] exhaustive: the value 'map' has been replaced by 'mapliteral'."

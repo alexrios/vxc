@@ -185,3 +185,76 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-ignored/ignored.go:4:14: json(camel): got 'Wrong_Name' want 'wrongName' (tagliatelle)
+	Name string `json:"Wrong_Name"`
+	            ^
+x-ignored/ignored.go:5:14: json(camel): got 'Wrong_ID' want 'wrongId' (tagliatelle)
+	ID   string `json:"Wrong_ID"`
+	            ^
+x-ignored/ignored.go:9:15: json(camel): got 'Wrong_Value' want 'wrongValue' (tagliatelle)
+	Value string `json:"Wrong_Value"`
+	             ^
+x-initialisms/initialisms.go:4:19: json(camel): got 'user_id' want 'userId' (tagliatelle)
+	UserID    string `json:"user_id"`
+	                 ^
+x-initialisms/initialisms.go:6:19: json(camel): got 'target_url' want 'targetUrl' (tagliatelle)
+	TargetURL string `json:"target_url"`
+	                 ^
+x-initialisms/initialisms.go:8:19: json(camel): got 'lhs_value' want 'lhsValue' (tagliatelle)
+	LHSValue  string `json:"lhs_value"`
+	                 ^
+x-initialisms/initialisms.go:10:19: json(camel): got 'aws_key' want 'awsKey' (tagliatelle)
+	AWSKey    string `json:"aws_key"`
+	                 ^
+x-initialisms/initialisms.go:12:19: json(camel): got 'id_list' want 'idList' (tagliatelle)
+	IDList    string `json:"id_list"`
+	                 ^
+x-initialisms/initialisms.go:13:19: json(camel): got 'api_token' want 'apiToken' (tagliatelle)
+	APIToken  string `json:"api_token"`
+	                 ^
+x-overrides/overrides.go:4:19: json(camel): got 'lhs_ref' want 'lhsRef' (tagliatelle)
+	LHSRef    string `json:"lhs_ref"`
+	                 ^
+x-overrides/overrides.go:5:19: json(camel): got 'rhs_ref' want 'rhsRef' (tagliatelle)
+	RHSRef    string `json:"rhs_ref"`
+	                 ^
+x-overrides/overrides.go:6:19: json(camel): got 'aws_region' want 'awsRegion' (tagliatelle)
+	AWSRegion string `json:"aws_region"`
+	                 ^
+x-overrides/overrides.go:7:19: json(camel): got 'id_ref' want 'idRef' (tagliatelle)
+	IDRef     string `json:"id_ref"`
+	                 ^
+x-overrides/overrides.go:8:19: json(camel): got 'url_path' want 'urlPath' (tagliatelle)
+	URLPath   string `json:"url_path"`
+	                 ^
+x-tags/tags.go:4:21: json(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	JSONField   string `json:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:5:21: yaml(camel): got 'Some_odd-Name' want 'someOddName' (tagliatelle)
+	YAMLField   string `yaml:"Some_odd-Name"`
+	                   ^
+x-tags/tags.go:11:21: header(header): got 'Some_odd-Name' want 'Some-Odd-Name' (tagliatelle)
+	HeaderField string `header:"Some_odd-Name"`
+	                   ^
+x-traces/traces.go:4:19: json(camel): got 'event_ts' want 'eventTs' (tagliatelle)
+	EventTS   string `json:"event_ts"`
+	                 ^
+x-traces/traces.go:5:19: json(camel): got 'sip_trunk' want 'sipTrunk' (tagliatelle)
+	SIPTrunk  string `json:"sip_trunk"`
+	                 ^
+x-traces/traces.go:6:19: json(camel): got 'gid_number' want 'gidNumber' (tagliatelle)
+	GIDNumber string `json:"gid_number"`
+	                 ^
+x-traces/traces.go:7:19: json(camel): got 'rtp_port' want 'rtpPort' (tagliatelle)
+	RTPPort   string `json:"rtp_port"`
+	                 ^
+x-traces/traces.go:8:19: json(camel): got 'amqp_queue' want 'amqpQueue' (tagliatelle)
+	AMQPQueue string `json:"amqp_queue"`
+	                 ^
+x-traces/traces.go:9:19: json(camel): got 'user_db' want 'userDb' (tagliatelle)
+	UserDB    string `json:"user_db"`
+	                 ^
+23 issues:
+* tagliatelle: 23

@@ -1,0 +1,66 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=findcall is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - findcall
+      settings:
+          findcall:
+              name: logf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-flags/flags.go --
+package flags
+
+func logf(format string, args ...any) {}
+
+func test() {
+	logf("%s", 1)
+}
+-- @recorded --
+exit: 1
+x-flags/flags.go:6:6: findcall: call of logf(...) (govet)
+	logf("%s", 1)
+	    ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      settings:
+          findcall:
+              name: logf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 3
+-- @base/stderr --
+level=warning msg="[runner] Can't run linter goanalysis_metalinter: failed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: []"
+level=error msg="Running error: can't run linter goanalysis_metalinter\nfailed to pre-run govet: failed to configure analyzers: settings key \"findcall\" must be valid analyzer name, valid analyzers: []"
+-- @defaults --
+exit: 1
+x-flags/flags.go:6:6: findcall: call of logf(...) (govet)
+	logf("%s", 1)
+	    ^
+1 issues:
+* govet: 1

@@ -1,0 +1,166 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=stdversion is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - stdversion
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-stdlib/stdlib.go --
+package stdlib
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"sort"
+	"time"
+)
+
+func check(ctx context.Context, n int) {
+	fmt.Printf("%s", n)
+	fmt.Sprintf("%d", n)
+	slog.Info("value", "key")
+	ch := make(chan os.Signal)
+	signal.Notify(ch, os.Interrupt)
+	json.Unmarshal(nil, n)
+	time.Now().Format("2006-02-01")
+	sort.Slice(n, nil)
+	_, _ = context.WithCancel(ctx)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	_ = os.Root{}
+	defer fmt.Println(time.Since(time.Now()))
+}
+-- @recorded --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+x-stdlib/stdlib.go:16:2: unusedresult: result of fmt.Sprintf call not used (govet)
+	fmt.Sprintf("%d", n)
+	^
+x-stdlib/stdlib.go:17:2: slog: call to slog.Info missing a final value (govet)
+	slog.Info("value", "key")
+	^
+x-stdlib/stdlib.go:19:2: sigchanyzer: misuse of unbuffered os.Signal channel as argument to signal.Notify (govet)
+	signal.Notify(ch, os.Interrupt)
+	^
+x-stdlib/stdlib.go:20:16: unmarshal: call of Unmarshal passes non-pointer as second argument (govet)
+	json.Unmarshal(nil, n)
+	              ^
+x-stdlib/stdlib.go:21:21: timeformat: 2006-02-01 should be 2006-01-02 (govet)
+	time.Now().Format("2006-02-01")
+	                   ^
+x-stdlib/stdlib.go:22:2: sortslice: sort.Slice's argument must be a slice; is called with int (govet)
+	sort.Slice(n, nil)
+	^
+x-stdlib/stdlib.go:23:5: lostcancel: the cancel function returned by context.WithCancel should be called, not discarded, to avoid a context leak (govet)
+	_, _ = context.WithCancel(ctx)
+	   ^
+x-stdlib/stdlib.go:24:6: composites: os.PathError struct literal uses unkeyed fields (govet)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	    ^
+x-stdlib/stdlib.go:26:20: defers: call to time.Since is not deferred (govet)
+	defer fmt.Println(time.Since(time.Now()))
+	                  ^
+10 issues:
+* govet: 10
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+x-stdlib/stdlib.go:16:2: unusedresult: result of fmt.Sprintf call not used (govet)
+	fmt.Sprintf("%d", n)
+	^
+x-stdlib/stdlib.go:17:2: slog: call to slog.Info missing a final value (govet)
+	slog.Info("value", "key")
+	^
+x-stdlib/stdlib.go:19:2: sigchanyzer: misuse of unbuffered os.Signal channel as argument to signal.Notify (govet)
+	signal.Notify(ch, os.Interrupt)
+	^
+x-stdlib/stdlib.go:20:16: unmarshal: call of Unmarshal passes non-pointer as second argument (govet)
+	json.Unmarshal(nil, n)
+	              ^
+x-stdlib/stdlib.go:21:21: timeformat: 2006-02-01 should be 2006-01-02 (govet)
+	time.Now().Format("2006-02-01")
+	                   ^
+x-stdlib/stdlib.go:22:2: sortslice: sort.Slice's argument must be a slice; is called with int (govet)
+	sort.Slice(n, nil)
+	^
+x-stdlib/stdlib.go:23:5: lostcancel: the cancel function returned by context.WithCancel should be called, not discarded, to avoid a context leak (govet)
+	_, _ = context.WithCancel(ctx)
+	   ^
+x-stdlib/stdlib.go:24:6: composites: os.PathError struct literal uses unkeyed fields (govet)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	    ^
+x-stdlib/stdlib.go:25:9: stdversion: os.Root requires go1.24 or later (module is go1.21) (govet)
+	_ = os.Root{}
+	       ^
+x-stdlib/stdlib.go:26:20: defers: call to time.Since is not deferred (govet)
+	defer fmt.Println(time.Since(time.Now()))
+	                  ^
+11 issues:
+* govet: 11
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+x-stdlib/stdlib.go:16:2: unusedresult: result of fmt.Sprintf call not used (govet)
+	fmt.Sprintf("%d", n)
+	^
+x-stdlib/stdlib.go:17:2: slog: call to slog.Info missing a final value (govet)
+	slog.Info("value", "key")
+	^
+x-stdlib/stdlib.go:19:2: sigchanyzer: misuse of unbuffered os.Signal channel as argument to signal.Notify (govet)
+	signal.Notify(ch, os.Interrupt)
+	^
+x-stdlib/stdlib.go:20:16: unmarshal: call of Unmarshal passes non-pointer as second argument (govet)
+	json.Unmarshal(nil, n)
+	              ^
+x-stdlib/stdlib.go:21:21: timeformat: 2006-02-01 should be 2006-01-02 (govet)
+	time.Now().Format("2006-02-01")
+	                   ^
+x-stdlib/stdlib.go:22:2: sortslice: sort.Slice's argument must be a slice; is called with int (govet)
+	sort.Slice(n, nil)
+	^
+x-stdlib/stdlib.go:23:5: lostcancel: the cancel function returned by context.WithCancel should be called, not discarded, to avoid a context leak (govet)
+	_, _ = context.WithCancel(ctx)
+	   ^
+x-stdlib/stdlib.go:24:6: composites: os.PathError struct literal uses unkeyed fields (govet)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	    ^
+x-stdlib/stdlib.go:26:20: defers: call to time.Since is not deferred (govet)
+	defer fmt.Println(time.Since(time.Now()))
+	                  ^
+10 issues:
+* govet: 10

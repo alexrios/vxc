@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-typesingle/a.go:7:1: should only use a single global 'type' declaration, 2 found (grouper)
+type (
+^
+1 issues:
+* grouper: 1

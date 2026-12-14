@@ -1,0 +1,5 @@
+exhaustruct empty_declarations/empty_declarations.go:33:9..0: "empty_declarations.TestStruct is missing fields A, B" category="" url=""
+exhaustruct empty_declarations/empty_declarations.go:38:19..0: "empty_declarations.TestStruct is missing fields A, B" category="" url=""
+exhaustruct empty_declarations/empty_declarations.go:56:23..0: "empty_declarations.NestedStruct is missing fields Inner, Value" category="" url=""
+exhaustruct empty_declarations/empty_declarations.go:56:9..0: "empty_declarations.TestStruct is missing fields A, B" category="" url=""
+exhaustruct empty_declarations/empty_declarations.go:62:9..0: "empty_declarations.TestStruct is missing fields A, B" category="" url=""

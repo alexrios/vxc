@@ -1,0 +1,4 @@
+exhaustruct empty_error_returns/empty_error_returns.go:27:24..0: "empty_error_returns.BError is missing field msg" category="" url=""
+exhaustruct empty_error_returns/empty_error_returns.go:32:9..0: "empty_error_returns.TestStruct is missing field A" category="" url=""
+exhaustruct empty_error_returns/empty_error_returns.go:52:31..0: "empty_error_returns.BError is missing field msg" category="" url=""
+exhaustruct empty_error_returns/empty_error_returns.go:58:22..0: "empty_error_returns.TestStruct is missing field A" category="" url=""

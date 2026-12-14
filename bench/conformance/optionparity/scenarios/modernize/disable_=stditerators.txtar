@@ -209,3 +209,6 @@ repo-stditerators/stditerators.go:123:2: stditerators: NumMethod/Method loop can
 	^
 16 issues:
 * modernize: 16
+-- @defaults --
+exit: 0
+0 issues.

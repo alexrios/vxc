@@ -20,6 +20,10 @@ import (
 	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocritic"
+	"github.com/versatile-sh/vxc/lint/typed/native/gocritic/settings"
+	"github.com/versatile-sh/vxc/lint/typed/native/gosec"
+	"github.com/versatile-sh/vxc/lint/typed/native/spancheck"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -37,7 +41,6 @@ type tuning struct {
 	levers    typed.Levers
 	listCache bool
 	budget    int64
-	hosted    []string
 }
 
 var leverSwitches = map[string]func(*tuning){
@@ -49,7 +52,6 @@ var leverSwitches = map[string]func(*tuning){
 	"scoped-facts":   func(t *tuning) { t.levers.ScopedFacts = false },
 	"shared-imports": func(t *tuning) { t.levers.SharedImports = false },
 	"export-data":    func(t *tuning) { t.levers.ExportData = false },
-	"native":         func(t *tuning) { t.levers.Native = false },
 	"vendor-deps":    func(t *tuning) { t.levers.VendorDeps = false },
 	"list-cache":     func(t *tuning) { t.listCache = false },
 	"memory-budget":  func(t *tuning) { t.budget = 0 },
@@ -67,13 +69,6 @@ func known[V any](m map[string]V) string { return strings.Join(slices.Sorted(map
 func tune(off []string) (tuning, error) {
 	t := tuning{levers: typed.AllLevers(), listCache: true, budget: typed.BudgetFor(debug.SetMemoryLimit(-1))}
 	for _, name := range off {
-		if check, ok := strings.CutPrefix(name, typedapi.HostedPrefix); ok {
-			if typed.Registry[check].Native == nil {
-				return t, fmt.Errorf("%s is no ported check; ported checks: %s", check, strings.Join(typed.Ported(), ", "))
-			}
-			t.hosted = append(t.hosted, check)
-			continue
-		}
 		sw, ok := leverSwitches[name]
 		if !ok {
 			return t, fmt.Errorf("unknown lever %q; known levers: %s", name, known(leverSwitches))
@@ -102,16 +97,32 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	typed.SetWorkdir(r.Cwd)
 	newLister, ok := loaders[r.Loader]
 	if !ok {
 		return typedapi.Outcome{}, fmt.Errorf("unknown loader %q; known loaders: %s", r.Loader, known(loaders))
 	}
 	as, err := typed.Select(r.Names)
-	if err == nil {
-		as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
-	}
 	if err != nil {
+		return typedapi.Outcome{}, err
+	}
+	if r.Golangci {
+		for i := range as {
+			switch as[i].Name {
+			case "gocritic":
+				as[i].Configure = gocritic.ConfigureQuiet
+			case "spancheck":
+				as[i].Configure = spancheck.ConfigureGolangci
+			}
+		}
+	}
+	as, err = typed.ConfigureAt(as, r.Settings, r.Cwd)
+	if err != nil {
+		if te, ok := errors.AsType[*typedapi.TestifylintError](err); ok && r.Golangci {
+			return typedapi.Outcome{}, runnerFailure("testifylint: " + te.Error())
+		}
+		if se, ok := errors.AsType[*settings.SettingsError](err); ok && r.Golangci {
+			return typedapi.Outcome{}, &typedapi.ExitError{Code: 3, Err: fmt.Errorf("level=error msg=%q", "[linters_context] gocritic: invalid settings: "+se.Golangci)}
+		}
 		return typedapi.Outcome{}, err
 	}
 	sc, err := typed.StaticcheckFor(r.Settings)
@@ -122,8 +133,13 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
-	if slices.ContainsFunc(r.Names, func(n string) bool { return n == "dupl" || n == "goconst" }) {
+	if slices.ContainsFunc(as, func(a typed.Analyzer) bool { return a.ConfigureAt != nil }) {
 		salt = append(salt, r.Cwd...)
+	}
+	if slices.ContainsFunc(as, func(a typed.Analyzer) bool { return a.Name == "gosec" }) {
+		if key := gosec.UseEnviron(environOr(r.Environ)); key != "" {
+			salt = append(salt, "\x00"+key...)
+		}
 	}
 	var store, deps cache.Store
 	var remote cache.Tolerant
@@ -163,7 +179,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Hosted: t.hosted, Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
@@ -171,8 +187,14 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped, Exported: s.Exported}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
+		if ce, ok := errors.AsType[*gocritic.CheckerError](e); ok && r.Golangci {
+			return typedapi.Outcome{}, runnerFailure("gocritic: " + ce.Err.Error())
+		}
 		if _, ok := errors.AsType[*typed.AnalyzerError](e); ok {
 			out.AnalyzerErrors = append(out.AnalyzerErrors, e.Error())
+			if out.Panic == nil {
+				out.Panic, _ = errors.AsType[*typedapi.AnalyzerPanicError](e)
+			}
 		}
 	}
 	if res.CacheErr != nil {
@@ -182,6 +204,12 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		out.RemoteErr = remote.Err().Error()
 	}
 	return out, nil
+}
+
+func runnerFailure(detail string) error {
+	return &typedapi.ExitError{Code: 3, Err: fmt.Errorf("level=warning msg=%q\nlevel=error msg=%q",
+		"[runner] Can't run linter goanalysis_metalinter: "+detail,
+		"Running error: can't run linter goanalysis_metalinter\n"+detail)}
 }
 
 func patternsOr(p []string) []string {

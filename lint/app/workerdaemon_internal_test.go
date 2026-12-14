@@ -78,6 +78,7 @@ func TestWorkerFallsBackFromADeadDaemon(t *testing.T) {
 	}
 	ln.(*net.UnixListener).SetUnlinkOnClose(false)
 	_ = ln.Close()
+	t.Cleanup(func() { _ = os.Remove(sock) })
 	o, err := Tool{Host: markHost{}}.runPreferringDaemon(t.Context(), typedapi.Request{})
 	if err != nil || o.CacheErr != "in process" {
 		t.Fatalf("stale socket: %+v %v; want the request run in this process", o, err)

@@ -1,0 +1,13 @@
+Fixture of godoclint: one package whose every godoc breaks one rule on a line of its own, so that golangci-lint's
+one-issue-per-line filter hides none of them.
+-- short/short.go --
+// Package short is a fixture.
+package short
+
+// Foo is a type.
+//
+// DEPRECATED: use Bar.
+type Foo int
+
+// wrong start of the comment.
+func Bar() {}

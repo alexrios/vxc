@@ -58,7 +58,7 @@ func TestGolinesGoldens(t *testing.T) {
 		if bytes.Equal(got, want) {
 			same++
 		} else {
-			t.Logf("differs: %s", filepath.Base(in))
+			t.Errorf("differs from golines v0.16.0's golden: %s", filepath.Base(in))
 		}
 	}
 	t.Logf("golines goldens: %d of %d byte-identical", same, ran)

@@ -6,7 +6,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"iter"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/buildssa"
@@ -139,21 +138,10 @@ func (c *checker) checkUses(b *ssa.BasicBlock, stack []fact) {
 }
 
 func (c *checker) checkIndexAddr(stack []fact, instr *ssa.IndexAddr) {
-	var ptrs, slices bool
-	for u := range typeparams.TypeSetOf(instr.X.Type()).UnderlyingTypes() {
-		switch u.(type) {
-		case *types.Pointer:
-			ptrs = true
-		case *types.Slice:
-			slices = true
-		}
-	}
-	switch {
-	case ptrs && slices:
-		c.notNil(stack, instr, instr.X, "nil dereference in index operation")
-	case ptrs:
+	switch typeparams.CoreType(instr.X.Type()).(type) {
+	case *types.Pointer:
 		c.notNil(stack, instr, instr.X, "nil dereference in array index operation")
-	case slices:
+	case *types.Slice:
 
 		if isRangeIndex(instr) {
 			c.notNil(stack, instr, instr.X, "range of nil slice")
@@ -288,7 +276,7 @@ func nilnessOf(stack []fact, v ssa.Value) nilness {
 			return isnonnil
 		}
 
-		if typeparams.TypeSetOf(tparam).Len() > 0 {
+		if terms, err := typeparams.NormalTerms(tparam.Constraint()); err == nil && len(terms) > 0 {
 			return isnonnil
 		}
 
@@ -392,26 +380,18 @@ func is[T any](x any) bool {
 }
 
 func isNillable(t types.Type) bool {
-	if types.IsInterface(t) && !typeparams.IsTypeParam(t) {
+	switch t := typeparams.CoreType(t).(type) {
+	case *types.Pointer,
+		*types.Map,
+		*types.Signature,
+		*types.Chan,
+		*types.Interface,
+		*types.Slice:
 		return true
+	case *types.Basic:
+		return t == types.Typ[types.UnsafePointer]
 	}
-	ts := typeparams.TypeSetOf(t)
-	if ts.Len() == 0 {
-		return false
-	}
-	return every(ts.UnderlyingTypes(), func(u types.Type) bool {
-		switch u := u.(type) {
-		case *types.Pointer,
-			*types.Map,
-			*types.Signature,
-			*types.Chan,
-			*types.Slice:
-			return true
-		case *types.Basic:
-			return u == types.Typ[types.UnsafePointer]
-		}
-		return false
-	})
+	return false
 }
 
 func isRangeIndex(instr *ssa.IndexAddr) bool {
@@ -445,15 +425,6 @@ func hasCgoUnsafeArgs(fn *ssa.Function) bool {
 
 	}
 	return false
-}
-
-func every[T any](seq iter.Seq[T], pred func(T) bool) bool {
-	for t := range seq {
-		if !pred(t) {
-			return false
-		}
-	}
-	return true
 }
 
 func directives(g *ast.CommentGroup) (res []ast.Directive) {

@@ -1,0 +1,18 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: the body of @Summary and @Description keeps its inner spaces
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Summary   Get   a   user
+// @Description  Gets   the  user
+func Handler(w http.ResponseWriter, r *http.Request) {}

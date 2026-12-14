@@ -61,3 +61,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-use/use.go:6:21: rows.Err must be checked (rowserrcheck)
+	rows, _ := db.Query("select 1")
+	                   ^
+1 issues:
+* rowserrcheck: 1

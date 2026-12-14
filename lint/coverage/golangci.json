@@ -37,9 +37,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 90,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed asasalint",
-   "note": "`exclude` and `use-builtin-exclusions` read through `typed-options`"
+   "note": "`exclude` and `use-builtin-exclusions` read through `typed-options`. Like upstream v0.0.11, the analyzer misses `[]any` passed to a variadic `any` with type aliases enabled."
   },
   {
    "name": "asciicheck",
@@ -56,7 +56,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 127,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed asciicheck",
    "note": ""
   },
@@ -75,7 +75,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 108,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed bidichk",
    "note": "the nine rune keys read through `typed-options`; as in golangci-lint, the runes set to `true` are checked and with none `true` every rune is"
   },
@@ -170,7 +170,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 60,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed contextcheck",
    "note": "run with its facts, so a call to another package that drops the context is reported, as golangci-lint does"
   },
@@ -189,7 +189,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 151,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed copyloopvar",
    "note": "`check-alias` read through `typed-options`"
   },
@@ -227,7 +227,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 68,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed decorder",
    "note": "`dec-order`, `ignore-underscore-vars` and the six `disable-*` checks read through `typed-options`; the order, init-first and declaration-count checks stay off as in golangci-lint"
   },
@@ -284,7 +284,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 79,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed dupl",
    "note": "`threshold` read through `typed-options`; the other copy is named relative to the working directory, as in golangci-lint"
   },
@@ -303,7 +303,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 58,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed dupword",
    "note": "`keywords`, `ignore`, `comments-only` and `skip-raw-strings` read through `typed-options`"
   },
@@ -341,7 +341,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 30,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed embeddedstructfieldcheck",
    "note": "`empty-line` (default true) and `forbid-mutex` read through `typed-options`"
   },
@@ -379,7 +379,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 64,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed errchkjson",
    "note": "`check-error-free-encoding` and `report-no-exported` read through `typed-options`"
   },
@@ -417,7 +417,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 144,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed errorlint",
    "note": "all six keys read through `typed-options`; the allowed-errors lists are kept per configuration"
   },
@@ -455,7 +455,7 @@
    "fast": false,
    "deprecated": true,
    "uses": 8,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed exhaustruct",
    "note": "`include`, `exclude`, `allow-empty`, `allow-empty-rx`, `allow-empty-returns` and `allow-empty-declarations` read through `typed-options`; an invalid pattern or a value of the wrong type exits 3, as in golangci-lint 2.15.0"
   },
@@ -493,7 +493,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 65,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed exptostd",
    "note": "no settings"
   },
@@ -512,9 +512,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 99,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed forbidigo, forbid-call",
-   "note": "`forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; a `.golangci.yml` always runs the hosted forbidigo, the native `forbid-call` serves vxc's own config"
+   "note": "`forbid` (`pattern`, `pkg`, `msg`), `exclude-godoc-examples` and `analyze-types` read through `typed-options`; the native port reads no permit directives, as the hosted configuration of golangci-lint always ignores them; the native `forbid-call` serves vxc's own config"
   },
   {
    "name": "forcetypeassert",
@@ -550,7 +550,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 15,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed funcorder",
    "note": "`constructor` (default true), `struct-method` (default true), `alphabetical` and `function` read through `typed-options`"
   },
@@ -569,7 +569,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 68,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed fatcontext",
    "note": "all three keys read through `typed-options`"
   },
@@ -607,9 +607,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 57,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed ginkgolinter",
-   "note": "all 14 settings keys read through `typed-options`"
+   "note": "all 14 settings keys read through `typed-options`; every rule runs on vxc's own port"
   },
   {
    "name": "gocheckcompilerdirectives",
@@ -626,9 +626,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 85,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gocheckcompilerdirectives",
-   "note": ""
+   "note": "reimplemented from the upstream analyzer, which has no settings; findings equal by conformance"
   },
   {
    "name": "gochecknoglobals",
@@ -645,7 +645,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 17,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gochecknoglobals",
    "note": ""
   },
@@ -683,7 +683,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 60,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gochecksumtype",
    "note": "`default-signifies-exhaustive` and `include-shared-interfaces` read through `typed-options`; a message names the sum type position relative to the working directory, as golangci-lint prints it"
   },
@@ -740,9 +740,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 185,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gocritic",
-   "note": "the 34 default checks and `enabled-checks`, `disabled-checks`, `enable-all`, `disable-all`, `enabled-tags`, `disabled-tags` and per-checker `settings` read through `typed-options`; ruleguard `rules` with `${config-path}` and `${base-path}` resolved by `run.relative-path-mode` when a `.golangci.yml` is read directly"
+   "note": "all 108 checkers native, 34 enabled by default. `typed-options` reads `enabled-checks`, `disabled-checks`, `enable-all`, `disable-all`, `enabled-tags`, `disabled-tags` and per-checker `settings`. Reading a `.golangci.yml` directly resolves `${config-path}` and `${base-path}` in ruleguard `rules` using `run.relative-path-mode`"
   },
   {
    "name": "gocyclo",
@@ -759,7 +759,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 78,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gocyclo",
    "note": "`min-complexity` read through `typed-options`; run through `gocyclo.AnalyzeASTFile` with golangci-lint's message"
   },
@@ -778,7 +778,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 40,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed godoclint",
    "note": "`default`, `enable`, `disable`, `options.max-len.length`, `options.require-doc.ignore-exported`, `options.require-doc.ignore-unexported` and `options.start-with-name.include-unexported` read through `typed-options`; the include-tests options are fixed as golangci-lint fixes them"
   },
@@ -797,7 +797,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 73,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed godot",
    "note": "`scope`, `exclude`, `period` and `capital` read through `typed-options`; run through `godot.Run`"
   },
@@ -816,7 +816,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 21,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed godox",
    "note": "`keywords` read through `typed-options`; an empty list or string keeps TODO, BUG and FIXME"
   },
@@ -835,7 +835,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 18,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed err113",
    "note": ""
   },
@@ -873,9 +873,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 22,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed mnd",
-   "note": "`checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options`"
+   "note": "`checks`, `ignored-numbers`, `ignored-files` and `ignored-functions` read through `typed-options` by the native port, which has the same four settings and no others"
   },
   {
    "name": "modernize",
@@ -911,7 +911,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 59,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gomoddirectives",
    "note": "every golangci-lint setting read through `typed-options` (replace-local, replace-allow-list, replace-allow-all, retract-allow-no-explanation, exclude-forbidden, ignore-forbidden, toolchain-forbidden, toolchain-pattern, tool-forbidden, go-debug-forbidden, go-version-pattern, check-module-path); findings at go.mod positions"
   },
@@ -930,9 +930,9 @@
    "fast": true,
    "deprecated": true,
    "uses": 28,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gomodguard",
-   "note": "every golangci-lint setting read through `typed-options` (allowed.modules, allowed.domains, blocked.modules, blocked.versions, blocked.local-replace-directives)"
+   "note": "every setting read through `typed-options` (allowed, blocked, local-replace-directives) by the native port, which reads the same settings and no others"
   },
   {
    "name": "gomodguard_v2",
@@ -949,9 +949,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 56,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gomodguard_v2",
-   "note": "every golangci-lint setting read through `typed-options` (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations)"
+   "note": "every golangci-lint setting read through `typed-options` (allowed, blocked, local-replace-directives; module, version, match-type, reason, recommendations); port reads go.mod once per analyzer; fixtures run as the blocked-exact, blocked-tiers, allowed and local-replace flag sets"
   },
   {
    "name": "goprintffuncname",
@@ -968,9 +968,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 113,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed goprintffuncname",
-   "note": ""
+   "note": "reimplemented from the upstream analyzer, which has no settings; findings equal by conformance"
   },
   {
    "name": "gosec",
@@ -987,7 +987,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 173,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed gosec",
    "note": "`includes`, `excludes`, `severity`, `confidence` (an invalid level warns and falls back to low, as golangci-lint does), `concurrency` (accepted, no effect in-process) and `config` (global and per-rule) read through `typed-options`; AST rules and SSA analyzers"
   },
@@ -1025,9 +1025,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 409,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed govet",
-   "note": "all 46 passes, at x/tools v0.53.0 (golangci-lint pins v0.52.0); the default set is golangci-lint's; per-analyzer `settings` are read through `typed-options`; appends, asmdecl, assign, atomic, atomicalign, bools, buildtag, cgocall, composites, deepequalerrors, defers, directive, errorsas, fieldalignment, framepointer, hostport, httpmux, httpresponse, ifaceassert, loopclosure, nilfunc, reflectvaluecompare, shadow, shift, sigchanyzer, slog, sortslice, stdmethods, stdversion, stringintconv, structtag, testinggoroutine, tests, timeformat, unmarshal, unreachable, unusedresult and waitgroup run on vxc's own ports, `-typed-off native:<pass>` runs the hosted one"
+   "note": "All 46 passes run natively with golangci-lint's defaults and x/tools v0.52.0. Per-pass `settings` use `typed-options`."
   },
   {
    "name": "grouper",
@@ -1063,7 +1063,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 50,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed iface",
    "note": "`enable` and `settings.unused.exclude` / `settings.unusedmethod.exclude` read through `typed-options`; every finding is prefixed with the analyzer name; the `nerd` flag of each analyzer is read as golangci-lint does"
   },
@@ -1082,7 +1082,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 83,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed importas",
    "note": "`no-unaliased`, `no-extra-aliases` and `alias` (`pkg`, `alias`) read through `typed-options`; its check runs with the configuration per analyzer, as upstream keeps it in package variables"
   },
@@ -1101,7 +1101,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 35,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed inamedparam",
    "note": "`skip-single-param` read through `typed-options`"
   },
@@ -1120,7 +1120,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 398,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed ineffassign",
    "note": "`check-escaping-errors` read through `typed-options`"
   },
@@ -1158,7 +1158,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 61,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed intrange",
    "note": ""
   },
@@ -1177,7 +1177,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 41,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed iotamixing",
    "note": "`report-individual` read through `typed-options`"
   },
@@ -1196,7 +1196,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 4,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed ireturn",
    "note": "`allow` and `reject` read through `typed-options`; setting both is an error"
   },
@@ -1291,7 +1291,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 81,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed mirror",
    "note": "reports in test files too, as golangci-lint does (`with-tests` on)"
   },
@@ -1348,7 +1348,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 143,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nakedret",
    "note": "`max-func-lines` read through `typed-options`"
   },
@@ -1367,7 +1367,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 37,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nestif",
    "note": "`min-complexity` read through `typed-options`"
   },
@@ -1424,7 +1424,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 42,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nilnil",
    "note": "`only-two`, `detect-opposite` and `checked-types` read through `typed-options`"
   },
@@ -1519,9 +1519,9 @@
    "fast": true,
    "deprecated": false,
    "uses": 77,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed nosprintfhostport",
-   "note": ""
+   "note": "reimplemented from the upstream analyzer, which has no settings; findings equal by conformance"
   },
   {
    "name": "paralleltest",
@@ -1538,7 +1538,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 24,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed paralleltest",
    "note": "`ignore-missing`, `ignore-missing-subtests` and `check-cleanup` read through `typed-options`; the loop variable check follows the module Go version, not `run.go`"
   },
@@ -1557,7 +1557,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 81,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed perfsprint",
    "note": "all twelve keys read through `typed-options`; the `fiximports` diagnostic is off, as golangci-lint 2.15.0 reports none"
   },
@@ -1576,7 +1576,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 104,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed prealloc",
    "note": "`simple`, `range-loops` and `for-loops` read through `typed-options`; run through its `pkg.Check` entry point, the module root being a main package"
   },
@@ -1595,7 +1595,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 92,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed predeclared",
    "note": "`ignore`, `qualified-name` and `mode` read through `typed-options`; its package-level flags are set under a lock, so two configurations never mix"
   },
@@ -1652,7 +1652,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 88,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed reassign",
    "note": "`patterns` read through `typed-options`, joined as golangci-lint does into one anchored pattern"
   },
@@ -1671,7 +1671,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 46,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed recvcheck",
    "note": "`disable-builtin` and `exclusions` read through `typed-options`"
   },
@@ -1690,9 +1690,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 218,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed revive",
-   "note": "every rule with `rules` (`name`, `arguments`, `disabled`, `exclude`, `severity`), `enable-all-rules`, `enable-default-rules`, `confidence`, `directives`, `error-code`, `max-open-files`, `severity` and `warning-code` read through `typed-options`; findings as `rule: text`"
+   "note": "all 105 rules with `rules` (`name`, `arguments`, `disabled`, `exclude`, `severity`), `enable-all-rules`, `enable-default-rules`, `confidence`, `directives`, `error-code`, `max-open-files`, `severity` and `warning-code` read through `typed-options`; findings as `rule: text`"
   },
   {
    "name": "rowserrcheck",
@@ -1785,7 +1785,7 @@
    "fast": false,
    "deprecated": false,
    "uses": 393,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed staticcheck",
    "note": "SA, S, ST and QF checks; `checks` mapped; settings come from staticcheck.conf, or from linters.settings (also through `vxlint migrate`) when a .golangci.yml is read directly"
   },
@@ -1804,7 +1804,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 39,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed tagalign",
    "note": "`align` and `sort` (default true), `order` and `strict` read through `typed-options`; a non-empty `order` turns sorting on and `strict` needs `sort` set, as in golangci-lint 2.15.0"
   },
@@ -1842,7 +1842,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 58,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed testableexamples",
    "note": "no settings"
   },
@@ -1861,9 +1861,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 106,
-   "status": "partial",
+   "status": "native",
    "vxlint": "typed testifylint",
-   "note": "all ten keys read through `typed-options`, each checker group with its own keys; `bool-compare` runs on vxc's own port, the other checkers on the upstream code"
+   "note": "all ten keys read through `typed-options`; all 25 checkers run on vxc's own port"
   },
   {
    "name": "testpackage",
@@ -2013,7 +2013,7 @@
    "fast": true,
    "deprecated": false,
    "uses": 109,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed usestdlibvars",
    "note": "every golangci-lint key read through `typed-options`"
   },
@@ -2127,9 +2127,9 @@
    "fast": true,
    "deprecated": true,
    "uses": 1,
-   "status": "hosted",
+   "status": "native",
    "vxlint": "typed wsl",
-   "note": "all 14 keys read through `typed-options`; a list overrides the defaults of `allow-cuddle-with-calls`, `allow-cuddle-with-rhs` and `error-variable-names` item by item, as golangci-lint 2.15.0 does"
+   "note": "runs on vxc's port of v4.7.0; all 14 keys read through `typed-options`; a list overrides the defaults of `allow-cuddle-with-calls`, `allow-cuddle-with-rhs` and `error-variable-names` item by item, as golangci-lint 2.15.0 does"
   },
   {
    "name": "wsl_v5",
@@ -2205,7 +2205,7 @@
    "uses": 111,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when `sections` lack `default` or name an unknown section, or the module has no `go.mod`"
+   "note": "gci v0.14.0 (golangci-lint embeds v0.13.7) with every setting golangci-lint 2.15.0 reads, `localmodule` from the nearest `go.mod` as golangci-lint passes it; `vxc lint` reports it itself, and delegates every formatter when explicit sections lack `default` or the module has no `go.mod`"
   },
   {
    "name": "gofmt",
@@ -2262,7 +2262,7 @@
    "uses": 46,
    "status": "vxfmt",
    "vxlint": "vxfmt",
-   "note": ""
+   "note": "`vxlint` checks `max-len`, `tab-len`, `shorten-comments`, `reformat-tags` and `chain-split-dots` with the golines v0.16.0 shortener"
   },
   {
    "name": "goimports",
@@ -2298,9 +2298,9 @@
    "fast": false,
    "deprecated": false,
    "uses": 36,
-   "status": "missing",
-   "vxlint": "",
-   "note": ""
+   "status": "vxfmt",
+   "vxlint": "vxfmt",
+   "note": "`vxlint` checks Swagger annotation alignment and import formatting directly"
   }
  ]
 }

@@ -47,3 +47,6 @@ x-ngodoclint/n.go:4:11: directive `//nolint:godoclint` should provide explanatio
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

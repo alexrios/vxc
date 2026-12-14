@@ -79,3 +79,10 @@ x-missing/missing.go:25:2: missing cases in expression switch: East, South, West
 	^
 2 issues:
 * exhaustive: 2
+-- @defaults --
+exit: 1
+x-missing/missing.go:25:2: missing cases in expression switch: East, South (exhaustive)
+	switch d {
+	^
+1 issues:
+* exhaustive: 1

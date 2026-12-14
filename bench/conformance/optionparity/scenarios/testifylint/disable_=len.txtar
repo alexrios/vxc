@@ -546,3 +546,10 @@ x-lencheck/a.go:12:2: compares: use assert.Equal (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 1
+x-lencheck/a.go:12:2: compares: use assert.Equal (testifylint)
+	assert.True(t, len(arr) == 10)
+	^
+1 issues:
+* testifylint: 1

@@ -229,3 +229,16 @@ x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (slogl
 	                         ^
 4 issues:
 * sloglint: 4
+-- @defaults --
+exit: 1
+x-capital/capital.go:6:12: message should be lowercased (sloglint)
+	slog.Info("Msg")
+	          ^
+x-custom/custom.go:10:26: key-value pairs and attributes should not be mixed (sloglint)
+	log.Info("msg", "k", 1, slog.Int("j", 2))
+	                        ^
+x-mixed/mixed.go:6:27: key-value pairs and attributes should not be mixed (sloglint)
+	slog.Info("msg", "k", 1, slog.Int("j", 2))
+	                         ^
+3 issues:
+* sloglint: 3

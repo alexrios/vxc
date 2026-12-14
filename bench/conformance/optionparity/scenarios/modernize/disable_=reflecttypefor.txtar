@@ -236,3 +236,10 @@ repo-reflecttypefor/reflecttypefor.go:106:4: any: interface{} can be replaced by
 	  ^
 22 issues:
 * modernize: 22
+-- @defaults --
+exit: 1
+repo-reflecttypefor/reflecttypefor.go:106:4: any: interface{} can be replaced by any (modernize)
+	f interface { //@ diag(re"any: interface{} can be replaced by any")
+	  ^
+1 issues:
+* modernize: 1

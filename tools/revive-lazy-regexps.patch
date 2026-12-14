@@ -1,0 +1,219 @@
+--- a/lint/file.go
++++ b/lint/file.go
+@@ -13,6 +13,7 @@
+ 	"math"
+ 	"regexp"
+ 	"strings"
++	"sync"
+ )
+ 
+ // File abstraction used for representing files.
+@@ -177,7 +178,9 @@
+ 	reasonPos    = 4
+ )
+ 
+-var directiveRegexp = regexp.MustCompile(`^//[\s]*revive:(enable|disable)(?:-(line|next-line))?(?::([^\s]+))?[\s]*(?: (.+))?$`)
++var directiveRegexp = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(`^//[\s]*revive:(enable|disable)(?:-(line|next-line))?(?::([^\s]+))?[\s]*(?: (.+))?$`)
++})
+ 
+ func (f *File) disabledIntervals(rules []Rule, mustSpecifyDisableReason, mustSpecifyDisableRules bool, failures chan Failure) disabledIntervalsMap {
+ 	enabledDisabledRulesMap := map[string][]enableDisableConfig{}
+@@ -250,7 +253,7 @@
+ 	handleComment := func(c *ast.CommentGroup, line int) {
+ 		comments := c.List
+ 		for _, c := range comments {
+-			match := directiveRegexp.FindStringSubmatch(c.Text)
++			match := directiveRegexp().FindStringSubmatch(c.Text)
+ 			if len(match) == 0 {
+ 				continue
+ 			}
+--- a/lint/filefilter.go
++++ b/lint/filefilter.go
+@@ -6,6 +6,7 @@
+ 	"fmt"
+ 	"regexp"
+ 	"strings"
++	"sync"
+ )
+ 
+ // FileFilter filters file to exclude some files for a rule.
+@@ -58,7 +59,9 @@
+ 	return ff.rx.MatchString(name)
+ }
+ 
+-var fileFilterInvalidGlobRegexp = regexp.MustCompile(`[^/]\*\*[^/]`)
++var fileFilterInvalidGlobRegexp = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(`[^/]\*\*[^/]`)
++})
+ 
+ func (ff *FileFilter) prepareRegexp() error {
+ 	var err error
+@@ -76,7 +79,7 @@
+ 	src = strings.ReplaceAll(src, "\\", "/")
+ 	/* globs */
+ 	if strings.Contains(src, "*") {
+-		if fileFilterInvalidGlobRegexp.MatchString(src) {
++		if fileFilterInvalidGlobRegexp().MatchString(src) {
+ 			return fmt.Errorf("invalid file filter [%s], invalid glob pattern", ff.raw)
+ 		}
+ 		var rxBuild strings.Builder
+--- a/lint/linter.go
++++ b/lint/linter.go
+@@ -13,6 +13,7 @@
+ 	"regexp"
+ 	"strconv"
+ 	"strings"
++	"sync"
+ 
+ 	goversion "github.com/versatile-sh/vxc/lint/internal/goversion"
+ 	"golang.org/x/mod/modfile"
+@@ -244,11 +245,13 @@
+ //	corrupted.go:10:4: expected '}', found 'EOF
+ //
+ // The first group matches the line, and the second group matches the column.
+-var errPosRegexp = regexp.MustCompile(`.*:(\d*):(\d*):.*$`)
++var errPosRegexp = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(`.*:(\d*):(\d*):.*$`)
++})
+ 
+ // getPositionInvalidFile gets the position of the error in an invalid file.
+ func getPositionInvalidFile(filename, s string) FailurePosition {
+-	pos := errPosRegexp.FindStringSubmatch(s)
++	pos := errPosRegexp().FindStringSubmatch(s)
+ 	if len(pos) < 3 {
+ 		return FailurePosition{}
+ 	}
+--- a/rule/string_format.go
++++ b/rule/string_format.go
+@@ -10,4 +10,5 @@
+ 	"strconv"
+ 	"strings"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
+@@ -90,6 +91,8 @@
+ const identRegex = "[_A-Za-z][_A-Za-z0-9]*"
+ 
+-var parseStringFormatScope = regexp.MustCompile(
+-	fmt.Sprintf("^(%s(?:\\.%s)?)(?:\\[([0-9]+)\\](?:\\.(%s))?)?$", identRegex, identRegex, identRegex))
++var parseStringFormatScope = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(
++		fmt.Sprintf("^(%s(?:\\.%s)?)(?:\\[([0-9]+)\\](?:\\.(%s))?)?$", identRegex, identRegex, identRegex))
++})
+ 
+ //revive:disable-next-line:function-result-limit
+@@ -130,5 +133,5 @@
+ 
+ 		scope := stringFormatSubruleScope{}
+-		matches := parseStringFormatScope.FindStringSubmatch(rawScope)
++		matches := parseStringFormatScope().FindStringSubmatch(rawScope)
+ 		if matches == nil {
+ 			// The rule's scope didn't match the parsing regex at all, probably a configuration error
+--- a/rule/filename_format.go
++++ b/rule/filename_format.go
+@@ -8,4 +8,5 @@
+ 	"regexp"
+ 	"strings"
++	"sync"
+ 	"unicode"
+ 
+@@ -53,5 +54,7 @@
+ }
+ 
+-var defaultFormat = regexp.MustCompile(`^[_A-Za-z0-9][_A-Za-z0-9-]*\.go$`)
++var defaultFormat = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(`^[_A-Za-z0-9][_A-Za-z0-9-]*\.go$`)
++})
+ 
+ var _ lint.ConfigurableRule = (*FilenameFormatRule)(nil)
+@@ -63,5 +66,5 @@
+ 	argsCount := len(arguments)
+ 	if argsCount == 0 {
+-		r.format = defaultFormat
++		r.format = defaultFormat()
+ 		return nil
+ 	}
+--- a/rule/utils.go
++++ b/rule/utils.go
+@@ -7,4 +7,5 @@
+ 	"regexp"
+ 	"strings"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/internal/config"
+@@ -53,8 +54,10 @@
+ }
+ 
+-var directiveCommentRE = regexp.MustCompile("^//(line |extern |export |[a-z0-9]+:[a-z0-9])") // see https://go-review.googlesource.com/c/website/+/442516/1..2/_content/doc/comment.md#494
++var directiveCommentRE = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile("^//(line |extern |export |[a-z0-9]+:[a-z0-9])")
++}) // see https://go-review.googlesource.com/c/website/+/442516/1..2/_content/doc/comment.md#494
+ 
+ func isDirectiveComment(line string) bool {
+-	return directiveCommentRE.MatchString(line)
++	return directiveCommentRE().MatchString(line)
+ }
+ 
+--- a/rule/file_header.go
++++ b/rule/file_header.go
+@@ -7,4 +7,5 @@
+ 	"regexp"
+ 	"strings"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
+@@ -17,6 +18,10 @@
+ 
+ var (
+-	multiRegexp  = regexp.MustCompile(`^/\*`)
+-	singleRegexp = regexp.MustCompile("^//")
++	multiRegexp = sync.OnceValue(func() *regexp.Regexp {
++		return regexp.MustCompile(`^/\*`)
++	})
++	singleRegexp = sync.OnceValue(func() *regexp.Regexp {
++		return regexp.MustCompile("^//")
++	})
+ )
+ 
+@@ -66,7 +71,7 @@
+ 	for _, c := range g.List {
+ 		text := c.Text
+-		if multiRegexp.MatchString(text) {
++		if multiRegexp().MatchString(text) {
+ 			text = text[2 : len(text)-2]
+-		} else if singleRegexp.MatchString(text) {
++		} else if singleRegexp().MatchString(text) {
+ 			text = text[2:]
+ 		}
+--- a/rule/import_alias_naming.go
++++ b/rule/import_alias_naming.go
+@@ -6,4 +6,5 @@
+ 	"fmt"
+ 	"regexp"
++	"sync"
+ 
+ 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
+@@ -19,5 +20,7 @@
+ 
+ //nolint:gocritic // regexpSimplify: backward compatibility
+-var defaultImportAliasNamingAllowRegexp = regexp.MustCompile(defaultImportAliasNamingAllowRule)
++var defaultImportAliasNamingAllowRegexp = sync.OnceValue(func() *regexp.Regexp {
++	return regexp.MustCompile(defaultImportAliasNamingAllowRule)
++})
+ 
+ var _ lint.ConfigurableRule = (*ImportAliasNamingRule)(nil)
+@@ -31,5 +34,5 @@
+ 
+ 	if len(arguments) == 0 {
+-		r.allowRegexp = defaultImportAliasNamingAllowRegexp
++		r.allowRegexp = defaultImportAliasNamingAllowRegexp()
+ 		return nil
+ 	}
+@@ -64,5 +67,5 @@
+ 
+ 	if r.allowRegexp == nil && r.denyRegexp == nil {
+-		r.allowRegexp = defaultImportAliasNamingAllowRegexp
++		r.allowRegexp = defaultImportAliasNamingAllowRegexp()
+ 	}
+ 	return nil

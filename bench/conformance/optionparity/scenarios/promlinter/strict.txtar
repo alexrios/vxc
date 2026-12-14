@@ -141,3 +141,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-strict/strict.go:8:38: Metric:  Error: parsing desc with function descOf is not supported (promlinter)
+	ch <- prometheus.MustNewConstMetric(descOf(), prometheus.GaugeValue, 1)
+	                                    ^
+1 issues:
+* promlinter: 1

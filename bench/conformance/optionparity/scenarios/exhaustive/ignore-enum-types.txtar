@@ -77,3 +77,8 @@ x-missing/missing.go:25:2: missing cases in expression switch: East, South, West
 	^
 2 issues:
 * exhaustive: 2
+-- @defaults --
+exit: 0
+0 issues.
+-- @defaults/stderr --
+level=warning msg="[linter] exhaustive: the option 'ignore-enum-types' has been replaced by 'ignore-types'."

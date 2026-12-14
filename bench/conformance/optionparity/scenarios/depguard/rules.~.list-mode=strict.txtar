@@ -80,3 +80,13 @@ x-modes/modes.go:6:2: import 'log' is not allowed from list 'main' (depguard)
 	^
 3 issues:
 * depguard: 3
+-- @defaults --
+exit: 1
+x-modes/modes.go:5:2: import 'fmt' is not allowed from list 'main' (depguard)
+	"fmt"
+	^
+x-modes/modes.go:6:2: import 'log' is not allowed from list 'main' (depguard)
+	"log"
+	^
+2 issues:
+* depguard: 2

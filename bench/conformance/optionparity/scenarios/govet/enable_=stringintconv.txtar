@@ -1,0 +1,67 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=stringintconv is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - stringintconv
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-simple/simple.go --
+package simple
+
+func write() {
+	var a [5]int
+	a[1] = 3
+}
+
+func run(a []int, n int, b bool) {
+	_ = append(a)
+	n = n
+	_ = b && b
+	_ = n << 64
+	_ = string(n)
+	return
+	print(n)
+}
+-- @recorded --
+exit: 1
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-simple/simple.go:13:6: stringintconv: conversion from int to string yields a string of one rune, not a string of digits (govet)
+	_ = string(n)
+	    ^
+1 issues:
+* govet: 1

@@ -1,0 +1,102 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity gosec
+summary: gosec excludes[]=G202 is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+
+require golang.org/x/crypto v0.0.0
+
+replace golang.org/x/crypto => ./_stub/crypto
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+      excludes:
+          - G202
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- _stub/crypto/go.mod --
+module golang.org/x/crypto
+
+go 1.21
+-- _stub/crypto/md4/md4.go --
+package md4
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ripemd160/ripemd160.go --
+package ripemd160
+
+import "hash"
+
+func New() hash.Hash { return nil }
+-- _stub/crypto/ssh/ssh.go --
+package ssh
+
+import "net"
+
+type PublicKey interface{ Type() string }
+
+type HostKeyCallback func(hostname string, remote net.Addr, key PublicKey) error
+
+func InsecureIgnoreHostKey() HostKeyCallback { return nil }
+-- repo-g202-s020/sample_20_0.go --
+// package-level SQL string with tainted concatenation in init()
+package main
+
+import (
+	"os"
+)
+
+var query string = "SELECT * FROM foo WHERE name = "
+
+func init() {
+	query += os.Args[1] //@ diag("G202: SQL string concatenation")
+}
+-- repo-g202-s020/sample_20_1.go --
+package main
+
+import (
+	"database/sql"
+)
+
+func main() {
+	db, _ := sql.Open("sqlite3", ":memory:")
+	_, _ = db.Query(query)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gosec]
+  settings:
+    gosec:
+      config:
+          G307: "0600"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-g202-s020/sample_20_0.go:11:2: G202: SQL string concatenation (gosec)
+	query += os.Args[1] //@ diag("G202: SQL string concatenation")
+	^
+1 issues:
+* gosec: 1
+-- @defaults --
+exit: 0
+0 issues.

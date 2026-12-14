@@ -1,0 +1,24 @@
+Imports of fmt, os and strings: one file with fmt aliased as fff and os under a wrong alias, one with fmt unaliased and
+strings under an alias nothing configures.
+-- ias/one/one.go --
+package one
+
+import (
+	fff "fmt"
+	wrong "os"
+)
+
+func F() {
+	fff.Println(wrong.Args)
+}
+-- ias/two/two.go --
+package two
+
+import (
+	"fmt"
+	str "strings"
+)
+
+func F() {
+	fmt.Println(str.ToUpper("a"))
+}

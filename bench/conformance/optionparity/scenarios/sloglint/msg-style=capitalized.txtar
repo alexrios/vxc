@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-noctx/noctx.go:6:12: message should be capitalized (sloglint)
+	slog.Info("msg")
+	          ^
+1 issues:
+* sloglint: 1

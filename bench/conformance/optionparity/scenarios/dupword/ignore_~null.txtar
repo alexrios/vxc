@@ -1,0 +1,71 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity dupword
+summary: dupword ignore[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupword]
+  settings:
+    dupword:
+      ignore:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-dupword_skip_raw_strings/dupword_skip_raw_strings.go --
+//golangcitest:args -Edupword
+//golangcitest:config_path testdata/dupword_skip_raw_strings.yml
+package testdata
+
+import "fmt"
+
+func duplicateWordInRawString() {
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	s := `this line include duplicated word the the` // skip-raw-strings should skip this
+	fmt.Println(s)
+}
+-- @recorded --
+exit: 1
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:8:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:9:7: Duplicate words (the) found (dupword)
+	s := `this line include duplicated word the the` // skip-raw-strings should skip this
+	     ^
+2 issues:
+* dupword: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupword]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:8:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:9:7: Duplicate words (the) found (dupword)
+	s := `this line include duplicated word the the` // skip-raw-strings should skip this
+	     ^
+2 issues:
+* dupword: 2
+-- @defaults --
+exit: 1
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:8:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword_skip_raw_strings/dupword_skip_raw_strings.go:9:7: Duplicate words (the) found (dupword)
+	s := `this line include duplicated word the the` // skip-raw-strings should skip this
+	     ^
+2 issues:
+* dupword: 2

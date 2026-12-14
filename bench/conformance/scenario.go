@@ -35,8 +35,9 @@ type Scenario struct {
 	Env      []string
 	Diverge  map[string]string
 	Class    map[string]string
-	Expect   map[string]string
-	Files    []txtar.File
+	// Expect maps a side to a required substring of its diagnostic. An empty value requires silence.
+	Expect map[string]string
+	Files  []txtar.File
 
 	NoFinalNewline []string
 	// Unreadable lists directories created empty and made unreadable (mode 0), which a txtar archive cannot express.
@@ -137,7 +138,7 @@ func parse(name string, a *txtar.Archive) (*Scenario, error) {
 				map[string]map[string]string{"diverge": s.Diverge, "class": s.Class}[key][side] = v
 			}
 		default:
-			if side, ok := strings.CutPrefix(key, "expect."); ok && value != "" {
+			if side, ok := strings.CutPrefix(key, "expect."); ok && side != "" {
 				s.Expect[side] = value
 				continue
 			}

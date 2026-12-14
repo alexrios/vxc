@@ -39,3 +39,6 @@ package importcomment // import "example.com/m/x-importcomment"
                       ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

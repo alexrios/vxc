@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=S1031 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S1031
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-slices/slices.go --
+package slices
+
+import "sort"
+
+func loops(a, b []int, n, offset int) []int {
+	for i, v := range b {
+		a[i] = v
+	}
+	for _, v := range a {
+		b = append(b, v)
+	}
+	for i := 0; i < n; i++ {
+		b[i] = b[offset+i]
+	}
+	if a != nil {
+		for _, x := range a {
+			print(x)
+		}
+	}
+	sort.Sort(sort.IntSlice(b))
+	return b[:len(b)]
+}
+-- @recorded --
+exit: 1
+x-slices/slices.go:15:2: S1031: unnecessary nil check around range (staticcheck)
+	if a != nil {
+	^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-slices/slices.go:6:2: S1001: should use copy(to, from) instead of a loop (staticcheck)
+	for i, v := range b {
+	^
+x-slices/slices.go:9:2: S1011: should replace loop with b = append(b, a...) (staticcheck)
+	for _, v := range a {
+	^
+x-slices/slices.go:12:2: S1018: should use copy() instead of loop for sliding slice elements (staticcheck)
+	for i := 0; i < n; i++ {
+	^
+x-slices/slices.go:15:2: S1031: unnecessary nil check around range (staticcheck)
+	if a != nil {
+	^
+x-slices/slices.go:20:2: S1032: should use sort.Ints(...) instead of sort.Sort(sort.IntSlice(...)) (staticcheck)
+	sort.Sort(sort.IntSlice(b))
+	^
+x-slices/slices.go:21:12: S1010: should omit second index in slice, s[a:len(s)] is identical to s[a:] (staticcheck)
+	return b[:len(b)]
+	          ^
+6 issues:
+* staticcheck: 6
+-- @defaults --
+exit: 1
+x-slices/slices.go:15:2: S1031: unnecessary nil check around range (staticcheck)
+	if a != nil {
+	^
+1 issues:
+* staticcheck: 1

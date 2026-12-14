@@ -1,0 +1,64 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity ineffassign
+summary: ineffassign check-escaping-errors is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+  settings:
+    ineffassign:
+      check-escaping-errors: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-escaping/escaping.go --
+package escaping
+
+import "io"
+
+func Escapes() string {
+	var err error
+	err = io.EOF
+	s := err.Error()
+	err = io.ErrUnexpectedEOF
+	err = io.ErrShortWrite
+	return s
+}
+-- @recorded --
+exit: 1
+x-escaping/escaping.go:9:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrUnexpectedEOF
+	^
+x-escaping/escaping.go:10:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrShortWrite
+	^
+2 issues:
+* ineffassign: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [ineffassign]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-escaping/escaping.go:9:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrUnexpectedEOF
+	^
+x-escaping/escaping.go:10:2: ineffectual assignment to err (ineffassign)
+	err = io.ErrShortWrite
+	^
+2 issues:
+* ineffassign: 2

@@ -12,7 +12,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app"
 )
 
-const formatterConfig = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\n"
+const formatterConfig = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports, golines, swaggo]\n"
 
 func fakeGolangci(t *testing.T) (marker string) {
 	t.Helper()
@@ -57,7 +57,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	if _, statErr := os.Stat(marker); statErr == nil {
 		t.Fatal("a config enabling only formatters started a golangci-lint child")
 	}
-	if strings.Join(asked, ",") != "gci,gofmt,gofumpt,goimports" {
+	if strings.Join(asked, ",") != "gci,gofmt,gofumpt,goimports,golines,swaggo" {
 		t.Fatalf("native formatters asked for %v", asked)
 	}
 	if !strings.Contains(out.String(), "m.go:7:1: File is not properly formatted") || strings.Contains(errOut.String(), "delegated to golangci-lint") {
@@ -201,7 +201,7 @@ func TestOneFormatterTheToolDoesNotReproduceDelegatesThemAll(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the formatters were not handed to golangci-lint: %v", err)
 	}
-	if !strings.Contains(string(data), "- gci\n") || !strings.Contains(string(data), "- gofmt\n") || !strings.Contains(string(data), "- gofumpt\n") || !strings.Contains(string(data), "- goimports\n") {
+	if !strings.Contains(string(data), "- gci\n") || !strings.Contains(string(data), "- gofmt\n") || !strings.Contains(string(data), "- gofumpt\n") || !strings.Contains(string(data), "- goimports\n") || !strings.Contains(string(data), "- golines\n") || !strings.Contains(string(data), "- swaggo\n") {
 		t.Fatalf("the child must enable every formatter of the config, got:\n%s", data)
 	}
 	if len(asked) != 0 {

@@ -10,7 +10,7 @@ import (
 	"go/types"
 	"sync"
 
-	goversion "github.com/versatile-sh/vxc/lint/host/revive/internal/goversion"
+	goversion "github.com/versatile-sh/vxc/lint/internal/goversion"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/internal/astutils"

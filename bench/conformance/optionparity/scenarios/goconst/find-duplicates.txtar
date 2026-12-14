@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-dupconst/dupconst.go:5:7: This constant is a duplicate of `First` at x-dupconst/dupconst.go:3:7 (goconst)
+const Second = "dupvalue"
+      ^
+1 issues:
+* goconst: 1

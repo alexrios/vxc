@@ -63,3 +63,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-moderate/moderate.go:3:1: Function name: F, Cyclomatic Complexity: 9, Halstead Volume: 483.31, Maintainability Index: 49 (maintidx)
+func F(a, b, c int) int {
+^
+1 issues:
+* maintidx: 1

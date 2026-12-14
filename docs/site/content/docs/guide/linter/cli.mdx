@@ -23,7 +23,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-daemon` |  | the same as -typed-engine daemon |
 | `-delegate` |  | when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for (default true) |
 | `-explain-config` |  | print which configuration file the run uses |
-| `-fail-unreadable` |  | exit 2 on a Go file without read permission |
+| `-fail-unreadable` |  | exit 2 on a Go file without read permission (default: skip silently) |
 | `-format` | `string` | text, json, sarif, github (default "text") |
 | `-full-parse` |  | parse every function body into the tree |
 | `-ignore-nolint` |  | report what //nolint directives would silence |
@@ -48,7 +48,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-typed` | `string` | comma-separated typed analyzers or groups to run |
 | `-typed-engine` | `string` | configurable: where the typed analyzers run: auto, inprocess, subprocess, daemon, off |
 | `-typed-executable` | `string` | configurable: the typed engine executable for subprocess and daemon |
-| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, export-data, list-cache, memory-budget, native, prefilter, printf-scan, scoped-facts, shared-imports, signature-deps, vendor-deps; native:\<check\> runs one ported staticcheck check on its hosted analyzer |
+| `-typed-off` | `string` | comma-separated engine levers to switch off, for measurement: critical-path, cutoff, export-data, list-cache, memory-budget, prefilter, printf-scan, scoped-facts, shared-imports, signature-deps, vendor-deps |
 | `-uniq-by-line` |  | keep one finding per file and line, as golangci-lint does (default true) |
 | `-verbose` |  | accepted for golangci-lint command lines |
 | `-whole-files` |  | with a -new flag, report findings anywhere in a changed file |

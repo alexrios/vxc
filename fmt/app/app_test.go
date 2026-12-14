@@ -445,3 +445,51 @@ func TestGolangciConfigWithoutAFormatterIsReadAsPlainGofmtWithItsExclusions(t *t
 		t.Fatalf("golangci-lint fmt formats with go/format alone here, without -s or rewrite rules: %q %v", out, err)
 	}
 }
+
+func TestGofmtRewriteKeepsArrowsInsideExpressions(t *testing.T) {
+	const cfg = `version: "2"
+formatters:
+  enable: [gofmt]
+  settings:
+    gofmt:
+      rewrite-rules:
+        - pattern: '"a->b"'
+          replacement: '"b->a"'
+`
+	tr := newTree(t, map[string]string{".golangci.yml": cfg, "a.go": "package a\n\nconst S = \"a->b\"\n"})
+	out, stderr, err := tr.run("", "a.go")
+	if err != nil || stderr != "" || out != "package a\n\nconst S = \"b->a\"\n" {
+		t.Fatalf("got %q, stderr %q, err %v", out, stderr, err)
+	}
+}
+
+const brokenRewriteConfig = "version: \"2\"\nformatters:\n  enable: [gofmt, goimports]\n  settings:\n    gofmt:\n      rewrite-rules:\n        - pattern: interface{}\n        - pattern: a b\n          replacement: x\n"
+
+func TestABrokenRewriteRuleWarnsAndSkipsGofmtAsGolangciLintFmt(t *testing.T) {
+	tr := newTree(t, map[string]string{".golangci.yml": brokenRewriteConfig, "a/a.go": "package a\nfunc F() interface{} { return nil }\n", "b/b.go": "package b\n\nfunc G()  {   }\n"})
+	out, errOut, err := tr.run("", "-d", ".")
+	if !errors.Is(err, app.ErrChanged) {
+		t.Fatalf("err %v: golangci-lint fmt --diff exits 1 on a change", err)
+	}
+	wantOut := "diff a/a.go.orig a/a.go\n--- a/a.go.orig\n+++ a/a.go\n@@ -1,2 +1,3 @@\n package a\n+\n func F() interface{} { return nil }\n" +
+		"diff b/b.go.orig b/b.go\n--- b/b.go.orig\n+++ b/b.go\n@@ -1,3 +1,3 @@\n package b\n \n-func G()  {   }\n+func G() {}\n"
+	warn := func(f string) string {
+		return `level=warning msg="(gofmt) formatting file ` + f + `: parsing replacement \"\" at 1:1: expected operand, found 'EOF'\n"` + "\n"
+	}
+	if out != wantOut || errOut != warn("a/a.go")+warn("b/b.go") {
+		t.Fatalf("golangci-lint 2.15.0 fmt --diff prints\n%s%s\ngot\n%s%s", wantOut, warn("a/a.go")+warn("b/b.go"), out, errOut)
+	}
+}
+
+func TestGofumptExtraRulesWarnsOncePerGolangciRun(t *testing.T) {
+	tr := newTree(t, map[string]string{
+		".golangci.yml": "version: \"2\"\nformatters:\n  enable: [gofumpt]\n  settings:\n    gofumpt: {extra-rules: true}\n",
+		"a.go":          "package a\n",
+		"b.go":          "package a\n",
+	})
+	_, stderr, err := tr.run("", "-w", ".")
+	const want = "level=warning msg=\"[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead.\"\n"
+	if err != nil || stderr != want {
+		t.Fatalf("err %v, stderr %q, want %q", err, stderr, want)
+	}
+}

@@ -194,3 +194,6 @@ x-sqlboiler/a.go:6:9: SQLBoiler qm.Select("*") - explicitly specify columns (unq
 	       ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

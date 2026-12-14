@@ -17,6 +17,14 @@ const fakePeer = `#!/bin/sh
 [ "$1" = run ] || exit 9
 cat out.txt
 case "$(cat fault.txt)" in
+stable|flaky)
+  if ! grep -q '^issues:' .golangci.yml; then
+    case "$*" in *--max-*|*--output.text*) exit 8 ;; esac
+    grep -q '^output:' .golangci.yml || exit 8
+    mkdir "$GOLANGCI_LINT_CACHE" || exit 8
+    printf x >> "$RUN_LOG"
+    if [ "$(cat fault.txt)" = flaky ] && [ "$(cat "$RUN_LOG")" = xxx ]; then echo changed >&2; fi
+  fi ;;
 crash) echo 'panic: injected' >&2 ;;
 signal) kill -KILL $$ ;;
 sleep) exec sleep 30 ;;
@@ -41,12 +49,12 @@ func refreshFixture(t *testing.T, faults ...string) (string, map[string][]byte) 
 	before := map[string][]byte{}
 	for i, fault := range faults {
 		a := &txtar.Archive{Files: []txtar.File{
-			{Name: ".golangci.yml", Data: []byte("version: \"2\"\n")},
+			{Name: ".golangci.yml", Data: []byte("version: \"2\"\n" + uncappedIssues)},
 			{Name: "out.txt", Data: []byte("a.go:1:1: found (goconst)\n")},
 			{Name: "fault.txt", Data: []byte(fault + "\n")},
 			{Name: RecordedFile, Data: []byte("exit: 1\na.go:1:1: found (goconst)\n")},
 			{Name: RecordedFile + StderrSuffix, Data: []byte("level=warning msg=\"old\"\n")},
-			{Name: BaseConfig, Data: []byte("version: \"2\"\n")},
+			{Name: BaseConfig, Data: []byte("version: \"2\"\n" + uncappedIssues)},
 			{Name: BaseFile, Data: []byte("exit: 1\na.go:1:1: found (goconst)\n")},
 		}}
 		path := filepath.Join(dir, "scenarios", "goconst", string(rune('a'+i))+".txtar")

@@ -5,6 +5,7 @@ go 1.27.3
 require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/daixiang0/gci v0.14.0
+	github.com/dave/dst v0.28.0
 	github.com/versatile-sh/vxc/kit v0.4.0
 	github.com/versatile-sh/vxc/parser v0.4.0
 	github.com/zeebo/xxh3 v1.1.0

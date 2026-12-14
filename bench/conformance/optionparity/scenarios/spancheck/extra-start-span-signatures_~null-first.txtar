@@ -163,3 +163,15 @@ x-starter/a.go:14:2: return can be reached without calling span.End (spancheck)
 	^
 2 issues:
 * spancheck: 2
+-- @defaults --
+exit: 1
+x-starter/a.go:18:2: span.End is not called on all paths, possible memory leak (spancheck)
+	span := t.begin()
+	^
+x-starter/a.go:20:1: return can be reached without calling span.End (spancheck)
+}
+^
+2 issues:
+* spancheck: 2
+-- @defaults/stderr --
+0000/00/00 00:00:00 [WARN] invalid start span signature "". expected regex:telemetry-type

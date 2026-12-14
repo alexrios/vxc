@@ -1,0 +1,60 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive rules[].name=use-errors-new is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: use-errors-new
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-string_format_config_reset_ok/string_format_config_reset_ok.go --
+package fixtures
+
+import "fmt"
+
+func stringFormatConfigResetOK() {
+	fmt.Errorf("bad") // OK
+}
+-- @recorded --
+exit: 1
+repo-string_format_config_reset_ok/string_format_config_reset_ok.go:6:2: use-errors-new: replace fmt.Errorf by errors.New (revive)
+	fmt.Errorf("bad") // OK
+	^
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 7
+0 issues.
+-- @base/stderr --
+level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 1
+repo-string_format_config_reset_ok/string_format_config_reset_ok.go:6:2: use-errors-new: replace fmt.Errorf by errors.New (revive)
+	fmt.Errorf("bad") // OK
+	^
+1 issues:
+* revive: 1

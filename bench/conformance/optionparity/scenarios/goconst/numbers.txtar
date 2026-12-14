@@ -52,3 +52,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-small/a.go:4:7: string `3` has 3 occurrences, make it a constant (goconst)
+	a := 3
+	     ^
+1 issues:
+* goconst: 1

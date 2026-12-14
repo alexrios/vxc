@@ -1,0 +1,10 @@
+A top-level comment whose sentences start with a lower case letter and end in a period, and a comment in a function
+body.
+-- caps/caps.go --
+package caps
+
+// first sentence is here. second sentence follows.
+func A() {
+	// inner comment without a period
+	_ = 1
+}

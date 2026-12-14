@@ -51,3 +51,13 @@ issues:
 exit: 3
 -- @base/stderr --
 level=error msg="[linter] misspell: process extra words: typo (\"iff\") and correction (\"\") fields should not be empty"
+-- @defaults --
+exit: 1
+x-iff/iff.go:1:9: `iff` is a misspelling of `if` (misspell)
+package iff
+        ^
+x-iff/iff.go:3:19: `iff` is a misspelling of `if` (misspell)
+// F returns true iff x is set.
+                  ^
+2 issues:
+* misspell: 2

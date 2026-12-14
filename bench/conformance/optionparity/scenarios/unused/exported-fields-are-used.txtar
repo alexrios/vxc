@@ -45,3 +45,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-exportedfield/exportedfield.go:3:6: type inner is unused (unused)
+type inner struct{ F int }
+     ^
+x-exportedfield/exportedfield.go:5:16: field inner is unused (unused)
+type T struct{ inner }
+               ^
+2 issues:
+* unused: 2

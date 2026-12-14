@@ -1,0 +1,4 @@
+embeddedstructfieldcheck mutex/mutex.go:14:3..0: "sync.Mutex should not be embedded" category="" url=""
+embeddedstructfieldcheck mutex/mutex.go:18:2..0: "sync.RWMutex should not be embedded" category="" url=""
+embeddedstructfieldcheck mutex/mutex.go:26:3..0: "sync.RWMutex should not be embedded" category="" url=""
+embeddedstructfieldcheck mutex/mutex.go:6:2..0: "sync.Mutex should not be embedded" category="" url=""

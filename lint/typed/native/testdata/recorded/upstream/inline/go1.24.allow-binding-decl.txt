@@ -1,0 +1,2 @@
+inline binding_true/a.go:11:2..174: "Call of a.f should be inlined" category="inline_call" url="" fix "Inline call of a.f" [binding_true/a.go:11:2..174 -> "x := h(1)\n_ = h(2) + x"]
+inline binding_true/a.go:9:2..114: "Call of a.f should be inlined" category="inline_call" url="" fix "Inline call of a.f" [binding_true/a.go:9:2..114 -> "_ = 2 + 1"]

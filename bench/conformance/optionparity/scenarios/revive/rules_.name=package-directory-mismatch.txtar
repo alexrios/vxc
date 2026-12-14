@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive rules[].name=package-directory-mismatch is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - name: package-directory-mismatch
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-package_naming_top_level_pkg_skip/package_naming_top_level_pkg_skip.go --
+package pkg
+-- @recorded --
+exit: 1
+repo-package_naming_top_level_pkg_skip/package_naming_top_level_pkg_skip.go:1:9: package-directory-mismatch: package name "pkg" does not match directory name "repo-package_naming_top_level_pkg_skip" (revive)
+package pkg
+        ^
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      rules:
+          - {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 7
+0 issues.
+-- @base/stderr --
+level=error msg="[linters_context] setup revive: cannot find rule: "
+-- @defaults --
+exit: 1
+repo-package_naming_top_level_pkg_skip/package_naming_top_level_pkg_skip.go:1:9: package-directory-mismatch: package name "pkg" does not match directory name "repo-package_naming_top_level_pkg_skip" (revive)
+package pkg
+        ^
+1 issues:
+* revive: 1

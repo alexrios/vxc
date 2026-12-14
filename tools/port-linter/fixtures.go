@@ -281,8 +281,12 @@ func (p *port) fixtureFile(raw []byte, known map[string]bool) ([]byte, error) {
 	return []byte(text), nil
 }
 
+func (p *port) oracleTables() string {
+	return p.lint("typed", "internal", "oracletest", "oracle.go")
+}
+
 func (p *port) oracleVariants(flagsetOnly bool) error {
-	name := p.native("oracle_test.go")
+	name := p.oracleTables()
 	raw, err := os.ReadFile(name)
 	if err != nil {
 		return err
@@ -296,15 +300,15 @@ func (p *port) oracleVariants(flagsetOnly bool) error {
 		}
 		fmt.Fprintf(&entries, "\t{%q, map[string]map[string]any{%q: %s}},\n", v.name, p.name, lit)
 	}
-	src, err = insertBefore(src, "var flagsetVariants = []variant{\n", "\n}\n", entries.String())
+	src, err = insertBefore(src, "var FlagsetVariants = []Variant{\n", "\n}\n", entries.String())
 	if err != nil {
 		return err
 	}
 	if flagsetOnly {
-		const decl = "var flagsetChecks = map[string]bool{"
+		const decl = "var FlagsetChecks = map[string]bool{"
 		i := strings.Index(src, decl)
 		if i < 0 {
-			return fmt.Errorf("oracle_test.go has no %q", decl)
+			return fmt.Errorf("oracle.go has no %q", decl)
 		}
 		end := i + strings.Index(src[i:], "}")
 		src = src[:end] + fmt.Sprintf(", %q: true", p.name) + src[end:]

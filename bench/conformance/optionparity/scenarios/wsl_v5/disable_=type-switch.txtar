@@ -96,3 +96,6 @@ repo-default_config-type_switch/type_switch.go:45:2: missing whitespace above th
 	^
 2 issues:
 * wsl_v5: 2
+-- @defaults --
+exit: 0
+0 issues.

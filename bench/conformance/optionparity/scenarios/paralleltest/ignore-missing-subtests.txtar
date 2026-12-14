@@ -1,0 +1,249 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity paralleltest
+summary: paralleltest ignore-missing-subtests is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [paralleltest]
+  settings:
+    paralleltest:
+      ignore-missing-subtests: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go --
+package t
+
+import (
+	"fmt"
+	"testing"
+)
+
+func NoATestFunction()                                  {}
+func TestingFunctionLooksLikeATestButIsNotWithParam()   {}
+func TestingFunctionLooksLikeATestButIsWithParam(i int) {}
+func AbcFunctionSuccessful(t *testing.T)                {}
+
+func TestFunctionSuccessfulRangeTest(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+	}{{name: "foo"}}
+	for _, tc := range testCases {
+		tc := tc
+		t.Run(tc.name, func(x *testing.T) {
+			x.Parallel()
+			fmt.Println(tc.name)
+		})
+	}
+}
+
+func TestFunctionSuccessfulNoRangeTest(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+	}{{name: "foo"}, {name: "bar"}}
+
+	t.Run(testCases[0].name, func(t *testing.T) {
+		t.Parallel()
+		fmt.Println(testCases[0].name)
+	})
+	t.Run(testCases[1].name, func(t *testing.T) {
+		t.Parallel()
+		fmt.Println(testCases[1].name)
+	})
+
+}
+
+func TestFunctionMissingCallToParallel(t *testing.T) {} //@ diag(re`Function\ TestFunctionMissingCallToParallel\ missing\ the\ call\ to\ method\ parallel`)
+func TestFunctionRangeMissingCallToParallel(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+	}{{name: "foo"}}
+
+	// this range loop should be okay as it does not have test Run
+	for _, tc := range testCases {
+		fmt.Println(tc.name)
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			fmt.Println(tc.name)
+		})
+	}
+}
+
+func TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun(t *testing.T) { //@ diag(re`Function\ TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun\ missing\ the\ call\ to\ method\ parallel`)
+	testCases := []struct {
+		name string
+	}{{name: "foo"}}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			fmt.Println(tc.name)
+		})
+	}
+}
+
+func TestFunctionRangeNotUsingRangeValueInTDotRun(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+	}{{name: "foo"}}
+	for _, tc := range testCases { //@ diag(re`Range\ statement\ for\ test\ TestFunctionRangeNotUsingRangeValueInTDotRun\ does\ not\ reinitialise\ the\ variable\ tc`)
+		t.Run("tc.name", func(t *testing.T) {
+			t.Parallel()
+			fmt.Println(tc.name)
+		})
+	}
+}
+
+func TestFunctionRangeNotReInitialisingVariable(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+	}{{name: "foo"}}
+	for _, tc := range testCases { //@ diag(re`Range\ statement\ for\ test\ TestFunctionRangeNotReInitialisingVariable\ does\ not\ reinitialise\ the\ variable\ tc`)
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			fmt.Println(tc.name)
+		})
+	}
+}
+
+func TestFunctionTwoTestRunMissingCallToParallel(t *testing.T) {
+	t.Parallel()
+
+	t.Run("1", func(t *testing.T) {
+		fmt.Println("1")
+	})
+	t.Run("2", func(t *testing.T) {
+		fmt.Println("2")
+	})
+}
+
+func TestFunctionFirstOneTestRunMissingCallToParallel(t *testing.T) {
+	t.Parallel()
+
+	t.Run("1", func(t *testing.T) {
+		fmt.Println("1")
+	})
+	t.Run("2", func(t *testing.T) {
+		t.Parallel()
+		fmt.Println("2")
+	})
+}
+
+func TestFunctionSecondOneTestRunMissingCallToParallel(t *testing.T) {
+	t.Parallel()
+
+	t.Run("1", func(x *testing.T) {
+		x.Parallel()
+		fmt.Println("1")
+	})
+	t.Run("2", func(t *testing.T) {
+		fmt.Println("2")
+	})
+}
+
+type notATest int
+
+func (notATest) Run(args ...interface{}) {}
+func (notATest) Parallel()               {}
+
+func TestFunctionWithRunLookalike(t *testing.T) {
+	t.Parallel()
+
+	var other notATest
+	// These aren't t.Run, so they shouldn't be flagged as Run invocations missing calls to Parallel.
+	other.Run(1, 1)
+	other.Run(2, 2)
+}
+
+func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ TestFunctionWithParallelLookalike\ missing\ the\ call\ to\ method\ parallel`)
+	var other notATest
+	// This isn't t.Parallel, so it doesn't qualify as a call to Parallel.
+	other.Parallel()
+}
+
+func TestFunctionWithOtherTestingVar(q *testing.T) {
+	q.Parallel()
+}
+-- @recorded --
+exit: 1
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:46:1: Function TestFunctionMissingCallToParallel missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallel(t *testing.T) {} //@ diag(re`Function\ TestFunctionMissingCallToParallel\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:66:1: Function TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun(t *testing.T) { //@ diag(re`Function\ TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:155:1: Function TestFunctionWithParallelLookalike missing the call to method parallel (paralleltest)
+func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ TestFunctionWithParallelLookalike\ missing\ the\ call\ to\ method\ parallel`)
+^
+3 issues:
+* paralleltest: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [paralleltest]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:46:1: Function TestFunctionMissingCallToParallel missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallel(t *testing.T) {} //@ diag(re`Function\ TestFunctionMissingCallToParallel\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:59:2: Range statement for test TestFunctionRangeMissingCallToParallel missing the call to method parallel in test Run (paralleltest)
+	for _, tc := range testCases {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:66:1: Function TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun(t *testing.T) { //@ diag(re`Function\ TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:71:2: Range statement for test TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun missing the call to method parallel in test Run (paralleltest)
+	for _, tc := range testCases {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:109:2: Function TestFunctionTwoTestRunMissingCallToParallel missing the call to method parallel in the test run (paralleltest)
+	t.Run("1", func(t *testing.T) {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:112:2: Function TestFunctionTwoTestRunMissingCallToParallel missing the call to method parallel in the test run (paralleltest)
+	t.Run("2", func(t *testing.T) {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:120:2: Function TestFunctionFirstOneTestRunMissingCallToParallel missing the call to method parallel in the test run (paralleltest)
+	t.Run("1", func(t *testing.T) {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:136:2: Function TestFunctionSecondOneTestRunMissingCallToParallel missing the call to method parallel in the test run (paralleltest)
+	t.Run("2", func(t *testing.T) {
+	^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:155:1: Function TestFunctionWithParallelLookalike missing the call to method parallel (paralleltest)
+func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ TestFunctionWithParallelLookalike\ missing\ the\ call\ to\ method\ parallel`)
+^
+9 issues:
+* paralleltest: 9
+-- @defaults --
+exit: 1
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:46:1: Function TestFunctionMissingCallToParallel missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallel(t *testing.T) {} //@ diag(re`Function\ TestFunctionMissingCallToParallel\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:66:1: Function TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun missing the call to method parallel (paralleltest)
+func TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun(t *testing.T) { //@ diag(re`Function\ TestFunctionMissingCallToParallelAndRangeNotUsingRangeValueInTDotRun\ missing\ the\ call\ to\ method\ parallel`)
+^
+repo-ignoremissingsubtests-go1.24/ignoremissingsubtests_test.go:155:1: Function TestFunctionWithParallelLookalike missing the call to method parallel (paralleltest)
+func TestFunctionWithParallelLookalike(t *testing.T) { //@ diag(re`Function\ TestFunctionWithParallelLookalike\ missing\ the\ call\ to\ method\ parallel`)
+^
+3 issues:
+* paralleltest: 3

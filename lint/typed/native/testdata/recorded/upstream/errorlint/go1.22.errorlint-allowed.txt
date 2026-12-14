@@ -1,0 +1,1 @@
+errorlint options/withAllowedErrors/withAllowedErrors.go:19:5..0: "comparing with == will fail on wrapped errors. Use errors.Is to check for a specific error" category="" url="" fix "Use errors.Is() to compare errors" [options/withAllowedErrors/withAllowedErrors.go:19:5..246 -> "errors.Is(err, io.EOF)"]

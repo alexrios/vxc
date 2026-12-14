@@ -182,7 +182,7 @@ func GolangciLint(base []string) Side {
 					return Observation{}, err
 				}
 			}
-			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(s))
+			env := append(Env(base, s), "GOLANGCI_LINT_CACHE="+golangciCache(dir, s))
 			if slices.Contains(s.Tags, "v1-config") {
 				r, err := command(ctx, dir, env, "golangci-lint", "migrate", "--skip-validation", "-c", cfg)
 				if err != nil {
@@ -297,7 +297,10 @@ func golangciArgs(args []string) []string {
 	return out
 }
 
-func golangciCache(s *Scenario) string {
+func golangciCache(dir string, s *Scenario) string {
+	if len(s.UnreadableFiles) > 0 {
+		return filepath.Join(dir, ".golangci-lint-cache")
+	}
 	h := sha256.Sum256([]byte(strings.Join(s.Env, "\x00")))
 	return filepath.Join(os.TempDir(), "vxc-conform-golangci-"+hex.EncodeToString(h[:8]))
 }

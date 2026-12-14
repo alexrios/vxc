@@ -6,13 +6,13 @@ status: available
 
 {/* i18n-meta:1fe27007c938 */}
 
-{/* i18n-section:111070c626ab */}
+{/* i18n-section:ddfc6dfcab89 */}
 
 As chaves ficam no `.vxfmt.yml` ou sob `fmt:` no `vxc.yml`, e coincidem com as chaves `formatters:` do golangci-lint v2, exceto `settings.gofumpt.lang-version` (o `run.go` dele) e as chaves marcadas "só do vxfmt".
 
 | Chave | Tipo | Padrão | Significado |
 |---|---|---|---|
-| `enable` | lista | `[gofmt]` | Formatadores: `gofmt`, `gofumpt`, `goimports`, `gci`, `golines`; sempre rodam nessa ordem |
+| `enable` | lista | `[gofmt]` | Formatadores: `gofmt`, `gofumpt`, `goimports`, `swaggo`, `gci`, `golines`; sempre rodam nessa ordem |
 | `settings.gofmt.simplify` | bool | `true` | `-s` |
 | `settings.gofmt.rewrite-rules` | lista de `{pattern, replacement}` | nenhuma | Regras `-r` |
 | `settings.gofmt.token-check` | bool | `true` | Só do vxfmt. Comprova um arquivo formatado sem o `go/printer` |

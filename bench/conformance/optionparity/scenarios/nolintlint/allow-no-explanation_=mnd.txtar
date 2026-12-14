@@ -47,3 +47,6 @@ x-nmnd/n.go:4:11: directive `//nolint:mnd` should provide explanation such as `/
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

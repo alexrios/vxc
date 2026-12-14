@@ -142,3 +142,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-defer/defer.go:31:17: missing whitespace below this line (after-defer) (wsl_v5)
+	defer a.Close()
+	               ^
+1 issues:
+* wsl_v5: 1

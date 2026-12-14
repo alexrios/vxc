@@ -1,0 +1,22 @@
+
+require (
+	github.com/mod/blocked v1.0.0
+	github.com/mod/blocked/v2 v2.0.0
+	github.com/mod/versioned v1.5.0
+	github.com/mod/newer v1.5.0
+	github.com/mod/rec1 v1.0.0
+	github.com/mod/rec2 v1.2.0
+	github.com/mod/rec3 v1.0.0
+	github.com/mod/exempt v1.0.0
+	github.com/mod/free v1.0.0
+)
+
+replace github.com/mod/blocked => ./stub/github.com_mod_blocked
+replace github.com/mod/blocked/v2 => ./stub/github.com_mod_blocked_v2
+replace github.com/mod/versioned => ./stub/github.com_mod_versioned
+replace github.com/mod/newer => ./stub/github.com_mod_newer
+replace github.com/mod/rec1 => ./stub/github.com_mod_rec1
+replace github.com/mod/rec2 => ./stub/github.com_mod_rec2
+replace github.com/mod/rec3 => ./stub/github.com_mod_rec3
+replace github.com/mod/exempt => ./stub/github.com_mod_exempt
+replace github.com/mod/free => ./stub/github.com_mod_free

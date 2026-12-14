@@ -1,0 +1,81 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet disable[]=atomic is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - atomic
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-atomic/atomic.go --
+package atomic
+
+import (
+	"sync"
+	"sync/atomic"
+)
+
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+	*p = atomic.AddInt32(p, 1)
+	go func() {
+		wg.Add(1)
+		wg.Done()
+	}()
+}
+-- @recorded --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+2 issues:
+* govet: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+x-atomic/atomic.go:9:2: atomic: direct assignment to atomic value (govet)
+	*p = atomic.AddInt32(p, 1)
+	^
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+3 issues:
+* govet: 3
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+x-atomic/atomic.go:11:9: waitgroup: WaitGroup.Add called from inside new goroutine (govet)
+		wg.Add(1)
+		      ^
+2 issues:
+* govet: 2

@@ -1,0 +1,120 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=QF* is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - QF*
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-logic/logic.go --
+package logic
+
+func logic(a, b bool, x int) {
+	_ = !(a && b)
+	_ = x == x
+	switch {
+	case x == 1:
+		print(1)
+	case x == 2:
+		print(2)
+	}
+	if x == 1 {
+		print(1)
+	} else if x == 2 {
+		print(2)
+	} else if x == 3 {
+		print(3)
+	}
+	for {
+		if a {
+			break
+		}
+		print(x)
+	}
+	y := false
+	if a || b {
+		y = true
+	}
+	print(y)
+}
+-- @recorded --
+exit: 1
+x-logic/logic.go:4:6: QF1001: could apply De Morgan's law (staticcheck)
+	_ = !(a && b)
+	    ^
+x-logic/logic.go:6:2: QF1002: could use tagged switch on x (staticcheck)
+	switch {
+	^
+x-logic/logic.go:12:2: QF1003: could use tagged switch on x (staticcheck)
+	if x == 1 {
+	^
+x-logic/logic.go:20:3: QF1006: could lift into loop condition (staticcheck)
+		if a {
+		^
+x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable declaration (staticcheck)
+	y := false
+	^
+5 issues:
+* staticcheck: 5
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-logic/logic.go:4:6: QF1001: could apply De Morgan's law (staticcheck)
+	_ = !(a && b)
+	    ^
+x-logic/logic.go:5:6: SA4000: identical expressions on the left and right side of the '==' operator (staticcheck)
+	_ = x == x
+	    ^
+x-logic/logic.go:6:2: QF1002: could use tagged switch on x (staticcheck)
+	switch {
+	^
+x-logic/logic.go:12:2: QF1003: could use tagged switch on x (staticcheck)
+	if x == 1 {
+	^
+x-logic/logic.go:20:3: QF1006: could lift into loop condition (staticcheck)
+		if a {
+		^
+x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable declaration (staticcheck)
+	y := false
+	^
+6 issues:
+* staticcheck: 6
+-- @defaults --
+exit: 1
+x-logic/logic.go:4:6: QF1001: could apply De Morgan's law (staticcheck)
+	_ = !(a && b)
+	    ^
+x-logic/logic.go:6:2: QF1002: could use tagged switch on x (staticcheck)
+	switch {
+	^
+x-logic/logic.go:12:2: QF1003: could use tagged switch on x (staticcheck)
+	if x == 1 {
+	^
+x-logic/logic.go:20:3: QF1006: could lift into loop condition (staticcheck)
+		if a {
+		^
+x-logic/logic.go:25:2: QF1007: could merge conditional assignment into variable declaration (staticcheck)
+	y := false
+	^
+5 issues:
+* staticcheck: 5

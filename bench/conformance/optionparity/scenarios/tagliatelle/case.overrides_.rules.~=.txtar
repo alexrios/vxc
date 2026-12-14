@@ -62,3 +62,10 @@ x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' 
 	                  ^
 2 issues:
 * tagliatelle: 2
+-- @defaults --
+exit: 1
+x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' (tagliatelle)
+	Some_Field string `yaml:",omitempty"`
+	                  ^
+1 issues:
+* tagliatelle: 1
