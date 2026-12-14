@@ -204,6 +204,18 @@ jobs:
         with:
           name: test-plan
           path: ${{ runner.temp }}/test-plan
+      - name: vxtest that runs the shards (the base commit on a pull request, never the code under test)
+        id: engine
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+            mise exec -- go build -C "$RUNNER_TEMP/base" -o "$GITHUB_WORKSPACE/.bin/vxtest-base" ./test/cmd/vxtest
+            echo "bin=$GITHUB_WORKSPACE/.bin/vxtest-base" >> "$GITHUB_OUTPUT"
+          else
+            echo "bin=$GITHUB_WORKSPACE/.bin/vxtest" >> "$GITHUB_OUTPUT"
+          fi
       - name: Sample the CPU of the job
         run: |
           mkdir -p .shinsoku
@@ -212,10 +224,16 @@ jobs:
         env:
           STEP: ${{ matrix.step }}
           SHARD: ${{ matrix.shard }}
+          SHINSOKU_ENGINE: vxtest
+          SHINSOKU_VXTEST: ${{ steps.engine.outputs.bin }}
         run: |
           install -D -m 0644 "$RUNNER_TEMP/test-plan/plans/$STEP.json" .shinsoku/plan.json
           install -D -m 0755 "$RUNNER_TEMP/test-plan/shinsoku" "$RUNNER_TEMP/bin/shinsoku"
           mise exec -- "$RUNNER_TEMP/bin/shinsoku" test --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Engine of the shard
+        if: ${{ !cancelled() }}
+        run: |
+          grep -rhoE 'vxtest[^"]{0,80}' .shinsoku/shards/*/ 2>/dev/null | sort | uniq -c | sort -rn | head -5 | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: CPU utilisation of the job
         if: ${{ !cancelled() }}
         run: |
@@ -266,9 +284,19 @@ jobs:
             "$RUNNER_TEMP/bin/shinsoku" check "$plan" "$RUNNER_TEMP"/shards/test-shard-"$id"-* --summary "$GITHUB_STEP_SUMMARY" || fail=1
           done
           [ $fail = 0 ]
-      - name: Count the tests that ran
+      - name: Count the tests that ran, per module (top-level tests and subtests, as vxtest counts them)
         run: |
-          find "$RUNNER_TEMP/shards" -name test.json -print0 | xargs -0 cat | jq -rR 'fromjson? | select(.Action == "pass" and .Test != null) | "\(.Package) \(.Test)"' | sort -u | wc -l | sed 's/^/tests passed (top-level and subtests): /' | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "| module | tests run | skipped |"
+            echo "|---|---|---|"
+            for plan in "$RUNNER_TEMP"/test-plan/plans/*.json; do
+              id=$(basename "$plan" .json)
+              streams=$(find "$RUNNER_TEMP"/shards/test-shard-"$id"-* -type f -name test.json)
+              ran=$(cat $streams | jq -rR 'fromjson? | select(.Action == "run" and .Test != null) | "\(.Package) \(.Test)"' | sort -u | wc -l)
+              skipped=$(cat $streams | jq -rR 'fromjson? | select(.Action == "skip" and .Test != null) | "\(.Package) \(.Test)"' | sort -u | wc -l)
+              echo "| $id | $ran | $skipped |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Merge the timings for the next plan
         if: ${{ !cancelled() }}
         run: |
