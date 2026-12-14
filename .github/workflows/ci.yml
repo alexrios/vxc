@@ -154,6 +154,8 @@ jobs:
         run: |
           GOWORK=off mise exec -- go build -C .vtc-src -o "$RUNNER_TEMP/bin/shinsoku" ./cmd/shinsoku
           rm -rf .vtc-src
+      - name: Every module of go.work is in the plan
+        run: tools/vtc-modules.sh
       - name: Plan every test of every module, balanced by the times of earlier runs
         id: plan
         env:
