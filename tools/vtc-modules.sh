@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-config=${VTC_CONFIG:-shinsoku.yml}
+config=${VTC_CONFIG:-vtc.yml}
 skipped=${VTC_UNTESTED:-.github/vtc-untested.txt}
 planned=$(grep -oE 'modules: \[[^]]*\]' "$config" | sed -E 's/modules: \[//; s/\]//' | tr ',' '\n' | tr -d ' ' | sort -u)
 [ -n "$planned" ] || { echo "vtc-modules: no split modules list in $config" >&2; exit 1; }

@@ -6,7 +6,7 @@ gates:
         run: .bin/vxtest --all ./... -- -count=1 -timeout=0
         split:
           by: gotest
-          shards: 14
+          shards: 16
           tests: true
           subtests: true
           flags: "-count=1 -timeout=0"
@@ -20,7 +20,7 @@ gates:
         run: .bin/vxtest --all ./... -- -race -count=1 -timeout=0
         split:
           by: gotest
-          shards: 14
+          shards: 16
           tests: true
           subtests: true
           flags: "-race -count=1 -timeout=0"

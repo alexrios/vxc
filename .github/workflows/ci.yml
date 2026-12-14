@@ -147,12 +147,12 @@ jobs:
           cache-key: test-plan
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .shinsoku/times.json
-          key: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
-          restore-keys: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-
+          path: .vtc/times.json
+          key: vtc-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
+          restore-keys: vtc-times-vxc-${{ needs.plan.outputs.race }}-
       - name: Build vtc at the pinned commit
         run: |
-          GOWORK=off mise exec -- go build -C .vtc-src -o "$RUNNER_TEMP/bin/shinsoku" ./cmd/shinsoku
+          GOWORK=off mise exec -- go build -C .vtc-src -o "$RUNNER_TEMP/bin/vtc" ./cmd/vtc
           rm -rf .vtc-src
       - run: mise run tools
       - name: module cache the tests read
@@ -167,22 +167,22 @@ jobs:
           RACE: ${{ needs.plan.outputs.race }}
         run: |
           gate=$([ "$RACE" = true ] && echo race || echo pr)
-          mkdir -p .shinsoku/plans
+          mkdir -p .vtc/plans
           times=()
-          [ -s .shinsoku/times.json ] || cp .github/vtc-times-seed.json .shinsoku/times.json
-          [ ! -s .shinsoku/times.json ] || times=(--times .shinsoku/times.json)
-          n=$(yq ".gates.$gate.steps[] | select(.id == \"test\") | .split.shards" shinsoku.yml)
-          [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "::error::no shards count for test in shinsoku.yml"; exit 1; }
-          mise exec -- "$RUNNER_TEMP/bin/shinsoku" plan test --gate "$gate" --shards "$n" "${times[@]}" --out .shinsoku/plans/test.json | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -s .vtc/times.json ] || cp .github/vtc-times-seed.json .vtc/times.json
+          [ ! -s .vtc/times.json ] || times=(--times .vtc/times.json)
+          n=$(yq ".gates.$gate.steps[] | select(.id == \"test\") | .split.shards" vtc.yml)
+          [[ "$n" =~ ^[1-9][0-9]*$ ]] || { echo "::error::no shards count for test in vtc.yml"; exit 1; }
+          mise exec -- "$RUNNER_TEMP/bin/vtc" plan test --gate "$gate" --shards "$n" "${times[@]}" --out .vtc/plans/test.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "matrix=$(jq -cn --argjson n "$n" '[range(0; $n) | {step: "test", shard: ., name: "test-\(.)"}]')" >> "$GITHUB_OUTPUT"
           echo "gate=$gate" >> "$GITHUB_OUTPUT"
-          cp "$RUNNER_TEMP/bin/shinsoku" .shinsoku/shinsoku
+          cp "$RUNNER_TEMP/bin/vtc" .vtc/vtc
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-plan
           path: |
-            .shinsoku/plans
-            .shinsoku/shinsoku
+            .vtc/plans
+            .vtc/vtc
           include-hidden-files: true
           overwrite: true
           retention-days: 3
@@ -220,25 +220,25 @@ jobs:
         run: git status --short
       - name: Sample the CPU of the job
         run: |
-          mkdir -p .shinsoku
-          nohup tools/cpu-sampler.sh > .shinsoku/cpu-samples.txt 2>/dev/null &
+          mkdir -p .vtc
+          nohup tools/cpu-sampler.sh > .vtc/cpu-samples.txt 2>/dev/null &
       - name: Run shard ${{ matrix.shard }} of ${{ matrix.step }}
         env:
           STEP: ${{ matrix.step }}
           SHARD: ${{ matrix.shard }}
         run: |
-          install -D -m 0644 "$RUNNER_TEMP/test-plan/plans/$STEP.json" .shinsoku/plan.json
-          install -D -m 0755 "$RUNNER_TEMP/test-plan/shinsoku" "$RUNNER_TEMP/bin/shinsoku"
-          mise exec -- "$RUNNER_TEMP/bin/shinsoku" test --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
+          install -D -m 0644 "$RUNNER_TEMP/test-plan/plans/$STEP.json" .vtc/plan.json
+          install -D -m 0755 "$RUNNER_TEMP/test-plan/vtc" "$RUNNER_TEMP/bin/vtc"
+          mise exec -- "$RUNNER_TEMP/bin/vtc" test --shard "$SHARD" --summary "$GITHUB_STEP_SUMMARY"
       - name: CPU utilisation of the job
         if: ${{ !cancelled() }}
         run: |
-          awk 'NR == 1 { b0 = $1; t0 = $2 } { b = $1; t = $2 } END { if (t > t0) printf "cpu-utilisation: %.0f%% of 4 vCPUs over %d samples\n", 100 * (b - b0) / (t - t0), NR }' .shinsoku/cpu-samples.txt | tee -a "$GITHUB_STEP_SUMMARY"
+          awk 'NR == 1 { b0 = $1; t0 = $2 } { b = $1; t = $2 } END { if (t > t0) printf "cpu-utilisation: %.0f%% of 4 vCPUs over %d samples\n", 100 * (b - b0) / (t - t0), NR }' .vtc/cpu-samples.txt | tee -a "$GITHUB_STEP_SUMMARY"
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-shard-${{ matrix.name }}
-          path: .shinsoku/shards/${{ matrix.shard }}
+          path: .vtc/shards/${{ matrix.shard }}
           include-hidden-files: true
           overwrite: true
           retention-days: 3
@@ -260,9 +260,9 @@ jobs:
           persist-credentials: false
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .shinsoku/times.json
-          key: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
-          restore-keys: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-
+          path: .vtc/times.json
+          key: vtc-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
+          restore-keys: vtc-times-vxc-${{ needs.plan.outputs.race }}-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-plan
@@ -273,8 +273,8 @@ jobs:
           path: ${{ runner.temp }}/shards
       - name: Every planned test ran exactly once and passed
         run: |
-          install -D -m 0755 "$RUNNER_TEMP/test-plan/shinsoku" "$RUNNER_TEMP/bin/shinsoku"
-          "$RUNNER_TEMP/bin/shinsoku" check "$RUNNER_TEMP/test-plan/plans/test.json" "$RUNNER_TEMP"/shards/* --summary "$GITHUB_STEP_SUMMARY"
+          install -D -m 0755 "$RUNNER_TEMP/test-plan/vtc" "$RUNNER_TEMP/bin/vtc"
+          "$RUNNER_TEMP/bin/vtc" check "$RUNNER_TEMP/test-plan/plans/test.json" "$RUNNER_TEMP"/shards/* --summary "$GITHUB_STEP_SUMMARY"
       - name: Count the tests that ran, per module (top-level tests and subtests, as vxtest counts them)
         run: |
           {
@@ -293,13 +293,13 @@ jobs:
       - name: Merge the timings for the next plan
         if: ${{ !cancelled() }}
         run: |
-          mkdir -p .shinsoku
-          "$RUNNER_TEMP/bin/shinsoku" times merge .shinsoku/times.json "$RUNNER_TEMP"/shards/* --out .shinsoku/times.json
+          mkdir -p .vtc
+          "$RUNNER_TEMP/bin/vtc" times merge .vtc/times.json "$RUNNER_TEMP"/shards/* --out .vtc/times.json
       - if: ${{ !cancelled() }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .shinsoku/times.json
-          key: shinsoku-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .vtc/times.json
+          key: vtc-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}-${{ github.run_attempt }}
 
   lint-a:
     needs: plan
