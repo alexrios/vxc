@@ -33,7 +33,7 @@ func tracedInputs(store resultcache.Results, ins []resultcache.Input, t spawntra
 			}
 		}
 		if rel, ok := store.Relative(name); ok {
-			out = append(out, resultcache.Input{Op: r.Op, Name: rel})
+			out = append(out, resultcache.Input{Op: resultcache.DescendantOp(r.Op, rel), Name: rel})
 		}
 	}
 	for _, kv := range environ {

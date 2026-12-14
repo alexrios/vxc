@@ -231,6 +231,9 @@ func (s Results) hashInput(in Input) (string, error) {
 		return sum("set", v).String(), nil
 	}
 	p := filepath.Join(s.Root, filepath.FromSlash(in.Name))
+	if v, ok, err := s.hashModuleInput(in, p); ok {
+		return v, err
+	}
 	info, err := os.Stat(p)
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EINVAL) || errors.Is(err, syscall.ENAMETOOLONG) {
 		return "missing", nil

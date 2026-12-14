@@ -25,3 +25,17 @@ func TestTracedInputsKeepReadsUnderTheRootAndTheToolEnvironmentOnly(t *testing.T
 		t.Fatalf("got %v want %v", got, want)
 	}
 }
+
+func TestTracedInputsKeyDescendantReadsOfModuleFilesByMeaning(t *testing.T) {
+	store := resultcache.Results{Root: "/repo", Ignore: resultcache.DefaultIgnore}
+	got := tracedInputs(store, []resultcache.Input{{Op: "open", Name: "go.mod"}}, spawntrace.Trace{Reads: []spawntrace.Read{
+		{Op: "open", Path: "/repo/go.mod"}, {Op: "stat", Path: "/repo/go.mod"}, {Op: "open", Path: "/repo/go.sum"}, {Op: "open", Path: "/repo/sub/go.mod"},
+	}}, []string{"/repo"}, nil)
+	want := []resultcache.Input{
+		{Op: "open", Name: "go.mod"}, {Op: "openmod", Name: "go.mod"}, {Op: "openmod", Name: "sub/go.mod"},
+		{Op: "opensum", Name: "go.sum"}, {Op: "statkind", Name: "go.mod"},
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("got %v want %v", got, want)
+	}
+}

@@ -3,21 +3,28 @@ package app
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 )
 
-var phaseLog = sync.OnceValue(func() *os.File {
-	path := os.Getenv("VXTEST_PHASES")
-	if path == "" {
-		return nil
-	}
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
-	if err != nil {
-		return nil
-	}
-	return f
-})
+var (
+	phaseOnce sync.Once
+	phaseFile *os.File
+)
+
+func phaseLog() *os.File {
+	phaseOnce.Do(func() {
+		path := os.Getenv("VXTEST_PHASES")
+		if path == "" {
+			return
+		}
+		if f, err := os.OpenFile(filepath.Clean(path), os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600); err == nil {
+			phaseFile = f
+		}
+	})
+	return phaseFile
+}
 
 var phaseMu sync.Mutex
 
