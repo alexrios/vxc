@@ -43,7 +43,7 @@ func SourceFromLoad(res *load.Result, env map[string]string, mainDir string) (*S
 	if _, err := os.Stat(filepath.Join(mainDir, "vendor")); err == nil {
 		return nil, fmt.Errorf("%w: vendor directory", ErrUnsupported)
 	}
-	if raw, err := os.ReadFile(filepath.Join(mainDir, "go.mod")); err != nil || bytes.Contains(raw, []byte("godebug")) {
+	if raw, err := os.ReadFile(filepath.Clean(filepath.Join(mainDir, "go.mod"))); err != nil || bytes.Contains(raw, []byte("godebug")) {
 		return nil, fmt.Errorf("%w: go.mod godebug", ErrUnsupported)
 	}
 	g := &Graph{nodes: make(map[string]*Node, len(res.Packages))}
@@ -194,7 +194,7 @@ func (d *godebugs) forTestMain(p *load.Package, res *load.Result) (string, error
 		}
 		for _, files := range [][]string{q.GoFiles, q.TestGoFiles, q.XTestGoFiles} {
 			for _, f := range files {
-				raw, err := os.ReadFile(filepath.Join(q.Dir, f))
+				raw, err := os.ReadFile(filepath.Clean(filepath.Join(q.Dir, f)))
 				if err != nil || bytes.Contains(raw, []byte("//go:debug")) {
 					return "", fmt.Errorf("%w: //go:debug directive", ErrUnsupported)
 				}
