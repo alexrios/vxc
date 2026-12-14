@@ -89,12 +89,13 @@ func TestTheVxlintVetEngineUnderBuildGoPrintsWhatGoTestPrintsWithoutRunningGoVet
 	}
 	t.Setenv("VXTEST_VXLINT", exe)
 	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("GOCACHE", t.TempDir())
 	calls := goCallLog(t)
 	for name, files := range goBuildVetFixtures {
 		for _, flags := range [][]string{nil, {"-json"}} {
 			t.Run(name+" "+strings.Join(flags, ""), func(t *testing.T) {
 				dir := vetFixture(t, copyFiles(files))
-				t.Setenv("GOCACHE", t.TempDir())
+				freshVxtestCaches(t)
 				want := goTestFull(t, dir, append(slices.Clone(flags), "./...")...)
 				_ = os.Remove(calls)
 				code, out, errOut := run(t, dir, slices.Concat([]string{"-all", "-build", "go", "-vet-engine", "vxlint", "-cache", t.TempDir(), "./...", "--", "-count=1"}, flags)...)

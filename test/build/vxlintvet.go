@@ -252,6 +252,14 @@ func exited(exe string, waitErr error, stderr *tail) error {
 	return fmt.Errorf("vxlint worker %s %s", exe, msg)
 }
 
+func (r *vxlintRun) anyBroken() error {
+	<-r.done
+	for name := range r.broken {
+		return fmt.Errorf("%w: vxlint could not check %s", ErrUnsupported, name)
+	}
+	return nil
+}
+
 func (r *vxlintRun) brokenUnder(target string, deps []string) error {
 	<-r.done
 	for _, name := range append([]string{target}, deps...) {

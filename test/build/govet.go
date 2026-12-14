@@ -34,6 +34,9 @@ func (v *VxlintVet) Failures(p Package, cwd string) ([]VetFailure, error) {
 	if len(p.CgoFiles) > 0 {
 		return nil, fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
 	}
+	if err := v.run.anyBroken(); err != nil {
+		return nil, err
+	}
 	var out []VetFailure
 	for _, t := range []struct {
 		name  string

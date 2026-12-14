@@ -42,7 +42,7 @@ The conformance suite (`mise run conform`) accepts the differences listed here a
 
 ## Generated files: named on the command line, or found by a walk
 
-Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) whether it walks or a path names one. vxfmt follows golangci-lint fmt: the exclusion (`lax` by default, `strict`, `disable`) drops a generated file named on the command line as it drops one found by a walk, and `disable` formats it. Standard input and the language server format the document they are given. Tests `TestGeneratedFilesFollowTheExclusionMode` and the `exclusions.generated` claim of `docs/vxfmt.md`.
+Peers: standalone gofmt, gofumpt, goimports and gci format a generated file they are given by name; golangci-lint fmt excludes generated files (`exclusions.generated`) when it walks, even if a path names one. vxfmt follows both: a file named on the command line is always formatted, whatever `exclusions.generated` says, and the exclusion (`lax` by default, `strict`, `disable`) drops generated files found by walking a directory. Scenario `vxfmt/generated-named`.
 
 ## golines: use the pinned version as the reference
 
@@ -69,9 +69,9 @@ Comparison note: on the gofumpt extra-rules fixtures of `fmt/app/check_test.go` 
 
 ## generated-lax
 
-Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt does the same, in a walk and for a named file; only the standalone gofmt, gofumpt and goimports format a named generated file.
+Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
 
-Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code is left untouched by vxfmt and by golangci-lint fmt; the standalone peers format it.
+Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code comes back formatted from vxfmt and untouched from golangci-lint fmt.
 
 ## golangci-fmt-empty-file
 
