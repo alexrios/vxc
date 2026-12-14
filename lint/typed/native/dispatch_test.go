@@ -19,8 +19,14 @@ func dispatched() []pair {
 	return out
 }
 
-func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
+func TestSharedCallDispatchMatchesOneWalkPerCheckPart1of4(t *testing.T) { dispatchMatches(t, 0) }
+func TestSharedCallDispatchMatchesOneWalkPerCheckPart2of4(t *testing.T) { dispatchMatches(t, 1) }
+func TestSharedCallDispatchMatchesOneWalkPerCheckPart3of4(t *testing.T) { dispatchMatches(t, 2) }
+func TestSharedCallDispatchMatchesOneWalkPerCheckPart4of4(t *testing.T) { dispatchMatches(t, 3) }
+
+func dispatchMatches(t *testing.T, part int) {
 	t.Parallel()
+	assign := checkParts(fixtures(t), oracleParts)
 	pairs := dispatched()
 	if len(pairs) == 0 {
 		t.Fatal("no ported check is made with callcheck.New")
@@ -36,7 +42,7 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 		t.Parallel()
 		cov.list()
 		for _, f := range fixtures(t) {
-			if !selected(t, f.check) {
+			if !selected(t, f.check) || assign[f.check] != part {
 				continue
 			}
 			cov.plan("all")
@@ -66,7 +72,7 @@ func TestSharedCallDispatchMatchesOneWalkPerCheck(t *testing.T) {
 			return
 		}
 		for _, p := range pairs {
-			if !selected(t, p.want.Name) {
+			if !selected(t, p.want.Name) || assign[p.want.Name] != part {
 				continue
 			}
 			if compared[p.want.Name] == 0 {

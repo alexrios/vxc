@@ -898,8 +898,14 @@ func (f fixture) record(t *testing.T, label string, verdicts map[string]*verdict
 	}
 }
 
-func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart1of4(t *testing.T) { portedChecksMatch(t, 0) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart2of4(t *testing.T) { portedChecksMatch(t, 1) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart3of4(t *testing.T) { portedChecksMatch(t, 2) }
+func TestPortedChecksMatchTheHostedOnesOnTestDataPart4of4(t *testing.T) { portedChecksMatch(t, 3) }
+
+func portedChecksMatch(t *testing.T, part int) {
 	t.Parallel()
+	assign := checkParts(fixtures(t), oracleParts)
 	var mu sync.Mutex
 	own := map[string]int{}
 	var cov coverage
@@ -909,7 +915,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		t.Parallel()
 		cov.list()
 		for _, f := range fixtures(t) {
-			if !f.selected(t) {
+			if !f.selected(t) || assign[f.check] != part {
 				continue
 			}
 			fixtureRuns := runs
@@ -969,7 +975,7 @@ func TestPortedChecksMatchTheHostedOnesOnTestData(t *testing.T) {
 		}
 		for _, n := range names {
 			base, _, _ := strings.Cut(n, ".")
-			if !selected(t, base) {
+			if !selected(t, base) || assign[base] != part {
 				continue
 			}
 			if !cov.whole(base) {
