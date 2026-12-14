@@ -8,6 +8,12 @@ import (
 )
 
 func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, engine string) {
+		vetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t, engine)
+	})
+}
+
+func vetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T, engine string) {
 	env(t)
 	t.Setenv("VXTEST_VET_CACHE", "")
 	t.Setenv("VXTEST_OBJECT_CACHE", "")
@@ -23,14 +29,16 @@ func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) 
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", firstCache, "./..."); code != 0 {
 		t.Fatalf("first run: code %d out %q err %q", code, out, errOut)
 	}
-	facts, err := filepath.Glob(filepath.Join(goCache, "vxtest", "vet", "*.vetx"))
+	facts, err := filepath.Glob(filepath.Join(goCache, "vxtest", vetFactsGlob(engine)))
 	if err != nil || len(facts) == 0 {
 		t.Fatalf("no vet facts under the go build cache: %v %v", facts, err)
 	}
-	if _, err := os.Stat(filepath.Join(firstCache, "vet")); err == nil {
-		t.Fatal("vet facts were written to the result cache directory")
+	for _, name := range []string{"vet", "vetfacts"} {
+		if _, err := os.Stat(filepath.Join(firstCache, name)); err == nil {
+			t.Fatalf("vet facts were written to the result cache directory (%s)", name)
+		}
 	}
-	old := time.Now().Add(-time.Hour)
+	old := time.Now().Add(-48 * time.Hour)
 	for _, f := range facts {
 		if err := os.Chtimes(f, old, old); err != nil {
 			t.Fatal(err)
@@ -39,6 +47,21 @@ func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) 
 	t.Setenv("VXTEST_BINARY_CACHE", t.TempDir())
 	if code, out, errOut := run(t, dir, "-all", "-build", "native", "-cache", secondCache, "./..."); code != 0 {
 		t.Fatalf("second run: code %d out %q err %q", code, out, errOut)
+	}
+	after, err := filepath.Glob(filepath.Join(goCache, "vxtest", vetFactsGlob(engine)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if engine == "vxlint" {
+		if len(after) != len(facts) {
+			t.Fatalf("a fresh result cache changed the vxlint vet facts in the go build cache: %d before, %d after", len(facts), len(after))
+		}
+		for _, f := range facts {
+			if info, err := os.Stat(f); err != nil || info.ModTime().After(old.Add(time.Minute)) {
+				t.Fatalf("a fresh result cache recomputed the vxlint vet fact %s instead of reusing it", f)
+			}
+		}
+		return
 	}
 	renewed := 0
 	for _, f := range facts {
@@ -49,4 +72,11 @@ func TestVetFactsLiveInTheGoBuildCacheAndSurviveAFreshResultCache(t *testing.T) 
 	if renewed < len(facts)-1 {
 		t.Fatalf("a fresh result cache reused %d of %d vet facts from the go build cache (the package under test keeps one entry only a facts-only vet reads)", renewed, len(facts))
 	}
+}
+
+func vetFactsGlob(engine string) string {
+	if engine == "vxlint" {
+		return filepath.Join("vetfacts", "typed", "*", "*")
+	}
+	return filepath.Join("vet", "*.vetx")
 }

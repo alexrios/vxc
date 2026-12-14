@@ -149,6 +149,12 @@ var jsonParityRows = []jsonParityRow{
 }
 
 func TestJSONStreamMatchesGoTest(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		jsonStreamMatchesGoTest(t)
+	})
+}
+
+func jsonStreamMatchesGoTest(t *testing.T) {
 	for _, row := range jsonParityRows {
 		t.Run(row.name, func(t *testing.T) {
 			if row.slow && testing.Short() {

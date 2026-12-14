@@ -61,6 +61,12 @@ func vetNormalize(s string) string {
 }
 
 func TestAVetFailureIsPrintedFromTheBuildThatFoundItNotFromASecondGoTest(t *testing.T) {
+	eachVetEngine(t, func(t *testing.T, _ string) {
+		aVetFailureIsPrintedFromTheBuildThatFoundItNotFromASecondGoTest(t)
+	})
+}
+
+func aVetFailureIsPrintedFromTheBuildThatFoundItNotFromASecondGoTest(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, vetFailureFixture)
 	git(t, dir, "add", ".")
