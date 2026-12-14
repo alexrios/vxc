@@ -609,7 +609,7 @@ func orDefault(v, def string) string {
 
 func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, workOnly bool) (measure.Sample, measure.Work, int64, []string, error) {
 	argv := cmd.Argv
-	if sc.ASLROff {
+	if sc.ASLROff && !workOnly {
 		argv = append([]string{"setarch", "-R"}, argv...)
 	}
 	instr := int64(-1)
@@ -626,7 +626,10 @@ func oneRun(suite measure.Suite, cmd measure.Command, sc Scenario, dir string, w
 	var buf bytes.Buffer
 	ctx, cancel := runContext(0)
 	defer cancel()
-	sm, err := measure.Run(ctx, time.Now, suite.Dir, suite.Env, &buf, suite.Wrap(sc.CPUs, argv)...)
+	if !workOnly {
+		argv = suite.Wrap(sc.CPUs, argv)
+	}
+	sm, err := measure.Run(ctx, time.Now, suite.Dir, suite.Env, &buf, argv...)
 	if err != nil {
 		return sm, measure.Work{}, 0, nil, err
 	}

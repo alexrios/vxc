@@ -153,7 +153,9 @@ func bumps(ctx context.Context, diff gitdiff.Diff) map[string][]string {
 			if changed[filepath.Join(filepath.Dir(c.Path), "go.mod")] {
 				continue
 			}
-			if mods, ok := changedModules(ctx, diff, c.Path, sumDelta); ok {
+			goMod, _ := os.ReadFile(filepath.Join(filepath.Dir(c.Path), "go.mod"))
+			delta := func(before, after []byte) ([]string, bool) { return sumUsedDelta(before, after, goMod) }
+			if mods, ok := changedModules(ctx, diff, c.Path, delta); ok {
 				out[c.Path] = mods
 			}
 		}
@@ -175,6 +177,49 @@ func changedModules(ctx context.Context, diff gitdiff.Diff, file string, delta f
 		return nil, false
 	}
 	return delta([]byte(old), cur)
+}
+
+func sumUsedDelta(before, after, goMod []byte) ([]string, bool) {
+	all, ok := sumDelta(before, after)
+	f, err := modfile.Parse("go.mod", goMod, nil)
+	if !ok || err != nil || f.Go == nil {
+		return all, ok
+	}
+	if minor, err := strconv.Atoi(strings.Split(strings.TrimPrefix(f.Go.Version, "1."), ".")[0]); err != nil || minor < minPruned {
+		return all, ok
+	}
+	used := map[string]bool{}
+	for _, r := range f.Require {
+		used[r.Mod.Path+" "+r.Mod.Version] = true
+	}
+	replaced := map[string]bool{}
+	for _, r := range f.Replace {
+		replaced[r.Old.Path] = true
+	}
+	changed := func(b []byte) map[string]bool {
+		m := map[string]bool{}
+		for l := range strings.SplitSeq(string(b), "\n") {
+			if g := strings.Fields(l); len(g) == 3 {
+				m[l] = true
+			}
+		}
+		return m
+	}
+	a, b := changed(before), changed(after)
+	out := []string{}
+	for _, side := range []struct{ x, y map[string]bool }{{a, b}, {b, a}} {
+		for l := range side.x {
+			if side.y[l] {
+				continue
+			}
+			g := strings.Fields(l)
+			if used[g[0]+" "+strings.TrimSuffix(g[1], "/go.mod")] || replaced[g[0]] {
+				out = append(out, g[0])
+			}
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out), true
 }
 
 func sumDelta(before, after []byte) ([]string, bool) {
