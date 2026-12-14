@@ -32,6 +32,16 @@ var (
 	vxtestStats = regexp.MustCompile(`(?m)^vxtest: .*\n`)
 )
 
+func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningItUnderTheVxlintVetEngine(t *testing.T) {
+	exe, err := vxlintBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VXTEST_VET_ENGINE", "vxlint")
+	t.Setenv("VXTEST_VXLINT", exe)
+	TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t)
+}
+
 func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, nativeFailureFixture)
