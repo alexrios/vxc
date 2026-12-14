@@ -66,6 +66,7 @@ func looseConfigDir(t *testing.T, site, value string) string {
 }
 
 func TestBoolAndListSettingsDecodeLooselyAsGolangciLint(t *testing.T) {
+	t.Parallel()
 	rows := looseConfigPeer(t)
 	if len(rows) < 150 {
 		t.Fatalf("%d peer rows, want every site and value", len(rows))
