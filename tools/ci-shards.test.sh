@@ -31,7 +31,7 @@ want_matrix() {
 }
 want_matrix "nothing reached" "" "[]"
 want_matrix "one package" "kit/load" '["g1"]'
-want_matrix "a module" "test/..." '["g1"]'
+[ "$(CI_AFFECTED="test/..." tools/ci-shards.sh matrix 2>/dev/null | jq length)" -ge 1 ] || { echo "ci-shards.test: a change in test/... plans no group" >&2; exit 1; }
 [ "$(CI_AFFECTED=kit/load tools/ci-shards.sh groups 2>/dev/null)" = "g1 kit" ] || { echo "ci-shards.test: a change in kit/load does not give one group holding only the kit shard" >&2; exit 1; }
 CI_AFFECTED=lint/typed/native tools/ci-shards.sh groups 2>/dev/null | awk '{ print $2 }' | sort >"$tmp/narrow"
 awk 'NR == FNR { want[$0] = 1; next } !($0 in want) { bad = 1 } END { exit bad }' "$tmp/narrow" - <<<"$(printf 'lint-typed-native@%dof8\n' 1 2 3 4 5 6 7 8)" || { echo "ci-shards.test: a change in lint/typed/native pulls in a shard it does not reach" >&2; exit 1; }
@@ -45,9 +45,9 @@ tools/ci-shards.sh groups 2>/dev/null | awk '{ print $2 }' | sort >"$tmp/grouped
 [ "$(CI_AFFECTED=all tools/ci-shards.sh matrix 2>/dev/null)" = "$(tools/ci-shards.sh groups 2>/dev/null | awk '{ print $1 }' | uniq | jq -R . | jq -cs .)" ] || { echo "ci-shards.test: a full run does not list every group" >&2; exit 1; }
 [ "$(CI_GROUP_SECS=100000 tools/ci-shards.sh groups 2>/dev/null | awk '{ print $1 }' | sort -u | wc -l)" -eq 1 ] || { echo "ci-shards.test: a huge time budget does not give one group" >&2; exit 1; }
 [ "$(CI_GROUP_SECS=1 tools/ci-shards.sh groups 2>/dev/null | awk '{ print $1 }' | sort -u | wc -l)" -eq "$(wc -l <<<"$expected")" ] || { echo "ci-shards.test: a one second budget does not give a group per shard" >&2; exit 1; }
-printf '{"kit": 100, "test": 700, "lint-rest": 100}' >"$tmp/dur"
+printf '{"kit": 100, "test-rest": 700, "lint-rest": 100}' >"$tmp/dur"
 CI_UNKNOWN_SECS=50 CI_GROUP_SECS=400 CI_SHARD_DURATIONS=$tmp/dur tools/ci-shards.sh groups 2>/dev/null >"$tmp/g"
-[ "$(awk '$2 == "test" { print $1 }' "$tmp/g")" != "$(awk '$2 == "kit" { print $1 }' "$tmp/g")" ] || { echo "ci-shards.test: the longest shard shares a group with a short one under a budget it fills alone" >&2; exit 1; }
+[ "$(awk '$2 == "test-rest" { print $1 }' "$tmp/g")" != "$(awk '$2 == "kit" { print $1 }' "$tmp/g")" ] || { echo "ci-shards.test: the longest shard shares a group with a short one under a budget it fills alone" >&2; exit 1; }
 if CI_AFFECTED="" tools/ci-shards.sh run g1 2>/dev/null; then echo "ci-shards.test: a group no change reaches ran" >&2; exit 1; fi
 if tools/ci-shards.sh run g999 2>/dev/null; then echo "ci-shards.test: an unknown group ran" >&2; exit 1; fi
 
@@ -106,9 +106,12 @@ grep -q 'vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the pl
 grep -q 'CI_VXTEST: .*vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the test job does not run the base vxtest" >&2; exit 1; }
 [ -d test/spawntrace ] && grep -qxF test/spawntrace .github/test-untraced.txt || { echo "ci-shards.test: test/spawntrace is not listed in .github/test-untraced.txt" >&2; exit 1; }
 : >"$tmp/log"
-CI_AFFECTED=all CI_RACE=false STUBLOG=$tmp/log STUB=one CI_VXTEST=$stub tools/ci-shards.sh run "$(tools/ci-shards.sh groups | awk '$2 == "test" { print $1 }')" >/dev/null 2>&1 || true
+CI_AFFECTED=all CI_RACE=false STUBLOG=$tmp/log STUB=one CI_VXTEST=$stub tools/ci-shards.sh run "$(tools/ci-shards.sh groups | awk '$2 == "test-rest" { print $1 }')" >/dev/null 2>&1 || true
 grep -q -- '-count=1' "$tmp/log" || { echo "ci-shards.test: test/spawntrace is not run with -count=1 on its own" >&2; exit 1; }
 [ "$(grep -c -- '-count=1' "$tmp/log")" = 1 ] || { echo "ci-shards.test: -count=1 reaches more than the untraced packages" >&2; exit 1; }
 
 grep -q 'key: ${{ needs.plan.outputs.cachekey }}' .github/workflows/ci.yml || { echo "ci-shards.test: the test jobs do not restore the exact cache key the plan restored" >&2; exit 1; }
+tools/ci-shards.sh balance 2>"$tmp/bal" || { cat "$tmp/bal" >&2; echo "ci-shards.test: the committed durations plan an unbalanced or over-budget group" >&2; exit 1; }
+printf '{"kit": 100, "test-app": 5000}' >"$tmp/skew"
+if CI_SHARD_DURATIONS=$tmp/skew tools/ci-shards.sh balance 2>/dev/null; then echo "ci-shards.test: balance passed durations with a shard far over the budget and shards unrecorded" >&2; exit 1; fi
 echo "ci-shards.test: ok"

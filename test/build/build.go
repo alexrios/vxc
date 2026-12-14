@@ -165,11 +165,11 @@ func Build(ctx context.Context, r Request) error {
 	}
 	var scan *gobuild.Package
 	if len(p.CgoFiles) > 0 || slices.Contains(vImports, "embed") || slices.Contains(xImports, "embed") {
-		if scan, err = scanDir(p, env, in.fileTags()); err != nil {
+		if scan, err = scanDir(p, env, in.FileTags()); err != nil {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -200,7 +200,7 @@ func Build(ctx context.Context, r Request) error {
 			}
 			extra = append(extra, "-coveragecfg="+coveragecfg)
 		}
-		u := asmUnit{pkg: p.ImportPath, dir: p.Dir, obj: filepath.Join(r.Work, "variant.obj"), sfiles: p.SFiles, syso: p.SysoFiles, tags: in.fileTags()}
+		u := asmUnit{pkg: p.ImportPath, dir: p.Dir, obj: filepath.Join(r.Work, "variant.obj"), sfiles: p.SFiles, syso: p.SysoFiles, tags: in.FileTags()}
 		var cgoGo, cgoObj []string
 		if len(p.CgoFiles) > 0 {
 			cenv, err := goEnv(ctx, p.Dir, r.Env, cgoEnvKeys...)
@@ -304,7 +304,7 @@ func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, so
 	if err := os.MkdirAll(r.Work, 0o750); err != nil {
 		return err
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.fileTags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}

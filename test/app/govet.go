@@ -46,7 +46,7 @@ func startGoVet(ctx context.Context, dir string, o options, rf goFlags, ldflags 
 		for i, m := range members {
 			patterns[i] = m.ImportPath
 		}
-		g.runs[module] = build.StartVxlintVet(ctx, o.vxlintExe, members[0].Dir, env, patterns, in.Vet.Flags)
+		g.runs[module] = build.StartVxlintVet(ctx, o.vxlintExe, members[0].Dir, env, patterns, in.Vet.Flags, build.VxlintFacts{Dir: o.vetFactCache(), Remote: o.remote, Tags: in.FileTags()})
 	}
 	return g
 }

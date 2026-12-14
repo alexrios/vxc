@@ -149,7 +149,7 @@ func ResolveScheduled(ctx context.Context, dir string, env []string, in Instrume
 	}
 	run, cancel := context.WithCancel(ctx)
 	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug}
-	s.c = compiler{tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.fileTags(), objs: objs}
+	s.c = compiler{tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched = s
 	recovery.Go(run, func() { s.start(run, g) })
 	b.prefetchVet(ctx, in, env, pkgs)

@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/versatile-sh/vxc/kit/load"
+	"github.com/versatile-sh/vxc/test/recovery"
 )
 
 type specBuild struct {
@@ -60,7 +61,7 @@ func (s *specBuild) start(ctx context.Context, dir string, o options, env map[st
 		return
 	}
 	go func() {
-		defer close(done)
+		defer recovery.Done(ctx, func() { close(done) })
 		var stderr bytes.Buffer
 		cmd := command(ctx, dir, "go", slices.Concat([]string{"test", "-c", "-o", dst + string(filepath.Separator)}, args, o.patterns)...)
 		cmd.Stderr, cmd.Env = &stderr, cmd.Environ()
