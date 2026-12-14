@@ -11,6 +11,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 	"github.com/versatile-sh/vxc/lint/typed/native"
 )
 
@@ -23,7 +24,7 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 	}
 	as := make([]typed.Analyzer, 0, len(analyzers))
 	for _, a := range analyzers {
-		if !selected(t, a.Name) {
+		if !oracletest.Selected(t, a.Name) {
 			continue
 		}
 		r, ok := typed.Registry[a.Name]
@@ -33,6 +34,9 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 		as = append(as, typed.Analyzer{Linter: r.Linter, Analyzer: a})
 	}
 	if len(as) == 0 {
+		if !oracletest.Filtering(t) {
+			t.Fatal("no native analyzer is selected without -oracle.rules")
+		}
 		t.Log("-oracle.rules leaves out every native analyzer")
 		return
 	}
@@ -43,13 +47,13 @@ func TestNativeLintersReportTheSameFindingsInTheSameOrderOnEveryRun(t *testing.T
 	if os.Getenv("VXC_DETERMINISM_FULL") != "1" {
 		return
 	}
-	for _, f := range fixtures(t) {
-		if f.flags != "" || !selected(t, f.check) {
+	for _, f := range oracletest.Fixtures(t) {
+		if f.Flags != "" || !oracletest.Selected(t, f.Check) {
 			continue
 		}
-		t.Run(filepath.Join(f.set, f.check, f.version), func(t *testing.T) {
+		t.Run(filepath.Join(f.Set, f.Check, f.Version), func(t *testing.T) {
 			t.Parallel()
-			assertDeterministic(t, f.module(t), as, 3)
+			assertDeterministic(t, f.Module(t), as, 3)
 		})
 	}
 }
@@ -58,7 +62,7 @@ func assertDeterministic(t *testing.T, dir string, as []typed.Analyzer, runs int
 	t.Helper()
 	var first []string
 	for i := range runs {
-		res := run(t, dir, loader(t, dir), as)
+		res := oracletest.Run(t, dir, oracletest.Loader(t, dir), as)
 		got := make([]string, 0, len(res.Findings))
 		for _, d := range res.Findings {
 			got = append(got, fmt.Sprintf("%s:%d:%d %s %s", d.Pos.Filename, d.Pos.Line, d.Pos.Column, d.Rule, d.Message))

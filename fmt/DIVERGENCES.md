@@ -69,7 +69,7 @@ Comparison note: on the gofumpt extra-rules fixtures of `fmt/app/check_test.go` 
 
 ## generated-lax
 
-Peer: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
+Peers: golangci-lint 2.15.0 fmt with goimports (`goimports-embedded`) and with swaggo (`swaggo`). Under `exclusions.generated: lax` (the default) golangci-lint fmt leaves a generated file alone even when the file is named on the command line. vxfmt follows it in a walk, but formats a generated file it is named, as the standalone gofmt, gofumpt and goimports do (`docs/vxfmt.md`: a named file is always formatted), so a hook that passes staged files never skips one.
 
 Comparison note: a named file with the `// Code generated ... DO NOT EDIT.` line and unformatted code comes back formatted from vxfmt and untouched from golangci-lint fmt.
 

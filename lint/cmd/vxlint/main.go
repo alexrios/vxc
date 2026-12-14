@@ -8,7 +8,7 @@ import (
 	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/lint/app"
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
-	revivehost "github.com/versatile-sh/vxc/lint/host/revive"
+	"github.com/versatile-sh/vxc/lint/typed/native/revive"
 )
 
 func main() {
@@ -22,5 +22,5 @@ func main() {
 }
 
 func tool() app.Tool {
-	return app.Tool{Host: typedhost.Host{}, ReviveSettings: revivehost.SettingsFromFile, Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}
+	return app.Tool{Host: typedhost.Host{}, ReviveSettings: revive.SettingsFromFile, Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}
 }

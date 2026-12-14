@@ -7,8 +7,8 @@ import (
 	"go/token"
 	"log/slog"
 	"reflect"
+	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -118,17 +118,11 @@ func gosecConfig(m map[string]any) (gosec.Config, error) {
 		}
 		conf.Set(strings.ToUpper(k), v)
 	}
-	return conf, nil
+	return conf, gosecCheckRules(conf)
 }
 
 func gosecIDs(ids []string) []string {
-	out := make([]string, 0, len(ids))
-	for _, id := range ids {
-		if id = strings.TrimSpace(id); id != "" {
-			out = append(out, id)
-		}
-	}
-	return out
+	return slices.Clone(ids)
 }
 
 func gosecFilters[T any](includes, excludes []string, filter func(bool, ...string) T) []T {
@@ -143,20 +137,34 @@ func gosecFilters[T any](includes, excludes []string, filter func(bool, ...strin
 }
 
 func gosecPos(tf *token.File, i *issue.Issue) token.Pos {
-	if tf == nil {
+	if tf == nil || !i.Pos.IsValid() || int(i.Pos) < tf.Base() || int(i.Pos) > tf.Base()+tf.Size() {
 		return token.NoPos
 	}
-	line, err := strconv.Atoi(strings.SplitN(i.Line, "-", 2)[0])
-	if err != nil || line < 1 || line > tf.LineCount() {
-		return token.NoPos
+	return i.Pos
+}
+
+func gosecCheckRules(conf map[string]any) error {
+	for _, id := range []string{"G101", "G111"} {
+		v, ok := conf[id]
+		if !ok {
+			continue
+		}
+		m, ok := v.(map[string]any)
+		if !ok {
+			return fmt.Errorf("config.%s is a %T, not a mapping", id, v)
+		}
+		if p, ok := m["pattern"].(string); ok {
+			if _, err := regexp.Compile(p); err != nil {
+				return fmt.Errorf("config.%s.pattern: %w", id, err)
+			}
+		}
 	}
-	start := tf.LineStart(line)
-	col, err := strconv.Atoi(i.Col)
-	if err != nil || col < 1 {
-		return start
+	if m, ok := conf["G117"].(map[string]any); ok {
+		if p, ok := m["pattern"].(string); ok && p != "" {
+			if _, err := regexp.Compile(p); err != nil {
+				return fmt.Errorf("config.G117.pattern: %w", err)
+			}
+		}
 	}
-	if pos := start + token.Pos(col-1); int(pos) <= tf.Base()+tf.Size() {
-		return pos
-	}
-	return start
+	return nil
 }

@@ -32,12 +32,13 @@ const (
 	GoFmt     = "gofmt"
 	GoFumpt   = "gofumpt"
 	GoImports = "goimports"
+	Swaggo    = "swaggo"
 	Gci       = "gci"
 	Golines   = "golines"
 )
 
 // Order is every formatter vxfmt runs, in the order it applies them, which is golangci-lint's.
-var Order = []string{GoFmt, GoFumpt, GoImports, Gci, Golines}
+var Order = []string{GoFmt, GoFumpt, GoImports, Swaggo, Gci, Golines}
 
 // Generated-file modes of exclusions.generated, with golangci-lint's meanings.
 const (
@@ -93,10 +94,11 @@ type GciSettings struct {
 	GolangciStandard bool     `yaml:"golangci-standard,omitempty"`
 }
 
-// GolinesSettings holds the golines settings; unset values take golines' defaults (100, 4, tags aligned, chains split).
+// GolinesSettings holds the golines settings; unset values take golines' defaults (100, 4, tags aligned, chains split),
+// and a set value is passed to golines as it is.
 type GolinesSettings struct {
-	MaxLen          int   `yaml:"max-len,omitempty"`
-	TabLen          int   `yaml:"tab-len,omitempty"`
+	MaxLen          *int  `yaml:"max-len,omitempty"`
+	TabLen          *int  `yaml:"tab-len,omitempty"`
 	ShortenComments bool  `yaml:"shorten-comments,omitempty"`
 	ReformatTags    *bool `yaml:"reformat-tags,omitempty"`
 	ChainSplitDots  *bool `yaml:"chain-split-dots,omitempty"`

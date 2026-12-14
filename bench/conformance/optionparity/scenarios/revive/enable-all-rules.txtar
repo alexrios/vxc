@@ -1,0 +1,51 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity revive
+summary: revive enable-all-rules is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      enable-all-rules: true
+      severity: warning
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-filename_ok_default/filename_ok_default.go --
+package main
+-- @recorded --
+exit: 1
+repo-filename_ok_default/filename_ok_default.go:1:1: package-comments: should have a package comment (revive)
+package main
+^
+1 issues:
+* revive: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [revive]
+  settings:
+    revive:
+      severity: warning
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-filename_ok_default/filename_ok_default.go:1:1: package-comments: should have a package comment (revive)
+package main
+^
+1 issues:
+* revive: 1

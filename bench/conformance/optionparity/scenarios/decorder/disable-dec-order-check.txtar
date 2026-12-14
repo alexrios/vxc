@@ -1,0 +1,62 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity decorder
+summary: decorder disable-dec-order-check is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+  settings:
+    decorder:
+      disable-dec-order-check: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-d/d.go --
+package d
+
+type A int
+type B int
+
+const C1 = 1
+const C2 = 2
+
+var _ = 1
+var _ = 2
+
+func f() {}
+
+func init() {}
+
+var late = 3
+-- @recorded --
+exit: 1
+x-d/d.go:16:1: var must not be placed after func (desired order: type,const,var,func) (decorder)
+var late = 3
+^
+1 issues:
+* decorder: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-d/d.go:16:1: var must not be placed after func (desired order: type,const,var,func) (decorder)
+var late = 3
+^
+1 issues:
+* decorder: 1

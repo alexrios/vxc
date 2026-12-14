@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/versatile-sh/vxc/lint/typed"
+	"github.com/versatile-sh/vxc/lint/typed/internal/oracletest"
 )
 
 const runNamesSrc = "package n\n\nvar userId int\n\nvar userZqk int\n\nfunc Use() int { return userId + userZqk }\n"
@@ -27,11 +28,10 @@ func staticcheckRun(t *testing.T, dir string, settings map[string]map[string]any
 	if err != nil {
 		t.Fatal(err)
 	}
-	var hostedNames []string
 	if hosted {
-		hostedNames = []string{"ST1003"}
+		as = oracletest.Hosted(as)
 	}
-	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 2, Version: "v1", Levers: typed.AllLevers(), Staticcheck: sc, Hosted: hostedNames})
+	res, err := typed.Run(t.Context(), typed.Options{Dir: dir, Patterns: []string{"./..."}, Analyzers: as, Loader: typed.GoList{}, Workers: 2, Version: "v1", Levers: typed.AllLevers(), Staticcheck: sc})
 	if err != nil {
 		t.Fatal(err)
 	}

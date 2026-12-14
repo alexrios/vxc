@@ -1,0 +1,22 @@
+
+require (
+	github.com/ok/exact v1.0.0
+	github.com/ok/exact2 v1.0.0
+	github.com/ok/versioned v1.5.0
+	github.com/ok/versioned/v2 v2.1.0
+	github.com/ok/strict v1.4.0
+	github.com/ok/pfx/deep v1.0.0
+	github.com/rx/old v0.5.0
+	github.com/rx/new v1.5.0
+	github.com/not/listed v1.0.0
+)
+
+replace github.com/ok/exact => ./stub/github.com_ok_exact
+replace github.com/ok/exact2 => ./stub/github.com_ok_exact2
+replace github.com/ok/versioned => ./stub/github.com_ok_versioned
+replace github.com/ok/versioned/v2 => ./stub/github.com_ok_versioned_v2
+replace github.com/ok/strict => ./stub/github.com_ok_strict
+replace github.com/ok/pfx/deep => ./stub/github.com_ok_pfx_deep
+replace github.com/rx/old => ./stub/github.com_rx_old
+replace github.com/rx/new => ./stub/github.com_rx_new
+replace github.com/not/listed => ./stub/github.com_not_listed

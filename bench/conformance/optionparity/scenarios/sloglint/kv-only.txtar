@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-attrs/attrs.go:6:19: attributes should not be used (sloglint)
+	slog.Info("msg", slog.Int("k", 1))
+	                 ^
+1 issues:
+* sloglint: 1

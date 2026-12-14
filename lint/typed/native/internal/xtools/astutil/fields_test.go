@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/astutil/fields_test.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/astutil/fields_test.go; DO NOT EDIT.
 
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -17,7 +17,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/astutil"
 )
 
-func TestFields(t *testing.T) {
+func TestFlatFields(t *testing.T) {
 	tests := []struct {
 		params string
 		want   string
@@ -40,9 +40,7 @@ func TestFields(t *testing.T) {
 		}
 		params := f.Decls[0].(*ast.FuncDecl).Type.Params
 		var got bytes.Buffer
-		n := 0
-		for name, field := range astutil.Fields(params) {
-			n++
+		for name, field := range astutil.FlatFields(params) {
 			if got.Len() > 0 {
 				got.WriteString(", ")
 			}
@@ -53,10 +51,7 @@ func TestFields(t *testing.T) {
 		}
 		if got := got.String(); got != test.want {
 
-			t.Errorf("Fields(%q):\n got: %q\nwant: %q", test.params, got, test.want)
-		}
-		if want := params.NumFields(); n != want {
-			t.Errorf("Fields(%q) yielded %d elements, want NumFields() = %d", test.params, n, want)
+			t.Errorf("FlatFields(%q):\n got: %q\nwant: %q", test.params, got, test.want)
 		}
 	}
 }

@@ -1,0 +1,49 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint default=all is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-require_pkg_doc_missing_godoc_single_file/single_file.go --
+// some header
+
+package missing_godoc // want `package should have a godoc \("missing_godoc"\)`
+-- @recorded --
+exit: 1
+repo-go1.22-require_pkg_doc_missing_godoc_single_file/single_file.go:3:9: package should have a godoc ("missing_godoc") (godoclint)
+package missing_godoc // want `package should have a godoc \("missing_godoc"\)`
+        ^
+1 issues:
+* godoclint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-require_pkg_doc_missing_godoc_single_file/single_file.go:3:9: package should have a godoc ("missing_godoc") (godoclint)
+package missing_godoc // want `package should have a godoc \("missing_godoc"\)`
+        ^
+1 issues:
+* godoclint: 1

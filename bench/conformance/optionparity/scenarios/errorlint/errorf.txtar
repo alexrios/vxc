@@ -1,0 +1,71 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity errorlint
+summary: errorlint errorf is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errorlint]
+  settings:
+    errorlint:
+      errorf: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-errorlint_errorf/errorlint_errorf.go --
+//golangcitest:args -Eerrorlint
+//golangcitest:config_path testdata/errorlint_errorf.yml
+package testdata
+
+import (
+	"errors"
+	"fmt"
+)
+
+type customError struct{}
+
+func (customError) Error() string {
+	return "oops"
+}
+
+func errorLintErrorf() {
+	err := errors.New("oops")
+	fmt.Errorf("error: %w", err)
+	fmt.Errorf("error: %v", err)  // want "non-wrapping format verb for fmt.Errorf. Use `%w` to format errors"
+	fmt.Errorf("%v %v", err, err) // want "non-wrapping format verb for fmt.Errorf. Use `%w` to format errors"
+	fmt.Errorf("error: %s", err.Error())
+	customError := customError{}
+	fmt.Errorf("error: %s", customError.Error())
+	strErr := "oops"
+	fmt.Errorf("%v", strErr)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [errorlint]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-errorlint_errorf/errorlint_errorf.go:19:26: non-wrapping format verb for fmt.Errorf. Use `%w` to format errors (errorlint)
+	fmt.Errorf("error: %v", err)  // want "non-wrapping format verb for fmt.Errorf. Use `%w` to format errors"
+	                        ^
+up-errorlint_errorf/errorlint_errorf.go:20:22: non-wrapping format verb for fmt.Errorf. Use `%w` to format errors (errorlint)
+	fmt.Errorf("%v %v", err, err) // want "non-wrapping format verb for fmt.Errorf. Use `%w` to format errors"
+	                    ^
+2 issues:
+* errorlint: 2
+-- @defaults --
+exit: 0
+0 issues.

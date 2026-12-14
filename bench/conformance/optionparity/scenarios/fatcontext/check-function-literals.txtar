@@ -1,0 +1,79 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity fatcontext
+summary: fatcontext check-function-literals is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+  settings:
+    fatcontext:
+      check-function-literals: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go --
+package no_function_literals
+
+import (
+	"context"
+)
+
+// Loop detection stays enabled: this MUST be reported.
+func inLoop() {
+	ctx := context.Background()
+
+	for i := 0; i < 10; i++ {
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		_ = ctx
+	}
+}
+
+// Function literal detection is disabled: this must NOT be reported.
+func inFuncLit() {
+	ctx := context.Background()
+
+	f := func() {
+		ctx = context.WithValue(ctx, "key", "val")
+		_ = ctx
+	}
+	f()
+}
+-- @recorded --
+exit: 1
+repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:12:3: nested context in loop (fatcontext)
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		^
+1 issues:
+* fatcontext: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [fatcontext]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:12:3: nested context in loop (fatcontext)
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		^
+repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:22:3: nested context in function literal (fatcontext)
+		ctx = context.WithValue(ctx, "key", "val")
+		^
+2 issues:
+* fatcontext: 2
+-- @defaults --
+exit: 1
+repo-fatcontext-nofunclit-go1.22-no_function_literals/example.go:12:3: nested context in loop (fatcontext)
+		ctx = context.WithValue(ctx, "key", i) //@ diag("nested context in loop")
+		^
+1 issues:
+* fatcontext: 1

@@ -1,0 +1,63 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-SA1020 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA1020
+          - -SA1020
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-headers/headers.go --
+package headers
+
+import "net/http"
+
+func headers(h http.Header) {
+	_ = http.StatusText(418)
+	h.Add(http.CanonicalHeaderKey("test"), "test")
+	_ = h["foo"]
+	http.ListenAndServe("localhost:8080/", nil)
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-headers/headers.go:6:22: ST1013: should use constant http.StatusTeapot instead of numeric literal 418 (staticcheck)
+	_ = http.StatusText(418)
+	                    ^
+x-headers/headers.go:7:8: S1035: calling net/http.CanonicalHeaderKey on the 'key' argument of (net/http.Header).Add is redundant (staticcheck)
+	h.Add(http.CanonicalHeaderKey("test"), "test")
+	      ^
+x-headers/headers.go:8:6: SA1008: keys in http.Header are canonicalized, "foo" is not canonical; fix the constant or use http.CanonicalHeaderKey (staticcheck)
+	_ = h["foo"]
+	    ^
+x-headers/headers.go:9:22: SA1020: invalid port or service name in host:port pair (staticcheck)
+	http.ListenAndServe("localhost:8080/", nil)
+	                    ^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

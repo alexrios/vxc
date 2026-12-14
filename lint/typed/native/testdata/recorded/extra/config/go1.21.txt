@@ -87,6 +87,198 @@ ST1013 moved/moved.go:17:21..331: "should use constant http.StatusCreated instea
 ST1013 moved/moved.go:18:27..362: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [moved/moved.go:18:27..362 -> "http.StatusMovedPermanently"]
 ST1013 root/root.go:16:21..303: "should use constant http.StatusCreated instead of numeric literal 201" category="" url="" fix "Use http.StatusCreated instead of 201" [root/root.go:16:21..303 -> "http.StatusCreated"]
 ST1013 root/root.go:17:27..334: "should use constant http.StatusMovedPermanently instead of numeric literal 301" category="" url="" fix "Use http.StatusMovedPermanently instead of 301" [root/root.go:17:27..334 -> "http.StatusMovedPermanently"]
+gochecknoglobals a/a.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals a/a.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals a/b/b.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals a/b/c/c.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals d/d.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals e/e.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals f/f.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals g/g.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals h/h.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals h/h_test.go:8:13..0: "testRoot is a global variable" category="global" url=""
+gochecknoglobals h/h_test.go:8:5..0: "testId is a global variable" category="global" url=""
+gochecknoglobals moved/conf/conf.go:3:14..0: "myMoved is a global variable" category="global" url=""
+gochecknoglobals moved/conf/conf.go:3:5..0: "movedId is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals moved/moved.go:11:60..0: "httpUrl is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:13..0: "myRoot is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:21..0: "fooRoot is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:30..0: "myFoo is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:37..0: "apiKey is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:45..0: "aclList is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:5..0: "rootId is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:54..0: "myTs is a global variable" category="global" url=""
+gochecknoglobals root/root.go:10:60..0: "httpUrl is a global variable" category="global" url=""
+gocritic moved/moved.go:1:1..0: "commentFormatting: put a space between `//` and comment text" category="" url="" fix "" [moved/moved.go:1:1..26 -> "// line conf/elsewhere.go:1"]
+godot example.com/moved: both analyzers fail: parse input file: read file: open moved/conf/elsewhere.go: no such file or directory
+inline $GOROOT/src/reflect/type.go:1385:1..0: "invalid inlining candidate: cannot inline function reflect.PtrTo as it has no body" category="" url=""
+inline $GOROOT/src/reflect/value.go:1170:7..39001: "Constant Ptr should be inlined" category="" url="" fix "Inline constant Ptr" [$GOROOT/src/reflect/value.go:1170:7..39001 -> "Pointer"]
+inline $GOROOT/src/reflect/value.go:1881:7..60243: "Constant Ptr should be inlined" category="" url="" fix "Inline constant Ptr" [$GOROOT/src/reflect/value.go:1881:7..60243 -> "Pointer"]
+mnd a/a.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd a/a.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd a/a.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd a/a.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd a/a.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd a/b/b.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd a/b/b.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd a/b/b.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd a/b/b.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd a/b/b.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd a/b/c/c.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd a/b/c/c.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd a/b/c/c.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd a/b/c/c.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd a/b/c/c.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd d/d.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd d/d.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd d/d.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd d/d.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd d/d.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd e/e.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd e/e.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd e/e.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd e/e.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd e/e.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd f/f.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd f/f.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd f/f.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd f/f.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd f/f.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd g/g.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd g/g.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd g/g.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd g/g.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd g/g.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd h/h.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd h/h.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd h/h.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd h/h.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd h/h.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd moved/moved.go:14:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd moved/moved.go:15:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd moved/moved.go:16:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd moved/moved.go:17:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd moved/moved.go:18:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+mnd root/root.go:13:31..0: "Magic number: 418, in <argument> detected" category="" url=""
+mnd root/root.go:14:21..0: "Magic number: 200, in <argument> detected" category="" url=""
+mnd root/root.go:15:21..0: "Magic number: 404, in <argument> detected" category="" url=""
+mnd root/root.go:16:21..0: "Magic number: 201, in <argument> detected" category="" url=""
+mnd root/root.go:17:27..0: "Magic number: 301, in <argument> detected" category="" url=""
+paralleltest h/h_test.go:10:1..0: "Function TestH missing the call to method parallel" category="" url=""
+revive a/a.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive a/a.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive a/a.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive a/a.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive a/a.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive a/b/b.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive a/b/b.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive a/b/b.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive a/b/b.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive a/b/b.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive a/b/c/c.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive a/b/c/c.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive a/b/c/c.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive a/b/c/c.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive a/b/c/c.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive d/d.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive d/d.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive d/d.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive d/d.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive d/d.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive e/e.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive e/e.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive e/e.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive e/e.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive e/e.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive example.com/moved: both analyzers fail: error during linting: open moved/conf/elsewhere.go: no such file or directory
+revive f/f.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive f/f.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive f/f.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive f/f.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive f/f.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive g/g.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive g/g.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive g/g.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive g/g.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive g/g.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive h/h.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive h/h.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive h/h.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive h/h.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive h/h.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
+revive h/h_test.go:10:12..0: "unused-parameter: parameter 't' seems to be unused, consider removing or renaming it as _" category="vxc:lines:10" url=""
+revive h/h_test.go:8:5..0: "var-naming: var testId should be testID" category="vxc:lines:8" url=""
+revive lib/lib.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive lib/lib.go:3:7..0: "exported: exported const Value should have comment or be unexported" category="vxc:lines:3" url=""
+revive moved/conf/conf.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive moved/conf/conf.go:3:5..0: "var-naming: var movedId should be movedID" category="vxc:lines:3" url=""
+revive root/root.go:10:5..0: "var-naming: var rootId should be rootID" category="vxc:lines:10" url=""
+revive root/root.go:10:60..0: "var-naming: var httpUrl should be httpURL" category="vxc:lines:10" url=""
+revive root/root.go:1:1..0: "package-comments: should have a package comment" category="vxc:lines:1" url=""
+revive root/root.go:6:2..0: "dot-imports: should not use dot imports" category="vxc:lines:6" url=""
+revive root/root.go:7:2..0: "dot-imports: should not use dot imports" category="vxc:lines:7" url=""
 testpackage h/h_test.go:1:9..0: "package should be `h_test` instead of `h`" category="" url=""
 unused a/a.go:10:13..0: "var myRoot is unused" category="" url=""
 unused a/a.go:10:21..0: "var fooRoot is unused" category="" url=""
@@ -182,3 +374,55 @@ unused root/root.go:10:5..0: "var rootId is unused" category="" url=""
 unused root/root.go:10:54..0: "var myTs is unused" category="" url=""
 unused root/root.go:10:60..0: "var httpUrl is unused" category="" url=""
 unused root/root.go:12:6..0: "func handle is unused" category="" url=""
+usestdlibvars a/a.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [a/a.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars a/a.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [a/a.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars a/a.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [a/a.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars a/a.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [a/a.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars a/a.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [a/a.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars a/b/b.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [a/b/b.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars a/b/b.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [a/b/b.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars a/b/b.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [a/b/b.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars a/b/b.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [a/b/b.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars a/b/b.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [a/b/b.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars a/b/c/c.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [a/b/c/c.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars a/b/c/c.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [a/b/c/c.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars a/b/c/c.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [a/b/c/c.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars a/b/c/c.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [a/b/c/c.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars a/b/c/c.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [a/b/c/c.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars d/d.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [d/d.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars d/d.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [d/d.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars d/d.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [d/d.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars d/d.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [d/d.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars d/d.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [d/d.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars e/e.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [e/e.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars e/e.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [e/e.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars e/e.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [e/e.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars e/e.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [e/e.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars e/e.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [e/e.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars f/f.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [f/f.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars f/f.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [f/f.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars f/f.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [f/f.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars f/f.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [f/f.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars f/f.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [f/f.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars g/g.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [g/g.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars g/g.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [g/g.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars g/g.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [g/g.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars g/g.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [g/g.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars g/g.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [g/g.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars h/h.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [h/h.go:13:31..225 -> "http.StatusTeapot"]
+usestdlibvars h/h.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [h/h.go:14:21..250 -> "http.StatusOK"]
+usestdlibvars h/h.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [h/h.go:15:21..275 -> "http.StatusNotFound"]
+usestdlibvars h/h.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [h/h.go:16:21..300 -> "http.StatusCreated"]
+usestdlibvars h/h.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [h/h.go:17:27..331 -> "http.StatusMovedPermanently"]
+usestdlibvars h/h_test.go:11:23..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [h/h_test.go:11:23..124 -> "http.StatusTeapot"]
+usestdlibvars h/h_test.go:12:23..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [h/h_test.go:12:23..151 -> "http.StatusMovedPermanently"]
+usestdlibvars moved/moved.go:14:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [moved/moved.go:14:31..256 -> "http.StatusTeapot"]
+usestdlibvars moved/moved.go:15:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [moved/moved.go:15:21..281 -> "http.StatusOK"]
+usestdlibvars moved/moved.go:16:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [moved/moved.go:16:21..306 -> "http.StatusNotFound"]
+usestdlibvars moved/moved.go:17:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [moved/moved.go:17:21..331 -> "http.StatusCreated"]
+usestdlibvars moved/moved.go:18:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [moved/moved.go:18:27..362 -> "http.StatusMovedPermanently"]
+usestdlibvars root/root.go:13:31..0: "\"418\" can be replaced by http.StatusTeapot" category="" url="" fix "" [root/root.go:13:31..228 -> "http.StatusTeapot"]
+usestdlibvars root/root.go:14:21..0: "\"200\" can be replaced by http.StatusOK" category="" url="" fix "" [root/root.go:14:21..253 -> "http.StatusOK"]
+usestdlibvars root/root.go:15:21..0: "\"404\" can be replaced by http.StatusNotFound" category="" url="" fix "" [root/root.go:15:21..278 -> "http.StatusNotFound"]
+usestdlibvars root/root.go:16:21..0: "\"201\" can be replaced by http.StatusCreated" category="" url="" fix "" [root/root.go:16:21..303 -> "http.StatusCreated"]
+usestdlibvars root/root.go:17:27..0: "\"301\" can be replaced by http.StatusMovedPermanently" category="" url="" fix "" [root/root.go:17:27..334 -> "http.StatusMovedPermanently"]

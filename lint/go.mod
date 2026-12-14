@@ -43,6 +43,13 @@ require (
 	github.com/fzipp/gocyclo v0.6.0
 	github.com/ghostiam/protogetter v1.0.1
 	github.com/go-critic/go-critic v0.15.0
+	github.com/go-toolsmith/astcast v1.1.0
+	github.com/go-toolsmith/astcopy v1.1.0
+	github.com/go-toolsmith/astequal v1.2.0
+	github.com/go-toolsmith/astfmt v1.1.0
+	github.com/go-toolsmith/astp v1.1.0
+	github.com/go-toolsmith/strparse v1.1.0
+	github.com/go-toolsmith/typep v1.1.0
 	github.com/gobwas/glob v0.2.3
 	github.com/godoc-lint/godoc-lint v0.11.4
 	github.com/golangci/asciicheck v0.5.0
@@ -79,6 +86,8 @@ require (
 	github.com/nunnatsa/ginkgolinter v0.24.0
 	github.com/prometheus/client_golang v1.14.0
 	github.com/prometheus/client_model v0.3.0
+	github.com/quasilyte/go-ruleguard v0.4.5
+	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727
 	github.com/raeperd/recvcheck v0.3.1
 	github.com/ryancurrah/gomodguard v1.4.1
 	github.com/ryancurrah/gomodguard/v2 v2.1.3
@@ -119,13 +128,6 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.1.2 // indirect
 	github.com/daixiang0/gci v0.14.0 // indirect
-	github.com/go-toolsmith/astcast v1.1.0 // indirect
-	github.com/go-toolsmith/astcopy v1.1.0 // indirect
-	github.com/go-toolsmith/astequal v1.2.0 // indirect
-	github.com/go-toolsmith/astfmt v1.1.0 // indirect
-	github.com/go-toolsmith/astp v1.1.0 // indirect
-	github.com/go-toolsmith/strparse v1.1.0 // indirect
-	github.com/go-toolsmith/typep v1.1.0 // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/ldez/grignotin v0.10.1 // indirect
@@ -134,9 +136,7 @@ require (
 	github.com/matttproud/golang_protobuf_extensions v1.0.4 // indirect
 	github.com/prometheus/common v0.39.0 // indirect
 	github.com/prometheus/procfs v0.8.0 // indirect
-	github.com/quasilyte/go-ruleguard v0.4.5 // indirect
 	github.com/quasilyte/gogrep v0.5.0 // indirect
-	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727 // indirect
 	github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 // indirect
 	github.com/zeebo/xxh3 v1.1.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect

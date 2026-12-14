@@ -45,3 +45,10 @@ var S = "the langauge"
              ^
 1 issues:
 * misspell: 1
+-- @defaults --
+exit: 1
+x-str/str.go:3:14: `langauge` is a misspelling of `language` (misspell)
+var S = "the langauge"
+             ^
+1 issues:
+* misspell: 1

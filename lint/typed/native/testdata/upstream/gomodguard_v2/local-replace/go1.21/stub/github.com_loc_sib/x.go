@@ -1,0 +1,3 @@
+package sib
+
+func F() {}

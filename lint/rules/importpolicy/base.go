@@ -3,10 +3,13 @@ package importpolicy
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/versatile-sh/vxc/kit/proc"
 )
 
 type baseLookup struct {
@@ -28,15 +31,23 @@ func newBaseLookup(o Options, wd string) (*baseLookup, error) {
 		b.base = filepath.ToSlash(wd)
 	case "gomod":
 	case "gitroot":
-		root := upward(wd, ".git")
-		if root == "" {
+		root, err := gitRoot(wd)
+		if err != nil {
 			return nil, fmt.Errorf("relative-path-mode gitroot: %s is not inside a git repository", wd)
 		}
-		b.base = filepath.ToSlash(root)
+		b.base = filepath.ToSlash(strings.TrimRight(string(root), "\r\n"))
 	default:
 		return nil, fmt.Errorf("relative-path-mode %q is not one of cfg, gomod, wd, gitroot", o.RelativePathMode)
 	}
 	return b, nil
+}
+
+func gitRoot(wd string) ([]byte, error) {
+	git, err := exec.LookPath("git")
+	if err != nil {
+		return nil, err
+	}
+	return proc.Output(&exec.Cmd{Path: git, Args: []string{"git", "rev-parse", "--show-toplevel"}, Dir: wd})
 }
 
 func upward(dir, name string) string {

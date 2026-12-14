@@ -82,3 +82,16 @@ import (
 )
 
 var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)
+-- @defaults --
+exit: 1
+x-thirdparty/thirdparty.go:3:1: File is not properly formatted (gci)
+import (
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-thirdparty/thirdparty.go --
+package thirdparty
+
+import ()
+
+var _ = fmt.Sprint(os.Args, lib.V, pkg.V, a.V)

@@ -13,6 +13,7 @@ import (
 	"math"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // File abstraction used for representing files.
@@ -177,7 +178,9 @@ const (
 	reasonPos    = 4
 )
 
-var directiveRegexp = regexp.MustCompile(`^//[\s]*revive:(enable|disable)(?:-(line|next-line))?(?::([^\s]+))?[\s]*(?: (.+))?$`)
+var directiveRegexp = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`^//[\s]*revive:(enable|disable)(?:-(line|next-line))?(?::([^\s]+))?[\s]*(?: (.+))?$`)
+})
 
 func (f *File) disabledIntervals(rules []Rule, mustSpecifyDisableReason, mustSpecifyDisableRules bool, failures chan Failure) disabledIntervalsMap {
 	enabledDisabledRulesMap := map[string][]enableDisableConfig{}
@@ -250,7 +253,7 @@ func (f *File) disabledIntervals(rules []Rule, mustSpecifyDisableReason, mustSpe
 	handleComment := func(c *ast.CommentGroup, line int) {
 		comments := c.List
 		for _, c := range comments {
-			match := directiveRegexp.FindStringSubmatch(c.Text)
+			match := directiveRegexp().FindStringSubmatch(c.Text)
 			if len(match) == 0 {
 				continue
 			}

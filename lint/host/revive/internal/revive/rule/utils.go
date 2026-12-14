@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"regexp"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/internal/config"
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
@@ -52,10 +53,12 @@ func isVersionPath(name string) bool {
 	return true
 }
 
-var directiveCommentRE = regexp.MustCompile("^//(line |extern |export |[a-z0-9]+:[a-z0-9])") // see https://go-review.googlesource.com/c/website/+/442516/1..2/_content/doc/comment.md#494
+var directiveCommentRE = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile("^//(line |extern |export |[a-z0-9]+:[a-z0-9])")
+}) // see https://go-review.googlesource.com/c/website/+/442516/1..2/_content/doc/comment.md#494
 
 func isDirectiveComment(line string) bool {
-	return directiveCommentRE.MatchString(line)
+	return directiveCommentRE().MatchString(line)
 }
 
 // newInternalFailureError returns a slice of Failure with a single internal failure in it.

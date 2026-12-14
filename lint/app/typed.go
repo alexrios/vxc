@@ -198,6 +198,13 @@ func (in typecheckInput) needsExport(typed bool, checked int) bool {
 	return typed && (in.untyped || in.degraded || checked > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0)
 }
 
+func golangciAnalyzerPanic(p *typedapi.AnalyzerPanicError, errOut io.Writer) error {
+	detail := fmt.Sprintf("%s: package %q (isInitialPkg: %t, needAnalyzeSource: true): %s", p.Analyzer, p.Package, p.Initial, p.Message)
+	fmt.Fprintf(errOut, "level=error msg=%q\n", "[runner] Panic: "+detail+": "+p.Stack)
+	fmt.Fprintf(errOut, "level=warning msg=%q\n", "[runner] Can't run linter goanalysis_metalinter: goanalysis_metalinter: "+detail)
+	return asConfigError(fmt.Errorf("level=error msg=%q", "Running error: can't run linter goanalysis_metalinter\ngoanalysis_metalinter: "+detail))
+}
+
 func settleTypecheck(in typecheckInput, errOut io.Writer) (found []port.Finding, parseErrs []*service.FileError, loadErrs []string, logged []string, dropped bool) {
 	found, failed, logged := runWideTypecheck(in)
 	for _, l := range logged {

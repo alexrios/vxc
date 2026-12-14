@@ -1,4 +1,52 @@
 {
+ "asasalint": {
+  "exclude[]": {
+   "status": "live",
+   "scenario": "asasalint/exclude_"
+  },
+  "use-builtin-exclusions": {
+   "status": "live",
+   "scenario": "asasalint/use-builtin-exclusions"
+  }
+ },
+ "bidichk": {
+  "first-strong-isolate": {
+   "status": "live",
+   "scenario": "bidichk/first-strong-isolate"
+  },
+  "left-to-right-embedding": {
+   "status": "live",
+   "scenario": "bidichk/left-to-right-embedding"
+  },
+  "left-to-right-isolate": {
+   "status": "live",
+   "scenario": "bidichk/left-to-right-isolate"
+  },
+  "left-to-right-override": {
+   "status": "live",
+   "scenario": "bidichk/left-to-right-override"
+  },
+  "pop-directional-formatting": {
+   "status": "live",
+   "scenario": "bidichk/pop-directional-formatting"
+  },
+  "pop-directional-isolate": {
+   "status": "live",
+   "scenario": "bidichk/pop-directional-isolate"
+  },
+  "right-to-left-embedding": {
+   "status": "live",
+   "scenario": "bidichk/right-to-left-embedding"
+  },
+  "right-to-left-isolate": {
+   "status": "live",
+   "scenario": "bidichk/right-to-left-isolate"
+  },
+  "right-to-left-override": {
+   "status": "live",
+   "scenario": "bidichk/right-to-left-override"
+  }
+ },
  "bodyclose": {
   "check-consumption": {
    "status": "live",
@@ -15,6 +63,12 @@
    "scenario": "canonicalheader/use-default-exclusions"
   }
  },
+ "copyloopvar": {
+  "check-alias": {
+   "status": "live",
+   "scenario": "copyloopvar/check-alias"
+  }
+ },
  "cyclop": {
   "max-complexity": {
    "status": "live",
@@ -23,6 +77,52 @@
   "package-average": {
    "status": "live",
    "scenario": "cyclop/package-average"
+  }
+ },
+ "decorder": {
+  "dec-order[]=const": {
+   "status": "live",
+   "scenario": "decorder/dec-order_=const"
+  },
+  "dec-order[]=func": {
+   "status": "live",
+   "scenario": "decorder/dec-order_=func"
+  },
+  "dec-order[]=type": {
+   "status": "live",
+   "scenario": "decorder/dec-order_=type"
+  },
+  "dec-order[]=var": {
+   "status": "live",
+   "scenario": "decorder/dec-order_=var"
+  },
+  "disable-const-dec-num-check": {
+   "status": "live",
+   "scenario": "decorder/disable-const-dec-num-check"
+  },
+  "disable-dec-num-check": {
+   "status": "live",
+   "scenario": "decorder/disable-dec-num-check"
+  },
+  "disable-dec-order-check": {
+   "status": "live",
+   "scenario": "decorder/disable-dec-order-check"
+  },
+  "disable-init-func-first-check": {
+   "status": "live",
+   "scenario": "decorder/disable-init-func-first-check"
+  },
+  "disable-type-dec-num-check": {
+   "status": "live",
+   "scenario": "decorder/disable-type-dec-num-check"
+  },
+  "disable-var-dec-num-check": {
+   "status": "live",
+   "scenario": "decorder/disable-var-dec-num-check"
+  },
+  "ignore-underscore-vars": {
+   "status": "live",
+   "scenario": "decorder/ignore-underscore-vars"
   }
  },
  "depguard": {
@@ -46,6 +146,10 @@
    "status": "live",
    "scenario": "depguard/rules.~.list-mode=lax"
   },
+  "rules.*.list-mode=original": {
+   "status": "default",
+   "scenario": "depguard/rules.~.list-mode=original"
+  },
   "rules.*.list-mode=strict": {
    "status": "live",
    "scenario": "depguard/rules.~.list-mode=strict"
@@ -55,6 +159,40 @@
   "max-blank-identifiers": {
    "status": "live",
    "scenario": "dogsled/max-blank-identifiers"
+  }
+ },
+ "dupl": {
+  "threshold": {
+   "status": "live",
+   "scenario": "dupl/threshold"
+  }
+ },
+ "dupword": {
+  "comments-only": {
+   "status": "live",
+   "scenario": "dupword/comments-only"
+  },
+  "ignore[]": {
+   "status": "live",
+   "scenario": "dupword/ignore_"
+  },
+  "keywords[]": {
+   "status": "live",
+   "scenario": "dupword/keywords_"
+  },
+  "skip-raw-strings": {
+   "status": "live",
+   "scenario": "dupword/skip-raw-strings"
+  }
+ },
+ "embeddedstructfieldcheck": {
+  "empty-line": {
+   "status": "live",
+   "scenario": "embeddedstructfieldcheck/empty-line"
+  },
+  "forbid-mutex": {
+   "status": "live",
+   "scenario": "embeddedstructfieldcheck/forbid-mutex"
   }
  },
  "errcheck": {
@@ -77,6 +215,50 @@
   "verbose": {
    "status": "live",
    "scenario": "errcheck/verbose"
+  }
+ },
+ "errchkjson": {
+  "check-error-free-encoding": {
+   "status": "live",
+   "scenario": "errchkjson/check-error-free-encoding"
+  },
+  "report-no-exported": {
+   "status": "live",
+   "scenario": "errchkjson/report-no-exported"
+  }
+ },
+ "errorlint": {
+  "allowed-errors-wildcard[].err": {
+   "status": "live",
+   "scenario": "errorlint/allowed-errors-wildcard_.err"
+  },
+  "allowed-errors-wildcard[].fun": {
+   "status": "live",
+   "scenario": "errorlint/allowed-errors-wildcard_.fun"
+  },
+  "allowed-errors[].err": {
+   "status": "live",
+   "scenario": "errorlint/allowed-errors_.err"
+  },
+  "allowed-errors[].fun": {
+   "status": "live",
+   "scenario": "errorlint/allowed-errors_.err"
+  },
+  "asserts": {
+   "status": "live",
+   "scenario": "errorlint/asserts"
+  },
+  "comparison": {
+   "status": "live",
+   "scenario": "errorlint/comparison"
+  },
+  "errorf": {
+   "status": "live",
+   "scenario": "errorlint/errorf"
+  },
+  "errorf-multi": {
+   "status": "live",
+   "scenario": "errorlint/errorf-multi"
   }
  },
  "exhaustive": {
@@ -129,6 +311,32 @@
    "scenario": "exhaustive/package-scope-only"
   }
  },
+ "exhaustruct": {
+  "allow-empty": {
+   "status": "live",
+   "scenario": "exhaustruct/allow-empty"
+  },
+  "allow-empty-declarations": {
+   "status": "live",
+   "scenario": "exhaustruct/allow-empty-declarations"
+  },
+  "allow-empty-returns": {
+   "status": "live",
+   "scenario": "exhaustruct/allow-empty-returns"
+  },
+  "allow-empty-rx[]": {
+   "status": "live",
+   "scenario": "exhaustruct/allow-empty-rx_"
+  },
+  "exclude[]": {
+   "status": "live",
+   "scenario": "exhaustruct/exclude_"
+  },
+  "include[]": {
+   "status": "live",
+   "scenario": "exhaustruct/include_"
+  }
+ },
  "exhaustruct_v5": {
   "allow-empty": {
    "status": "live",
@@ -165,6 +373,60 @@
   "optional-patterns[]": {
    "status": "live",
    "scenario": "exhaustruct_v5/optional-patterns_"
+  }
+ },
+ "fatcontext": {
+  "check-function-literals": {
+   "status": "live",
+   "scenario": "fatcontext/check-function-literals"
+  },
+  "check-loops": {
+   "status": "live",
+   "scenario": "fatcontext/check-loops"
+  },
+  "check-struct-pointers": {
+   "status": "live",
+   "scenario": "fatcontext/check-struct-pointers"
+  }
+ },
+ "forbidigo": {
+  "analyze-types": {
+   "status": "live",
+   "scenario": "forbidigo/analyze-types"
+  },
+  "exclude-godoc-examples": {
+   "status": "live",
+   "scenario": "forbidigo/exclude-godoc-examples"
+  },
+  "forbid[].msg": {
+   "status": "live",
+   "scenario": "forbidigo/forbid_.msg"
+  },
+  "forbid[].pattern": {
+   "status": "live",
+   "scenario": "forbidigo/forbid_.pattern"
+  },
+  "forbid[].pkg": {
+   "status": "live",
+   "scenario": "forbidigo/forbid_.pkg"
+  }
+ },
+ "funcorder": {
+  "alphabetical": {
+   "status": "live",
+   "scenario": "funcorder/alphabetical"
+  },
+  "constructor": {
+   "status": "live",
+   "scenario": "funcorder/constructor"
+  },
+  "function": {
+   "status": "live",
+   "scenario": "funcorder/function"
+  },
+  "struct-method": {
+   "status": "live",
+   "scenario": "funcorder/struct-method"
   }
  },
  "funlen": {
@@ -217,6 +479,74 @@
   "sections[]=standard": {
    "status": "live",
    "scenario": "gci/sections_=standard"
+  }
+ },
+ "ginkgolinter": {
+  "allow-havelen-zero": {
+   "status": "live",
+   "scenario": "ginkgolinter/allow-havelen-zero"
+  },
+  "forbid-focus-container": {
+   "status": "live",
+   "scenario": "ginkgolinter/forbid-focus-container"
+  },
+  "forbid-spec-pollution": {
+   "status": "live",
+   "scenario": "ginkgolinter/forbid-spec-pollution"
+  },
+  "force-assertion-description": {
+   "status": "live",
+   "scenario": "ginkgolinter/force-assertion-description"
+  },
+  "force-expect-to": {
+   "status": "live",
+   "scenario": "ginkgolinter/force-expect-to"
+  },
+  "force-succeed": {
+   "status": "live",
+   "scenario": "ginkgolinter/force-succeed"
+  },
+  "force-tonot": {
+   "status": "live",
+   "scenario": "ginkgolinter/force-tonot"
+  },
+  "suppress-async-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-async-assertion"
+  },
+  "suppress-compare-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-compare-assertion"
+  },
+  "suppress-err-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-err-assertion"
+  },
+  "suppress-len-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-len-assertion"
+  },
+  "suppress-nil-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-nil-assertion"
+  },
+  "suppress-type-compare-assertion": {
+   "status": "live",
+   "scenario": "ginkgolinter/suppress-type-compare-assertion"
+  },
+  "validate-async-intervals": {
+   "status": "live",
+   "scenario": "ginkgolinter/validate-async-intervals"
+  }
+ },
+ "gochecksumtype": {
+  "default-signifies-exhaustive": {
+   "status": "live",
+   "scenario": "gochecksumtype/default-signifies-exhaustive"
+  },
+  "include-shared-interfaces": {
+   "status": "live",
+   "scenario": "gochecksumtype/include-shared-interfaces"
   }
  },
  "gocognit": {
@@ -307,6 +637,1148 @@
    "scenario": "goconst/numbers"
   }
  },
+ "gocritic": {
+  "disable-all": {
+   "status": "live",
+   "scenario": "gocritic/disable-all"
+  },
+  "disabled-checks[]=appendAssign": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=appendAssign"
+  },
+  "disabled-checks[]=appendCombine": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=appendCombine"
+  },
+  "disabled-checks[]=argOrder": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=argOrder"
+  },
+  "disabled-checks[]=assignOp": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=assignOp"
+  },
+  "disabled-checks[]=badCall": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badCall"
+  },
+  "disabled-checks[]=badCond": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badCond"
+  },
+  "disabled-checks[]=badLock": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badLock"
+  },
+  "disabled-checks[]=badRegexp": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badRegexp"
+  },
+  "disabled-checks[]=badSorting": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badSorting"
+  },
+  "disabled-checks[]=badSyncOnceFunc": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=badSyncOnceFunc"
+  },
+  "disabled-checks[]=boolExprSimplify": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=boolExprSimplify"
+  },
+  "disabled-checks[]=builtinShadow": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=builtinShadow"
+  },
+  "disabled-checks[]=builtinShadowDecl": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=builtinShadowDecl"
+  },
+  "disabled-checks[]=captLocal": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=captLocal"
+  },
+  "disabled-checks[]=caseOrder": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=caseOrder"
+  },
+  "disabled-checks[]=codegenComment": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=codegenComment"
+  },
+  "disabled-checks[]=commentFormatting": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=commentFormatting"
+  },
+  "disabled-checks[]=commentedOutCode": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=commentedOutCode"
+  },
+  "disabled-checks[]=commentedOutImport": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=commentedOutImport"
+  },
+  "disabled-checks[]=defaultCaseOrder": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=defaultCaseOrder"
+  },
+  "disabled-checks[]=deferInLoop": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=deferInLoop"
+  },
+  "disabled-checks[]=deferUnlambda": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=deferUnlambda"
+  },
+  "disabled-checks[]=deprecatedComment": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=deprecatedComment"
+  },
+  "disabled-checks[]=docStub": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=docStub"
+  },
+  "disabled-checks[]=dupArg": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupArg"
+  },
+  "disabled-checks[]=dupBranchBody": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupBranchBody"
+  },
+  "disabled-checks[]=dupCase": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupCase"
+  },
+  "disabled-checks[]=dupImport": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupImport"
+  },
+  "disabled-checks[]=dupOption": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupOption"
+  },
+  "disabled-checks[]=dupSubExpr": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dupSubExpr"
+  },
+  "disabled-checks[]=dynamicFmtString": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=dynamicFmtString"
+  },
+  "disabled-checks[]=elseif": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=elseif"
+  },
+  "disabled-checks[]=emptyDecl": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=emptyDecl"
+  },
+  "disabled-checks[]=emptyFallthrough": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=emptyFallthrough"
+  },
+  "disabled-checks[]=emptyStringTest": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=emptyStringTest"
+  },
+  "disabled-checks[]=equalFold": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=equalFold"
+  },
+  "disabled-checks[]=evalOrder": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=evalOrder"
+  },
+  "disabled-checks[]=exitAfterDefer": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=exitAfterDefer"
+  },
+  "disabled-checks[]=exposedSyncMutex": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=exposedSyncMutex"
+  },
+  "disabled-checks[]=externalErrorReassign": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=externalErrorReassign"
+  },
+  "disabled-checks[]=filepathJoin": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=filepathJoin"
+  },
+  "disabled-checks[]=flagDeref": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=flagDeref"
+  },
+  "disabled-checks[]=flagName": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=flagName"
+  },
+  "disabled-checks[]=hexLiteral": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=hexLiteral"
+  },
+  "disabled-checks[]=httpNoBody": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=httpNoBody"
+  },
+  "disabled-checks[]=hugeParam": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=hugeParam"
+  },
+  "disabled-checks[]=ifElseChain": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=ifElseChain"
+  },
+  "disabled-checks[]=importShadow": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=importShadow"
+  },
+  "disabled-checks[]=indexAlloc": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=indexAlloc"
+  },
+  "disabled-checks[]=initClause": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=initClause"
+  },
+  "disabled-checks[]=mapKey": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=mapKey"
+  },
+  "disabled-checks[]=methodExprCall": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=methodExprCall"
+  },
+  "disabled-checks[]=nestingReduce": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=nestingReduce"
+  },
+  "disabled-checks[]=newDeref": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=newDeref"
+  },
+  "disabled-checks[]=nilValReturn": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=nilValReturn"
+  },
+  "disabled-checks[]=octalLiteral": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=octalLiteral"
+  },
+  "disabled-checks[]=offBy1": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=offBy1"
+  },
+  "disabled-checks[]=paramTypeCombine": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=paramTypeCombine"
+  },
+  "disabled-checks[]=preferDecodeRune": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=preferDecodeRune"
+  },
+  "disabled-checks[]=preferFilepathJoin": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=preferFilepathJoin"
+  },
+  "disabled-checks[]=preferFprint": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=preferFprint"
+  },
+  "disabled-checks[]=preferStringWriter": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=preferStringWriter"
+  },
+  "disabled-checks[]=preferWriteByte": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=preferWriteByte"
+  },
+  "disabled-checks[]=ptrToRefParam": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=ptrToRefParam"
+  },
+  "disabled-checks[]=rangeAppendAll": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=rangeAppendAll"
+  },
+  "disabled-checks[]=rangeExprCopy": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=rangeExprCopy"
+  },
+  "disabled-checks[]=rangeValCopy": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=rangeValCopy"
+  },
+  "disabled-checks[]=redundantSprint": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=redundantSprint"
+  },
+  "disabled-checks[]=regexpMust": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=regexpMust"
+  },
+  "disabled-checks[]=regexpPattern": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=regexpPattern"
+  },
+  "disabled-checks[]=regexpSimplify": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=regexpSimplify"
+  },
+  "disabled-checks[]=returnAfterHttpError": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=returnAfterHttpError"
+  },
+  "disabled-checks[]=ruleguard": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=ruleguard"
+  },
+  "disabled-checks[]=singleCaseSwitch": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=singleCaseSwitch"
+  },
+  "disabled-checks[]=sliceClear": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sliceClear"
+  },
+  "disabled-checks[]=sloppyLen": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sloppyLen"
+  },
+  "disabled-checks[]=sloppyReassign": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sloppyReassign"
+  },
+  "disabled-checks[]=sloppyTypeAssert": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sloppyTypeAssert"
+  },
+  "disabled-checks[]=sortSlice": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sortSlice"
+  },
+  "disabled-checks[]=sprintfQuotedString": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sprintfQuotedString"
+  },
+  "disabled-checks[]=sqlQuery": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=sqlQuery"
+  },
+  "disabled-checks[]=stringConcatSimplify": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=stringConcatSimplify"
+  },
+  "disabled-checks[]=stringXbytes": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=stringXbytes"
+  },
+  "disabled-checks[]=stringsCompare": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=stringsCompare"
+  },
+  "disabled-checks[]=switchTrue": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=switchTrue"
+  },
+  "disabled-checks[]=syncMapLoadAndDelete": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=syncMapLoadAndDelete"
+  },
+  "disabled-checks[]=timeExprSimplify": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=timeExprSimplify"
+  },
+  "disabled-checks[]=todoCommentWithoutDetail": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=todoCommentWithoutDetail"
+  },
+  "disabled-checks[]=tooManyResultsChecker": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=tooManyResultsChecker"
+  },
+  "disabled-checks[]=truncateCmp": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=truncateCmp"
+  },
+  "disabled-checks[]=typeAssertChain": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=typeAssertChain"
+  },
+  "disabled-checks[]=typeDefFirst": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=typeDefFirst"
+  },
+  "disabled-checks[]=typeSwitchVar": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=typeSwitchVar"
+  },
+  "disabled-checks[]=typeUnparen": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=typeUnparen"
+  },
+  "disabled-checks[]=uncheckedInlineErr": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=uncheckedInlineErr"
+  },
+  "disabled-checks[]=underef": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=underef"
+  },
+  "disabled-checks[]=unlabelStmt": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unlabelStmt"
+  },
+  "disabled-checks[]=unlambda": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unlambda"
+  },
+  "disabled-checks[]=unnamedResult": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unnamedResult"
+  },
+  "disabled-checks[]=unnecessaryBlock": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unnecessaryBlock"
+  },
+  "disabled-checks[]=unnecessaryDefer": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unnecessaryDefer"
+  },
+  "disabled-checks[]=unslice": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=unslice"
+  },
+  "disabled-checks[]=valSwap": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=valSwap"
+  },
+  "disabled-checks[]=weakCond": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=weakCond"
+  },
+  "disabled-checks[]=whyNoLint": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=whyNoLint"
+  },
+  "disabled-checks[]=wrapperFunc": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=wrapperFunc"
+  },
+  "disabled-checks[]=yodaStyleExpr": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=yodaStyleExpr"
+  },
+  "disabled-checks[]=zeroByteRepeat": {
+   "status": "live",
+   "scenario": "gocritic/disabled-checks_=zeroByteRepeat"
+  },
+  "disabled-tags[]=diagnostic": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=diagnostic"
+  },
+  "disabled-tags[]=experimental": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=experimental"
+  },
+  "disabled-tags[]=opinionated": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=opinionated"
+  },
+  "disabled-tags[]=performance": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=performance"
+  },
+  "disabled-tags[]=security": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=security"
+  },
+  "disabled-tags[]=style": {
+   "status": "live",
+   "scenario": "gocritic/disabled-tags_=style"
+  },
+  "enable-all": {
+   "status": "live",
+   "scenario": "gocritic/enable-all"
+  },
+  "enabled-checks[]=appendAssign": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=appendAssign"
+  },
+  "enabled-checks[]=appendCombine": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=appendCombine"
+  },
+  "enabled-checks[]=argOrder": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=argOrder"
+  },
+  "enabled-checks[]=assignOp": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=assignOp"
+  },
+  "enabled-checks[]=badCall": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badCall"
+  },
+  "enabled-checks[]=badCond": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badCond"
+  },
+  "enabled-checks[]=badLock": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badLock"
+  },
+  "enabled-checks[]=badRegexp": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badRegexp"
+  },
+  "enabled-checks[]=badSorting": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badSorting"
+  },
+  "enabled-checks[]=badSyncOnceFunc": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=badSyncOnceFunc"
+  },
+  "enabled-checks[]=boolExprSimplify": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=boolExprSimplify"
+  },
+  "enabled-checks[]=builtinShadow": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=builtinShadow"
+  },
+  "enabled-checks[]=builtinShadowDecl": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=builtinShadowDecl"
+  },
+  "enabled-checks[]=captLocal": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=captLocal"
+  },
+  "enabled-checks[]=caseOrder": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=caseOrder"
+  },
+  "enabled-checks[]=codegenComment": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=codegenComment"
+  },
+  "enabled-checks[]=commentFormatting": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=commentFormatting"
+  },
+  "enabled-checks[]=commentedOutCode": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=commentedOutCode"
+  },
+  "enabled-checks[]=commentedOutImport": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=commentedOutImport"
+  },
+  "enabled-checks[]=defaultCaseOrder": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=defaultCaseOrder"
+  },
+  "enabled-checks[]=deferInLoop": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=deferInLoop"
+  },
+  "enabled-checks[]=deferUnlambda": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=deferUnlambda"
+  },
+  "enabled-checks[]=deprecatedComment": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=deprecatedComment"
+  },
+  "enabled-checks[]=docStub": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=docStub"
+  },
+  "enabled-checks[]=dupArg": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupArg"
+  },
+  "enabled-checks[]=dupBranchBody": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupBranchBody"
+  },
+  "enabled-checks[]=dupCase": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupCase"
+  },
+  "enabled-checks[]=dupImport": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupImport"
+  },
+  "enabled-checks[]=dupOption": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupOption"
+  },
+  "enabled-checks[]=dupSubExpr": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dupSubExpr"
+  },
+  "enabled-checks[]=dynamicFmtString": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=dynamicFmtString"
+  },
+  "enabled-checks[]=elseif": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=elseif"
+  },
+  "enabled-checks[]=emptyDecl": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=emptyDecl"
+  },
+  "enabled-checks[]=emptyFallthrough": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=emptyFallthrough"
+  },
+  "enabled-checks[]=emptyStringTest": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=emptyStringTest"
+  },
+  "enabled-checks[]=equalFold": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=equalFold"
+  },
+  "enabled-checks[]=evalOrder": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=evalOrder"
+  },
+  "enabled-checks[]=exitAfterDefer": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=exitAfterDefer"
+  },
+  "enabled-checks[]=exposedSyncMutex": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=exposedSyncMutex"
+  },
+  "enabled-checks[]=externalErrorReassign": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=externalErrorReassign"
+  },
+  "enabled-checks[]=filepathJoin": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=filepathJoin"
+  },
+  "enabled-checks[]=flagDeref": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=flagDeref"
+  },
+  "enabled-checks[]=flagName": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=flagName"
+  },
+  "enabled-checks[]=hexLiteral": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=hexLiteral"
+  },
+  "enabled-checks[]=httpNoBody": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=httpNoBody"
+  },
+  "enabled-checks[]=hugeParam": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=hugeParam"
+  },
+  "enabled-checks[]=ifElseChain": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=ifElseChain"
+  },
+  "enabled-checks[]=importShadow": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=importShadow"
+  },
+  "enabled-checks[]=indexAlloc": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=indexAlloc"
+  },
+  "enabled-checks[]=initClause": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=initClause"
+  },
+  "enabled-checks[]=mapKey": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=mapKey"
+  },
+  "enabled-checks[]=methodExprCall": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=methodExprCall"
+  },
+  "enabled-checks[]=nestingReduce": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=nestingReduce"
+  },
+  "enabled-checks[]=newDeref": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=newDeref"
+  },
+  "enabled-checks[]=nilValReturn": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=nilValReturn"
+  },
+  "enabled-checks[]=octalLiteral": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=octalLiteral"
+  },
+  "enabled-checks[]=offBy1": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=offBy1"
+  },
+  "enabled-checks[]=paramTypeCombine": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=paramTypeCombine"
+  },
+  "enabled-checks[]=preferDecodeRune": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=preferDecodeRune"
+  },
+  "enabled-checks[]=preferFilepathJoin": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=preferFilepathJoin"
+  },
+  "enabled-checks[]=preferFprint": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=preferFprint"
+  },
+  "enabled-checks[]=preferStringWriter": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=preferStringWriter"
+  },
+  "enabled-checks[]=preferWriteByte": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=preferWriteByte"
+  },
+  "enabled-checks[]=ptrToRefParam": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=ptrToRefParam"
+  },
+  "enabled-checks[]=rangeAppendAll": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=rangeAppendAll"
+  },
+  "enabled-checks[]=rangeExprCopy": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=rangeExprCopy"
+  },
+  "enabled-checks[]=rangeValCopy": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=rangeValCopy"
+  },
+  "enabled-checks[]=redundantSprint": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=redundantSprint"
+  },
+  "enabled-checks[]=regexpMust": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=regexpMust"
+  },
+  "enabled-checks[]=regexpPattern": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=regexpPattern"
+  },
+  "enabled-checks[]=regexpSimplify": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=regexpSimplify"
+  },
+  "enabled-checks[]=returnAfterHttpError": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=returnAfterHttpError"
+  },
+  "enabled-checks[]=ruleguard": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=ruleguard"
+  },
+  "enabled-checks[]=singleCaseSwitch": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=singleCaseSwitch"
+  },
+  "enabled-checks[]=sliceClear": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sliceClear"
+  },
+  "enabled-checks[]=sloppyLen": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sloppyLen"
+  },
+  "enabled-checks[]=sloppyReassign": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sloppyReassign"
+  },
+  "enabled-checks[]=sloppyTypeAssert": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sloppyTypeAssert"
+  },
+  "enabled-checks[]=sortSlice": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sortSlice"
+  },
+  "enabled-checks[]=sprintfQuotedString": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sprintfQuotedString"
+  },
+  "enabled-checks[]=sqlQuery": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=sqlQuery"
+  },
+  "enabled-checks[]=stringConcatSimplify": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=stringConcatSimplify"
+  },
+  "enabled-checks[]=stringXbytes": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=stringXbytes"
+  },
+  "enabled-checks[]=stringsCompare": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=stringsCompare"
+  },
+  "enabled-checks[]=switchTrue": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=switchTrue"
+  },
+  "enabled-checks[]=syncMapLoadAndDelete": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=syncMapLoadAndDelete"
+  },
+  "enabled-checks[]=timeExprSimplify": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=timeExprSimplify"
+  },
+  "enabled-checks[]=todoCommentWithoutDetail": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=todoCommentWithoutDetail"
+  },
+  "enabled-checks[]=tooManyResultsChecker": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=tooManyResultsChecker"
+  },
+  "enabled-checks[]=truncateCmp": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=truncateCmp"
+  },
+  "enabled-checks[]=typeAssertChain": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=typeAssertChain"
+  },
+  "enabled-checks[]=typeDefFirst": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=typeDefFirst"
+  },
+  "enabled-checks[]=typeSwitchVar": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=typeSwitchVar"
+  },
+  "enabled-checks[]=typeUnparen": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=typeUnparen"
+  },
+  "enabled-checks[]=uncheckedInlineErr": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=uncheckedInlineErr"
+  },
+  "enabled-checks[]=underef": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=underef"
+  },
+  "enabled-checks[]=unlabelStmt": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unlabelStmt"
+  },
+  "enabled-checks[]=unlambda": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unlambda"
+  },
+  "enabled-checks[]=unnamedResult": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unnamedResult"
+  },
+  "enabled-checks[]=unnecessaryBlock": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unnecessaryBlock"
+  },
+  "enabled-checks[]=unnecessaryDefer": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unnecessaryDefer"
+  },
+  "enabled-checks[]=unslice": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=unslice"
+  },
+  "enabled-checks[]=valSwap": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=valSwap"
+  },
+  "enabled-checks[]=weakCond": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=weakCond"
+  },
+  "enabled-checks[]=whyNoLint": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=whyNoLint"
+  },
+  "enabled-checks[]=wrapperFunc": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=wrapperFunc"
+  },
+  "enabled-checks[]=yodaStyleExpr": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=yodaStyleExpr"
+  },
+  "enabled-checks[]=zeroByteRepeat": {
+   "status": "live",
+   "scenario": "gocritic/enabled-checks_=zeroByteRepeat"
+  },
+  "enabled-tags[]=diagnostic": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=diagnostic"
+  },
+  "enabled-tags[]=experimental": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=experimental"
+  },
+  "enabled-tags[]=opinionated": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=opinionated"
+  },
+  "enabled-tags[]=performance": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=performance"
+  },
+  "enabled-tags[]=security": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=security"
+  },
+  "enabled-tags[]=style": {
+   "status": "live",
+   "scenario": "gocritic/enabled-tags_=style"
+  },
+  "settings.captLocal.paramsOnly": {
+   "status": "live",
+   "scenario": "gocritic/settings.captLocal.paramsOnly"
+  },
+  "settings.commentedOutCode.minLength": {
+   "status": "live",
+   "scenario": "gocritic/settings.commentedOutCode.minLength"
+  },
+  "settings.elseif.skipBalanced": {
+   "status": "live",
+   "scenario": "gocritic/settings.elseif.skipBalanced"
+  },
+  "settings.hugeParam.sizeThreshold": {
+   "status": "live",
+   "scenario": "gocritic/settings.hugeParam.sizeThreshold"
+  },
+  "settings.ifElseChain.minThreshold": {
+   "status": "live",
+   "scenario": "gocritic/settings.ifElseChain.minThreshold"
+  },
+  "settings.nestingReduce.bodyWidth": {
+   "status": "live",
+   "scenario": "gocritic/settings.nestingReduce.bodyWidth"
+  },
+  "settings.rangeExprCopy.sizeThreshold": {
+   "status": "live",
+   "scenario": "gocritic/settings.rangeExprCopy.sizeThreshold"
+  },
+  "settings.rangeExprCopy.skipTestFuncs": {
+   "status": "live",
+   "scenario": "gocritic/settings.rangeExprCopy.skipTestFuncs"
+  },
+  "settings.rangeValCopy.sizeThreshold": {
+   "status": "live",
+   "scenario": "gocritic/settings.rangeValCopy.sizeThreshold"
+  },
+  "settings.rangeValCopy.skipTestFuncs": {
+   "status": "live",
+   "scenario": "gocritic/settings.rangeValCopy.skipTestFuncs"
+  },
+  "settings.ruleguard.disable": {
+   "status": "live",
+   "scenario": "gocritic/settings.ruleguard.disable"
+  },
+  "settings.ruleguard.enable": {
+   "status": "live",
+   "scenario": "gocritic/settings.ruleguard.enable"
+  },
+  "settings.ruleguard.failOn": {
+   "status": "live",
+   "scenario": "gocritic/settings.ruleguard.failOn"
+  },
+  "settings.ruleguard.rules": {
+   "status": "live",
+   "scenario": "gocritic/settings.ruleguard.rules"
+  },
+  "settings.tooManyResultsChecker.maxResults": {
+   "status": "live",
+   "scenario": "gocritic/settings.tooManyResultsChecker.maxResults"
+  },
+  "settings.truncateCmp.skipArchDependent": {
+   "status": "live",
+   "scenario": "gocritic/settings.truncateCmp.skipArchDependent"
+  },
+  "settings.underef.skipRecvDeref": {
+   "status": "live",
+   "scenario": "gocritic/settings.underef.skipRecvDeref"
+  },
+  "settings.unnamedResult.checkExported": {
+   "status": "live",
+   "scenario": "gocritic/settings.unnamedResult.checkExported"
+  }
+ },
+ "gocyclo": {
+  "min-complexity": {
+   "status": "live",
+   "scenario": "gocyclo/min-complexity"
+  }
+ },
+ "godoclint": {
+  "default=all": {
+   "status": "live",
+   "scenario": "godoclint/default=all"
+  },
+  "default=basic": {
+   "status": "default",
+   "scenario": "godoclint/default=basic"
+  },
+  "default=none": {
+   "status": "live",
+   "scenario": "godoclint/default=none"
+  },
+  "disable[]=deprecated": {
+   "status": "live",
+   "scenario": "godoclint/disable_=deprecated"
+  },
+  "disable[]=max-len": {
+   "status": "live",
+   "scenario": "godoclint/disable_=max-len"
+  },
+  "disable[]=no-unused-link": {
+   "status": "live",
+   "scenario": "godoclint/disable_=no-unused-link"
+  },
+  "disable[]=pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/disable_=pkg-doc"
+  },
+  "disable[]=require-doc": {
+   "status": "live",
+   "scenario": "godoclint/disable_=require-doc"
+  },
+  "disable[]=require-pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/disable_=require-pkg-doc"
+  },
+  "disable[]=require-stdlib-doclink": {
+   "status": "live",
+   "scenario": "godoclint/disable_=require-stdlib-doclink"
+  },
+  "disable[]=single-pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/disable_=single-pkg-doc"
+  },
+  "disable[]=start-with-name": {
+   "status": "live",
+   "scenario": "godoclint/disable_=start-with-name"
+  },
+  "enable[]=deprecated": {
+   "status": "live",
+   "scenario": "godoclint/enable_=deprecated"
+  },
+  "enable[]=max-len": {
+   "status": "live",
+   "scenario": "godoclint/enable_=max-len"
+  },
+  "enable[]=no-unused-link": {
+   "status": "live",
+   "scenario": "godoclint/enable_=no-unused-link"
+  },
+  "enable[]=pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/enable_=pkg-doc"
+  },
+  "enable[]=require-doc": {
+   "status": "live",
+   "scenario": "godoclint/enable_=require-doc"
+  },
+  "enable[]=require-pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/enable_=require-pkg-doc"
+  },
+  "enable[]=require-stdlib-doclink": {
+   "status": "live",
+   "scenario": "godoclint/enable_=require-stdlib-doclink"
+  },
+  "enable[]=single-pkg-doc": {
+   "status": "live",
+   "scenario": "godoclint/enable_=single-pkg-doc"
+  },
+  "enable[]=start-with-name": {
+   "status": "live",
+   "scenario": "godoclint/enable_=start-with-name"
+  },
+  "options.max-len.length": {
+   "status": "live",
+   "scenario": "godoclint/options.max-len.length"
+  },
+  "options.require-doc.ignore-exported": {
+   "status": "live",
+   "scenario": "godoclint/options.require-doc.ignore-exported"
+  },
+  "options.require-doc.ignore-unexported": {
+   "status": "live",
+   "scenario": "godoclint/options.require-doc.ignore-unexported"
+  },
+  "options.start-with-name.include-unexported": {
+   "status": "live",
+   "scenario": "godoclint/options.start-with-name.include-unexported"
+  }
+ },
+ "godot": {
+  "capital": {
+   "status": "live",
+   "scenario": "godot/capital"
+  },
+  "check-all": {
+   "status": "default",
+   "scenario": "godot/check-all"
+  },
+  "exclude[]": {
+   "status": "live",
+   "scenario": "godot/exclude_"
+  },
+  "period": {
+   "status": "live",
+   "scenario": "godot/period"
+  },
+  "scope=all": {
+   "status": "live",
+   "scenario": "godot/scope=all"
+  },
+  "scope=declarations": {
+   "status": "default",
+   "scenario": "godot/scope=declarations"
+  },
+  "scope=noinline": {
+   "status": "live",
+   "scenario": "godot/scope=noinline"
+  },
+  "scope=toplevel": {
+   "status": "live",
+   "scenario": "godot/scope=toplevel"
+  }
+ },
+ "godox": {
+  "keywords[]": {
+   "status": "live",
+   "scenario": "godox/keywords_"
+  }
+ },
  "gofmt": {
   "rewrite-rules[].pattern": {
    "status": "live",
@@ -389,6 +1861,658 @@
    "scenario": "golines/tab-len"
   }
  },
+ "gomoddirectives": {
+  "check-module-path": {
+   "status": "live",
+   "scenario": "gomoddirectives/check-module-path"
+  },
+  "exclude-forbidden": {
+   "status": "live",
+   "scenario": "gomoddirectives/exclude-forbidden"
+  },
+  "go-debug-forbidden": {
+   "status": "live",
+   "scenario": "gomoddirectives/go-debug-forbidden"
+  },
+  "go-version-pattern": {
+   "status": "live",
+   "scenario": "gomoddirectives/go-version-pattern"
+  },
+  "ignore-forbidden": {
+   "status": "live",
+   "scenario": "gomoddirectives/ignore-forbidden"
+  },
+  "replace-allow-all": {
+   "status": "live",
+   "scenario": "gomoddirectives/replace-allow-all"
+  },
+  "replace-allow-list[]": {
+   "status": "live",
+   "scenario": "gomoddirectives/replace-allow-list_"
+  },
+  "replace-local": {
+   "status": "live",
+   "scenario": "gomoddirectives/replace-local"
+  },
+  "retract-allow-no-explanation": {
+   "status": "live",
+   "scenario": "gomoddirectives/retract-allow-no-explanation"
+  },
+  "tool-forbidden": {
+   "status": "live",
+   "scenario": "gomoddirectives/tool-forbidden"
+  },
+  "toolchain-forbidden": {
+   "status": "live",
+   "scenario": "gomoddirectives/toolchain-forbidden"
+  },
+  "toolchain-pattern": {
+   "status": "live",
+   "scenario": "gomoddirectives/toolchain-pattern"
+  }
+ },
+ "gomodguard": {
+  "allowed.domains[]": {
+   "status": "live",
+   "scenario": "gomodguard/allowed.domains_"
+  },
+  "allowed.modules[]": {
+   "status": "live",
+   "scenario": "gomodguard/allowed.modules_"
+  },
+  "blocked.local-replace-directives": {
+   "status": "live",
+   "scenario": "gomodguard/blocked.local-replace-directives"
+  },
+  "blocked.modules[].*.reason": {
+   "status": "live",
+   "scenario": "gomodguard/blocked.modules_.~.reason"
+  },
+  "blocked.modules[].*.recommendations[]": {
+   "status": "live",
+   "scenario": "gomodguard/blocked.modules_.~.recommendations_"
+  },
+  "blocked.versions[].*.reason": {
+   "status": "live",
+   "scenario": "gomodguard/blocked.versions_.~.reason"
+  },
+  "blocked.versions[].*.version": {
+   "status": "live",
+   "scenario": "gomodguard/blocked.versions_.~.version"
+  }
+ },
+ "gomodguard_v2": {
+  "allowed[].match-type=": {
+   "status": "default",
+   "scenario": "gomodguard_v2/allowed_.match-type="
+  },
+  "allowed[].match-type=exact": {
+   "status": "default",
+   "scenario": "gomodguard_v2/allowed_.match-type=exact"
+  },
+  "allowed[].match-type=prefix": {
+   "status": "live",
+   "scenario": "gomodguard_v2/allowed_.match-type=prefix"
+  },
+  "allowed[].match-type=regex": {
+   "status": "live",
+   "scenario": "gomodguard_v2/allowed_.match-type=regex"
+  },
+  "allowed[].module": {
+   "status": "live",
+   "scenario": "gomodguard_v2/allowed_.module"
+  },
+  "allowed[].version": {
+   "status": "live",
+   "scenario": "gomodguard_v2/allowed_.version"
+  },
+  "blocked[].match-type": {
+   "status": "live",
+   "scenario": "gomodguard_v2/blocked_.match-type"
+  },
+  "blocked[].module": {
+   "status": "live",
+   "scenario": "gomodguard_v2/blocked_.module"
+  },
+  "blocked[].reason": {
+   "status": "live",
+   "scenario": "gomodguard_v2/blocked_.reason"
+  },
+  "blocked[].recommendations[]": {
+   "status": "live",
+   "scenario": "gomodguard_v2/blocked_.recommendations_"
+  },
+  "blocked[].version": {
+   "status": "live",
+   "scenario": "gomodguard_v2/blocked_.version"
+  },
+  "local-replace-directives": {
+   "status": "live",
+   "scenario": "gomodguard_v2/local-replace-directives"
+  }
+ },
+ "gosec": {
+  "concurrency": {
+   "status": "default",
+   "scenario": "gosec/concurrency"
+  },
+  "confidence=high": {
+   "status": "live",
+   "scenario": "gosec/confidence=high"
+  },
+  "confidence=low": {
+   "status": "default",
+   "scenario": "gosec/confidence=low"
+  },
+  "confidence=medium": {
+   "status": "live",
+   "scenario": "gosec/confidence=medium"
+  },
+  "config": {
+   "status": "live",
+   "scenario": "gosec/config"
+  },
+  "excludes[]=G101": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G101"
+  },
+  "excludes[]=G102": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G102"
+  },
+  "excludes[]=G103": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G103"
+  },
+  "excludes[]=G104": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G104"
+  },
+  "excludes[]=G106": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G106"
+  },
+  "excludes[]=G107": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G107"
+  },
+  "excludes[]=G108": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G108"
+  },
+  "excludes[]=G109": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G109"
+  },
+  "excludes[]=G110": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G110"
+  },
+  "excludes[]=G111": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G111"
+  },
+  "excludes[]=G112": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G112"
+  },
+  "excludes[]=G113": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G113"
+  },
+  "excludes[]=G114": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G114"
+  },
+  "excludes[]=G115": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G115"
+  },
+  "excludes[]=G116": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G116"
+  },
+  "excludes[]=G117": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G117"
+  },
+  "excludes[]=G118": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G118"
+  },
+  "excludes[]=G119": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G119"
+  },
+  "excludes[]=G120": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G120"
+  },
+  "excludes[]=G121": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G121"
+  },
+  "excludes[]=G122": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G122"
+  },
+  "excludes[]=G123": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G123"
+  },
+  "excludes[]=G124": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G124"
+  },
+  "excludes[]=G201": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G201"
+  },
+  "excludes[]=G202": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G202"
+  },
+  "excludes[]=G203": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G203"
+  },
+  "excludes[]=G204": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G204"
+  },
+  "excludes[]=G301": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G301"
+  },
+  "excludes[]=G302": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G302"
+  },
+  "excludes[]=G303": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G303"
+  },
+  "excludes[]=G304": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G304"
+  },
+  "excludes[]=G305": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G305"
+  },
+  "excludes[]=G306": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G306"
+  },
+  "excludes[]=G307": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G307"
+  },
+  "excludes[]=G401": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G401"
+  },
+  "excludes[]=G402": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G402"
+  },
+  "excludes[]=G403": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G403"
+  },
+  "excludes[]=G404": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G404"
+  },
+  "excludes[]=G405": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G405"
+  },
+  "excludes[]=G406": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G406"
+  },
+  "excludes[]=G407": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G407"
+  },
+  "excludes[]=G408": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G408"
+  },
+  "excludes[]=G501": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G501"
+  },
+  "excludes[]=G502": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G502"
+  },
+  "excludes[]=G503": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G503"
+  },
+  "excludes[]=G504": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G504"
+  },
+  "excludes[]=G505": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G505"
+  },
+  "excludes[]=G506": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G506"
+  },
+  "excludes[]=G507": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G507"
+  },
+  "excludes[]=G601": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G601"
+  },
+  "excludes[]=G602": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G602"
+  },
+  "excludes[]=G701": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G701"
+  },
+  "excludes[]=G702": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G702"
+  },
+  "excludes[]=G703": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G703"
+  },
+  "excludes[]=G704": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G704"
+  },
+  "excludes[]=G705": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G705"
+  },
+  "excludes[]=G706": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G706"
+  },
+  "excludes[]=G707": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G707"
+  },
+  "excludes[]=G708": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G708"
+  },
+  "excludes[]=G709": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G709"
+  },
+  "excludes[]=G710": {
+   "status": "live",
+   "scenario": "gosec/excludes_=G710"
+  },
+  "includes[]=G101": {
+   "status": "live",
+   "scenario": "gosec/includes_=G101"
+  },
+  "includes[]=G102": {
+   "status": "live",
+   "scenario": "gosec/includes_=G102"
+  },
+  "includes[]=G103": {
+   "status": "live",
+   "scenario": "gosec/includes_=G103"
+  },
+  "includes[]=G104": {
+   "status": "live",
+   "scenario": "gosec/includes_=G104"
+  },
+  "includes[]=G106": {
+   "status": "live",
+   "scenario": "gosec/includes_=G106"
+  },
+  "includes[]=G107": {
+   "status": "live",
+   "scenario": "gosec/includes_=G107"
+  },
+  "includes[]=G108": {
+   "status": "live",
+   "scenario": "gosec/includes_=G108"
+  },
+  "includes[]=G109": {
+   "status": "live",
+   "scenario": "gosec/includes_=G109"
+  },
+  "includes[]=G110": {
+   "status": "live",
+   "scenario": "gosec/includes_=G110"
+  },
+  "includes[]=G111": {
+   "status": "live",
+   "scenario": "gosec/includes_=G111"
+  },
+  "includes[]=G112": {
+   "status": "live",
+   "scenario": "gosec/includes_=G112"
+  },
+  "includes[]=G113": {
+   "status": "live",
+   "scenario": "gosec/includes_=G113"
+  },
+  "includes[]=G114": {
+   "status": "live",
+   "scenario": "gosec/includes_=G114"
+  },
+  "includes[]=G115": {
+   "status": "live",
+   "scenario": "gosec/includes_=G115"
+  },
+  "includes[]=G116": {
+   "status": "live",
+   "scenario": "gosec/includes_=G116"
+  },
+  "includes[]=G117": {
+   "status": "live",
+   "scenario": "gosec/includes_=G117"
+  },
+  "includes[]=G118": {
+   "status": "live",
+   "scenario": "gosec/includes_=G118"
+  },
+  "includes[]=G119": {
+   "status": "live",
+   "scenario": "gosec/includes_=G119"
+  },
+  "includes[]=G120": {
+   "status": "live",
+   "scenario": "gosec/includes_=G120"
+  },
+  "includes[]=G121": {
+   "status": "live",
+   "scenario": "gosec/includes_=G121"
+  },
+  "includes[]=G122": {
+   "status": "live",
+   "scenario": "gosec/includes_=G122"
+  },
+  "includes[]=G123": {
+   "status": "live",
+   "scenario": "gosec/includes_=G123"
+  },
+  "includes[]=G124": {
+   "status": "live",
+   "scenario": "gosec/includes_=G124"
+  },
+  "includes[]=G201": {
+   "status": "live",
+   "scenario": "gosec/includes_=G201"
+  },
+  "includes[]=G202": {
+   "status": "live",
+   "scenario": "gosec/includes_=G202"
+  },
+  "includes[]=G203": {
+   "status": "live",
+   "scenario": "gosec/includes_=G203"
+  },
+  "includes[]=G204": {
+   "status": "live",
+   "scenario": "gosec/includes_=G204"
+  },
+  "includes[]=G301": {
+   "status": "live",
+   "scenario": "gosec/includes_=G301"
+  },
+  "includes[]=G302": {
+   "status": "live",
+   "scenario": "gosec/includes_=G302"
+  },
+  "includes[]=G303": {
+   "status": "live",
+   "scenario": "gosec/includes_=G303"
+  },
+  "includes[]=G304": {
+   "status": "live",
+   "scenario": "gosec/includes_=G304"
+  },
+  "includes[]=G305": {
+   "status": "live",
+   "scenario": "gosec/includes_=G305"
+  },
+  "includes[]=G306": {
+   "status": "live",
+   "scenario": "gosec/includes_=G306"
+  },
+  "includes[]=G307": {
+   "status": "live",
+   "scenario": "gosec/includes_=G307"
+  },
+  "includes[]=G401": {
+   "status": "live",
+   "scenario": "gosec/includes_=G401"
+  },
+  "includes[]=G402": {
+   "status": "live",
+   "scenario": "gosec/includes_=G402"
+  },
+  "includes[]=G403": {
+   "status": "live",
+   "scenario": "gosec/includes_=G403"
+  },
+  "includes[]=G404": {
+   "status": "live",
+   "scenario": "gosec/includes_=G404"
+  },
+  "includes[]=G405": {
+   "status": "live",
+   "scenario": "gosec/includes_=G405"
+  },
+  "includes[]=G406": {
+   "status": "live",
+   "scenario": "gosec/includes_=G406"
+  },
+  "includes[]=G407": {
+   "status": "live",
+   "scenario": "gosec/includes_=G407"
+  },
+  "includes[]=G408": {
+   "status": "live",
+   "scenario": "gosec/includes_=G408"
+  },
+  "includes[]=G501": {
+   "status": "live",
+   "scenario": "gosec/includes_=G501"
+  },
+  "includes[]=G502": {
+   "status": "live",
+   "scenario": "gosec/includes_=G502"
+  },
+  "includes[]=G503": {
+   "status": "live",
+   "scenario": "gosec/includes_=G503"
+  },
+  "includes[]=G504": {
+   "status": "live",
+   "scenario": "gosec/includes_=G504"
+  },
+  "includes[]=G505": {
+   "status": "live",
+   "scenario": "gosec/includes_=G505"
+  },
+  "includes[]=G506": {
+   "status": "live",
+   "scenario": "gosec/includes_=G506"
+  },
+  "includes[]=G507": {
+   "status": "live",
+   "scenario": "gosec/includes_=G507"
+  },
+  "includes[]=G601": {
+   "status": "live",
+   "scenario": "gosec/includes_=G601"
+  },
+  "includes[]=G602": {
+   "status": "live",
+   "scenario": "gosec/includes_=G602"
+  },
+  "includes[]=G701": {
+   "status": "live",
+   "scenario": "gosec/includes_=G701"
+  },
+  "includes[]=G702": {
+   "status": "live",
+   "scenario": "gosec/includes_=G702"
+  },
+  "includes[]=G703": {
+   "status": "live",
+   "scenario": "gosec/includes_=G703"
+  },
+  "includes[]=G704": {
+   "status": "live",
+   "scenario": "gosec/includes_=G704"
+  },
+  "includes[]=G705": {
+   "status": "live",
+   "scenario": "gosec/includes_=G705"
+  },
+  "includes[]=G706": {
+   "status": "live",
+   "scenario": "gosec/includes_=G706"
+  },
+  "includes[]=G707": {
+   "status": "live",
+   "scenario": "gosec/includes_=G707"
+  },
+  "includes[]=G708": {
+   "status": "live",
+   "scenario": "gosec/includes_=G708"
+  },
+  "includes[]=G709": {
+   "status": "live",
+   "scenario": "gosec/includes_=G709"
+  },
+  "includes[]=G710": {
+   "status": "live",
+   "scenario": "gosec/includes_=G710"
+  },
+  "severity=high": {
+   "status": "live",
+   "scenario": "gosec/severity=high"
+  },
+  "severity=low": {
+   "status": "default",
+   "scenario": "gosec/severity=low"
+  },
+  "severity=medium": {
+   "status": "live",
+   "scenario": "gosec/severity=medium"
+  }
+ },
  "gosmopolitan": {
   "allow-time-local": {
    "status": "live",
@@ -401,6 +2525,388 @@
   "watch-for-scripts[]": {
    "status": "live",
    "scenario": "gosmopolitan/watch-for-scripts_"
+  }
+ },
+ "govet": {
+  "disable-all": {
+   "status": "live",
+   "scenario": "govet/disable-all"
+  },
+  "disable[]=appends": {
+   "status": "live",
+   "scenario": "govet/disable_=appends"
+  },
+  "disable[]=asmdecl": {
+   "status": "default",
+   "scenario": "govet/disable_=asmdecl"
+  },
+  "disable[]=assign": {
+   "status": "live",
+   "scenario": "govet/disable_=assign"
+  },
+  "disable[]=atomic": {
+   "status": "live",
+   "scenario": "govet/disable_=atomic"
+  },
+  "disable[]=atomicalign": {
+   "status": "default",
+   "scenario": "govet/disable_=atomicalign"
+  },
+  "disable[]=bools": {
+   "status": "live",
+   "scenario": "govet/disable_=bools"
+  },
+  "disable[]=buildtag": {
+   "status": "live",
+   "scenario": "govet/disable_=buildtag"
+  },
+  "disable[]=cgocall": {
+   "status": "live",
+   "scenario": "govet/disable_=cgocall"
+  },
+  "disable[]=composites": {
+   "status": "live",
+   "scenario": "govet/disable_=composites"
+  },
+  "disable[]=copylocks": {
+   "status": "live",
+   "scenario": "govet/disable_=copylocks"
+  },
+  "disable[]=deepequalerrors": {
+   "status": "live",
+   "scenario": "govet/disable_=deepequalerrors"
+  },
+  "disable[]=defers": {
+   "status": "live",
+   "scenario": "govet/disable_=defers"
+  },
+  "disable[]=directive": {
+   "status": "live",
+   "scenario": "govet/disable_=directive"
+  },
+  "disable[]=errorsas": {
+   "status": "live",
+   "scenario": "govet/disable_=errorsas"
+  },
+  "disable[]=fieldalignment": {
+   "status": "live",
+   "scenario": "govet/disable_=fieldalignment"
+  },
+  "disable[]=findcall": {
+   "status": "live",
+   "scenario": "govet/disable_=findcall"
+  },
+  "disable[]=framepointer": {
+   "status": "default",
+   "scenario": "govet/disable_=framepointer"
+  },
+  "disable[]=hostport": {
+   "status": "live",
+   "scenario": "govet/disable_=hostport"
+  },
+  "disable[]=httpmux": {
+   "status": "live",
+   "scenario": "govet/disable_=httpmux"
+  },
+  "disable[]=httpresponse": {
+   "status": "live",
+   "scenario": "govet/disable_=httpresponse"
+  },
+  "disable[]=ifaceassert": {
+   "status": "live",
+   "scenario": "govet/disable_=ifaceassert"
+  },
+  "disable[]=inline": {
+   "status": "live",
+   "scenario": "govet/disable_=inline"
+  },
+  "disable[]=loopclosure": {
+   "status": "live",
+   "scenario": "govet/disable_=loopclosure"
+  },
+  "disable[]=lostcancel": {
+   "status": "live",
+   "scenario": "govet/disable_=lostcancel"
+  },
+  "disable[]=nilfunc": {
+   "status": "live",
+   "scenario": "govet/disable_=nilfunc"
+  },
+  "disable[]=nilness": {
+   "status": "live",
+   "scenario": "govet/disable_=nilness"
+  },
+  "disable[]=printf": {
+   "status": "live",
+   "scenario": "govet/disable_=printf"
+  },
+  "disable[]=reflectvaluecompare": {
+   "status": "live",
+   "scenario": "govet/disable_=reflectvaluecompare"
+  },
+  "disable[]=shadow": {
+   "status": "live",
+   "scenario": "govet/disable_=shadow"
+  },
+  "disable[]=shift": {
+   "status": "live",
+   "scenario": "govet/disable_=shift"
+  },
+  "disable[]=sigchanyzer": {
+   "status": "live",
+   "scenario": "govet/disable_=sigchanyzer"
+  },
+  "disable[]=slog": {
+   "status": "live",
+   "scenario": "govet/disable_=slog"
+  },
+  "disable[]=sortslice": {
+   "status": "live",
+   "scenario": "govet/disable_=sortslice"
+  },
+  "disable[]=stdmethods": {
+   "status": "live",
+   "scenario": "govet/disable_=stdmethods"
+  },
+  "disable[]=stdversion": {
+   "status": "live",
+   "scenario": "govet/disable_=stdversion"
+  },
+  "disable[]=stringintconv": {
+   "status": "live",
+   "scenario": "govet/disable_=stringintconv"
+  },
+  "disable[]=structtag": {
+   "status": "live",
+   "scenario": "govet/disable_=structtag"
+  },
+  "disable[]=testinggoroutine": {
+   "status": "live",
+   "scenario": "govet/disable_=testinggoroutine"
+  },
+  "disable[]=tests": {
+   "status": "live",
+   "scenario": "govet/disable_=tests"
+  },
+  "disable[]=timeformat": {
+   "status": "live",
+   "scenario": "govet/disable_=timeformat"
+  },
+  "disable[]=unmarshal": {
+   "status": "live",
+   "scenario": "govet/disable_=unmarshal"
+  },
+  "disable[]=unreachable": {
+   "status": "live",
+   "scenario": "govet/disable_=unreachable"
+  },
+  "disable[]=unsafeptr": {
+   "status": "live",
+   "scenario": "govet/disable_=unsafeptr"
+  },
+  "disable[]=unusedresult": {
+   "status": "live",
+   "scenario": "govet/disable_=unusedresult"
+  },
+  "disable[]=unusedwrite": {
+   "status": "live",
+   "scenario": "govet/disable_=unusedwrite"
+  },
+  "disable[]=waitgroup": {
+   "status": "live",
+   "scenario": "govet/disable_=waitgroup"
+  },
+  "enable-all": {
+   "status": "live",
+   "scenario": "govet/enable-all"
+  },
+  "enable[]=appends": {
+   "status": "live",
+   "scenario": "govet/enable_=appends"
+  },
+  "enable[]=asmdecl": {
+   "status": "default",
+   "scenario": "govet/enable_=asmdecl"
+  },
+  "enable[]=assign": {
+   "status": "live",
+   "scenario": "govet/enable_=assign"
+  },
+  "enable[]=atomic": {
+   "status": "live",
+   "scenario": "govet/enable_=atomic"
+  },
+  "enable[]=atomicalign": {
+   "status": "default",
+   "scenario": "govet/enable_=atomicalign"
+  },
+  "enable[]=bools": {
+   "status": "live",
+   "scenario": "govet/enable_=bools"
+  },
+  "enable[]=buildtag": {
+   "status": "live",
+   "scenario": "govet/enable_=buildtag"
+  },
+  "enable[]=cgocall": {
+   "status": "live",
+   "scenario": "govet/enable_=cgocall"
+  },
+  "enable[]=composites": {
+   "status": "live",
+   "scenario": "govet/enable_=composites"
+  },
+  "enable[]=copylocks": {
+   "status": "live",
+   "scenario": "govet/enable_=copylocks"
+  },
+  "enable[]=deepequalerrors": {
+   "status": "live",
+   "scenario": "govet/enable_=deepequalerrors"
+  },
+  "enable[]=defers": {
+   "status": "live",
+   "scenario": "govet/enable_=defers"
+  },
+  "enable[]=directive": {
+   "status": "live",
+   "scenario": "govet/enable_=directive"
+  },
+  "enable[]=errorsas": {
+   "status": "live",
+   "scenario": "govet/enable_=errorsas"
+  },
+  "enable[]=fieldalignment": {
+   "status": "live",
+   "scenario": "govet/enable_=fieldalignment"
+  },
+  "enable[]=findcall": {
+   "status": "live",
+   "scenario": "govet/enable_=findcall"
+  },
+  "enable[]=framepointer": {
+   "status": "default",
+   "scenario": "govet/enable_=framepointer"
+  },
+  "enable[]=hostport": {
+   "status": "live",
+   "scenario": "govet/enable_=hostport"
+  },
+  "enable[]=httpmux": {
+   "status": "live",
+   "scenario": "govet/enable_=httpmux"
+  },
+  "enable[]=httpresponse": {
+   "status": "live",
+   "scenario": "govet/enable_=httpresponse"
+  },
+  "enable[]=ifaceassert": {
+   "status": "live",
+   "scenario": "govet/enable_=ifaceassert"
+  },
+  "enable[]=inline": {
+   "status": "live",
+   "scenario": "govet/enable_=inline"
+  },
+  "enable[]=loopclosure": {
+   "status": "live",
+   "scenario": "govet/enable_=loopclosure"
+  },
+  "enable[]=lostcancel": {
+   "status": "live",
+   "scenario": "govet/enable_=lostcancel"
+  },
+  "enable[]=nilfunc": {
+   "status": "live",
+   "scenario": "govet/enable_=nilfunc"
+  },
+  "enable[]=nilness": {
+   "status": "live",
+   "scenario": "govet/enable_=nilness"
+  },
+  "enable[]=printf": {
+   "status": "live",
+   "scenario": "govet/enable_=printf"
+  },
+  "enable[]=reflectvaluecompare": {
+   "status": "live",
+   "scenario": "govet/enable_=reflectvaluecompare"
+  },
+  "enable[]=shadow": {
+   "status": "live",
+   "scenario": "govet/enable_=shadow"
+  },
+  "enable[]=shift": {
+   "status": "live",
+   "scenario": "govet/enable_=shift"
+  },
+  "enable[]=sigchanyzer": {
+   "status": "live",
+   "scenario": "govet/enable_=sigchanyzer"
+  },
+  "enable[]=slog": {
+   "status": "live",
+   "scenario": "govet/enable_=slog"
+  },
+  "enable[]=sortslice": {
+   "status": "live",
+   "scenario": "govet/enable_=sortslice"
+  },
+  "enable[]=stdmethods": {
+   "status": "live",
+   "scenario": "govet/enable_=stdmethods"
+  },
+  "enable[]=stdversion": {
+   "status": "live",
+   "scenario": "govet/enable_=stdversion"
+  },
+  "enable[]=stringintconv": {
+   "status": "live",
+   "scenario": "govet/enable_=stringintconv"
+  },
+  "enable[]=structtag": {
+   "status": "live",
+   "scenario": "govet/enable_=structtag"
+  },
+  "enable[]=testinggoroutine": {
+   "status": "live",
+   "scenario": "govet/enable_=testinggoroutine"
+  },
+  "enable[]=tests": {
+   "status": "live",
+   "scenario": "govet/enable_=tests"
+  },
+  "enable[]=timeformat": {
+   "status": "live",
+   "scenario": "govet/enable_=timeformat"
+  },
+  "enable[]=unmarshal": {
+   "status": "live",
+   "scenario": "govet/enable_=unmarshal"
+  },
+  "enable[]=unreachable": {
+   "status": "live",
+   "scenario": "govet/enable_=unreachable"
+  },
+  "enable[]=unsafeptr": {
+   "status": "live",
+   "scenario": "govet/enable_=unsafeptr"
+  },
+  "enable[]=unusedresult": {
+   "status": "live",
+   "scenario": "govet/enable_=unusedresult"
+  },
+  "enable[]=unusedwrite": {
+   "status": "live",
+   "scenario": "govet/enable_=unusedwrite"
+  },
+  "enable[]=waitgroup": {
+   "status": "live",
+   "scenario": "govet/enable_=waitgroup"
+  },
+  "settings.*": {
+   "status": "live",
+   "scenario": "govet/settings.~"
   }
  },
  "grouper": {
@@ -437,10 +2943,118 @@
    "scenario": "grouper/var-require-single-var"
   }
  },
+ "iface": {
+  "enable[]=identical": {
+   "status": "default",
+   "scenario": "iface/enable_=identical"
+  },
+  "enable[]=opaque": {
+   "status": "live",
+   "scenario": "iface/enable_=opaque"
+  },
+  "enable[]=unexported": {
+   "status": "live",
+   "scenario": "iface/enable_=unexported"
+  },
+  "enable[]=unused": {
+   "status": "live",
+   "scenario": "iface/enable_=unused"
+  },
+  "enable[]=unusedmethod": {
+   "status": "live",
+   "scenario": "iface/enable_=unusedmethod"
+  },
+  "settings.unused.exclude[]": {
+   "status": "live",
+   "scenario": "iface/settings.unused.exclude_"
+  },
+  "settings.unusedmethod.exclude[]": {
+   "status": "live",
+   "scenario": "iface/settings.unusedmethod.exclude_"
+  }
+ },
+ "importas": {
+  "alias[].alias": {
+   "status": "live",
+   "scenario": "importas/alias_.alias"
+  },
+  "alias[].pkg": {
+   "status": "live",
+   "scenario": "importas/alias_.pkg"
+  },
+  "no-extra-aliases": {
+   "status": "live",
+   "scenario": "importas/no-extra-aliases"
+  },
+  "no-unaliased": {
+   "status": "live",
+   "scenario": "importas/no-unaliased"
+  }
+ },
+ "inamedparam": {
+  "skip-single-param": {
+   "status": "live",
+   "scenario": "inamedparam/skip-single-param"
+  }
+ },
+ "ineffassign": {
+  "check-escaping-errors": {
+   "status": "live",
+   "scenario": "ineffassign/check-escaping-errors"
+  }
+ },
  "interfacebloat": {
   "max": {
    "status": "live",
    "scenario": "interfacebloat/max"
+  }
+ },
+ "iotamixing": {
+  "report-individual": {
+   "status": "live",
+   "scenario": "iotamixing/report-individual"
+  }
+ },
+ "ireturn": {
+  "allow[]": {
+   "status": "live",
+   "scenario": "ireturn/allow_"
+  },
+  "allow[]=anon": {
+   "status": "live",
+   "scenario": "ireturn/allow_=anon"
+  },
+  "allow[]=empty": {
+   "status": "live",
+   "scenario": "ireturn/allow_=empty"
+  },
+  "allow[]=error": {
+   "status": "live",
+   "scenario": "ireturn/allow_=error"
+  },
+  "allow[]=stdlib": {
+   "status": "live",
+   "scenario": "ireturn/allow_=stdlib"
+  },
+  "reject[]": {
+   "status": "live",
+   "scenario": "ireturn/reject_"
+  },
+  "reject[]=anon": {
+   "status": "live",
+   "scenario": "ireturn/reject_=anon"
+  },
+  "reject[]=empty": {
+   "status": "live",
+   "scenario": "ireturn/reject_=empty"
+  },
+  "reject[]=error": {
+   "status": "live",
+   "scenario": "ireturn/reject_=error"
+  },
+  "reject[]=stdlib": {
+   "status": "live",
+   "scenario": "ireturn/reject_=stdlib"
   }
  },
  "lll": {
@@ -531,6 +3145,44 @@
   "mode=restricted": {
    "status": "live",
    "scenario": "misspell/mode=restricted"
+  }
+ },
+ "mnd": {
+  "checks[]=argument": {
+   "status": "live",
+   "scenario": "mnd/checks_=argument"
+  },
+  "checks[]=assign": {
+   "status": "live",
+   "scenario": "mnd/checks_=assign"
+  },
+  "checks[]=case": {
+   "status": "live",
+   "scenario": "mnd/checks_=case"
+  },
+  "checks[]=condition": {
+   "status": "live",
+   "scenario": "mnd/checks_=condition"
+  },
+  "checks[]=operation": {
+   "status": "live",
+   "scenario": "mnd/checks_=operation"
+  },
+  "checks[]=return": {
+   "status": "live",
+   "scenario": "mnd/checks_=return"
+  },
+  "ignored-files[]": {
+   "status": "live",
+   "scenario": "mnd/ignored-files_"
+  },
+  "ignored-functions[]": {
+   "status": "live",
+   "scenario": "mnd/ignored-functions_"
+  },
+  "ignored-numbers[]": {
+   "status": "live",
+   "scenario": "mnd/ignored-numbers_"
   }
  },
  "modernize": {
@@ -651,6 +3303,56 @@
   "functions[].tag": {
    "status": "live",
    "scenario": "musttag/functions_.tag"
+  }
+ },
+ "nakedret": {
+  "max-func-lines": {
+   "status": "live",
+   "scenario": "nakedret/max-func-lines"
+  }
+ },
+ "nestif": {
+  "min-complexity": {
+   "status": "live",
+   "scenario": "nestif/min-complexity"
+  }
+ },
+ "nilnil": {
+  "checked-types[]=chan": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=chan"
+  },
+  "checked-types[]=func": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=func"
+  },
+  "checked-types[]=iface": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=iface"
+  },
+  "checked-types[]=map": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=map"
+  },
+  "checked-types[]=ptr": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=ptr"
+  },
+  "checked-types[]=uintptr": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=uintptr"
+  },
+  "checked-types[]=unsafeptr": {
+   "status": "live",
+   "scenario": "nilnil/checked-types_=unsafeptr"
+  },
+  "detect-opposite": {
+   "status": "live",
+   "scenario": "nilnil/detect-opposite"
+  },
+  "only-two": {
+   "status": "live",
+   "scenario": "nilnil/only-two"
   }
  },
  "nlreturn": {
@@ -1143,6 +3845,98 @@
    "scenario": "nonamedreturns/report-error-in-defer"
   }
  },
+ "paralleltest": {
+  "check-cleanup": {
+   "status": "live",
+   "scenario": "paralleltest/check-cleanup"
+  },
+  "ignore-missing": {
+   "status": "live",
+   "scenario": "paralleltest/ignore-missing"
+  },
+  "ignore-missing-subtests": {
+   "status": "live",
+   "scenario": "paralleltest/ignore-missing-subtests"
+  }
+ },
+ "perfsprint": {
+  "bool-format": {
+   "status": "live",
+   "scenario": "perfsprint/bool-format"
+  },
+  "concat-loop": {
+   "status": "live",
+   "scenario": "perfsprint/concat-loop"
+  },
+  "err-error": {
+   "status": "live",
+   "scenario": "perfsprint/err-error"
+  },
+  "error-format": {
+   "status": "live",
+   "scenario": "perfsprint/error-format"
+  },
+  "errorf": {
+   "status": "live",
+   "scenario": "perfsprint/errorf"
+  },
+  "hex-format": {
+   "status": "live",
+   "scenario": "perfsprint/hex-format"
+  },
+  "int-conversion": {
+   "status": "live",
+   "scenario": "perfsprint/int-conversion"
+  },
+  "integer-format": {
+   "status": "live",
+   "scenario": "perfsprint/integer-format"
+  },
+  "loop-other-ops": {
+   "status": "live",
+   "scenario": "perfsprint/loop-other-ops"
+  },
+  "sprintf1": {
+   "status": "live",
+   "scenario": "perfsprint/sprintf1"
+  },
+  "strconcat": {
+   "status": "live",
+   "scenario": "perfsprint/strconcat"
+  },
+  "string-format": {
+   "status": "live",
+   "scenario": "perfsprint/string-format"
+  }
+ },
+ "prealloc": {
+  "for-loops": {
+   "status": "live",
+   "scenario": "prealloc/for-loops"
+  },
+  "range-loops": {
+   "status": "live",
+   "scenario": "prealloc/range-loops"
+  },
+  "simple": {
+   "status": "live",
+   "scenario": "prealloc/simple"
+  }
+ },
+ "predeclared": {
+  "ignore[]": {
+   "status": "live",
+   "scenario": "predeclared/ignore_"
+  },
+  "mode[]": {
+   "status": "live",
+   "scenario": "predeclared/mode_"
+  },
+  "qualified-name": {
+   "status": "live",
+   "scenario": "predeclared/qualified-name"
+  }
+ },
  "promlinter": {
   "disabled-linters[]=CamelCase": {
    "status": "live",
@@ -1193,6 +3987,520 @@
   "skip-generated-by[]": {
    "status": "live",
    "scenario": "protogetter/skip-generated-by_"
+  }
+ },
+ "reassign": {
+  "patterns[]": {
+   "status": "live",
+   "scenario": "reassign/patterns_"
+  }
+ },
+ "recvcheck": {
+  "disable-builtin": {
+   "status": "live",
+   "scenario": "recvcheck/disable-builtin"
+  },
+  "exclusions[]": {
+   "status": "live",
+   "scenario": "recvcheck/exclusions_"
+  }
+ },
+ "revive": {
+  "confidence": {
+   "status": "live",
+   "scenario": "revive/confidence"
+  },
+  "directives[].arguments": {
+   "status": "default",
+   "scenario": "revive/directives_.arguments"
+  },
+  "directives[].exclude[]": {
+   "status": "default",
+   "scenario": "revive/directives_.exclude_"
+  },
+  "directives[].name=specify-disable-reason": {
+   "status": "live",
+   "scenario": "revive/directives_.name=specify-disable-reason"
+  },
+  "directives[].name=specify-disable-rule": {
+   "status": "live",
+   "scenario": "revive/directives_.name=specify-disable-rule"
+  },
+  "directives[].severity=error": {
+   "status": "live",
+   "scenario": "revive/directives_.severity=error"
+  },
+  "directives[].severity=warning": {
+   "status": "default",
+   "scenario": "revive/directives_.severity=warning"
+  },
+  "enable-all-rules": {
+   "status": "live",
+   "scenario": "revive/enable-all-rules"
+  },
+  "enable-default-rules": {
+   "status": "live",
+   "scenario": "revive/enable-default-rules"
+  },
+  "error-code": {
+   "status": "live",
+   "scenario": "revive/error-code"
+  },
+  "max-open-files": {
+   "status": "live",
+   "scenario": "revive/max-open-files"
+  },
+  "rules[].arguments": {
+   "status": "live",
+   "scenario": "revive/rules_.arguments"
+  },
+  "rules[].disabled": {
+   "status": "live",
+   "scenario": "revive/rules_.disabled"
+  },
+  "rules[].exclude[]": {
+   "status": "live",
+   "scenario": "revive/rules_.exclude_"
+  },
+  "rules[].name=add-constant": {
+   "status": "live",
+   "scenario": "revive/rules_.name=add-constant"
+  },
+  "rules[].name=argument-limit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=argument-limit"
+  },
+  "rules[].name=atomic": {
+   "status": "live",
+   "scenario": "revive/rules_.name=atomic"
+  },
+  "rules[].name=banned-characters": {
+   "status": "live",
+   "scenario": "revive/rules_.name=banned-characters"
+  },
+  "rules[].name=bare-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=bare-return"
+  },
+  "rules[].name=blank-imports": {
+   "status": "live",
+   "scenario": "revive/rules_.name=blank-imports"
+  },
+  "rules[].name=bool-literal-in-expr": {
+   "status": "live",
+   "scenario": "revive/rules_.name=bool-literal-in-expr"
+  },
+  "rules[].name=call-to-gc": {
+   "status": "live",
+   "scenario": "revive/rules_.name=call-to-gc"
+  },
+  "rules[].name=cognitive-complexity": {
+   "status": "live",
+   "scenario": "revive/rules_.name=cognitive-complexity"
+  },
+  "rules[].name=comment-spacings": {
+   "status": "live",
+   "scenario": "revive/rules_.name=comment-spacings"
+  },
+  "rules[].name=comments-density": {
+   "status": "live",
+   "scenario": "revive/rules_.name=comments-density"
+  },
+  "rules[].name=confusing-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=confusing-naming"
+  },
+  "rules[].name=confusing-results": {
+   "status": "live",
+   "scenario": "revive/rules_.name=confusing-results"
+  },
+  "rules[].name=constant-logical-expr": {
+   "status": "live",
+   "scenario": "revive/rules_.name=constant-logical-expr"
+  },
+  "rules[].name=context-as-argument": {
+   "status": "live",
+   "scenario": "revive/rules_.name=context-as-argument"
+  },
+  "rules[].name=context-keys-type": {
+   "status": "live",
+   "scenario": "revive/rules_.name=context-keys-type"
+  },
+  "rules[].name=cyclomatic": {
+   "status": "live",
+   "scenario": "revive/rules_.name=cyclomatic"
+  },
+  "rules[].name=datarace": {
+   "status": "live",
+   "scenario": "revive/rules_.name=datarace"
+  },
+  "rules[].name=deep-exit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=deep-exit"
+  },
+  "rules[].name=defer": {
+   "status": "live",
+   "scenario": "revive/rules_.name=defer"
+  },
+  "rules[].name=dot-imports": {
+   "status": "live",
+   "scenario": "revive/rules_.name=dot-imports"
+  },
+  "rules[].name=duplicated-imports": {
+   "status": "live",
+   "scenario": "revive/rules_.name=duplicated-imports"
+  },
+  "rules[].name=early-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=early-return"
+  },
+  "rules[].name=empty-block": {
+   "status": "live",
+   "scenario": "revive/rules_.name=empty-block"
+  },
+  "rules[].name=empty-lines": {
+   "status": "live",
+   "scenario": "revive/rules_.name=empty-lines"
+  },
+  "rules[].name=enforce-map-style": {
+   "status": "live",
+   "scenario": "revive/rules_.name=enforce-map-style"
+  },
+  "rules[].name=enforce-repeated-arg-type-style": {
+   "status": "live",
+   "scenario": "revive/rules_.name=enforce-repeated-arg-type-style"
+  },
+  "rules[].name=enforce-slice-style": {
+   "status": "live",
+   "scenario": "revive/rules_.name=enforce-slice-style"
+  },
+  "rules[].name=enforce-switch-style": {
+   "status": "live",
+   "scenario": "revive/rules_.name=enforce-switch-style"
+  },
+  "rules[].name=epoch-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=epoch-naming"
+  },
+  "rules[].name=error-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=error-naming"
+  },
+  "rules[].name=error-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=error-return"
+  },
+  "rules[].name=error-strings": {
+   "status": "live",
+   "scenario": "revive/rules_.name=error-strings"
+  },
+  "rules[].name=errorf": {
+   "status": "live",
+   "scenario": "revive/rules_.name=errorf"
+  },
+  "rules[].name=exported": {
+   "status": "live",
+   "scenario": "revive/rules_.name=exported"
+  },
+  "rules[].name=file-header": {
+   "status": "live",
+   "scenario": "revive/rules_.name=file-header"
+  },
+  "rules[].name=file-length-limit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=file-length-limit"
+  },
+  "rules[].name=filename-format": {
+   "status": "live",
+   "scenario": "revive/rules_.name=filename-format"
+  },
+  "rules[].name=flag-parameter": {
+   "status": "live",
+   "scenario": "revive/rules_.name=flag-parameter"
+  },
+  "rules[].name=forbidden-call-in-wg-go": {
+   "status": "live",
+   "scenario": "revive/rules_.name=forbidden-call-in-wg-go"
+  },
+  "rules[].name=function-length": {
+   "status": "live",
+   "scenario": "revive/rules_.name=function-length"
+  },
+  "rules[].name=function-result-limit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=function-result-limit"
+  },
+  "rules[].name=get-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=get-return"
+  },
+  "rules[].name=identical-branches": {
+   "status": "live",
+   "scenario": "revive/rules_.name=identical-branches"
+  },
+  "rules[].name=identical-ifelseif-branches": {
+   "status": "live",
+   "scenario": "revive/rules_.name=identical-ifelseif-branches"
+  },
+  "rules[].name=identical-ifelseif-conditions": {
+   "status": "live",
+   "scenario": "revive/rules_.name=identical-ifelseif-conditions"
+  },
+  "rules[].name=identical-switch-branches": {
+   "status": "live",
+   "scenario": "revive/rules_.name=identical-switch-branches"
+  },
+  "rules[].name=identical-switch-conditions": {
+   "status": "live",
+   "scenario": "revive/rules_.name=identical-switch-conditions"
+  },
+  "rules[].name=if-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=if-return"
+  },
+  "rules[].name=import-alias-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=import-alias-naming"
+  },
+  "rules[].name=import-shadowing": {
+   "status": "live",
+   "scenario": "revive/rules_.name=import-shadowing"
+  },
+  "rules[].name=imports-blocklist": {
+   "status": "live",
+   "scenario": "revive/rules_.name=imports-blocklist"
+  },
+  "rules[].name=increment-decrement": {
+   "status": "live",
+   "scenario": "revive/rules_.name=increment-decrement"
+  },
+  "rules[].name=indent-error-flow": {
+   "status": "live",
+   "scenario": "revive/rules_.name=indent-error-flow"
+  },
+  "rules[].name=inefficient-map-lookup": {
+   "status": "live",
+   "scenario": "revive/rules_.name=inefficient-map-lookup"
+  },
+  "rules[].name=line-length-limit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=line-length-limit"
+  },
+  "rules[].name=marshal-receiver": {
+   "status": "live",
+   "scenario": "revive/rules_.name=marshal-receiver"
+  },
+  "rules[].name=max-control-nesting": {
+   "status": "live",
+   "scenario": "revive/rules_.name=max-control-nesting"
+  },
+  "rules[].name=max-public-structs": {
+   "status": "live",
+   "scenario": "revive/rules_.name=max-public-structs"
+  },
+  "rules[].name=modifies-parameter": {
+   "status": "live",
+   "scenario": "revive/rules_.name=modifies-parameter"
+  },
+  "rules[].name=modifies-value-receiver": {
+   "status": "live",
+   "scenario": "revive/rules_.name=modifies-value-receiver"
+  },
+  "rules[].name=multiline-if-init": {
+   "status": "live",
+   "scenario": "revive/rules_.name=multiline-if-init"
+  },
+  "rules[].name=nested-structs": {
+   "status": "live",
+   "scenario": "revive/rules_.name=nested-structs"
+  },
+  "rules[].name=optimize-operands-order": {
+   "status": "live",
+   "scenario": "revive/rules_.name=optimize-operands-order"
+  },
+  "rules[].name=package-comments": {
+   "status": "live",
+   "scenario": "revive/rules_.name=package-comments"
+  },
+  "rules[].name=package-directory-mismatch": {
+   "status": "live",
+   "scenario": "revive/rules_.name=package-directory-mismatch"
+  },
+  "rules[].name=package-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=package-naming"
+  },
+  "rules[].name=range": {
+   "status": "live",
+   "scenario": "revive/rules_.name=range"
+  },
+  "rules[].name=range-val-address": {
+   "status": "live",
+   "scenario": "revive/rules_.name=range-val-address"
+  },
+  "rules[].name=range-val-in-closure": {
+   "status": "live",
+   "scenario": "revive/rules_.name=range-val-in-closure"
+  },
+  "rules[].name=receiver-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=receiver-naming"
+  },
+  "rules[].name=redefines-builtin-id": {
+   "status": "live",
+   "scenario": "revive/rules_.name=redefines-builtin-id"
+  },
+  "rules[].name=redundant-build-tag": {
+   "status": "live",
+   "scenario": "revive/rules_.name=redundant-build-tag"
+  },
+  "rules[].name=redundant-import-alias": {
+   "status": "live",
+   "scenario": "revive/rules_.name=redundant-import-alias"
+  },
+  "rules[].name=redundant-test-main-exit": {
+   "status": "live",
+   "scenario": "revive/rules_.name=redundant-test-main-exit"
+  },
+  "rules[].name=string-format": {
+   "status": "live",
+   "scenario": "revive/rules_.name=string-format"
+  },
+  "rules[].name=string-of-int": {
+   "status": "live",
+   "scenario": "revive/rules_.name=string-of-int"
+  },
+  "rules[].name=struct-tag": {
+   "status": "live",
+   "scenario": "revive/rules_.name=struct-tag"
+  },
+  "rules[].name=superfluous-else": {
+   "status": "live",
+   "scenario": "revive/rules_.name=superfluous-else"
+  },
+  "rules[].name=time-date": {
+   "status": "live",
+   "scenario": "revive/rules_.name=time-date"
+  },
+  "rules[].name=time-equal": {
+   "status": "live",
+   "scenario": "revive/rules_.name=time-equal"
+  },
+  "rules[].name=time-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=time-naming"
+  },
+  "rules[].name=unchecked-type-assertion": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unchecked-type-assertion"
+  },
+  "rules[].name=unconditional-recursion": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unconditional-recursion"
+  },
+  "rules[].name=unexported-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unexported-naming"
+  },
+  "rules[].name=unexported-return": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unexported-return"
+  },
+  "rules[].name=unhandled-error": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unhandled-error"
+  },
+  "rules[].name=unnecessary-format": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unnecessary-format"
+  },
+  "rules[].name=unnecessary-if": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unnecessary-if"
+  },
+  "rules[].name=unnecessary-stmt": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unnecessary-stmt"
+  },
+  "rules[].name=unreachable-code": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unreachable-code"
+  },
+  "rules[].name=unsecure-url-scheme": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unsecure-url-scheme"
+  },
+  "rules[].name=unused-parameter": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unused-parameter"
+  },
+  "rules[].name=unused-receiver": {
+   "status": "live",
+   "scenario": "revive/rules_.name=unused-receiver"
+  },
+  "rules[].name=use-any": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-any"
+  },
+  "rules[].name=use-errors-new": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-errors-new"
+  },
+  "rules[].name=use-fmt-print": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-fmt-print"
+  },
+  "rules[].name=use-slices-concat": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-slices-concat"
+  },
+  "rules[].name=use-slices-sort": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-slices-sort"
+  },
+  "rules[].name=use-waitgroup-go": {
+   "status": "live",
+   "scenario": "revive/rules_.name=use-waitgroup-go"
+  },
+  "rules[].name=useless-break": {
+   "status": "live",
+   "scenario": "revive/rules_.name=useless-break"
+  },
+  "rules[].name=useless-fallthrough": {
+   "status": "live",
+   "scenario": "revive/rules_.name=useless-fallthrough"
+  },
+  "rules[].name=var-declaration": {
+   "status": "live",
+   "scenario": "revive/rules_.name=var-declaration"
+  },
+  "rules[].name=var-naming": {
+   "status": "live",
+   "scenario": "revive/rules_.name=var-naming"
+  },
+  "rules[].name=waitgroup-by-value": {
+   "status": "live",
+   "scenario": "revive/rules_.name=waitgroup-by-value"
+  },
+  "rules[].severity=error": {
+   "status": "live",
+   "scenario": "revive/rules_.severity=error"
+  },
+  "rules[].severity=warning": {
+   "status": "default",
+   "scenario": "revive/rules_.severity=warning"
+  },
+  "severity=error": {
+   "status": "live",
+   "scenario": "revive/severity=error"
+  },
+  "severity=warning": {
+   "status": "live",
+   "scenario": "revive/severity=warning"
+  },
+  "warning-code": {
+   "status": "live",
+   "scenario": "revive/warning-code"
   }
  },
  "rowserrcheck": {
@@ -1319,6 +4627,1691 @@
   "ignore-check-signatures[]": {
    "status": "live",
    "scenario": "spancheck/ignore-check-signatures_"
+  }
+ },
+ "staticcheck": {
+  "checks[]": {
+   "status": "live",
+   "scenario": "staticcheck/checks_"
+  },
+  "checks[]=*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=~"
+  },
+  "checks[]=-QF*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF~"
+  },
+  "checks[]=-QF1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1~"
+  },
+  "checks[]=-QF1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1001"
+  },
+  "checks[]=-QF1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1002"
+  },
+  "checks[]=-QF1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1003"
+  },
+  "checks[]=-QF1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1004"
+  },
+  "checks[]=-QF1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1005"
+  },
+  "checks[]=-QF1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1006"
+  },
+  "checks[]=-QF1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1007"
+  },
+  "checks[]=-QF1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1008"
+  },
+  "checks[]=-QF1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1009"
+  },
+  "checks[]=-QF1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1010"
+  },
+  "checks[]=-QF1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1011"
+  },
+  "checks[]=-QF1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-QF1012"
+  },
+  "checks[]=-S*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S~"
+  },
+  "checks[]=-S1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1~"
+  },
+  "checks[]=-S1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1000"
+  },
+  "checks[]=-S1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1001"
+  },
+  "checks[]=-S1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1002"
+  },
+  "checks[]=-S1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1003"
+  },
+  "checks[]=-S1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1004"
+  },
+  "checks[]=-S1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1005"
+  },
+  "checks[]=-S1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1006"
+  },
+  "checks[]=-S1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1007"
+  },
+  "checks[]=-S1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1008"
+  },
+  "checks[]=-S1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1009"
+  },
+  "checks[]=-S1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1010"
+  },
+  "checks[]=-S1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1011"
+  },
+  "checks[]=-S1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1012"
+  },
+  "checks[]=-S1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1016"
+  },
+  "checks[]=-S1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1017"
+  },
+  "checks[]=-S1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1018"
+  },
+  "checks[]=-S1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1019"
+  },
+  "checks[]=-S1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1020"
+  },
+  "checks[]=-S1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1021"
+  },
+  "checks[]=-S1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1023"
+  },
+  "checks[]=-S1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1024"
+  },
+  "checks[]=-S1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1025"
+  },
+  "checks[]=-S1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1028"
+  },
+  "checks[]=-S1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1029"
+  },
+  "checks[]=-S1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1030"
+  },
+  "checks[]=-S1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1031"
+  },
+  "checks[]=-S1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1032"
+  },
+  "checks[]=-S1033": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1033"
+  },
+  "checks[]=-S1034": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1034"
+  },
+  "checks[]=-S1035": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1035"
+  },
+  "checks[]=-S1036": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1036"
+  },
+  "checks[]=-S1037": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1037"
+  },
+  "checks[]=-S1038": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1038"
+  },
+  "checks[]=-S1039": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1039"
+  },
+  "checks[]=-S1040": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-S1040"
+  },
+  "checks[]=-SA*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA~"
+  },
+  "checks[]=-SA1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1~"
+  },
+  "checks[]=-SA1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1000"
+  },
+  "checks[]=-SA1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1001"
+  },
+  "checks[]=-SA1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1002"
+  },
+  "checks[]=-SA1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1003"
+  },
+  "checks[]=-SA1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1004"
+  },
+  "checks[]=-SA1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1005"
+  },
+  "checks[]=-SA1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1006"
+  },
+  "checks[]=-SA1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1007"
+  },
+  "checks[]=-SA1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1008"
+  },
+  "checks[]=-SA1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1010"
+  },
+  "checks[]=-SA1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1011"
+  },
+  "checks[]=-SA1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1012"
+  },
+  "checks[]=-SA1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1013"
+  },
+  "checks[]=-SA1014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1014"
+  },
+  "checks[]=-SA1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1015"
+  },
+  "checks[]=-SA1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1016"
+  },
+  "checks[]=-SA1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1017"
+  },
+  "checks[]=-SA1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1018"
+  },
+  "checks[]=-SA1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1019"
+  },
+  "checks[]=-SA1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1020"
+  },
+  "checks[]=-SA1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1021"
+  },
+  "checks[]=-SA1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1023"
+  },
+  "checks[]=-SA1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1024"
+  },
+  "checks[]=-SA1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1025"
+  },
+  "checks[]=-SA1026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1026"
+  },
+  "checks[]=-SA1027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1027"
+  },
+  "checks[]=-SA1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1028"
+  },
+  "checks[]=-SA1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1029"
+  },
+  "checks[]=-SA1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1030"
+  },
+  "checks[]=-SA1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1031"
+  },
+  "checks[]=-SA1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA1032"
+  },
+  "checks[]=-SA2*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2~"
+  },
+  "checks[]=-SA2000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2000"
+  },
+  "checks[]=-SA2001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2001"
+  },
+  "checks[]=-SA2002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2002"
+  },
+  "checks[]=-SA2003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA2003"
+  },
+  "checks[]=-SA3*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3~"
+  },
+  "checks[]=-SA3000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3000"
+  },
+  "checks[]=-SA3001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA3001"
+  },
+  "checks[]=-SA4*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4~"
+  },
+  "checks[]=-SA4000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4000"
+  },
+  "checks[]=-SA4001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4001"
+  },
+  "checks[]=-SA4003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4003"
+  },
+  "checks[]=-SA4004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4004"
+  },
+  "checks[]=-SA4005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4005"
+  },
+  "checks[]=-SA4006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4006"
+  },
+  "checks[]=-SA4008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4008"
+  },
+  "checks[]=-SA4009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4009"
+  },
+  "checks[]=-SA4010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4010"
+  },
+  "checks[]=-SA4011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4011"
+  },
+  "checks[]=-SA4012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4012"
+  },
+  "checks[]=-SA4013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4013"
+  },
+  "checks[]=-SA4014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4014"
+  },
+  "checks[]=-SA4015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4015"
+  },
+  "checks[]=-SA4016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4016"
+  },
+  "checks[]=-SA4017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4017"
+  },
+  "checks[]=-SA4018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4018"
+  },
+  "checks[]=-SA4019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4019"
+  },
+  "checks[]=-SA4020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4020"
+  },
+  "checks[]=-SA4021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4021"
+  },
+  "checks[]=-SA4022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4022"
+  },
+  "checks[]=-SA4023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4023"
+  },
+  "checks[]=-SA4024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4024"
+  },
+  "checks[]=-SA4025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4025"
+  },
+  "checks[]=-SA4026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4026"
+  },
+  "checks[]=-SA4027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4027"
+  },
+  "checks[]=-SA4028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4028"
+  },
+  "checks[]=-SA4029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4029"
+  },
+  "checks[]=-SA4030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4030"
+  },
+  "checks[]=-SA4031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4031"
+  },
+  "checks[]=-SA4032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA4032"
+  },
+  "checks[]=-SA5*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5~"
+  },
+  "checks[]=-SA5000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5000"
+  },
+  "checks[]=-SA5001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5001"
+  },
+  "checks[]=-SA5002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5002"
+  },
+  "checks[]=-SA5003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5003"
+  },
+  "checks[]=-SA5004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5004"
+  },
+  "checks[]=-SA5005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5005"
+  },
+  "checks[]=-SA5007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5007"
+  },
+  "checks[]=-SA5008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5008"
+  },
+  "checks[]=-SA5009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5009"
+  },
+  "checks[]=-SA5010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5010"
+  },
+  "checks[]=-SA5011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5011"
+  },
+  "checks[]=-SA5012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA5012"
+  },
+  "checks[]=-SA6*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6~"
+  },
+  "checks[]=-SA6000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6000"
+  },
+  "checks[]=-SA6001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6001"
+  },
+  "checks[]=-SA6002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6002"
+  },
+  "checks[]=-SA6003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6003"
+  },
+  "checks[]=-SA6005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6005"
+  },
+  "checks[]=-SA6006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA6006"
+  },
+  "checks[]=-SA9*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9~"
+  },
+  "checks[]=-SA9001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9001"
+  },
+  "checks[]=-SA9002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9002"
+  },
+  "checks[]=-SA9003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9003"
+  },
+  "checks[]=-SA9004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9004"
+  },
+  "checks[]=-SA9005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9005"
+  },
+  "checks[]=-SA9006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9006"
+  },
+  "checks[]=-SA9007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9007"
+  },
+  "checks[]=-SA9008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9008"
+  },
+  "checks[]=-SA9009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-SA9009"
+  },
+  "checks[]=-ST*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST~"
+  },
+  "checks[]=-ST1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1~"
+  },
+  "checks[]=-ST1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1000"
+  },
+  "checks[]=-ST1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1001"
+  },
+  "checks[]=-ST1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1003"
+  },
+  "checks[]=-ST1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1005"
+  },
+  "checks[]=-ST1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1006"
+  },
+  "checks[]=-ST1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1008"
+  },
+  "checks[]=-ST1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1011"
+  },
+  "checks[]=-ST1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1012"
+  },
+  "checks[]=-ST1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1013"
+  },
+  "checks[]=-ST1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1015"
+  },
+  "checks[]=-ST1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1016"
+  },
+  "checks[]=-ST1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1017"
+  },
+  "checks[]=-ST1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1018"
+  },
+  "checks[]=-ST1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1019"
+  },
+  "checks[]=-ST1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1020"
+  },
+  "checks[]=-ST1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1021"
+  },
+  "checks[]=-ST1022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1022"
+  },
+  "checks[]=-ST1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=-ST1023"
+  },
+  "checks[]=QF*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF~"
+  },
+  "checks[]=QF1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1~"
+  },
+  "checks[]=QF1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1001"
+  },
+  "checks[]=QF1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1002"
+  },
+  "checks[]=QF1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1003"
+  },
+  "checks[]=QF1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1004"
+  },
+  "checks[]=QF1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1005"
+  },
+  "checks[]=QF1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1006"
+  },
+  "checks[]=QF1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1007"
+  },
+  "checks[]=QF1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1008"
+  },
+  "checks[]=QF1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1009"
+  },
+  "checks[]=QF1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1010"
+  },
+  "checks[]=QF1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1011"
+  },
+  "checks[]=QF1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=QF1012"
+  },
+  "checks[]=S*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S~"
+  },
+  "checks[]=S1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1~"
+  },
+  "checks[]=S1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1000"
+  },
+  "checks[]=S1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1001"
+  },
+  "checks[]=S1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1002"
+  },
+  "checks[]=S1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1003"
+  },
+  "checks[]=S1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1004"
+  },
+  "checks[]=S1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1005"
+  },
+  "checks[]=S1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1006"
+  },
+  "checks[]=S1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1007"
+  },
+  "checks[]=S1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1008"
+  },
+  "checks[]=S1009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1009"
+  },
+  "checks[]=S1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1010"
+  },
+  "checks[]=S1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1011"
+  },
+  "checks[]=S1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1012"
+  },
+  "checks[]=S1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1016"
+  },
+  "checks[]=S1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1017"
+  },
+  "checks[]=S1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1018"
+  },
+  "checks[]=S1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1019"
+  },
+  "checks[]=S1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1020"
+  },
+  "checks[]=S1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1021"
+  },
+  "checks[]=S1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1023"
+  },
+  "checks[]=S1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1024"
+  },
+  "checks[]=S1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1025"
+  },
+  "checks[]=S1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1028"
+  },
+  "checks[]=S1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1029"
+  },
+  "checks[]=S1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1030"
+  },
+  "checks[]=S1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1031"
+  },
+  "checks[]=S1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1032"
+  },
+  "checks[]=S1033": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1033"
+  },
+  "checks[]=S1034": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1034"
+  },
+  "checks[]=S1035": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1035"
+  },
+  "checks[]=S1036": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1036"
+  },
+  "checks[]=S1037": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1037"
+  },
+  "checks[]=S1038": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1038"
+  },
+  "checks[]=S1039": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1039"
+  },
+  "checks[]=S1040": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=S1040"
+  },
+  "checks[]=SA*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA~"
+  },
+  "checks[]=SA1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1~"
+  },
+  "checks[]=SA1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1000"
+  },
+  "checks[]=SA1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1001"
+  },
+  "checks[]=SA1002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1002"
+  },
+  "checks[]=SA1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1003"
+  },
+  "checks[]=SA1004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1004"
+  },
+  "checks[]=SA1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1005"
+  },
+  "checks[]=SA1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1006"
+  },
+  "checks[]=SA1007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1007"
+  },
+  "checks[]=SA1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1008"
+  },
+  "checks[]=SA1010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1010"
+  },
+  "checks[]=SA1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1011"
+  },
+  "checks[]=SA1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1012"
+  },
+  "checks[]=SA1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1013"
+  },
+  "checks[]=SA1014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1014"
+  },
+  "checks[]=SA1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1015"
+  },
+  "checks[]=SA1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1016"
+  },
+  "checks[]=SA1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1017"
+  },
+  "checks[]=SA1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1018"
+  },
+  "checks[]=SA1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1019"
+  },
+  "checks[]=SA1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1020"
+  },
+  "checks[]=SA1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1021"
+  },
+  "checks[]=SA1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1023"
+  },
+  "checks[]=SA1024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1024"
+  },
+  "checks[]=SA1025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1025"
+  },
+  "checks[]=SA1026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1026"
+  },
+  "checks[]=SA1027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1027"
+  },
+  "checks[]=SA1028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1028"
+  },
+  "checks[]=SA1029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1029"
+  },
+  "checks[]=SA1030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1030"
+  },
+  "checks[]=SA1031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1031"
+  },
+  "checks[]=SA1032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA1032"
+  },
+  "checks[]=SA2*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2~"
+  },
+  "checks[]=SA2000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2000"
+  },
+  "checks[]=SA2001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2001"
+  },
+  "checks[]=SA2002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2002"
+  },
+  "checks[]=SA2003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA2003"
+  },
+  "checks[]=SA3*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3~"
+  },
+  "checks[]=SA3000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3000"
+  },
+  "checks[]=SA3001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA3001"
+  },
+  "checks[]=SA4*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4~"
+  },
+  "checks[]=SA4000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4000"
+  },
+  "checks[]=SA4001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4001"
+  },
+  "checks[]=SA4003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4003"
+  },
+  "checks[]=SA4004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4004"
+  },
+  "checks[]=SA4005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4005"
+  },
+  "checks[]=SA4006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4006"
+  },
+  "checks[]=SA4008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4008"
+  },
+  "checks[]=SA4009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4009"
+  },
+  "checks[]=SA4010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4010"
+  },
+  "checks[]=SA4011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4011"
+  },
+  "checks[]=SA4012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4012"
+  },
+  "checks[]=SA4013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4013"
+  },
+  "checks[]=SA4014": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4014"
+  },
+  "checks[]=SA4015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4015"
+  },
+  "checks[]=SA4016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4016"
+  },
+  "checks[]=SA4017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4017"
+  },
+  "checks[]=SA4018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4018"
+  },
+  "checks[]=SA4019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4019"
+  },
+  "checks[]=SA4020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4020"
+  },
+  "checks[]=SA4021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4021"
+  },
+  "checks[]=SA4022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4022"
+  },
+  "checks[]=SA4023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4023"
+  },
+  "checks[]=SA4024": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4024"
+  },
+  "checks[]=SA4025": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4025"
+  },
+  "checks[]=SA4026": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4026"
+  },
+  "checks[]=SA4027": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4027"
+  },
+  "checks[]=SA4028": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4028"
+  },
+  "checks[]=SA4029": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4029"
+  },
+  "checks[]=SA4030": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4030"
+  },
+  "checks[]=SA4031": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4031"
+  },
+  "checks[]=SA4032": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA4032"
+  },
+  "checks[]=SA5*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5~"
+  },
+  "checks[]=SA5000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5000"
+  },
+  "checks[]=SA5001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5001"
+  },
+  "checks[]=SA5002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5002"
+  },
+  "checks[]=SA5003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5003"
+  },
+  "checks[]=SA5004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5004"
+  },
+  "checks[]=SA5005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5005"
+  },
+  "checks[]=SA5007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5007"
+  },
+  "checks[]=SA5008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5008"
+  },
+  "checks[]=SA5009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5009"
+  },
+  "checks[]=SA5010": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5010"
+  },
+  "checks[]=SA5011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5011"
+  },
+  "checks[]=SA5012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA5012"
+  },
+  "checks[]=SA6*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6~"
+  },
+  "checks[]=SA6000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6000"
+  },
+  "checks[]=SA6001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6001"
+  },
+  "checks[]=SA6002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6002"
+  },
+  "checks[]=SA6003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6003"
+  },
+  "checks[]=SA6005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6005"
+  },
+  "checks[]=SA6006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA6006"
+  },
+  "checks[]=SA9*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9~"
+  },
+  "checks[]=SA9001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9001"
+  },
+  "checks[]=SA9002": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9002"
+  },
+  "checks[]=SA9003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9003"
+  },
+  "checks[]=SA9004": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9004"
+  },
+  "checks[]=SA9005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9005"
+  },
+  "checks[]=SA9006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9006"
+  },
+  "checks[]=SA9007": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9007"
+  },
+  "checks[]=SA9008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9008"
+  },
+  "checks[]=SA9009": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=SA9009"
+  },
+  "checks[]=ST*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST~"
+  },
+  "checks[]=ST1*": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1~"
+  },
+  "checks[]=ST1000": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1000"
+  },
+  "checks[]=ST1001": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1001"
+  },
+  "checks[]=ST1003": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1003"
+  },
+  "checks[]=ST1005": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1005"
+  },
+  "checks[]=ST1006": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1006"
+  },
+  "checks[]=ST1008": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1008"
+  },
+  "checks[]=ST1011": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1011"
+  },
+  "checks[]=ST1012": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1012"
+  },
+  "checks[]=ST1013": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1013"
+  },
+  "checks[]=ST1015": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1015"
+  },
+  "checks[]=ST1016": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1016"
+  },
+  "checks[]=ST1017": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1017"
+  },
+  "checks[]=ST1018": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1018"
+  },
+  "checks[]=ST1019": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1019"
+  },
+  "checks[]=ST1020": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1020"
+  },
+  "checks[]=ST1021": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1021"
+  },
+  "checks[]=ST1022": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1022"
+  },
+  "checks[]=ST1023": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=ST1023"
+  },
+  "checks[]=all": {
+   "status": "live",
+   "scenario": "staticcheck/checks_=all"
+  },
+  "dot-import-whitelist[]": {
+   "status": "live",
+   "scenario": "staticcheck/dot-import-whitelist_"
+  },
+  "http-status-code-whitelist[]=100": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=100"
+  },
+  "http-status-code-whitelist[]=101": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=101"
+  },
+  "http-status-code-whitelist[]=102": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=102"
+  },
+  "http-status-code-whitelist[]=103": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=103"
+  },
+  "http-status-code-whitelist[]=200": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=200"
+  },
+  "http-status-code-whitelist[]=201": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=201"
+  },
+  "http-status-code-whitelist[]=202": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=202"
+  },
+  "http-status-code-whitelist[]=203": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=203"
+  },
+  "http-status-code-whitelist[]=204": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=204"
+  },
+  "http-status-code-whitelist[]=205": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=205"
+  },
+  "http-status-code-whitelist[]=206": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=206"
+  },
+  "http-status-code-whitelist[]=207": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=207"
+  },
+  "http-status-code-whitelist[]=208": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=208"
+  },
+  "http-status-code-whitelist[]=226": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=226"
+  },
+  "http-status-code-whitelist[]=300": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=300"
+  },
+  "http-status-code-whitelist[]=301": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=301"
+  },
+  "http-status-code-whitelist[]=302": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=302"
+  },
+  "http-status-code-whitelist[]=303": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=303"
+  },
+  "http-status-code-whitelist[]=304": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=304"
+  },
+  "http-status-code-whitelist[]=305": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=305"
+  },
+  "http-status-code-whitelist[]=306": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=306"
+  },
+  "http-status-code-whitelist[]=307": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=307"
+  },
+  "http-status-code-whitelist[]=308": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=308"
+  },
+  "http-status-code-whitelist[]=400": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=400"
+  },
+  "http-status-code-whitelist[]=401": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=401"
+  },
+  "http-status-code-whitelist[]=402": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=402"
+  },
+  "http-status-code-whitelist[]=403": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=403"
+  },
+  "http-status-code-whitelist[]=404": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=404"
+  },
+  "http-status-code-whitelist[]=405": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=405"
+  },
+  "http-status-code-whitelist[]=406": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=406"
+  },
+  "http-status-code-whitelist[]=407": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=407"
+  },
+  "http-status-code-whitelist[]=408": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=408"
+  },
+  "http-status-code-whitelist[]=409": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=409"
+  },
+  "http-status-code-whitelist[]=410": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=410"
+  },
+  "http-status-code-whitelist[]=411": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=411"
+  },
+  "http-status-code-whitelist[]=412": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=412"
+  },
+  "http-status-code-whitelist[]=413": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=413"
+  },
+  "http-status-code-whitelist[]=414": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=414"
+  },
+  "http-status-code-whitelist[]=415": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=415"
+  },
+  "http-status-code-whitelist[]=416": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=416"
+  },
+  "http-status-code-whitelist[]=417": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=417"
+  },
+  "http-status-code-whitelist[]=418": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=418"
+  },
+  "http-status-code-whitelist[]=421": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=421"
+  },
+  "http-status-code-whitelist[]=422": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=422"
+  },
+  "http-status-code-whitelist[]=423": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=423"
+  },
+  "http-status-code-whitelist[]=424": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=424"
+  },
+  "http-status-code-whitelist[]=425": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=425"
+  },
+  "http-status-code-whitelist[]=426": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=426"
+  },
+  "http-status-code-whitelist[]=428": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=428"
+  },
+  "http-status-code-whitelist[]=429": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=429"
+  },
+  "http-status-code-whitelist[]=431": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=431"
+  },
+  "http-status-code-whitelist[]=451": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=451"
+  },
+  "http-status-code-whitelist[]=500": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=500"
+  },
+  "http-status-code-whitelist[]=501": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=501"
+  },
+  "http-status-code-whitelist[]=502": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=502"
+  },
+  "http-status-code-whitelist[]=503": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=503"
+  },
+  "http-status-code-whitelist[]=504": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=504"
+  },
+  "http-status-code-whitelist[]=505": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=505"
+  },
+  "http-status-code-whitelist[]=506": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=506"
+  },
+  "http-status-code-whitelist[]=507": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=507"
+  },
+  "http-status-code-whitelist[]=508": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=508"
+  },
+  "http-status-code-whitelist[]=510": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=510"
+  },
+  "http-status-code-whitelist[]=511": {
+   "status": "live",
+   "scenario": "staticcheck/http-status-code-whitelist_=511"
+  },
+  "initialisms[]": {
+   "status": "live",
+   "scenario": "staticcheck/initialisms_"
+  }
+ },
+ "swaggo": {},
+ "tagalign": {
+  "align": {
+   "status": "live",
+   "scenario": "tagalign/align"
+  },
+  "order[]": {
+   "status": "live",
+   "scenario": "tagalign/order_"
+  },
+  "sort": {
+   "status": "live",
+   "scenario": "tagalign/sort"
+  },
+  "strict": {
+   "status": "live",
+   "scenario": "tagalign/strict"
   }
  },
  "tagliatelle": {
@@ -1993,6 +6986,52 @@
    "scenario": "unused/post-statements-are-reads"
   }
  },
+ "usestdlibvars": {
+  "constant-kind": {
+   "status": "live",
+   "scenario": "usestdlibvars/constant-kind"
+  },
+  "crypto-hash": {
+   "status": "live",
+   "scenario": "usestdlibvars/crypto-hash"
+  },
+  "default-rpc-path": {
+   "status": "live",
+   "scenario": "usestdlibvars/default-rpc-path"
+  },
+  "http-method": {
+   "status": "live",
+   "scenario": "usestdlibvars/http-method"
+  },
+  "http-status-code": {
+   "status": "live",
+   "scenario": "usestdlibvars/http-status-code"
+  },
+  "sql-isolation-level": {
+   "status": "live",
+   "scenario": "usestdlibvars/sql-isolation-level"
+  },
+  "time-date-month": {
+   "status": "live",
+   "scenario": "usestdlibvars/time-date-month"
+  },
+  "time-layout": {
+   "status": "live",
+   "scenario": "usestdlibvars/time-layout"
+  },
+  "time-month": {
+   "status": "live",
+   "scenario": "usestdlibvars/time-month"
+  },
+  "time-weekday": {
+   "status": "live",
+   "scenario": "usestdlibvars/time-weekday"
+  },
+  "tls-signature-scheme": {
+   "status": "live",
+   "scenario": "usestdlibvars/tls-signature-scheme"
+  }
+ },
  "usetesting": {
   "context-background": {
    "status": "live",
@@ -2099,6 +7138,64 @@
   "report-internal-errors": {
    "status": "live",
    "scenario": "wrapcheck/report-internal-errors"
+  }
+ },
+ "wsl": {
+  "allow-assign-and-anything": {
+   "status": "live",
+   "scenario": "wsl/allow-assign-and-anything"
+  },
+  "allow-assign-and-call": {
+   "status": "live",
+   "scenario": "wsl/allow-assign-and-call"
+  },
+  "allow-cuddle-declarations": {
+   "status": "live",
+   "scenario": "wsl/allow-cuddle-declarations"
+  },
+  "allow-cuddle-used-in-block": {
+   "status": "live",
+   "scenario": "wsl/allow-cuddle-used-in-block"
+  },
+  "allow-cuddle-with-calls[]": {
+   "status": "live",
+   "scenario": "wsl/allow-cuddle-with-calls_"
+  },
+  "allow-cuddle-with-rhs[]": {
+   "status": "live",
+   "scenario": "wsl/allow-cuddle-with-rhs_"
+  },
+  "allow-multiline-assign": {
+   "status": "live",
+   "scenario": "wsl/allow-multiline-assign"
+  },
+  "allow-separated-leading-comment": {
+   "status": "live",
+   "scenario": "wsl/allow-separated-leading-comment"
+  },
+  "allow-trailing-comment": {
+   "status": "live",
+   "scenario": "wsl/allow-trailing-comment"
+  },
+  "error-variable-names[]": {
+   "status": "live",
+   "scenario": "wsl/error-variable-names_"
+  },
+  "force-case-trailing-whitespace": {
+   "status": "live",
+   "scenario": "wsl/force-case-trailing-whitespace"
+  },
+  "force-err-cuddling": {
+   "status": "live",
+   "scenario": "wsl/force-err-cuddling"
+  },
+  "force-short-decl-cuddling": {
+   "status": "live",
+   "scenario": "wsl/force-short-decl-cuddling"
+  },
+  "strict-append": {
+   "status": "live",
+   "scenario": "wsl/strict-append"
   }
  },
  "wsl_v5": {

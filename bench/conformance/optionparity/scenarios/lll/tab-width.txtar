@@ -61,3 +61,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-lines/lines.go:14:1: The line is 133 characters long, which exceeds the maximum of 120 characters. (lll)
+									return "padding of a hundred characters long padding of a hundred characters long padding of ten"
+^
+1 issues:
+* lll: 1

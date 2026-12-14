@@ -166,3 +166,6 @@ repo-forvar/forvar.go:40:6: forvar: copying variable is unneeded (modernize)
 		   ^
 10 issues:
 * modernize: 10
+-- @defaults --
+exit: 0
+0 issues.

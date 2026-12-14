@@ -194,3 +194,6 @@ x-squirrel/a.go:6:6: Squirrel Select() without columns defaults to SELECT * - ad
 	    ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

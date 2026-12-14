@@ -1,0 +1,82 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA4008 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA4008
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-loops/loops.go --
+package loops
+
+func loops(s []int, ch chan int, i int) {
+	for _, x := range s {
+		if x > 0 {
+			print(x)
+		}
+		break
+	}
+	for j := 0; j < 10; i++ {
+		print(j)
+	}
+	for range ch {
+		switch i {
+		case 1:
+			break
+		}
+	}
+	for range ch {
+		defer println()
+	}
+}
+-- @recorded --
+exit: 1
+x-loops/loops.go:10:14: SA4008: variable in loop condition never changes (staticcheck)
+	for j := 0; j < 10; i++ {
+	            ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-loops/loops.go:8:3: SA4004: the surrounding loop is unconditionally terminated (staticcheck)
+		break
+		^
+x-loops/loops.go:10:14: SA4008: variable in loop condition never changes (staticcheck)
+	for j := 0; j < 10; i++ {
+	            ^
+x-loops/loops.go:16:4: SA4011: ineffective break statement. Did you mean to break out of the outer loop? (staticcheck)
+			break
+			^
+x-loops/loops.go:20:3: SA9001: defers in this range loop won't run unless the channel gets closed (staticcheck)
+		defer println()
+		^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 1
+x-loops/loops.go:10:14: SA4008: variable in loop condition never changes (staticcheck)
+	for j := 0; j < 10; i++ {
+	            ^
+1 issues:
+* staticcheck: 1

@@ -50,13 +50,14 @@
       "additionalProperties": false,
       "properties": {
         "enable": {
-          "description": "Formatters to run, applied in golangci-lint's order. Configurable; any of gofmt, gofumpt, goimports, gci, golines. Default: [gofmt].",
+          "description": "Formatters to run, applied in golangci-lint's order. Configurable; any of gofmt, gofumpt, goimports, swaggo, gci, golines. Default: [gofmt].",
           "type": "array",
           "items": {
             "enum": [
               "gofmt",
               "gofumpt",
               "goimports",
+              "swaggo",
               "gci",
               "golines"
             ]
@@ -219,14 +220,12 @@
               "additionalProperties": false,
               "properties": {
                 "max-len": {
-                  "description": "Longest line. Default: 100. Configurable; a whole number.",
-                  "type": "integer",
-                  "minimum": 1
+                  "description": "Configurable maximum line length. Defaults to 100. Explicit integers, including zero, pass through to golines.",
+                  "type": "integer"
                 },
                 "tab-len": {
-                  "description": "Width of a tab. Default: 4. Configurable; a whole number.",
-                  "type": "integer",
-                  "minimum": 1
+                  "description": "Configurable tab width. Defaults to 4. Explicit integers, including zero, pass through to golines.",
+                  "type": "integer"
                 },
                 "shorten-comments": {
                   "description": "Wrap long comments. Default: false. Configurable; true or false.",

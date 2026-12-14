@@ -76,3 +76,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-branches/branches.go:3:1: calculated cyclomatic complexity for function Big is 10, max is 1 (cyclop)
+func Big(a, b, c, d int) int {
+^
+x-branches/branches.go:31:1: calculated cyclomatic complexity for function Small is 2, max is 1 (cyclop)
+func Small(a int) int {
+^
+2 issues:
+* cyclop: 2

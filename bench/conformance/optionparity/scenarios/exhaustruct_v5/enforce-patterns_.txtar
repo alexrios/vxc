@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-custom/custom.go:10:9: custom.ExhaustructCustom is missing field B (exhaustruct_v5)
+	return ExhaustructCustom{A: 1}, ExhaustructCustom12{A: 1}, Plain{A: 1}
+	       ^
+1 issues:
+* exhaustruct_v5: 1

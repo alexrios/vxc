@@ -1,0 +1,57 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity govet
+summary: govet disable[]=cgocall is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable:
+          - cgocall
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-cgo/cgo.go --
+package cgo
+
+// void f(void *ptr) {}
+import "C"
+import "unsafe"
+
+func check() {
+	var s []int
+	C.f(unsafe.Pointer(&s))
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      enable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-cgo/cgo.go:9:6: cgocall: possibly passing Go type with embedded pointer to C (govet)
+	C.f(unsafe.Pointer(&s))
+	    ^
+1 issues:
+* govet: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,74 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint enable[]=max-len is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+      enable:
+          - max-len
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-require_stdlib_doclink_with_import_multiple_same_aliases/good.go --
+package with_import_multiple_same_aliases
+
+import (
+	blah "encoding/json"
+)
+
+var _ = blah.Encoder{}
+
+// godoc with doclink to [blah.Encoder].
+const Alpha = 0
+-- repo-go1.22-require_stdlib_doclink_with_import_multiple_same_aliases/missing.go --
+package with_import_multiple_same_aliases
+
+import (
+	blah "encoding/json"
+)
+
+// (BG: bad godoc)
+
+var _ = blah.Encoder{}
+
+// godoc with potential doclink to blah.Encoder. // want `text "blah\.Encoder" should be replaced with "\[blah\.Encoder\]" to link to stdlib type`
+const AlphaBG = 0
+-- @recorded --
+exit: 1
+repo-go1.22-require_stdlib_doclink_with_import_multiple_same_aliases/missing.go:11:1: godoc line is too long (143 > 77) (godoclint)
+// godoc with potential doclink to blah.Encoder. // want `text "blah\.Encoder" should be replaced with "\[blah\.Encoder\]" to link to stdlib type`
+^
+1 issues:
+* godoclint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: none
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-require_stdlib_doclink_with_import_multiple_same_aliases/missing.go:11:1: godoc line is too long (143 > 77) (godoclint)
+// godoc with potential doclink to blah.Encoder. // want `text "blah\.Encoder" should be replaced with "\[blah\.Encoder\]" to link to stdlib type`
+^
+1 issues:
+* godoclint: 1

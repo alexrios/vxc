@@ -131,7 +131,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	nf.register(fs)
 	maxWarnings := fs.Int("max-warnings", -1, "fail the run, exit 1, when there are more warnings than this; -1 never does")
 	physical := fs.Bool("physical-positions", false, "report the position in the file read, not the one a //line directive names (golangci-lint reports the directive position)")
-	failUnreadable := fs.Bool("fail-unreadable", false, "exit 2 on a Go file without read permission; golangci-lint skips it silently, which is the default")
+	failUnreadable := fs.Bool("fail-unreadable", false, "exit 2 on a Go file without read permission (default: skip silently)")
 	timings := fs.Bool("timings", false, "print the calls and time of each syntax rule and phase to stderr; files replayed from the cache run no rule (see -no-cache)")
 	ignoreNolint := fs.Bool("ignore-nolint", false, "report what //nolint directives would silence, to compare with tools that do not read them")
 	var tf struct{ names, cacheDir, loader, off string }
@@ -144,7 +144,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	fs.StringVar(&tf.names, "typed", "", "comma-separated typed analyzers or groups to run (govet, staticcheck, versatile), all, or none; beats the typed list of the config file")
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
-	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", ")+"; "+typedapi.HostedPrefix+"<check> runs one ported staticcheck check on its hosted analyzer")
+	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
 	golangciAliases(fs)
 	fs.Usage = func() {
 		fmt.Fprintln(fs.Output(), "usage: vxlint [run] [flags] [dir]")
@@ -218,6 +218,10 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		fmt.Fprintf(errOut, "typed: off (typed-engine off); %d analyzers not run\n", len(analyzers))
 		analyzers = nil
 	}
+	analyzers, setupErrors, err := deleg.configureLinters(analyzers, typedOptions(cfg), errOut)
+	if err != nil {
+		return asConfigError(err)
+	}
 	var typedRun func() (typedapi.Outcome, error)
 	buildTags := selectedTags(*tags, cfg)
 	if len(analyzers) > 0 {
@@ -231,7 +235,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 			return err
 		}
 		warnTokenInClear(*remote, os.Environ(), errOut)
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Golangci: deleg != nil, Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
 		defer func() { _, _ = typedRun() }()
 	}
 	walk := startWalk(root, protoWanted(chosen))
@@ -322,6 +326,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if err = errors.Join(formatErr, err); err != nil {
 		return err
 	}
+	if deleg != nil && typedOut.Panic != nil {
+		return golangciAnalyzerPanic(typedOut.Panic, errOut)
+	}
 	more = append(formatFound, more...)
 	if len(more) > 0 {
 		res.Findings = append(res.Findings, more...)
@@ -359,7 +366,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	}
 	warnUnused(errOut, cfg)
 	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{logged: len(logged), failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	return lintVerdict(res, verdictInput{logged: len(logged) + setupErrors, failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
 }
 
 type verdictInput struct {

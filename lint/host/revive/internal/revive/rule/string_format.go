@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/versatile-sh/vxc/lint/host/revive/internal/revive/lint"
 )
@@ -89,8 +90,10 @@ type stringFormatSubruleScope struct {
 // identRegex matches valid function/struct field identifiers.
 const identRegex = "[_A-Za-z][_A-Za-z0-9]*"
 
-var parseStringFormatScope = regexp.MustCompile(
-	fmt.Sprintf("^(%s(?:\\.%s)?)(?:\\[([0-9]+)\\](?:\\.(%s))?)?$", identRegex, identRegex, identRegex))
+var parseStringFormatScope = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(
+		fmt.Sprintf("^(%s(?:\\.%s)?)(?:\\[([0-9]+)\\](?:\\.(%s))?)?$", identRegex, identRegex, identRegex))
+})
 
 //revive:disable-next-line:function-result-limit
 func (r *StringFormatRule) parseArgument(argument any, ruleNum int) (scopes stringFormatSubruleScopes, regex *regexp.Regexp, negated bool, errorMessage string, err error) {
@@ -129,7 +132,7 @@ func (r *StringFormatRule) parseArgument(argument any, ruleNum int) (scopes stri
 		}
 
 		scope := stringFormatSubruleScope{}
-		matches := parseStringFormatScope.FindStringSubmatch(rawScope)
+		matches := parseStringFormatScope().FindStringSubmatch(rawScope)
 		if matches == nil {
 			// The rule's scope didn't match the parsing regex at all, probably a configuration error
 			return stringFormatSubruleScopes{}, regex, false, "", r.parseScopeError("unable to parse rule scope", ruleNum, 0, scopeNum)

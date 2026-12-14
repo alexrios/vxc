@@ -1,0 +1,67 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=-ST1017 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1017
+          - -ST1017
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-imports/imports.go --
+package imports
+
+import (
+	"fmt"
+	other "fmt"
+	. "strings"
+)
+
+func userId(s string) {
+	if "" == s {
+		fmt.Print(ToLower(s))
+	}
+	other.Println("x")
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-imports/imports.go:4:2: ST1019: package "fmt" is being imported more than once (staticcheck)
+	"fmt"
+	^
+x-imports/imports.go:5:2: ST1019(related information): other import of "fmt" (staticcheck)
+	other "fmt"
+	^
+x-imports/imports.go:6:2: ST1001: should not use dot imports (staticcheck)
+	. "strings"
+	^
+x-imports/imports.go:10:5: ST1017: don't use Yoda conditions (staticcheck)
+	if "" == s {
+	   ^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 0
+0 issues.

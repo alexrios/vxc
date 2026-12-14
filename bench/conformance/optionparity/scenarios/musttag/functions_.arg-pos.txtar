@@ -57,3 +57,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-enc/enc.go:11:14: the given struct should be annotated with the `enc` tag (musttag)
+	Encode("x", user)
+	            ^
+1 issues:
+* musttag: 1

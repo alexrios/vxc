@@ -51,3 +51,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-numbers/a.go:4:7: string `1234` has 3 occurrences, make it a constant (goconst)
+	a := 1234
+	     ^
+1 issues:
+* goconst: 1

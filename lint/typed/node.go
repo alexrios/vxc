@@ -201,7 +201,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 	write(&b, n.mode.String(), fmt.Sprint(n.bodies()), n.pkg.ID, n.pkg.Name, n.pkg.Dir, n.goVersion())
 	b.WriteString(n.runKey)
 	if n.mode == modeFull {
-		b.WriteString(g.opts.goMod)
+		b.WriteString(g.opts.rootSalt)
 	}
 	b.Write(n.kept[:])
 	conf := g.confs.of(n.pkg.Dir)
@@ -736,6 +736,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				end()
 			})
 			if err != nil {
+				if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
+					p.Package, p.Initial = pkg.Name(), n.root
+				}
 				errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
 				return
 			}

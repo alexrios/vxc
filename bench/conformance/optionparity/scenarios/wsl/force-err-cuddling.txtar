@@ -1,0 +1,67 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity wsl
+summary: wsl force-err-cuddling is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+  settings:
+    wsl:
+      force-err-cuddling: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-errors/errors.go --
+package errors
+
+func check(f func() error) {
+	err := f()
+
+	if err != nil {
+		panic(err)
+	}
+}
+-- @recorded --
+exit: 1
+x-errors/errors.go:6:2: if statements that check an error must be cuddled with the statement that assigned the error (wsl)
+	if err != nil {
+	^
+1 issues:
+* wsl: 1
+-- @recorded/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      enable:\n        - err\n"
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [wsl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @base/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n"
+-- @defaults --
+exit: 1
+x-errors/errors.go:6:2: if statements that check an error must be cuddled with the statement that assigned the error (wsl)
+	if err != nil {
+	^
+1 issues:
+* wsl: 1
+-- @defaults/stderr --
+level=warning msg="The linter 'wsl' is deprecated (since v2.2.0) due to: new major version. Replaced by wsl_v5."
+level=warning msg="[linter] `allow-multiline-assign` is deprecated and always allowed in wsl >= v5"
+level=warning msg="Suggested new configuration:\nlinters:\n  enable:\n    - wsl_v5\n  settings:\n    wsl_v5:\n      allow-first-in-block: true\n      allow-whole-block: false\n      branch-max-lines: 2\n      enable:\n        - err\n"

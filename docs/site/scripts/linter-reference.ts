@@ -136,8 +136,8 @@ function indexPage(lang: Lang): string {
   const native = covered.filter((l) => l.status === "native").length;
   const intro =
     lang === "en"
-      ? `vxlint runs ${covered.length} of the linters of ${inventory.peer}: ${native} native and ${covered.length - native} hosted, whose upstream analyzers run unmodified. Each keeps its golangci-lint name, so a \`.golangci.yml\` and \`//nolint:name\` comments keep working.`
-      : `O vxlint executa ${covered.length} dos linters do ${inventory.peer}: ${native} nativos e ${covered.length - native} hospedados, cujos analisadores de origem rodam sem alteração. Cada um mantém o nome do golangci-lint, então um \`.golangci.yml\` e os comentários \`//nolint:nome\` continuam valendo.`;
+      ? `vxlint runs all ${native} linters of ${inventory.peer} natively. Each keeps its golangci-lint name, so a \`.golangci.yml\` and \`//nolint:name\` comments keep working.`
+      : `O vxlint executa nativamente os ${native} linters do ${inventory.peer}. Cada um mantém o nome do golangci-lint, então um \`.golangci.yml\` e os comentários \`//nolint:nome\` continuam valendo.`;
   const rows = covered.map((l) => {
     const pair = describe[l.name];
     if (!pair) throw new Error(`linter ${l.name} has no description in scripts/linter-descriptions.ts`);
@@ -176,8 +176,8 @@ export function linterReferences(): Reference[] {
   const out: Reference[] = [
     {
       path: `${base}/index`,
-      en: { title: "Linters", description: "Every golangci-lint linter vxlint runs, native or hosted, with its upstream and licence.", body: indexPage("en") },
-      pt: { title: "Linters", description: "Todos os linters do golangci-lint que o vxlint executa, nativos ou hospedados, com o projeto de origem e a licença.", body: indexPage("pt") },
+      en: { title: "Linters", description: "Every golangci-lint linter vxlint runs, with its upstream and licence.", body: indexPage("en") },
+      pt: { title: "Linters", description: "Todos os linters do golangci-lint que o vxlint executa, com o projeto de origem e a licença.", body: indexPage("pt") },
     },
   ];
   for (const f of families) {

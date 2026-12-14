@@ -1,0 +1,83 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity iface
+summary: iface settings.unusedmethod.exclude[] is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iface]
+  settings:
+    iface:
+      enable:
+          - unused
+          - unusedmethod
+      settings:
+          unusedmethod:
+              exclude:
+                  - example.com/m/up-iface_unusedmethod
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-iface_unusedmethod/iface_unusedmethod.go --
+//golangcitest:args -Eiface
+//golangcitest:config_path testdata/iface_unusedmethod.yml
+package testdata
+
+type MessageSender interface {
+	SendMessage(username, msg string) error
+	MustSendMessage(username, msg string) // want "method 'MustSendMessage\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+
+	// Close the resource.
+	Close() error // want "method 'Close\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+}
+
+type Service struct {
+	sender MessageSender
+}
+
+func NewService(sender MessageSender) *Service {
+	return &Service{
+		sender: sender,
+	}
+}
+
+func (s *Service) GreetMorning(username string) error {
+	return s.sender.SendMessage(username, "Good morning")
+}
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [iface]
+  settings:
+    iface:
+      enable:
+          - unused
+          - unusedmethod
+      settings:
+          unusedmethod: {}
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-iface_unusedmethod/iface_unusedmethod.go:7:2: unusedmethod: method 'MustSendMessage()' is declared on interface 'MessageSender' but not used within the package (iface)
+	MustSendMessage(username, msg string) // want "method 'MustSendMessage\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+	^
+up-iface_unusedmethod/iface_unusedmethod.go:10:2: unusedmethod: method 'Close()' is declared on interface 'MessageSender' but not used within the package (iface)
+	Close() error // want "method 'Close\\(\\)' is declared on interface 'MessageSender' but not used within the package"
+	^
+2 issues:
+* iface: 2
+-- @defaults --
+exit: 0
+0 issues.

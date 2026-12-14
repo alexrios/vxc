@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity godoclint
+summary: godoclint disable[]=deprecated is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+      disable:
+          - deprecated
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-short/short.go --
+// Package short is a fixture.
+package short
+
+// Foo is a type.
+//
+// DEPRECATED: use Bar.
+type Foo int
+
+// wrong start of the comment.
+func Bar() {}
+-- @recorded --
+exit: 1
+x-short/short.go:9:1: godoc should start with symbol name ("Bar") (godoclint)
+// wrong start of the comment.
+^
+1 issues:
+* godoclint: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [godoclint]
+  settings:
+    godoclint:
+      default: all
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-short/short.go:4:1: deprecation note should be formatted as "Deprecated: " (godoclint)
+// Foo is a type.
+^
+x-short/short.go:9:1: godoc should start with symbol name ("Bar") (godoclint)
+// wrong start of the comment.
+^
+2 issues:
+* godoclint: 2
+-- @defaults --
+exit: 1
+x-short/short.go:9:1: godoc should start with symbol name ("Bar") (godoclint)
+// wrong start of the comment.
+^
+1 issues:
+* godoclint: 1

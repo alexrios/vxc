@@ -1,0 +1,6 @@
+gomodguard_v2 p.go:3:8..0: "import of package `github.com/pfx/exact` is blocked because the module is in the blocked modules list. exact wins." category="" url=""
+gomodguard_v2 p.go:4:8..0: "import of package `github.com/pfx/deep/one` is blocked because the module is in the blocked modules list. deepest prefix." category="" url=""
+gomodguard_v2 p.go:5:8..0: "import of package `github.com/pfx/other` is blocked because the module is in the blocked modules list. any prefix." category="" url=""
+gomodguard_v2 p.go:6:8..0: "import of package `github.com/rx/one` is blocked because the module is in the blocked modules list. regex one." category="" url=""
+gomodguard_v2 p.go:7:8..0: "import of package `github.com/rx/three` is blocked because the module is in the blocked modules list. regex any." category="" url=""
+gomodguard_v2 p.go:8:8..0: "import of package `github.com/casemod/x` is blocked because the module is in the blocked modules list. " category="" url=""

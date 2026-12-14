@@ -61,3 +61,6 @@ x-ignored/ignored.go:9:15: json(camel): got 'Wrong_Value' want 'wrongValue' (tag
 	             ^
 3 issues:
 * tagliatelle: 3
+-- @defaults --
+exit: 0
+0 issues.

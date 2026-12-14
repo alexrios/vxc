@@ -88,3 +88,16 @@ func L() []T { return []T{{}} }
                           ^
 6 issues:
 * exhaustruct_v5: 6
+-- @defaults --
+exit: 1
+x-empty/empty.go:10:10: empty.T is missing field A (exhaustruct_v5)
+	var t = T{}
+	        ^
+x-empty/empty.go:15:7: empty.T is missing field A (exhaustruct_v5)
+	t := T{}
+	     ^
+x-empty/empty.go:19:16: empty.T is missing field A (exhaustruct_v5)
+func B() { _ = T{} }
+               ^
+3 issues:
+* exhaustruct_v5: 3

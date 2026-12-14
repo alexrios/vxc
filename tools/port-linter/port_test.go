@@ -198,14 +198,14 @@ func fakeRepository(t *testing.T) (root, module string) {
 	t.Helper()
 	root, module = t.TempDir(), t.TempDir()
 	write(t, root, map[string]string{
-		"go.work":                          "go 1.27\n",
-		"NOTICE":                           "vxc\n",
-		"changes/README.md":                "fragments\n",
-		"lint/host/host.go":                hostSource,
-		"lint/host/globalflags.go":         hostFlags,
-		"lint/coverage/golangci.json":      "{\"linters\": [\n  {\n   \"name\": \"other\",\n   \"status\": \"hosted\"\n  },\n  {\n   \"name\": \"flagged\",\n   \"module\": \"example.org/flagged\",\n   \"version\": \"v1.2.3\",\n   \"license\": \"MIT\",\n   \"status\": \"hosted\"\n  }\n]}\n",
-		"lint/typed/native/native.go":      "package native\n\nimport (\n\t\"golang.org/x/tools/go/analysis\"\n\n\t\"" + vxcNative + "errcheck\"\n\t\"" + vxcNative + "unparam\"\n)\n\nvar Checks = []*analysis.Analyzer{\n\tunparam.Analyzer,\n}\n\nvar Linters = []Linter{\n\t{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},\n}\n",
-		"lint/typed/native/oracle_test.go": "package native_test\n\nvar flagsetVariants = []variant{\n\t{\"old\", nil},\n}\n\nvar flagsetChecks = map[string]bool{\"old\": true}\n",
+		"go.work":                                  "go 1.27\n",
+		"NOTICE":                                   "vxc\n",
+		"changes/README.md":                        "fragments\n",
+		"lint/host/host.go":                        hostSource,
+		"lint/host/globalflags.go":                 hostFlags,
+		"lint/coverage/golangci.json":              "{\"linters\": [\n  {\n   \"name\": \"other\",\n   \"status\": \"hosted\"\n  },\n  {\n   \"name\": \"flagged\",\n   \"module\": \"example.org/flagged\",\n   \"version\": \"v1.2.3\",\n   \"license\": \"MIT\",\n   \"status\": \"hosted\"\n  }\n]}\n",
+		"lint/typed/native/native.go":              "package native\n\nimport (\n\t\"golang.org/x/tools/go/analysis\"\n\n\t\"" + vxcNative + "errcheck\"\n\t\"" + vxcNative + "unparam\"\n)\n\nvar Checks = []*analysis.Analyzer{\n\tunparam.Analyzer,\n}\n\nvar Linters = []Linter{\n\t{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},\n}\n",
+		"lint/typed/internal/oracletest/oracle.go": "package oracletest\n\nvar FlagsetVariants = []Variant{\n\t{\"old\", nil},\n}\n\nvar FlagsetChecks = map[string]bool{\"old\": true}\n",
 		"lint/typed/native/internal/xtools/typesinternal/types.go": "package typesinternal\n",
 	})
 	write(t, module, map[string]string{
@@ -284,9 +284,9 @@ func TestAPortIsGeneratedFromTheNameOfAHostedLinter(t *testing.T) {
 	if !strings.Contains(reg, "errcheck\"\n\t\""+vxcNative+"flagged\"\n\t\""+vxcNative+"unparam\"") || !strings.Contains(reg, "\t{Analyzer: errcheck.Analyzer, Configure: errcheck.Configure},\n\t{Analyzer: flagged.Analyzer, Configure: flagged.Configure},\n}") {
 		t.Errorf("native.go:\n%s", reg)
 	}
-	oracle := read(t, native, "oracle_test.go")
+	oracle := read(t, root, "lint", "typed", "internal", "oracletest", "oracle.go")
 	if !strings.Contains(oracle, "{\"strict\", map[string]map[string]any{\"flagged\": {\"deep\": true}}},\n}") || strings.Contains(oracle, "\"flagged\": true") {
-		t.Errorf("oracle_test.go:\n%s", oracle)
+		t.Errorf("oracle.go:\n%s", oracle)
 	}
 	inv := read(t, root, "lint", "coverage", "golangci.json")
 	if !strings.Contains(inv, "\"name\": \"other\",\n   \"status\": \"hosted\"") || !strings.Contains(inv, "\"license\": \"MIT\",\n   \"status\": \"native\"") {

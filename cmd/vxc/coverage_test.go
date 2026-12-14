@@ -19,20 +19,20 @@ func golangciDir(t *testing.T, golangci string) string {
 	return dir
 }
 
-const lossy = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, musttag]\nformatters:\n  enable: [gofmt, swaggo]\n"
+const lossy = "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits, musttag]\nformatters:\n  enable: [gofmt, swaggo]\nrun:\n  issues-exit-code: 7\n"
 
 func TestMigratePrintsTheReport(t *testing.T) {
 	var out, errOut bytes.Buffer
 	if code := run([]string{"migrate", "-v", golangciDir(t, lossy)}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	for _, want := range []string{"Migrated (2)\n  gochecknoinits -> no-init\n  musttag -> typed: musttag", "Unsupported: keep running the original linter for these", "  swaggo: formatter: delegated to golangci-lint", "migrated  gofmt", "unsupported  swaggo"} {
+	for _, want := range []string{"Migrated (2)\n  gochecknoinits -> no-init\n  musttag -> typed: musttag", "Unsupported: keep running the original linter for these", "  run.issues-exit-code:", "migrated  gofmt", "migrated  swaggo"} {
 		if !strings.Contains(errOut.String(), want) {
 			t.Errorf("stderr lacks %q:\n%s", want, errOut.String())
 		}
 	}
-	if strings.Contains(errOut.String(), "  gofmt: formatter:") {
-		t.Errorf("gofmt moved to fmt: must not be listed as an unsupported lint item:\n%s", errOut.String())
+	if strings.Contains(errOut.String(), "  gofmt: formatter:") || strings.Contains(errOut.String(), "  swaggo: formatter:") {
+		t.Errorf("gofmt and swaggo moved to fmt: must not be listed as an unsupported lint item:\n%s", errOut.String())
 	}
 }
 
@@ -42,7 +42,7 @@ func TestMigrateNeverSaysToDeleteAGolangciConfigItDoesNotCover(t *testing.T) {
 	if code := run([]string{"migrate", "-write"}, strings.NewReader(""), &out, &errOut); code != 0 {
 		t.Fatalf("exit %d: %s", code, errOut.String())
 	}
-	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep .golangci.yml and run golangci-lint for what vxc.yml does not carry: swaggo") {
+	if strings.Contains(errOut.String(), "can be deleted") || !strings.Contains(errOut.String(), "keep .golangci.yml and run golangci-lint for what vxc.yml does not carry: run.issues-exit-code") {
 		t.Fatalf("stderr:\n%s", errOut.String())
 	}
 	clean := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [gofmt]\n")
@@ -55,7 +55,7 @@ func TestMigrateNeverSaysToDeleteAGolangciConfigItDoesNotCover(t *testing.T) {
 func TestMigrateStrictFailsWhenCoverageWouldBeLost(t *testing.T) {
 	dir := golangciDir(t, lossy)
 	var out, errOut bytes.Buffer
-	if code := run([]string{"migrate", "-strict", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "-strict: vxc.yml would not carry swaggo; nothing written") {
+	if code := run([]string{"migrate", "-strict", "-write", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "-strict: vxc.yml would not carry run.issues-exit-code; nothing written") {
 		t.Fatalf("exit %d\n%s", code, errOut.String())
 	}
 	if _, err := os.Stat(filepath.Join(dir, "vxc.yml")); err == nil {
@@ -63,8 +63,8 @@ func TestMigrateStrictFailsWhenCoverageWouldBeLost(t *testing.T) {
 	}
 	only := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\nformatters:\n  enable: [swaggo]\n")
 	errOut.Reset()
-	if code := run([]string{"migrate", "-v", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "swaggo: formatter: delegated to golangci-lint") || !strings.Contains(errOut.String(), "does not carry: swaggo") {
-		t.Fatalf("a config whose only linter vxc lacks still reports it: exit %d\n%s", code, errOut.String())
+	if code := run([]string{"migrate", "-strict", "-v", only}, strings.NewReader(""), &out, &errOut); code != 0 || !strings.Contains(errOut.String(), "migrated  swaggo") || strings.Contains(errOut.String(), "does not carry: swaggo") {
+		t.Fatalf("strict migration should carry swaggo: exit %d\n%s", code, errOut.String())
 	}
 	errOut.Reset()
 	if code := run([]string{"migrate", "-strict", golangciDir(t, "version: \"2\"\nlinters:\n  default: none\n  enable: [gochecknoinits]\n")}, strings.NewReader(""), &out, &errOut); code != 0 {
@@ -142,8 +142,11 @@ func TestMigrateCountsAnUnsupportedSettingAsNotCarried(t *testing.T) {
 	}
 }
 
-func TestMigrateStrictFailsWhenNothingIsSupported(t *testing.T) {
+func TestMigrateStrictFailsWhenAnEmptyVxfmtConfigShadowsTheOnlyFormatter(t *testing.T) {
 	dir := golangciDir(t, "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [swaggo]\n")
+	if err := os.WriteFile(filepath.Join(dir, ".vxfmt.yml"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	var out, errOut bytes.Buffer
 	if code := run([]string{"migrate", "-strict", dir}, strings.NewReader(""), &out, &errOut); code != 3 || !strings.Contains(errOut.String(), "would not carry swaggo") {
 		t.Fatalf("-strict: exit %d, want 3\n%s", code, errOut.String())

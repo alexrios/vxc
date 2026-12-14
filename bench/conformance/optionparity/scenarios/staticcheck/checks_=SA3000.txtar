@@ -1,0 +1,75 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=SA3000 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - SA3000
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-tests/main_test.go --
+package tests
+
+import "testing"
+
+func TestMain(m *testing.M) { m.Run() }
+
+func TestAsync(t *testing.T) {
+	go func() {
+		t.Fatal("failed")
+	}()
+}
+
+func BenchmarkLoop(b *testing.B) { b.N = 1 }
+
+func valid(b bool) bool { return b == true }
+-- @recorded --
+exit: 1
+x-tests/main_test.go:5:1: SA3000: TestMain should call os.Exit to set exit code (staticcheck)
+func TestMain(m *testing.M) { m.Run() }
+^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-tests/main_test.go:5:1: SA3000: TestMain should call os.Exit to set exit code (staticcheck)
+func TestMain(m *testing.M) { m.Run() }
+^
+x-tests/main_test.go:8:2: SA2002: the goroutine calls T.Fatal, which must be called in the same goroutine as the test (staticcheck)
+	go func() {
+	^
+x-tests/main_test.go:9:3: SA2002(related information): call to T.Fatal (staticcheck)
+		t.Fatal("failed")
+		^
+x-tests/main_test.go:13:36: SA3001: should not assign to b.N (staticcheck)
+func BenchmarkLoop(b *testing.B) { b.N = 1 }
+                                   ^
+4 issues:
+* staticcheck: 4
+-- @defaults --
+exit: 1
+x-tests/main_test.go:5:1: SA3000: TestMain should call os.Exit to set exit code (staticcheck)
+func TestMain(m *testing.M) { m.Run() }
+^
+1 issues:
+* staticcheck: 1

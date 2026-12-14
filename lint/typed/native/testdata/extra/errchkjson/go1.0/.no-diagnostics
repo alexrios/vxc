@@ -1,0 +1,1 @@
+default settings: report-no-exported is false by default, so the hosted errchkjson reports nothing on this sample; the errchkjson-options variant turns it on and compares it

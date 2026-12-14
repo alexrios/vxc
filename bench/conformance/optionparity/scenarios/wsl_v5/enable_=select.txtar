@@ -106,3 +106,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+repo-default_config-select/select.go:22:2: missing whitespace above this line (no shared variables above select) (wsl_v5)
+	select { // want `missing whitespace above this line \(no shared variables above select\)`
+	^
+repo-default_config-select/select.go:52:2: missing whitespace above this line (too many statements above select) (wsl_v5)
+	ch3 := make(chan struct{}) // want `missing whitespace above this line \(too many statements above select\)`
+	^
+2 issues:
+* wsl_v5: 2

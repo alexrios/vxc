@@ -1,0 +1,13 @@
+embeddedstructfieldcheck comments/comments.go:15:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [comments/comments.go:16:2..0 -> "\n\n"]
+embeddedstructfieldcheck comments/comments.go:22:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [comments/comments.go:23:2..0 -> "\n\n"]
+embeddedstructfieldcheck comments/comments.go:32:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [comments/comments.go:33:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/simple.go:16:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [simple/simple.go:17:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/simple.go:23:2..0: "embedded fields should be listed before regular fields" category="" url=""
+embeddedstructfieldcheck simple/simple.go:31:2..0: "embedded fields should be listed before regular fields" category="" url=""
+embeddedstructfieldcheck simple/simple.go:37:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [simple/simple.go:38:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/simple.go:50:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [simple/simple.go:51:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/special-cases.go:13:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [simple/special-cases.go:14:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/special-cases.go:19:2..0: "embedded fields should be listed before regular fields" category="" url=""
+embeddedstructfieldcheck simple/special-cases.go:32:2..0: "there must be an empty line separating embedded fields from regular fields" category="" url="" fix "adding extra line separating embedded fields from regular fields" [simple/special-cases.go:33:2..0 -> "\n\n"]
+embeddedstructfieldcheck simple/special-cases.go:39:2..0: "embedded fields should be listed before regular fields" category="" url=""
+embeddedstructfieldcheck simple/special-cases.go:8:3..0: "embedded fields should be listed before regular fields" category="" url=""

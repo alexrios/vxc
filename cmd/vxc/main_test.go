@@ -179,3 +179,23 @@ func TestLintRunsGofumptExtraRulesWithoutGolangciLint(t *testing.T) {
 		t.Fatalf("code %d stdout %q stderr %q", code, out.String(), errOut.String())
 	}
 }
+
+func TestLintDelegatesMixedFormattersTogether(t *testing.T) {
+	const cfg = "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt, gofumpt, swaggo]\n"
+	for _, settings := range []string{"", "  settings:\n    gofumpt:\n      extra:\n        unknown-rule: true\n"} {
+		dir := golangciDir(t, cfg+settings)
+		if settings == "" {
+			if err := os.Remove(filepath.Join(dir, "go.mod")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package m\n\nfunc F()  {}\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var out, stderr bytes.Buffer
+		code := run([]string{"lint", "-delegate=false", dir}, strings.NewReader(""), &out, &stderr)
+		if code != 0 || !strings.Contains(stderr.String(), "not run: gofmt, gofumpt, swaggo") || strings.Contains(out.String(), "a.go:") {
+			t.Fatalf("settings %q exit %d stdout %q stderr %q", settings, code, out.String(), stderr.String())
+		}
+	}
+}

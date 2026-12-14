@@ -61,7 +61,7 @@ func TestInterruptStopsTheDelegatedLinter(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(bin, "golangci-lint"), []byte(fakeGolangci), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": "package m\n", ".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable:\n    - swaggo\n"})
+			dir := materialize(t, map[string]string{"go.mod": goMod, "m.go": "package m\n", ".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable:\n    - swaggo\n    - gofumpt\n  settings:\n    gofumpt:\n      extra:\n        unknown-rule: true\n"})
 			pids := filepath.Join(t.TempDir(), "pids")
 			cmd := exec.CommandContext(t.Context(), binary, "-no-cache", ".")
 			cmd.Dir = dir

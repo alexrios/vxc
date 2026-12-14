@@ -1,0 +1,99 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity decorder
+summary: decorder dec-order[] decoded as golangci-lint does: "const,var,func,type"
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+  settings:
+    decorder:
+      dec-order: const,var,func,type
+      disable-dec-order-check: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-d/d.go --
+package d
+
+type A int
+type B int
+
+const C1 = 1
+const C2 = 2
+
+var _ = 1
+var _ = 2
+
+func f() {}
+
+func init() {}
+
+var late = 3
+-- @recorded --
+exit: 1
+x-d/d.go:6:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C1 = 1
+^
+x-d/d.go:7:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C2 = 2
+^
+x-d/d.go:9:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 1
+^
+x-d/d.go:10:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 2
+^
+x-d/d.go:12:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func f() {}
+^
+x-d/d.go:14:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func init() {}
+^
+x-d/d.go:16:1: var must not be placed after func (desired order: const,var,func,type) (decorder)
+var late = 3
+^
+7 issues:
+* decorder: 7
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-d/d.go:6:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C1 = 1
+^
+x-d/d.go:7:1: const must not be placed after type (desired order: const,var,func,type) (decorder)
+const C2 = 2
+^
+x-d/d.go:9:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 1
+^
+x-d/d.go:10:1: var must not be placed after type (desired order: const,var,func,type) (decorder)
+var _ = 2
+^
+x-d/d.go:12:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func f() {}
+^
+x-d/d.go:14:1: func must not be placed after type (desired order: const,var,func,type) (decorder)
+func init() {}
+^
+x-d/d.go:16:1: var must not be placed after func (desired order: const,var,func,type) (decorder)
+var late = 3
+^
+7 issues:
+* decorder: 7

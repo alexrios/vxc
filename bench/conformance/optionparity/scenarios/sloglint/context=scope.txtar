@@ -48,3 +48,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-scope/scope.go:9:7: InfoContext should be used instead (sloglint)
+	slog.Info("msg")
+	     ^
+1 issues:
+* sloglint: 1

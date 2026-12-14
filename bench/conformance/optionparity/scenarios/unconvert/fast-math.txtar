@@ -42,3 +42,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-floats/floats.go:4:16: unnecessary conversion (unconvert)
+	return float64(a * b)
+	              ^
+1 issues:
+* unconvert: 1

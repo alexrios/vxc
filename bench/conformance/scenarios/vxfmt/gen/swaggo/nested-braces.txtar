@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: nested braces are matched by depth
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Success   200   {object}   Response{data=Page{items=[]  User}}   "ok"
+func Handler(w http.ResponseWriter, r *http.Request) {}

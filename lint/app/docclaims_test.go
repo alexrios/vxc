@@ -296,8 +296,7 @@ func TestDocsStateCoverageCounts(t *testing.T) {
 	}
 	var linters, formatters, vxfmt int
 	byStatus := map[coverage.Status]int{}
-	typedStatus := map[coverage.Status]int{}
-	syntaxHosted := 0
+	typedNative := 0
 	for _, l := range inv.Linters {
 		if l.Kind == "formatter" {
 			formatters++
@@ -308,10 +307,8 @@ func TestDocsStateCoverageCounts(t *testing.T) {
 		}
 		linters++
 		byStatus[l.Status]++
-		if l.Types {
-			typedStatus[l.Status]++
-		} else if l.Status == coverage.Hosted {
-			syntaxHosted++
+		if l.Types && l.Status == coverage.Native {
+			typedNative++
 		}
 	}
 	count, total := map[string]int{}, 0
@@ -322,20 +319,22 @@ func TestDocsStateCoverageCounts(t *testing.T) {
 		}
 	}
 	sa := count["SA"]
-	en := strconv.Itoa(byStatus[coverage.Native]) + " run native, " + strconv.Itoa(byStatus[coverage.Hosted]) + " run hosted and " + strconv.Itoa(byStatus[coverage.Partial]) + " is partial"
-	pt := strconv.Itoa(byStatus[coverage.Native]) + " rodam nativos, " + strconv.Itoa(byStatus[coverage.Hosted]) + " rodam hospedados e " + strconv.Itoa(byStatus[coverage.Partial]) + " é parcial"
-	typedTotal := typedStatus[coverage.Native] + typedStatus[coverage.Hosted] + typedStatus[coverage.Partial]
-	typedSentence := "Of the " + strconv.Itoa(typedTotal) + " typed golangci-lint linters, " + strconv.Itoa(typedStatus[coverage.Native]) + " are native (vxlint code, among them `errcheck` and `unused`), " + strconv.Itoa(typedStatus[coverage.Hosted]) + " run hosted (the upstream analyzer code, unmodified) and " + strconv.Itoa(typedStatus[coverage.Partial]) + " is partial; with the syntax linters, " + strconv.Itoa(typedStatus[coverage.Hosted]+syntaxHosted) + " golangci-lint linters run hosted under their own names"
+	if byStatus[coverage.Native] != linters || vxfmt != formatters {
+		t.Errorf("native linters %d/%d, vxfmt formatters %d/%d", byStatus[coverage.Native], linters, vxfmt, formatters)
+	}
+	en := "All " + strconv.Itoa(linters) + " golangci-lint linters run natively"
+	pt := "Os " + strconv.Itoa(linters) + " linters do golangci-lint rodam nativamente"
+	typedSentence := "including all " + strconv.Itoa(typedNative) + " typed linters"
 	split := strconv.Itoa(sa) + " SA, " + strconv.Itoa(count["S"]) + " S, " + strconv.Itoa(count["ST"]) + " ST and " + strconv.Itoa(count["QF"]) + " QF"
 	splitPt := strconv.Itoa(sa) + " SA, " + strconv.Itoa(count["S"]) + " S, " + strconv.Itoa(count["ST"]) + " ST e " + strconv.Itoa(count["QF"]) + " QF"
-	formatterEn := strconv.Itoa(vxfmt) + " of the " + strconv.Itoa(formatters) + " formatters"
+	formatterEn := "vxfmt includes all " + strconv.Itoa(formatters) + " formatters"
 	checks := []struct{ doc, want string }{
-		{"README.md", "across all " + strconv.Itoa(linters) + " linters, " + en},
-		{"README.md", formatterEn + " are in vxfmt"},
-		{"docs/site/content/docs/guide/index.mdx", "Of its " + strconv.Itoa(linters) + " linters, " + en},
-		{"docs/site/content/docs/guide/index.pt-br.mdx", "Dos " + strconv.Itoa(linters) + " linters dele, " + pt},
-		{"docs/site/app/lib/ui.ts", "Of the " + strconv.Itoa(linters) + " golangci-lint linters, " + en},
-		{"docs/site/app/lib/ui.ts", "Dos " + strconv.Itoa(linters) + " linters do golangci-lint, " + pt},
+		{"README.md", en},
+		{"README.md", formatterEn},
+		{"docs/site/content/docs/guide/index.mdx", en},
+		{"docs/site/content/docs/guide/index.pt-br.mdx", pt},
+		{"docs/site/app/lib/ui.ts", en},
+		{"docs/site/app/lib/ui.ts", pt},
 		{"docs/site/content/docs/guide/linter/index.mdx", "the go vet passes of golangci-lint's `govet`, the " + strconv.Itoa(total) + " checks of staticcheck (" + split + "), the typed linters of golangci-lint under their own names and two Versatile analyzers, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |"},
 		{"docs/site/content/docs/guide/linter/index.pt-br.mdx", "as " + strconv.Itoa(total) + " verificações do staticcheck (" + splitPt + "), os linters tipados do golangci-lint com os próprios nomes e dois analisadores da Versatile, com os achados de `go vet`, `staticcheck` e golangci-lint, e um cache por pacote | [Análise com tipos](/docs/guide/linter/type-aware) |"},
 		{"README.md", typedSentence},

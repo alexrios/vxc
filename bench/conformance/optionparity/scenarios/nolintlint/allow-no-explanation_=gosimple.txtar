@@ -49,3 +49,6 @@ x-ngosimple/n.go:4:11: directive `//nolint:gosimple` should provide explanation 
 * nolintlint: 1
 -- @base/stderr --
 level=warning msg="[runner/nolint_filter] Found unknown linters in //nolint directives: gosimple"
+-- @defaults --
+exit: 0
+0 issues.

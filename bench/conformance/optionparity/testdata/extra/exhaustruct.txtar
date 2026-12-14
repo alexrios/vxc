@@ -1,0 +1,15 @@
+An empty struct literal in a package-level declaration and in a local one.
+-- decl/decl.go --
+package decl
+
+type Thing struct {
+	A string
+	B int
+}
+
+var Global = Thing{}
+
+func F() Thing {
+	var local = Thing{}
+	return local
+}

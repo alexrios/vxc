@@ -1,0 +1,26 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: a block of twelve annotations
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// Get godoc
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+// @Param   p   query  string  false  "p"
+func Get() {}

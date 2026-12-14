@@ -23,6 +23,7 @@ func Tools(root string, bins map[string]string, env []string) []Tool {
 			Formatter(env, "goimports", "goimports", Pinned("goimports")),
 			GolangciFmt(env, "goimports-embedded", golangciGoimports, PinnedEmbedded("goimports")),
 			GolangciFmt(env, "golines", golangciLines, PinnedEmbedded("golines")),
+			GolangciFmt(env, "swaggo", golangciSwaggo, PinnedEmbedded("swaggo")),
 			GolangciFmtFolder(env, "golangci-fmt", Pinned("golangci-lint")),
 		}},
 		{Name: "vxc_parser", Self: VxcParser(), Peers: []Side{GoParser()}, Divergences: filepath.Join(root, "parser", "DIVERGENCES.md")},

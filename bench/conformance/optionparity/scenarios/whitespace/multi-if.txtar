@@ -53,3 +53,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-multi/multi.go:12:10: multi-line statement should be followed by a newline (whitespace)
+		b > 0 {
+		       ^
+1 issues:
+* whitespace: 1

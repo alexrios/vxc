@@ -1,0 +1,89 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gochecksumtype
+summary: gochecksumtype include-shared-interfaces is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecksumtype]
+  settings:
+    gochecksumtype:
+      include-shared-interfaces: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-checksumtype-shared-go1.22-subtype_in_switch/main.go --
+package subtype_in_switch
+
+//sumtype:decl
+type T1 interface{ sealed1() }
+
+type T2 interface {
+	T1
+	sealed2()
+}
+
+type A struct{}
+
+func (a *A) sealed1() {}
+
+type B struct{}
+
+func (b *B) sealed1() {}
+func (b *B) sealed2() {}
+
+type C struct{}
+
+func (c *C) sealed1() {}
+func (c *C) sealed2() {}
+
+func main() {
+	switch T1(nil).(type) {
+	case *A:
+	case T2:
+	}
+}
+
+func partial() {
+	switch T1(nil).(type) { //@ diag(re`exhaustiveness check failed for sum type "T1" .*missing cases for B, C`)
+	case *A:
+	}
+}
+-- @recorded --
+exit: 1
+repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:33:2: exhaustiveness check failed for sum type "T1" (from repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:4:6): missing cases for B, C (gochecksumtype)
+	switch T1(nil).(type) { //@ diag(re`exhaustiveness check failed for sum type "T1" .*missing cases for B, C`)
+	^
+1 issues:
+* gochecksumtype: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecksumtype]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:26:2: exhaustiveness check failed for sum type "T1" (from repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:4:6): missing cases for B, C (gochecksumtype)
+	switch T1(nil).(type) {
+	^
+repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:33:2: exhaustiveness check failed for sum type "T1" (from repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:4:6): missing cases for B, C (gochecksumtype)
+	switch T1(nil).(type) { //@ diag(re`exhaustiveness check failed for sum type "T1" .*missing cases for B, C`)
+	^
+2 issues:
+* gochecksumtype: 2
+-- @defaults --
+exit: 1
+repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:33:2: exhaustiveness check failed for sum type "T1" (from repo-checksumtype-shared-go1.22-subtype_in_switch/main.go:4:6): missing cases for B, C (gochecksumtype)
+	switch T1(nil).(type) { //@ diag(re`exhaustiveness check failed for sum type "T1" .*missing cases for B, C`)
+	^
+1 issues:
+* gochecksumtype: 1

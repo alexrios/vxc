@@ -8,12 +8,15 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/config"
 	"github.com/versatile-sh/vxc/kit/debug"
+	"github.com/versatile-sh/vxc/kit/golangcisettings"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/kit/nolint"
 	"github.com/versatile-sh/vxc/kit/port"
@@ -94,7 +97,7 @@ func (t Tool) reviveFile(path string, warn io.Writer) (*rules.Config, *delegatio
 		return nil, nil, "", asConfigError(err)
 	}
 	cfg, err := rules.Parse(path, []byte(res.Config))
-	return cfg, nil, path + " (revive configuration, run with the hosted revive)", err
+	return cfg, nil, path + " (revive configuration, run with the native revive)", err
 }
 
 func parseSection(sec config.Section, warn io.Writer) (*rules.Config, *delegation, string, error) {
@@ -168,8 +171,17 @@ func throughResult(dir string, res *migrate.Result, native Reproduced, defaults 
 	cfg, err := rules.Parse(res.Path(), []byte(res.Config))
 	if err == nil && !defaults {
 		err = migrate.WatchUnused(cfg, src, res)
+		if err == nil && cfg != nil && (slices.Contains(cfg.Typed, "revive") || slices.Contains(cfg.Typed, "gocritic")) {
+			err = applyRunGo(cfg, src)
+		}
 	}
-	return cfg, &delegation{config: src, linters: delegate, formatters: formatters, generated: res.Generated, exitCode: res.ExitCode, timeout: res.Timeout, concurrency: res.Concurrency, output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base, mod: res.Mod}, err
+	setup := res.Setup
+	setup.GofumptExtraRules = setup.GofumptExtraRules && slices.Contains(formatters, "gofumpt")
+	return cfg, &delegation{
+		config: src, linters: delegate, formatters: formatters, generated: res.Generated,
+		exitCode: res.ExitCode, timeout: res.Timeout, concurrency: res.Concurrency,
+		output: res.Output, peerLinters: itemLinters(res.Items), base: res.Base, mod: res.Mod, setup: setup,
+	}, err
 }
 
 func reportNotApplied(w io.Writer, src string, items []migrate.Item) {
@@ -365,6 +377,38 @@ func warnUnused(w io.Writer, cfg *rules.Config) {
 			fmt.Fprintln(w, l)
 		}
 	}
+}
+
+var goVersionSuffix = sync.OnceValue(func() *regexp.Regexp {
+	return regexp.MustCompile(`(\d\.\d+)(?:\.\d+|[a-z]+\d)`)
+})
+
+func applyRunGo(cfg *rules.Config, src string) error {
+	raw, err := migrate.Read(src)
+	if err != nil {
+		return err
+	}
+	run, _ := golangcisettings.Viper(raw)["run"].(map[string]any)
+	if run["go"] == nil || run["go"] == "" {
+		return nil
+	}
+	target := fmt.Sprint(run["go"])
+	if match := goVersionSuffix().FindStringSubmatch(target); match != nil {
+		target = match[1]
+	}
+	if cfg.TypedOpts == nil {
+		cfg.TypedOpts = map[string]map[string]any{}
+	}
+	for _, name := range []string{"revive", "gocritic"} {
+		if !slices.Contains(cfg.Typed, name) {
+			continue
+		}
+		if cfg.TypedOpts[name] == nil {
+			cfg.TypedOpts[name] = map[string]any{}
+		}
+		cfg.TypedOpts[name]["vxc-go-version"] = target
+	}
+	return nil
 }
 
 func reviveDefaultPath(getenv func(string) string) string {

@@ -548,3 +548,6 @@ x-requireerr/a.go:14:2: require-error: for error assertions use require (testify
 	^
 3 issues:
 * testifylint: 3
+-- @defaults --
+exit: 0
+0 issues.

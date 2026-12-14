@@ -1,0 +1,84 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity dupword
+summary: dupword keywords[] decoded as golangci-lint does: [null]
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupword]
+  settings:
+    dupword:
+      keywords:
+          - null
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-dupword/dupword.go --
+//golangcitest:args -Edupword
+package testdata
+
+import "fmt"
+
+func duplicateWordInComments() {
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	fmt.Println("hello")
+}
+
+func duplicateWordInStr() {
+	a := "this line include duplicate word and and"                   // want `Duplicate words \(and\) found`
+	b := "print the\n the line, print the the \n\t the line. and and" // want `Duplicate words \(and,the\) found`
+	fmt.Println(a, b)
+}
+-- @recorded --
+exit: 1
+up-dupword/dupword.go:7:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword/dupword.go:12:7: Duplicate words (and) found (dupword)
+	a := "this line include duplicate word and and"                   // want `Duplicate words \(and\) found`
+	     ^
+up-dupword/dupword.go:13:7: Duplicate words (and,the) found (dupword)
+	b := "print the\n the line, print the the \n\t the line. and and" // want `Duplicate words \(and,the\) found`
+	     ^
+3 issues:
+* dupword: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [dupword]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-dupword/dupword.go:7:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword/dupword.go:12:7: Duplicate words (and) found (dupword)
+	a := "this line include duplicate word and and"                   // want `Duplicate words \(and\) found`
+	     ^
+up-dupword/dupword.go:13:7: Duplicate words (and,the) found (dupword)
+	b := "print the\n the line, print the the \n\t the line. and and" // want `Duplicate words \(and,the\) found`
+	     ^
+3 issues:
+* dupword: 3
+-- @defaults --
+exit: 1
+up-dupword/dupword.go:7:2: Duplicate words (the) found (dupword)
+	// this line include duplicated word the the // want `Duplicate words \(the\) found`
+	^
+up-dupword/dupword.go:12:7: Duplicate words (and) found (dupword)
+	a := "this line include duplicate word and and"                   // want `Duplicate words \(and\) found`
+	     ^
+up-dupword/dupword.go:13:7: Duplicate words (and,the) found (dupword)
+	b := "print the\n the line, print the the \n\t the line. and and" // want `Duplicate words \(and,the\) found`
+	     ^
+3 issues:
+* dupword: 3

@@ -199,3 +199,6 @@ x-ent/a.go:11:6: ent Query() with All/Only without Select() fetches all columns 
 	    ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,11 @@
+This directory holds vxc's port of gosec, the Golang Security Checker, github.com/securego/gosec/v2 v2.29.0
+(https://github.com/securego/gosec), licensed under the Apache License, Version 2.0 (see LICENSE).
+
+(c) Copyright 2016 Hewlett Packard Enterprise Development LP
+(c) Copyright 2024 Mercedes-Benz Tech Innovation GmbH
+(c) Copyright gosec's authors
+
+Modified by the vxc authors: the rules, analyzers, messages and positions are upstream's; the package loading, the
+reports, the metrics, the path exclusions, the code snippets, the CWE table and the suppression tracking are dropped,
+the settings come from golangci-lint's gosec settings, the tables are built on first use, the caches belong to each
+configuration, and the comments are removed.

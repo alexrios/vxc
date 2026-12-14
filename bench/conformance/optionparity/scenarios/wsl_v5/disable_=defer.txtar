@@ -91,3 +91,13 @@ repo-default_config-type_names/type_names.go:22:2: missing whitespace above this
 	^
 6 issues:
 * wsl_v5: 6
+-- @defaults --
+exit: 1
+repo-default_config-type_names/type_names.go:6:14: missing whitespace below this line (after-decl) (wsl_v5)
+	var z string
+	            ^
+repo-default_config-type_names/type_names.go:11:17: missing whitespace below this line (after-decl) (wsl_v5)
+	var a any = nil
+	               ^
+2 issues:
+* wsl_v5: 2

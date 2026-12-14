@@ -148,3 +148,8 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+3 issues:
+* wsl_v5: 3

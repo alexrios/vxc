@@ -1,0 +1,2 @@
+decorder disabledTypeDecNumCheck/a.go:10:1..0: "multiple \"var\" declarations are not allowed; use parentheses instead" category="" url=""
+decorder disabledTypeDecNumCheck/a.go:7:1..0: "multiple \"const\" declarations are not allowed; use parentheses instead" category="" url=""

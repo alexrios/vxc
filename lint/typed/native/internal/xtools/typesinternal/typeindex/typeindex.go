@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typesinternal/typeindex/typeindex.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typesinternal/typeindex/typeindex.go; DO NOT EDIT.
 
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
@@ -12,6 +12,7 @@ import (
 	"go/types"
 	"iter"
 
+	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/cursorutil"
 	"github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/typesinternal"
 	"golang.org/x/tools/go/ast/edge"
 	"golang.org/x/tools/go/ast/inspector"
@@ -165,14 +166,14 @@ func (ix *Index) Calls(callee types.Object) iter.Seq[inspector.Cursor] {
 	return func(yield func(inspector.Cursor) bool) {
 		for cur := range ix.Uses(callee) {
 
-			cur = cur.UnparenEnclosing()
+			cur = cursorutil.UnparenEnclosing(cur)
 
 			if cur.ParentEdgeKind() == edge.SelectorExpr_Sel {
-				cur = cur.Parent().UnparenEnclosing()
+				cur = cursorutil.UnparenEnclosing(cur.Parent())
 			}
 
 			if ek := cur.ParentEdgeKind(); ek == edge.IndexExpr_X || ek == edge.IndexListExpr_X {
-				cur = cur.Parent().UnparenEnclosing()
+				cur = cursorutil.UnparenEnclosing(cur.Parent())
 			}
 
 			if cur.ParentEdgeKind() == edge.CallExpr_Fun {

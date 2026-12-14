@@ -194,3 +194,6 @@ x-jet/a.go:6:9: Jet AllColumns fetches all columns (SELECT *) - specify columns 
 	       ^
 1 issues:
 * unqueryvet: 1
+-- @defaults --
+exit: 0
+0 issues.

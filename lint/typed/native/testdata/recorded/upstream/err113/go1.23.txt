@@ -1,0 +1,16 @@
+err113 err113/custom.go:23:9..0: "do not compare errors directly \"e1 == e2\", use \"errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 == e2\" with \"errors.Is(e1, e2)\"" [err113/custom.go:23:9..377 -> "errors.Is(e1, e2)"]
+err113 err113/custom.go:28:9..0: "do not compare errors directly \"e1 != e2\", use \"!errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 != e2\" with \"!errors.Is(e1, e2)\"" [err113/custom.go:28:9..577 -> "!errors.Is(e1, e2)"]
+err113 err113/custom.go:33:9..0: "do not compare errors directly \"e1 == e2\", use \"errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 == e2\" with \"errors.Is(e1, e2)\"" [err113/custom.go:33:9..777 -> "errors.Is(e1, e2)"]
+err113 err113/custom.go:38:9..0: "do not compare errors directly \"e1 != e2\", use \"!errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 != e2\" with \"!errors.Is(e1, e2)\"" [err113/custom.go:38:9..979 -> "!errors.Is(e1, e2)"]
+err113 err113/custom.go:42:9..0: "do not compare errors directly \"e1 == e2\", use \"errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 == e2\" with \"errors.Is(e1, e2)\"" [err113/custom.go:42:9..1156 -> "errors.Is(e1, e2)"]
+err113 err113/custom.go:60:9..0: "do not compare errors directly \"err == ErrWellDefined1\", use \"errors.Is(err, ErrWellDefined1)\" instead" category="" url="" fix "should replace \"err == ErrWellDefined1\" with \"errors.Is(err, ErrWellDefined1)\"" [err113/custom.go:60:9..1593 -> "errors.Is(err, ErrWellDefined1)"]
+err113 err113/defenition.go:41:9..0: "do not define dynamic errors, use wrapped static errors instead: \"fmt.Errorf(\\\"bad defined 21 %d\\\", 21)\"" category="" url=""
+err113 err113/defenition.go:46:9..0: "do not define dynamic errors, use wrapped static errors instead: \"fmt.Errorf(\\\"bad defined 22 %d\\\", 22)\"" category="" url=""
+err113 err113/defenition.go:50:9..0: "do not define dynamic errors, use wrapped static errors instead: \"errors.New(\\\"bad defined 23\\\")\"" category="" url=""
+err113 err113/defenition.go:55:9..0: "do not define dynamic errors, use wrapped static errors instead: \"errors.New(\\\"bad defined 24\\\")\"" category="" url=""
+err113 err113/defenition.go:60:10..0: "do not define dynamic errors, use wrapped static errors instead: \"errors.New(\\\"bad defined 25\\\")\"" category="" url=""
+err113 err113/defenition.go:69:9..0: "do not define dynamic errors, use wrapped static errors instead: \"fmt.Errorf(errBadTemplate6, 26)\"" category="" url=""
+err113 err113/defenition.go:75:9..0: "do not define dynamic errors, use wrapped static errors instead: \"fmt.Errorf(errBadTemplate7, 27)\"" category="" url=""
+err113 err113/definition-custom.go:6:9..0: "do not define dynamic errors, use wrapped static errors instead: \"stderr.New(\\\"bad defined 29\\\")\"" category="" url=""
+err113 err113/simple.go:5:9..0: "do not compare errors directly \"e1 == e2\", use \"errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 == e2\" with \"errors.Is(e1, e2)\"" [err113/simple.go:5:9..121 -> "errors.Is(e1, e2)"]
+err113 err113/simple.go:9:9..0: "do not compare errors directly \"e1 != e2\", use \"!errors.Is(e1, e2)\" instead" category="" url="" fix "should replace \"e1 != e2\" with \"!errors.Is(e1, e2)\"" [err113/simple.go:9:9..278 -> "!errors.Is(e1, e2)"]

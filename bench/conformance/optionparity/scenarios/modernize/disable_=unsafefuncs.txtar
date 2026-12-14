@@ -45,3 +45,6 @@ x-unsafefuncs/unsafefuncs.go:6:24: unsafefuncs: pointer + integer can be simplif
 	                      ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

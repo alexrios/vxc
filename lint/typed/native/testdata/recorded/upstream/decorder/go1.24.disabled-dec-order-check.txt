@@ -1,0 +1,1 @@
+decorder a/a.go:4:1..0: "multiple \"type\" declarations are not allowed; use parentheses instead" category="" url=""

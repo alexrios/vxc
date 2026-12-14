@@ -42,3 +42,6 @@ var S = "the langauge"
              ^
 1 issues:
 * misspell: 1
+-- @defaults --
+exit: 0
+0 issues.

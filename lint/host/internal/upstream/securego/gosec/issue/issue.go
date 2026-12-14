@@ -135,6 +135,7 @@ type Issue struct {
 	NoSec        bool              `json:"nosec"`             // true if the issue is nosec
 	Suppressions []SuppressionInfo `json:"suppressions"`      // Suppression info of the issue
 	Autofix      string            `json:"autofix,omitempty"` // Proposed auto fix the issue
+	Pos          token.Pos         `json:"-"`                 // Position of the node the issue is reported at
 }
 
 // SuppressionInfo object is to record the kind and the justification that used
@@ -225,6 +226,9 @@ func codeSnippetEndLine(node ast.Node, fobj *token.File) int64 {
 
 // New creates a new Issue
 func New(fobj *token.File, node ast.Node, ruleID, desc string, severity, confidence Score) *Issue {
+	if fobj == nil {
+		return &Issue{}
+	}
 	name := fobj.Name()
 	var line string
 	var col string
@@ -237,6 +241,10 @@ func New(fobj *token.File, node ast.Node, ruleID, desc string, severity, confide
 		col = strconv.Itoa(fobj.Position(node.Pos()).Column)
 	}
 
+	pos := token.NoPos
+	if node != nil {
+		pos = node.Pos()
+	}
 	var code string
 	if node == nil {
 		code = "invalid AST node provided"
@@ -252,6 +260,7 @@ func New(fobj *token.File, node ast.Node, ruleID, desc string, severity, confide
 	}
 
 	return &Issue{
+		Pos:        pos,
 		File:       name,
 		Line:       line,
 		Col:        col,

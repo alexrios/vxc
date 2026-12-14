@@ -1,0 +1,25 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: attributes of one block are aligned to a common column
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+// Get godoc
+// @Summary Get a user
+// @Description Gets the user by id
+// @Tags users
+// @Accept json
+// @Produce json
+// @Param id path int true "User ID"
+// @Success 200 {object} User
+// @Failure 404 {string} string "not found"
+// @Router /users/{id} [get]
+func Handler(w http.ResponseWriter, r *http.Request) {}

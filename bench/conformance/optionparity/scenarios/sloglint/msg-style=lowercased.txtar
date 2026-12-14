@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-capital/capital.go:6:12: message should be lowercased (sloglint)
+	slog.Info("Msg")
+	          ^
+1 issues:
+* sloglint: 1

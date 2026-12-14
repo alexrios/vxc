@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: the package-level API block
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+// @title  Swagger   Example   API
+// @version  1.0
+// @description  This   is   a   sample   server.
+// @host  api.example.com
+// @BasePath  /api/v1
+package m

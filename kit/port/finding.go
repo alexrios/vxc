@@ -103,7 +103,7 @@ func CapSameText(fs []Finding, n int, variant PackageVariant) []Finding {
 func UniqByLine(fs []Finding) []Finding { return UniqByLineAs(fs, nil) }
 
 // UniqByLineAs is UniqByLine ranking each finding by the linter name that linter returns for its rule; a nil linter uses the rule.
-// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer or of unqueryvet keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
+// A diagnostic precedes its related entries, findings of one govet or staticcheck analyzer or of gocritic or unqueryvet keep their emission order, goconst orders by its string, and nolintlint (sorted last by golangci-lint's nolint filter) loses to every linter.
 func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	before := func(a, b *Finding) bool {
 		ra, rb := a.Rule, b.Rule
@@ -165,7 +165,7 @@ func UniqByLineAs(fs []Finding, linter func(rule string) string) []Finding {
 	return out
 }
 
-var emissionOrdered = map[string]bool{"unqueryvet": true}
+var emissionOrdered = map[string]bool{"gocritic": true, "unqueryvet": true}
 
 var issueReporters = map[string]bool{"dupl": true, "errcheck": true, "goconst": true, "gocognit": true, "gocyclo": true, "gomoddirectives": true, "gomodguard": true, "gomodguard_v2": true, "gosec": true, "promlinter": true, "revive": true, "unconvert": true, "unused": true}
 
@@ -257,6 +257,9 @@ func capLess(a, b *Finding, variant PackageVariant) bool {
 	if c := strings.Compare(ap.Filename, bp.Filename); c != 0 {
 		return c < 0
 	}
+	if c := cmp.Compare(a.capSeq(), b.capSeq()); c != 0 {
+		return c < 0
+	}
 	if c := cmp.Compare(ap.Line, bp.Line); c != 0 {
 		return c < 0
 	}
@@ -272,6 +275,13 @@ func capLess(a, b *Finding, variant PackageVariant) bool {
 	return CompareFindings(a, b) < 0
 }
 
+func (f *Finding) capSeq() int {
+	if f.Rule == "gocritic" {
+		return f.Seq
+	}
+	return 0
+}
+
 func compareDirs(a, b string) int {
 	as, bs := strings.Split(a, "/"), strings.Split(b, "/")
 	if a == "." {
@@ -284,7 +294,7 @@ func compareDirs(a, b string) int {
 }
 
 // CapPerLinter keeps the first n findings of each linter in golangci-lint's cold-cache order: analyzer by analyzer, then
-// plain packages before test variants, package directory by path element, package files before test files, then file, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order. A nil variant treats every file as a plain package file.
+// plain packages before test variants, package directory by path element, package files before test files, then file, gocritic emission sequence, line and column. A related entry counts against the cap and follows its main, in emission order, wherever it is located. It cuts before the output sort and returns the survivors in output order. A nil variant treats every file as a plain package file.
 func CapPerLinter(fs []Finding, n int, variant PackageVariant) []Finding {
 	sort.SliceStable(fs, func(i, j int) bool { return capLess(&fs[i], &fs[j], variant) })
 	seen := make(map[string]int)

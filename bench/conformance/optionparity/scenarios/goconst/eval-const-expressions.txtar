@@ -55,3 +55,10 @@ x-consts/a.go:10:7: string `PRE_VALUE` has 3 occurrences, but such constant `Pla
 	     ^
 1 issues:
 * goconst: 1
+-- @defaults --
+exit: 1
+x-consts/a.go:10:7: string `PRE_VALUE` has 3 occurrences, but such constant `Joined` already exists (goconst)
+	a := "PRE_VALUE"
+	     ^
+1 issues:
+* goconst: 1

@@ -51,3 +51,6 @@ x-incdec/a.go:7:2: missing whitespace above this line (too many lines above retu
 	^
 3 issues:
 * wsl_v5: 3
+-- @defaults --
+exit: 0
+0 issues.
