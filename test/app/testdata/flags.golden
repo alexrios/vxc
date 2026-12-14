@@ -22,11 +22,13 @@ usage: vxtest [flags and go test flags] [packages]
   -format string
     	dry-run output: text or json; agent runs the tests and prints only what a coding agent needs per failure, then one JSON summary line (default "text")
   -granularity string
-    	what selection keeps: package (every test of a selected package, as go test) or test (only the tests that reach a changed declaration) (default "package")
+    	what selection keeps: auto (only the tests that reach a changed declaration, for the packages whose recorded run time is worth the analysis), test (always those tests) or package (every test of a selected package, as go test) (default "package")
   -ignore value
     	glob of changed files that select nothing, relative to the repository root; repeatable, dir/** for a tree
   -junit string
     	write the run as JUnit XML to this file
+  -learn
+    	run each top-level test of the clean work tree alone with coverage and keep the lines it executed, for --granularity test or auto to skip tests that never ran a changed function
   -memory string
     	memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G (default "auto")
   -nice int

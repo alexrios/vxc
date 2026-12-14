@@ -1,7 +1,7 @@
 github.com/klauspost/cpuid/v2 v2.2.10 h1:tBs3QSyvjDyFTq3uoc/9xFpCuOsJQFNPiAhYdw2skhE=
 github.com/klauspost/cpuid/v2 v2.2.10/go.mod h1:hqwkgyIinND0mEev00jJYCxPNVRVXFQeu1XKlok6oO0=
-github.com/versatile-sh/vxc/kit v0.4.1-0.20261212071202-bf81abd61562 h1:HvuquDiGM5N5l2hdpHaNaMuM+3Rl0+361yX9TFbh8pg=
-github.com/versatile-sh/vxc/kit v0.4.1-0.20261212071202-bf81abd61562/go.mod h1:xM+/7Qi9fh0RLw7FgS7sYFP+kBiVAoYDBJzw7EV02g8=
+github.com/versatile-sh/vxc/kit v0.4.1-0.20261213094651-5c035c662726 h1:mfOHabPfgAzNYa4A2cXCasSbr89jhUfiMd5jqlvaFU0=
+github.com/versatile-sh/vxc/kit v0.4.1-0.20261213094651-5c035c662726/go.mod h1:xM+/7Qi9fh0RLw7FgS7sYFP+kBiVAoYDBJzw7EV02g8=
 github.com/versatile-sh/vxc/parser v0.4.0 h1:lNsHtlSm//cMF4CTjEPmLuuJj8oj3+TCaLWxj3OdqKc=
 github.com/versatile-sh/vxc/parser v0.4.0/go.mod h1:MIVQY3kPtfyPXe+muGot+OjMAZ40KReLa9oNKc92ncM=
 github.com/zeebo/assert v1.3.0 h1:g7C04CbJuIDKNPFHmsk4hwZDO5O+kntRxzaUoNXj+IQ=

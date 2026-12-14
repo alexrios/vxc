@@ -312,10 +312,11 @@
           "type": "string"
         },
         "granularity": {
-          "description": "What selection keeps: every test of a selected package, or only the tests that reach a changed declaration. Default: package. Configurable; one of package, test.",
+          "description": "What selection keeps: auto narrows a package to the tests that reach a changed declaration where its recorded run time repays the analysis, test always does, package keeps every test of a selected package. Default: package. Configurable; one of auto, test, package.",
           "enum": [
-            "package",
-            "test"
+            "auto",
+            "test",
+            "package"
           ]
         },
         "build": {
