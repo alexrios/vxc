@@ -145,6 +145,10 @@ linters:
       - path: '(^|/)test/build/build\.go$'
         linters: [gosec]
         text: 'G204'
+      # The GOCACHE port reads the source files go list named, runs go and the C compiler to key packages, and writes cache files with the modes the go command uses so a shared cache stays readable.
+      - path: '(^|/)test/(gocache/[a-z]+|cmd/gocachehit/main)\.go$'
+        linters: [gosec]
+        text: 'G(204|301|302|304)'
       # The standard library bundle runs the go command it seeds with and the go env that keys the bundle.
       - path: '(^|/)app/stdbundle\.go$'
         linters: [gosec]
