@@ -3,6 +3,7 @@
 package selection
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 	"slices"
@@ -272,7 +273,7 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	owner := g.owner(in.Root, filepath.Dir(c.Path))
 	if owner == nil {
 		t.Class = Outside
-		if strings.HasSuffix(base, ".go") {
+		if strings.HasSuffix(base, ".go") && !g.unreferencedModule(in.Root, filepath.Dir(c.Path)) {
 			t.Class = Orphan
 		}
 		return t
@@ -284,6 +285,8 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 	case data:
 		t.Class = Testdata
 	case owner.Dir == in.Root && filepath.Dir(c.Path) != owner.Dir && ext != ".go" && !embedded:
+		t.Class, t.Package = Outside, ""
+	case ext == ".go" && filepath.Dir(c.Path) != owner.Dir && g.unreferencedModule(in.Root, filepath.Dir(c.Path)):
 		t.Class, t.Package = Outside, ""
 	case ext == ".go" && filepath.Dir(c.Path) != owner.Dir:
 		t.Class, t.Package = Orphan, ""
@@ -299,6 +302,20 @@ func (g *graph) classify(in Input, c Change, embedded bool) Trigger {
 		t.Class = Data
 	}
 	return t
+}
+
+func (g *graph) unreferencedModule(root, dir string) bool {
+	for d := dir; within(root, d); d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, "go.mod")); err == nil {
+			for p := range g.byDir {
+				if within(d, p) {
+					return false
+				}
+			}
+			return true
+		}
+	}
+	return false
 }
 
 func (g *graph) embedders(root, file string) []embedOwner {

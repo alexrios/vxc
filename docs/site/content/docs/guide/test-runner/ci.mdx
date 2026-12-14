@@ -48,7 +48,7 @@ gotestsum --raw-command -- vxtest -- -json
 
 ## GitHub Actions
 
-`versatile-sh/vxc/test/action` replaces `go test ./...` in one step. It sets up Go, installs vxtest, restores and saves its caches, runs the tests the change can affect and writes the selection and the failures to the job summary. Pull requests select against the base commit; other events run every package.
+`versatile-sh/vxc/test/action` replaces `go test ./...` in one step. It sets up Go, installs vxtest, restores and saves its caches, runs the tests the change can affect and writes the selection and the failures to the job summary. Pull requests select against the base commit; other events run every package, and a scheduled run is the safety net: plain `go test -count=1` over every package, with no result cache and no per-test selection.
 
 ```yaml title=".github/workflows/test.yml"
 on:
