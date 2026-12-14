@@ -72,6 +72,7 @@ func TestBoolAndListSettingsDecodeLooselyAsGolangciLint(t *testing.T) {
 	}
 	for _, row := range rows {
 		t.Run(row.site+"="+row.value, func(t *testing.T) {
+			t.Parallel()
 			var out, errOut bytes.Buffer
 			code := app.Tool{Host: typedhost.Host{}}.Main("vxlint", []string{"-delegate=false", "-no-cache", looseConfigDir(t, row.site, row.value)}, &out, &errOut)
 			if code != row.exit {
