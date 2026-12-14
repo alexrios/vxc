@@ -1,0 +1,68 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity gochecksumtype
+summary: gochecksumtype default-signifies-exhaustive is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecksumtype]
+  settings:
+    gochecksumtype:
+      default-signifies-exhaustive: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.22-default_exhaustive/main.go --
+package default_exhaustive
+
+import "fmt"
+
+//sumtype:decl
+type T interface{ sealed() }
+
+type A struct{}
+
+func (a *A) sealed() {}
+
+type B struct{}
+
+func (b *B) sealed() {}
+
+func main() {
+	switch T(nil).(type) {
+	case *A:
+	default:
+		fmt.Println("legit catch all goes here")
+	}
+}
+-- @recorded --
+exit: 1
+repo-go1.22-default_exhaustive/main.go:17:2: exhaustiveness check failed for sum type "T" (from repo-go1.22-default_exhaustive/main.go:6:6): missing cases for B (gochecksumtype)
+	switch T(nil).(type) {
+	^
+1 issues:
+* gochecksumtype: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [gochecksumtype]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+repo-go1.22-default_exhaustive/main.go:17:2: exhaustiveness check failed for sum type "T" (from repo-go1.22-default_exhaustive/main.go:6:6): missing cases for B (gochecksumtype)
+	switch T(nil).(type) {
+	^
+1 issues:
+* gochecksumtype: 1

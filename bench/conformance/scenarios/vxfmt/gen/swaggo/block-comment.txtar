@@ -1,0 +1,16 @@
+tool: vxfmt
+peers: swaggo
+category: success
+tags: vxfmt swaggo
+summary: a block comment is not an attribute line
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "net/http"
+
+/* @Param   id   path  int  true  "x" */
+func Handler(w http.ResponseWriter, r *http.Request) {}

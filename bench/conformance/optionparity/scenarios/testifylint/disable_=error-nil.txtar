@@ -542,3 +542,6 @@ x-errornil/a.go:12:2: error-nil: use assert.Error (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 0
+0 issues.

@@ -168,7 +168,7 @@ func nilnessOf(stack []fact, v ssa.Value) nilness {
 			return isnonnil
 		}
 
-		if typeparams.TypeSetOf(tparam.Constraint()).Len() > 0 {
+		if terms, err := typeparams.NormalTerms(tparam.Constraint()); err == nil && len(terms) > 0 {
 			return isnonnil
 		}
 

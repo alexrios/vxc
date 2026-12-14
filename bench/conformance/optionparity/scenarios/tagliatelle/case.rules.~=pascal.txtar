@@ -69,3 +69,16 @@ x-ignored/ignored.go:9:15: json(camel): got 'Wrong_Value' want 'wrongValue' (tag
 	             ^
 3 issues:
 * tagliatelle: 3
+-- @defaults --
+exit: 1
+x-ignored/ignored.go:4:14: json(pascal): got 'Wrong_Name' want 'WrongName' (tagliatelle)
+	Name string `json:"Wrong_Name"`
+	            ^
+x-ignored/ignored.go:5:14: json(pascal): got 'Wrong_ID' want 'WrongId' (tagliatelle)
+	ID   string `json:"Wrong_ID"`
+	            ^
+x-ignored/ignored.go:9:15: json(pascal): got 'Wrong_Value' want 'WrongValue' (tagliatelle)
+	Value string `json:"Wrong_Value"`
+	             ^
+3 issues:
+* tagliatelle: 3

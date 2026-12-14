@@ -1,0 +1,54 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity staticcheck
+summary: staticcheck http-status-code-whitelist[]=411 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+      http-status-code-whitelist:
+          - "411"
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-status411/status.go --
+package status
+
+import "net/http"
+
+var statusText = http.StatusText(411)
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - ST1013
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-status411/status.go:5:34: ST1013: should use constant http.StatusLengthRequired instead of numeric literal 411 (staticcheck)
+var statusText = http.StatusText(411)
+                                 ^
+1 issues:
+* staticcheck: 1
+-- @defaults --
+exit: 0
+0 issues.

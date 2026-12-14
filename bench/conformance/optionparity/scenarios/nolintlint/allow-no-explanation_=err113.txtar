@@ -47,3 +47,6 @@ x-nerr113/n.go:4:11: directive `//nolint:err113` should provide explanation such
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

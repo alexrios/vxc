@@ -1,0 +1,65 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=copylocks is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - copylocks
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-atomic/atomic.go --
+package atomic
+
+import (
+	"sync"
+	"sync/atomic"
+)
+
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+	*p = atomic.AddInt32(p, 1)
+	go func() {
+		wg.Add(1)
+		wg.Done()
+	}()
+}
+-- @recorded --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-atomic/atomic.go:8:15: copylocks: change passes lock by value: sync.Mutex (govet)
+func change(m sync.Mutex, p *int32, wg *sync.WaitGroup) {
+              ^
+1 issues:
+* govet: 1

@@ -52,3 +52,13 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-counters/counters.go:4:2: var i is unused (unused)
+	i := 0
+	^
+x-counters/counters.go:9:6: var i is unused (unused)
+	for i := 0; ; i++ {
+	    ^
+2 issues:
+* unused: 2

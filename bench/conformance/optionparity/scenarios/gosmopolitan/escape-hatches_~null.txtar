@@ -61,3 +61,13 @@ func Printed() { fmt.Println("你好") }
                               ^
 2 issues:
 * gosmopolitan: 2
+-- @defaults --
+exit: 1
+x-scripts/scripts.go:5:29: string literal contains rune in Han script (gosmopolitan)
+func Han() string { return "你好" }
+                            ^
+x-scripts/scripts.go:13:31: string literal contains rune in Han script (gosmopolitan)
+func Printed() { fmt.Println("你好") }
+                              ^
+2 issues:
+* gosmopolitan: 2

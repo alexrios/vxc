@@ -1,4 +1,4 @@
-// Code generated from golang.org/x/tools@v0.53.0/internal/typesinternal/errorcode_string.go; DO NOT EDIT.
+// Code generated from golang.org/x/tools@v0.52.0/internal/typesinternal/errorcode_string.go; DO NOT EDIT.
 
 package typesinternal
 

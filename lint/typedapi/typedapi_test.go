@@ -86,3 +86,24 @@ func TestLinesCategoryRoundTrips(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkerReturnsPanicDetailsWithBrokenDirectories(t *testing.T) {
+	var req, rep bytes.Buffer
+	if _, err := typedapi.Ask(&req, strings.NewReader("{}"), typedapi.Request{Golangci: true, Patterns: []string{"./p"}}); err != nil {
+		t.Fatal(err)
+	}
+	want := typedapi.AnalyzerPanicError{Analyzer: "check", Package: "p", Initial: true, Message: "boom", Stack: "trace\n"}
+	_, err := typedapi.RespondContext(t.Context(), &req, &rep, func(_ context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+		if !r.Golangci || len(r.Patterns) != 1 || r.Patterns[0] != "./p" {
+			return typedapi.Outcome{}, errors.New("worker lost mode or package patterns")
+		}
+		return typedapi.Outcome{Panic: &want, BrokenDirs: []string{"q"}}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := typedapi.Ask(&bytes.Buffer{}, &rep, typedapi.Request{})
+	if err != nil || got.Panic == nil || *got.Panic != want || len(got.BrokenDirs) != 1 || got.BrokenDirs[0] != "q" {
+		t.Fatalf("worker returned %+v, %v", got, err)
+	}
+}

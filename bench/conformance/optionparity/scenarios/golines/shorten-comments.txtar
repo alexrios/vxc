@@ -49,3 +49,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-comments/comments.go:3:1: File is not properly formatted (golines)
+// F does nothing at all, and this comment is long enough to pass one hundred columns with ease, twice over.
+^
+1 issues:
+* golines: 1
+-- @defaults/fmt/x-comments/comments.go --
+package comments
+
+// F does nothing at all, and this comment is long enough to pass one hundred columns with ease,
+// twice over.
+func F() {}

@@ -47,3 +47,6 @@ x-niotamixing/n.go:4:11: directive `//nolint:iotamixing` should provide explanat
 	         ^
 1 issues:
 * nolintlint: 1
+-- @defaults --
+exit: 0
+0 issues.

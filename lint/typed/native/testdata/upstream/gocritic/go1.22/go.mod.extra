@@ -1,0 +1,9 @@
+
+require (
+	github.com/go-critic/go-critic v0.0.0
+	github.com/go-toolsmith/astfmt v0.0.0
+)
+
+replace github.com/go-critic/go-critic => ./stub/go-critic
+
+replace github.com/go-toolsmith/astfmt => ./stub/astfmt

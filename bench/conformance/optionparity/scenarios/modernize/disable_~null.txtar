@@ -71,3 +71,13 @@ repo-any/any.go:6:8: any: interface{} can be replaced by any (modernize)
 	      ^
 2 issues:
 * modernize: 2
+-- @defaults --
+exit: 1
+repo-any/any.go:3:10: any: interface{} can be replaced by any (modernize)
+func _(x interface{}) {}  //@ diag(re"any: interface{} can be replaced by any")
+         ^
+repo-any/any.go:6:8: any: interface{} can be replaced by any (modernize)
+	var x interface{}  //@ diag(re"any: interface{} can be replaced by any")
+	      ^
+2 issues:
+* modernize: 2

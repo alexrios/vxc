@@ -1,0 +1,1 @@
+gochecksumtype not_default_exhaustive/main.go:17:2..0: "exhaustiveness check failed for sum type \"T\" (from not_default_exhaustive/main.go:6:6): missing cases for B" category="" url=""

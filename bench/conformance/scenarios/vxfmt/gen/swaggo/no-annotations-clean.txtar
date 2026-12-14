@@ -1,0 +1,13 @@
+tool: vxfmt
+peers: swaggo
+category: success
+tags: vxfmt swaggo
+summary: a clean file with no annotation is unchanged
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Get() {}

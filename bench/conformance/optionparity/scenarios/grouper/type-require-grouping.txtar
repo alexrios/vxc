@@ -40,3 +40,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-typegroup/a.go:3:1: should only use grouped global 'type' declarations (grouper)
+type a int
+^
+1 issues:
+* grouper: 1

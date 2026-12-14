@@ -26,7 +26,7 @@ func testifylintLinter(s typedapi.TestifylintSettings) (*analysis.Analyzer, erro
 		ResultOf: map[*analysis.Analyzer]any{inspect.Analyzer: inspector.New(nil)},
 		Report:   func(analysis.Diagnostic) {},
 	}); err != nil {
-		return nil, err
+		return nil, &typedapi.TestifylintError{Err: err}
 	}
 	return testifylintBuild(s)
 }

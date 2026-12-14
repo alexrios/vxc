@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-kebab/kebab.go:6:19: keys should be written in camelCase (sloglint)
+	slog.Info("msg", "user-id", 1)
+	                 ^
+1 issues:
+* sloglint: 1

@@ -2,21 +2,13 @@ package spancheck
 
 import (
 	"bytes"
+	"log"
 	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/tools/go/analysis/analysistest"
 )
-
-func captureWarnings(t *testing.T) *bytes.Buffer {
-	t.Helper()
-
-	buf := new(bytes.Buffer)
-	prev := warnings
-	warnings = buf
-	t.Cleanup(func() { warnings = prev })
-
-	return buf
-}
 
 func TestStartSpanSignatureWarnings(t *testing.T) {
 	cases := map[string]struct {
@@ -39,8 +31,8 @@ func TestStartSpanSignatureWarnings(t *testing.T) {
 
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			buf := captureWarnings(t)
-			cfg := &checkConfig{startSpanMatchersSlice: []string{tc.sig}}
+			var buf bytes.Buffer
+			cfg := &checkConfig{warnings: &buf, startSpanMatchersSlice: []string{tc.sig}}
 
 			cfg.parseStartSpanSignatures()
 
@@ -52,8 +44,8 @@ func TestStartSpanSignatureWarnings(t *testing.T) {
 }
 
 func TestStartSpanUnknownTypeWarning(t *testing.T) {
-	buf := captureWarnings(t)
-	cfg := &checkConfig{startSpanMatchersSlice: []string{"foo:nosuchtype"}}
+	var buf bytes.Buffer
+	cfg := &checkConfig{warnings: &buf, startSpanMatchersSlice: []string{"foo:nosuchtype"}}
 
 	cfg.parseStartSpanSignatures()
 
@@ -76,13 +68,33 @@ func TestStartSpanUnknownTypeWarning(t *testing.T) {
 }
 
 func TestIgnoreSignatureFlagRegexWarning(t *testing.T) {
-	buf := captureWarnings(t)
+	var buf bytes.Buffer
 
-	if got := createRegex([]string{"("}); got != nil {
+	cfg := &checkConfig{warnings: &buf}
+	if got := cfg.createRegex([]string{"("}); got != nil {
 		t.Fatalf("createRegex returned %v, want nil", got)
 	}
 
 	want := "spancheck: failed to compile regex from signature flag regex=(() err=error parsing regexp: missing closing ): `(()`\n"
+	if got := buf.String(); got != want {
+		t.Fatalf("warning = %q, want %q", got, want)
+	}
+}
+
+func TestGolangciLogWritesUpstreamWarnFormat(t *testing.T) {
+	var buf bytes.Buffer
+	flags, out := log.Flags(), log.Writer()
+	log.SetFlags(0)
+	log.SetOutput(&buf)
+	t.Cleanup(func() { log.SetFlags(flags); log.SetOutput(out) })
+
+	a, err := ConfigureGolangci(map[string]any{"extra-start-span-signatures": []any{""}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	analysistest.Run(t, analysistest.TestData(), a, "base")
+
+	const want = "[WARN] invalid start span signature \"\". expected regex:telemetry-type\n"
 	if got := buf.String(); got != want {
 		t.Fatalf("warning = %q, want %q", got, want)
 	}

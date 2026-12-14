@@ -6,9 +6,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/migrate"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 const severityFromLinter = "@linter"
@@ -122,8 +124,29 @@ func (d *delegation) severities(base string) func(port.Finding) string {
 			}
 			return string(bytes.Trim(lines[n-1], "\r")), true
 		}
-		s := golangciSeverity(rules, o.SeverityDefault, d.linterSeverity[k], linterOf(o, f), rel, f.Message, line)
+		own := d.linterSeverity[k]
+		if own == "" && f.Rule == "revive" && d.reviveSeverity != nil {
+			own = d.reviveSeverity(f.Message)
+		}
+		s := golangciSeverity(rules, o.SeverityDefault, own, linterOf(o, f), rel, f.Message, line)
 		memo[k] = s
 		return s
+	}
+}
+
+func reviveSeverity(s typedapi.ReviveSettings) func(string) string {
+	levels := make(map[string]string, len(s.Rules)+len(s.Directives))
+	for _, r := range s.Rules {
+		levels[r.Name] = r.Severity
+	}
+	for _, d := range s.Directives {
+		levels[d.Name] = d.Severity
+	}
+	return func(message string) string {
+		name, _, _ := strings.Cut(message, ": ")
+		if stdcmp.Or(levels[name], s.Severity) == "error" {
+			return "error"
+		}
+		return "warning"
 	}
 }

@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: annotations inside a function body are aligned too
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+func Get() {
+	// @Summary   Get
+	// @Param   id   path  int  true  "x"
+	_ = 1
+}

@@ -115,3 +115,6 @@ repo-newexpr/newexpr.go:34:6: newexpr: call of alreadyAnnotated(x) can be simpli
 	    ^
 14 issues:
 * modernize: 14
+-- @defaults --
+exit: 0
+0 issues.

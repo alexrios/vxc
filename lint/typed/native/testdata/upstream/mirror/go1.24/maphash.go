@@ -1,0 +1,130 @@
+package main
+
+import (
+	"hash/maphash"
+	. "hash/maphash"
+	pkg "hash/maphash"
+)
+
+func main_maphash() {
+	{
+
+		_ = maphash.Bytes(maphash.MakeSeed(), []byte("foobar")) //@ diag(re`avoid allocations with maphash\.String`)
+	}
+
+	{
+
+		_ = maphash.Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+
+		_ = Bytes(maphash.MakeSeed(), []byte("foobar")) //@ diag(re`avoid allocations with maphash\.String`)
+	}
+
+	{
+
+		_ = Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+
+		_ = pkg.Bytes(maphash.MakeSeed(), []byte("foobar")) //@ diag(re`avoid allocations with maphash\.String`)
+	}
+
+	{
+
+		_ = pkg.Bytes(maphash.MakeSeed(), []byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+
+		_ = maphash.String(maphash.MakeSeed(), string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with maphash\.Bytes`)
+	}
+
+	{
+
+		_ = maphash.String(maphash.MakeSeed(), "foobar")
+	}
+
+	{
+
+		_ = String(maphash.MakeSeed(), string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with maphash\.Bytes`)
+	}
+
+	{
+
+		_ = String(maphash.MakeSeed(), "foobar")
+	}
+
+	{
+
+		_ = pkg.String(maphash.MakeSeed(), string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with maphash\.Bytes`)
+	}
+
+	{
+
+		_ = pkg.String(maphash.MakeSeed(), "foobar")
+	}
+
+	{
+		h := maphash.Hash{}
+		_, _ = h.Write([]byte("foobar")) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.WriteString`)
+	}
+
+	{
+		h := maphash.Hash{}
+		_, _ = h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+		h := Hash{}
+		_, _ = h.Write([]byte("foobar")) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.WriteString`)
+	}
+
+	{
+		h := Hash{}
+		_, _ = h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+		h := pkg.Hash{}
+		_, _ = h.Write([]byte("foobar")) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.WriteString`)
+	}
+
+	{
+		h := pkg.Hash{}
+		_, _ = h.Write([]byte{'f', 'o', 'o', 'b', 'a', 'r'})
+	}
+
+	{
+		h := maphash.Hash{}
+		_, _ = h.WriteString(string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.Write`)
+	}
+
+	{
+		h := maphash.Hash{}
+		_, _ = h.WriteString("foobar")
+	}
+
+	{
+		h := Hash{}
+		_, _ = h.WriteString(string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.Write`)
+	}
+
+	{
+		h := Hash{}
+		_, _ = h.WriteString("foobar")
+	}
+
+	{
+		h := pkg.Hash{}
+		_, _ = h.WriteString(string([]byte{'f', 'o', 'o', 'b', 'a', 'r'})) //@ diag(re`avoid allocations with \(\*maphash\.Hash\)\.Write`)
+	}
+
+	{
+		h := pkg.Hash{}
+		_, _ = h.WriteString("foobar")
+	}
+
+}

@@ -55,3 +55,16 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-sorted/sorted.go:3:1: File is not properly formatted (gci)
+import (
+^
+1 issues:
+* gci: 1
+-- @defaults/fmt/x-sorted/sorted.go --
+package sorted
+
+import ()
+
+var _ = fmt.Sprint(os.Args, y.A)

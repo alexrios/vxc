@@ -63,10 +63,8 @@ func FuzzFuncConsecutiveArgNotAllowed(f *testing.F) {
 }
 
 func FuzzFuncUnnamedArgNotAllowed(f *testing.F) {
-	// The diagnostic is reported at the type of the
-	// offending unnamed parameter, not at the FuncLit.
-	f.Fuzz(func(*testing.T,
-		complex64) { //@ diag(re"fuzzing arguments can only have the following types: string, bool, float32, float64, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, \\[\\]byte")
+	f.Fuzz(func(*testing.T, //@ diag(re"fuzzing arguments can only have the following types: string, bool, float32, float64, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, \\[\\]byte")
+		complex64) {
 	})
 }
 

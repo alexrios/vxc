@@ -274,8 +274,9 @@ func (s *Sources) hashGoMod(h io.Writer, dir string) error {
 		b = raw
 		s.mods.Store(dir, raw)
 	}
-	fmt.Fprintf(h, "go.mod %d\n", len(b))
-	_, err := h.Write(b)
+	c := canonicalMod(b)
+	fmt.Fprintf(h, "go.mod %d\n", len(c))
+	_, err := io.WriteString(h, c)
 	return err
 }
 

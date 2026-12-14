@@ -50,3 +50,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-result/result.go:5:11: return value name 'n' is too short for the scope of its usage (varnamelen)
+func F() (n int) {
+          ^
+1 issues:
+* varnamelen: 1

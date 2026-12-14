@@ -87,3 +87,10 @@ x-anygen/a.go:8:9: avoid direct access to proto field m.S, use m.GetS() instead 
 	       ^
 1 issues:
 * protogetter: 1
+-- @defaults --
+exit: 1
+x-anygen/a.go:8:9: avoid direct access to proto field m.S, use m.GetS() instead (protogetter)
+	return m.S
+	       ^
+1 issues:
+* protogetter: 1

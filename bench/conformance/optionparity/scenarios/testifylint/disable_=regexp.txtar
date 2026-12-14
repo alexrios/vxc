@@ -539,3 +539,6 @@ x-regexpcheck/a.go:12:2: regexp: remove unnecessary regexp.MustCompile (testifyl
 	^
 1 issues:
 * testifylint: 1
+-- @defaults --
+exit: 0
+0 issues.

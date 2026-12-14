@@ -54,3 +54,6 @@ x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above
 	^
 1 issues:
 * wsl_v5: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -551,3 +551,10 @@ x-requireerr/a.go:14:2: require-error: for error assertions use require (testify
 	^
 3 issues:
 * testifylint: 3
+-- @defaults --
+exit: 1
+x-requireerr/a.go:12:2: require-error: for error assertions use require (testifylint)
+	assert.NoError(t, err)
+	^
+1 issues:
+* testifylint: 1

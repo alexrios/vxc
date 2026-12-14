@@ -6,7 +6,7 @@ Migrated (0)
 Partial (0)
 
 Unsupported: keep running the original linter for these (1)
-  swaggo: formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it
+  swaggo: formatter: vxlint checks it through vxfmt when reading the original config. Use the fmt section of vxc.yml after migration
 
 Totals: migrated=0 partial=0 unsupported=1
 //nolint directives keep working: vxlint reads them with the golangci-lint semantics.

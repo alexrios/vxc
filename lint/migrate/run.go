@@ -8,8 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 func (p *plan) run(d *doc, m map[string]any, source string) int {
@@ -31,8 +29,8 @@ func (p *plan) run(d *doc, m map[string]any, source string) int {
 	if code != 1 && !p.delegateGaps {
 		p.add(source, "run.issues-exit-code", "", Unsupported, "vxc.yml has no exit status setting: vxlint exits 1 on findings")
 	}
-	if goVersion := d.str(run, "go"); goVersion != "" && checkGoVersion(d, goVersion) && goAtLeast(goVersion, "1.22") {
-		p.dropLoopclosure()
+	if goVersion := d.str(run, "go"); goVersion != "" {
+		checkGoVersion(d, goVersion)
 	}
 	return code
 }
@@ -378,17 +376,4 @@ func goAtLeast(raw, floor string) bool {
 		return false
 	}
 	return compareSemVer(target, minVer) >= 0
-}
-
-func (p *plan) dropLoopclosure() {
-	if i := slices.Index(p.typed, "govet"); i >= 0 {
-		p.typed = slices.Delete(p.typed, i, i+1)
-		for _, n := range typedapi.Groups()["govet"] {
-			if !slices.Contains(p.typed, n) {
-				p.typed = append(p.typed, n)
-			}
-		}
-		slices.Sort(p.typed)
-	}
-	p.typed = slices.DeleteFunc(p.typed, func(n string) bool { return n == "loopclosure" })
 }

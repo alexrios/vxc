@@ -1,0 +1,85 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity usestdlibvars
+summary: usestdlibvars time-date-month is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usestdlibvars]
+  settings:
+    usestdlibvars:
+      time-date-month: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- repo-go1.26-a/defaults.go --
+package a
+
+import (
+	"net/http"
+	"time"
+)
+
+func defaultsOn(w http.ResponseWriter) {
+	_, _ = http.NewRequest("GET", "/", nil)
+	http.Error(w, "gone", 404)
+	switch 200 {
+	case http.StatusOK:
+	}
+}
+
+func defaultsOff(h http.Handler) string {
+	http.Handle("/_goRPC_", h)
+	_ = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	return time.Now().Format("2006-01-02")
+}
+-- @recorded --
+exit: 1
+repo-go1.26-a/defaults.go:9:25: "GET" can be replaced by http.MethodGet (usestdlibvars)
+	_, _ = http.NewRequest("GET", "/", nil)
+	                       ^
+repo-go1.26-a/defaults.go:10:24: "404" can be replaced by http.StatusNotFound (usestdlibvars)
+	http.Error(w, "gone", 404)
+	                      ^
+repo-go1.26-a/defaults.go:18:22: "1" can be replaced by time.January (usestdlibvars)
+	_ = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	                    ^
+3 issues:
+* usestdlibvars: 3
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [usestdlibvars]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+repo-go1.26-a/defaults.go:9:25: "GET" can be replaced by http.MethodGet (usestdlibvars)
+	_, _ = http.NewRequest("GET", "/", nil)
+	                       ^
+repo-go1.26-a/defaults.go:10:24: "404" can be replaced by http.StatusNotFound (usestdlibvars)
+	http.Error(w, "gone", 404)
+	                      ^
+2 issues:
+* usestdlibvars: 2
+-- @defaults --
+exit: 1
+repo-go1.26-a/defaults.go:9:25: "GET" can be replaced by http.MethodGet (usestdlibvars)
+	_, _ = http.NewRequest("GET", "/", nil)
+	                       ^
+repo-go1.26-a/defaults.go:10:24: "404" can be replaced by http.StatusNotFound (usestdlibvars)
+	http.Error(w, "gone", 404)
+	                      ^
+repo-go1.26-a/defaults.go:18:22: "1" can be replaced by time.January (usestdlibvars)
+	_ = time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	                    ^
+3 issues:
+* usestdlibvars: 3

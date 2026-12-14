@@ -1,0 +1,3 @@
+nilnil pointers-only/positive.go:12:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""
+nilnil pointers-only/positive.go:20:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""
+nilnil pointers-only/positive.go:8:2..0: "return both a `nil` error and an invalid value: use a sentinel error instead" category="" url=""

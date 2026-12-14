@@ -185,3 +185,8 @@ SUB: // want `missing whitespace above this line \(never cuddle label\)`
 ^
 9 issues:
 * wsl_v5: 9
+-- @defaults --
+exit: 1
+outcome: default issue limits from @recorded
+6 issues:
+* wsl_v5: 6

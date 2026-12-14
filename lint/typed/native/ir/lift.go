@@ -750,6 +750,14 @@ func liftAlloc(df domFrontier, alloc *Alloc, newPhis BlockMap[[]newPhi]) {
 	}
 }
 
+func resolveLiftedLoad(v Value) Value {
+	if load, ok := v.(*Load); ok && load.block == nil {
+		load.X = resolveLiftedLoad(load.X)
+		return load.X
+	}
+	return v
+}
+
 func replaceAll(x, y Value) {
 	var rands []*Value
 	pxrefs := x.Referrers()
@@ -757,6 +765,11 @@ func replaceAll(x, y Value) {
 	for _, instr := range *pxrefs {
 		switch instr := instr.(type) {
 		case *CompositeValue:
+			if load, ok := x.(*Load); ok {
+				load.block = nil
+				load.X = y
+				break
+			}
 			for i, rand := range instr.Values {
 				if rand == x {
 					instr.Values[i] = y
@@ -867,6 +880,11 @@ func rename(ub *BasicBlock, incoming []Value, newPhis BlockMap[[]newPhi]) {
 					replaceAll(instr, newval)
 					u.Instrs[i] = nil
 					u.gaps++
+				}
+
+			case *CompositeValue:
+				for i, v := range instr.Values {
+					instr.Values[i] = resolveLiftedLoad(v)
 				}
 
 			case *debugRef:

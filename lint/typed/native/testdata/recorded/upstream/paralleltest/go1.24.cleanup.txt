@@ -1,0 +1,7 @@
+paralleltest cleanup_test.go:15:2..0: "Function TestWithParallelAndDefer uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""
+paralleltest cleanup_test.go:16:2..0: "Function TestWithParallelAndDefer uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""
+paralleltest cleanup_test.go:42:1..0: "Function TestWithoutParallelButWithDefer missing the call to method parallel" category="" url=""
+paralleltest cleanup_test.go:70:2..0: "Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""
+paralleltest cleanup_test.go:71:2..0: "Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""
+paralleltest cleanup_test.go:72:2..0: "Function TestWithMultipleDefersAndParallel uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""
+paralleltest cleanup_test.go:82:2..0: "Function TestDemonstratingProblem uses defer with t.Parallel, use t.Cleanup instead to ensure cleanup runs after parallel subtests complete" category="" url=""

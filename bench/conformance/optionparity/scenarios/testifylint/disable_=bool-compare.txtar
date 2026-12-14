@@ -551,3 +551,13 @@ x-boolcmp/a.go:14:2: bool-compare: use assert.False (testifylint)
 	^
 2 issues:
 * testifylint: 2
+-- @defaults --
+exit: 1
+x-boolcmp/a.go:13:2: expected-actual: need to reverse actual and expected values (testifylint)
+	assert.Equal(t, b, true)
+	^
+x-boolcmp/a.go:14:2: expected-actual: need to reverse actual and expected values (testifylint)
+	assert.Equal(t, Bool(b), false)
+	^
+2 issues:
+* testifylint: 2

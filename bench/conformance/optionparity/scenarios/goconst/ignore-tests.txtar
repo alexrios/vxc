@@ -51,3 +51,6 @@ x-tests/a_test.go:6:7: string `testedvalue` has 3 occurrences, make it a constan
 	     ^
 1 issues:
 * goconst: 1
+-- @defaults --
+exit: 0
+0 issues.

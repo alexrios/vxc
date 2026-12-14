@@ -56,3 +56,6 @@ x-fieldnames/fieldnames.go:5:20: yaml(camel): got 'Some_Field' want 'someField' 
 	                  ^
 2 issues:
 * tagliatelle: 2
+-- @defaults --
+exit: 0
+0 issues.

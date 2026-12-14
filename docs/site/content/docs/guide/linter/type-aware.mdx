@@ -14,7 +14,7 @@ vxlint -rules none -typed all ./...
 
 `-typed` takes a linter or a group: `govet` (the passes golangci-lint's `govet` runs by default), `staticcheck` (its default SA, S, ST and QF checks) or `versatile` (`errstring`, `noskipenv`). Any other linter runs under its golangci-lint name. `//nolint:govet` and `//nolint:staticcheck` silence their groups.
 
-The [linter coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md) table gives each linter a status: native (reimplemented, same findings), hosted (upstream code, unmodified), partial or missing (handed to golangci-lint when installed). Parity tests compare every finding with the original on cobra, etcd and prometheus. `-typed-off native` runs ports on their hosted analyzers: [CLI](/docs/guide/linter/cli).
+The commands use the native analyzers in the [linter coverage table](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md). Parity tests compare their findings with the upstream analyzers. The [CLI reference](/docs/guide/linter/cli) lists the optimisations you can disable with `-typed-off` for measurement.
 
 ## Why it stays fast
 

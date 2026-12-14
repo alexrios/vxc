@@ -1,8 +1,6 @@
 package host
 
 import (
-	"go/ast"
-
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/appends"
 	"golang.org/x/tools/go/analysis/passes/asmdecl"
@@ -52,25 +50,6 @@ import (
 	"golang.org/x/tools/go/analysis/passes/waitgroup"
 )
 
-var inlineOutsideGenerated = withoutGeneratedDiagnostics(inline.Analyzer)
-
-func withoutGeneratedDiagnostics(a *analysis.Analyzer) *analysis.Analyzer {
-	b := *a
-	b.Run = func(pass *analysis.Pass) (any, error) {
-		inner := *pass
-		inner.Report = func(d analysis.Diagnostic) {
-			for _, f := range pass.Files {
-				if f.FileStart <= d.Pos && d.Pos <= f.FileEnd && ast.IsGenerated(f) {
-					return
-				}
-			}
-			pass.Report(d)
-		}
-		return a.Run(&inner)
-	}
-	return &b
-}
-
 // GovetPasses are the go vet passes golangci-lint 2.15.0's govet can enable, in its order.
 var GovetPasses = []*analysis.Analyzer{
 	appends.Analyzer,
@@ -94,7 +73,7 @@ var GovetPasses = []*analysis.Analyzer{
 	httpmux.Analyzer,
 	httpresponse.Analyzer,
 	ifaceassert.Analyzer,
-	inlineOutsideGenerated,
+	inline.Analyzer,
 	loopclosure.Analyzer,
 	lostcancel.Analyzer,
 	nilfunc.Analyzer,

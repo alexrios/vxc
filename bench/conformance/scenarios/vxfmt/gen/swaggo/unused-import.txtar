@@ -1,0 +1,17 @@
+tool: vxfmt
+peers: swaggo
+category: finding
+tags: vxfmt swaggo
+summary: the imports pass removes an unused import after the alignment
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+import "strings"
+
+// Get godoc
+// @Summary   Get
+func Get() {}

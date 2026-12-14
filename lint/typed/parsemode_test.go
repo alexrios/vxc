@@ -12,11 +12,14 @@ import (
 	"testing"
 
 	"golang.org/x/tools/go/analysis"
+
+	"github.com/versatile-sh/vxc/lint/host"
 )
 
 var objectRead = regexp.MustCompile(`\.Obj\b([^(]|$)|\.Unresolved\b|\bast\.Scope\b|astutil\.(UsesImport|DeleteImport|DeleteNamedImport)\b`)
 
 var objectReadAllowed = map[string]string{
+	"github.com/versatile-sh/vxc/lint/typed/native/sa1019/stdlib.go":                                    "API names in a table",
 	"golang.org/x/tools/go/ast/astutil/imports.go":                                                      "UsesImport and DeleteNamedImport, flagged at their callers",
 	"golang.org/x/tools/internal/stdlib/manifest.go":                                                    "API names in a table",
 	"golang.org/x/tools/internal/astutil/clone.go":                                                      "skips the object fields",
@@ -31,6 +34,7 @@ var objectReadAllowed = map[string]string{
 }
 
 var wrappedRunOwner = map[string]string{
+	"inline":   "golang.org/x/tools/go/analysis/passes/inline",
 	"nlreturn": "github.com/ssgreg/nlreturn/v2/pkg/nlreturn",
 }
 
@@ -39,7 +43,10 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 	for _, n := range Names() {
 		all = append(all, Registry[n].Analyzer)
 	}
-	run := closure(all)
+	for _, l := range host.Linters {
+		all = append(all, l.Analyzer)
+	}
+	run := closure(append(all, host.GovetPasses...))
 	pkgOf := map[*analysis.Analyzer]string{}
 	args := []string{"list", "-deps", "-f", "{{if not .Standard}}{{.ImportPath}}|{{.Dir}}|{{join .GoFiles \",\"}}|{{join .Imports \",\"}}{{end}}"}
 	for _, a := range run {
@@ -48,6 +55,8 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 		pkgOf[a] = name[:slash+strings.Index(name[slash:], ".")]
 		if owner, ok := wrappedRunOwner[a.Name]; ok && strings.HasSuffix(pkgOf[a], "/lint/host") {
 			pkgOf[a] = owner
+		} else if a == Registry["inline"].Analyzer && strings.HasSuffix(pkgOf[a], "/lint/typed/native") {
+			pkgOf[a] += "/inline"
 		}
 		args = append(args, pkgOf[a])
 	}
@@ -63,6 +72,7 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 		}
 		f := strings.Split(line, "|")
 		imports[f[0]] = strings.Split(f[3], ",")
+		path := strings.Replace(f[0], "github.com/versatile-sh/vxc/lint/typed/native/internal/xtools/", "golang.org/x/tools/internal/", 1)
 		for _, name := range strings.Split(f[2], ",") {
 			if name == "" {
 				continue
@@ -71,7 +81,7 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if objectRead.Match(b) && objectReadAllowed[f[0]+"/"+name] == "" {
+			if objectRead.Match(b) && objectReadAllowed[path+"/"+name] == "" {
 				reads[f[0]] = true
 			}
 		}
@@ -96,11 +106,17 @@ func TestObjectReadersMatchTheAnalyzerSources(t *testing.T) {
 		}
 		return false
 	}
+	byName := map[string]bool{}
 	for _, a := range run {
 		if _, ok := imports[pkgOf[a]]; !ok {
 			t.Fatalf("%s: go list did not list %s", a.Name, pkgOf[a])
 		}
-		if r := deep(pkgOf[a], map[string]bool{}); r != readsObjects(a) {
+		if deep(pkgOf[a], map[string]bool{}) {
+			byName[a.Name] = true
+		}
+	}
+	for _, a := range run {
+		if r := byName[a.Name]; r != readsObjects(a) {
 			t.Errorf("%s (%s): reads go/ast objects = %v, objectReaders says %v", a.Name, pkgOf[a], r, readsObjects(a))
 		}
 	}
@@ -116,6 +132,7 @@ func TestParseModeResolvesObjectsOnlyForTheirReaders(t *testing.T) {
 	}{
 		{modeSig, reader, parser.SkipObjectResolution},
 		{modeFacts, plain, parser.AllErrors | parser.ParseComments | parser.SkipObjectResolution},
+		{modeFacts, factRun(t).run, parser.AllErrors | parser.ParseComments | parser.SkipObjectResolution},
 		{modeFull, plain, parser.AllErrors | parser.ParseComments | parser.SkipObjectResolution},
 		{modeFull, reader, parser.AllErrors | parser.ParseComments},
 	}

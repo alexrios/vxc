@@ -538,3 +538,6 @@ x-equalvalues/a.go:11:2: equal-values: use assert.Equal (testifylint)
 	^
 1 issues:
 * testifylint: 1
+-- @defaults --
+exit: 0
+0 issues.

@@ -1,0 +1,88 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity mnd
+summary: mnd checks[]=condition is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [mnd]
+  settings:
+    mnd:
+      checks:
+          - condition
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-mnd_custom/mnd_custom.go --
+//golangcitest:args -Emnd
+//golangcitest:config_path testdata/mnd_custom.yml
+package testdata
+
+import (
+	"log"
+	"net/http"
+	"os"
+	"time"
+)
+
+func Mnd() {
+	c := &http.Client{
+		Timeout: 5 * time.Second,
+	}
+
+	res, err := c.Get("https://www.google.com")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode != 200 { // want "Magic number: 200, in <condition> detected"
+		log.Println("Something went wrong")
+	}
+
+	_ = os.Mkdir("my/dir", 0777)
+	_ = os.Mkdir("my/dir", 0775) // want "Magic number: 0775, in <argument> detected"
+}
+-- @recorded --
+exit: 1
+up-mnd_custom/mnd_custom.go:22:23: Magic number: 200, in <condition> detected (mnd)
+	if res.StatusCode != 200 { // want "Magic number: 200, in <condition> detected"
+	                     ^
+1 issues:
+* mnd: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [mnd]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-mnd_custom/mnd_custom.go:14:12: Magic number: 5, in <assign> detected (mnd)
+		Timeout: 5 * time.Second,
+		         ^
+up-mnd_custom/mnd_custom.go:22:23: Magic number: 200, in <condition> detected (mnd)
+	if res.StatusCode != 200 { // want "Magic number: 200, in <condition> detected"
+	                     ^
+up-mnd_custom/mnd_custom.go:26:25: Magic number: 0777, in <argument> detected (mnd)
+	_ = os.Mkdir("my/dir", 0777)
+	                       ^
+up-mnd_custom/mnd_custom.go:27:25: Magic number: 0775, in <argument> detected (mnd)
+	_ = os.Mkdir("my/dir", 0775) // want "Magic number: 0775, in <argument> detected"
+	                       ^
+4 issues:
+* mnd: 4
+-- @defaults --
+exit: 1
+up-mnd_custom/mnd_custom.go:22:23: Magic number: 200, in <condition> detected (mnd)
+	if res.StatusCode != 200 { // want "Magic number: 200, in <condition> detected"
+	                     ^
+1 issues:
+* mnd: 1

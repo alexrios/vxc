@@ -8,6 +8,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"strconv"
 	"strings"
 
 	"github.com/versatile-sh/vxc/fmt/internal/goprinter"
@@ -23,7 +24,41 @@ var Config = goprinter.Config{Mode: goprinter.UseSpaces | goprinter.TabIndent | 
 // Rule is a parsed rewrite rule of the form "pattern -> replacement", as given to gofmt -r.
 type Rule struct {
 	pattern, replace ast.Expr
+	err              error
 }
+
+// RewriteRule is a rewrite rule of golangci-lint's gofmt settings: a pattern or replacement that does not parse makes
+// Source fail on every file with golangci-lint's error, as golangci-lint's gofmt does.
+func RewriteRule(pattern, replacement string) Rule {
+	var r Rule
+	if r.pattern, r.err = parseExpression(pattern, "pattern"); r.err != nil {
+		return r
+	}
+	r.replace, r.err = parseExpression(replacement, "replacement")
+	return r
+}
+
+// Err is the error a RewriteRule fails every file with, or nil.
+func (r Rule) Err() error { return r.err }
+
+func parseExpression(s, what string) (ast.Expr, error) {
+	x, err := parser.ParseExpr(s)
+	if err != nil {
+		return nil, &expressionError{what: what, src: s, err: err}
+	}
+	return x, nil
+}
+
+type expressionError struct {
+	what, src string
+	err       error
+}
+
+func (e *expressionError) Error() string {
+	return "parsing " + e.what + " " + strconv.Quote(e.src) + " at " + e.err.Error() + "\n"
+}
+
+func (e *expressionError) Unwrap() error { return e.err }
 
 // ParseRule parses a rewrite rule of the form "pattern -> replacement".
 func ParseRule(s string) (Rule, error) {
@@ -39,7 +74,7 @@ func ParseRule(s string) (Rule, error) {
 	if err != nil {
 		return Rule{}, fmt.Errorf("parsing replacement %s at %w", f[1], err)
 	}
-	return Rule{pattern, replace}, nil
+	return Rule{pattern: pattern, replace: replace}, nil
 }
 
 // Options selects the -s pass and the -r rules, applied in order.
@@ -57,6 +92,9 @@ func Source(filename string, src []byte, o Options, fragment bool) ([]byte, erro
 	}
 	if sourceAdj == nil {
 		for _, r := range o.Rules {
+			if r.err != nil {
+				return nil, r.err
+			}
 			file = rewriteFile(fset, r.pattern, r.replace, file)
 		}
 	}

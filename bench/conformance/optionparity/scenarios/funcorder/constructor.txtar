@@ -1,0 +1,94 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity funcorder
+summary: funcorder constructor is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funcorder]
+  settings:
+    funcorder:
+      constructor: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- up-funcorder_struct_method/funcorder_struct_method.go --
+//golangcitest:args -Efuncorder
+//golangcitest:config_path testdata/funcorder_struct_method.yml
+package testdata
+
+import "time"
+
+type MyStruct struct {
+	Name string
+}
+
+func (m MyStruct) lenName() int {
+	return len(m.Name)
+}
+
+func (m MyStruct) GetName() string {
+	return m.Name
+}
+
+func (m *MyStruct) SetName(name string) {
+	m.Name = name
+}
+
+type MyStruct2 struct {
+	Name string
+}
+
+func (m MyStruct2) GetName() string {
+	return m.Name
+}
+
+func (m *MyStruct2) SetName(name string) {
+	m.Name = name
+}
+
+func NewMyStruct2() *MyStruct2 { // want `constructor "NewMyStruct2" for struct "MyStruct2" should be placed before struct method "GetName"`
+	return &MyStruct2{Name: "John"}
+}
+
+func NewTime() time.Time {
+	return time.Now()
+}
+-- @recorded --
+exit: 1
+up-funcorder_struct_method/funcorder_struct_method.go:11:1: unexported method "lenName" for struct "MyStruct" should be placed after the exported method "SetName" (funcorder)
+func (m MyStruct) lenName() int {
+^
+1 issues:
+* funcorder: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [funcorder]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+up-funcorder_struct_method/funcorder_struct_method.go:11:1: unexported method "lenName" for struct "MyStruct" should be placed after the exported method "SetName" (funcorder)
+func (m MyStruct) lenName() int {
+^
+up-funcorder_struct_method/funcorder_struct_method.go:35:1: constructor "NewMyStruct2" for struct "MyStruct2" should be placed before struct method "GetName" (funcorder)
+func NewMyStruct2() *MyStruct2 { // want `constructor "NewMyStruct2" for struct "MyStruct2" should be placed before struct method "GetName"`
+^
+2 issues:
+* funcorder: 2
+-- @defaults --
+exit: 1
+up-funcorder_struct_method/funcorder_struct_method.go:11:1: unexported method "lenName" for struct "MyStruct" should be placed after the exported method "SetName" (funcorder)
+func (m MyStruct) lenName() int {
+^
+1 issues:
+* funcorder: 1

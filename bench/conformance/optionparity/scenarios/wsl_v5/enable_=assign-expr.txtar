@@ -56,3 +56,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-assignexpr/a.go:11:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	x := t1.Fn2()
+	^
+1 issues:
+* wsl_v5: 1

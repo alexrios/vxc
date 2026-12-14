@@ -52,3 +52,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-nested/nested.go:3:1: cognitive complexity 10 of func `F` is high (> 1) (gocognit)
+func F(a, b []int) int {
+^
+1 issues:
+* gocognit: 1

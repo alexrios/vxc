@@ -49,3 +49,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-appends/a.go:5:2: missing whitespace above this line (no shared variables above append) (wsl_v5)
+	s = append(s, 2)
+	^
+1 issues:
+* wsl_v5: 1

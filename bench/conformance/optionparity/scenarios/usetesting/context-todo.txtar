@@ -45,3 +45,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-todo/todo_test.go:8:32: context.TODO() could be replaced by t.Context() in TestA (usetesting)
+func TestA(t *testing.T) { _ = context.TODO() }
+                               ^
+1 issues:
+* usetesting: 1

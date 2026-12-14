@@ -1,0 +1,3 @@
+printf nonconst/nonconst.go:10:13..82: "non-constant format string in call to fmt.Printf" category="" url="" fix "Insert \"%s\" format string" [nonconst/nonconst.go:10:13..81 -> "\"%s\", "]
+printf nonconst/nonconst.go:12:25..194: "non-constant format string in call to fmt.Fprintf" category="" url="" fix "Insert \"%s\" format string" [nonconst/nonconst.go:12:25..193 -> "\"%s\", "]
+printf nonconst/nonconst.go:13:13..273: "non-constant format string in call to log.Printf" category="" url="" fix "Insert \"%s\" format string" [nonconst/nonconst.go:13:13..272 -> "\"%s\", "]

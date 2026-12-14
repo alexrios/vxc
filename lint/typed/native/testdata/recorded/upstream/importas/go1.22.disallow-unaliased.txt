@@ -1,0 +1,3 @@
+importas e/e.go:4:2..38: "import \"fmt\" imported as \"wrong_alias\" but must be \"fff\" according to config" category="" url="" fix "Use correct alias" [e/e.go:4:2..38 -> "fff \"fmt\""] [e/e.go:10:2..410 -> "fff"]
+importas e/e.go:5:2..136: "import \"io\" imported without alias but must be with alias \"iio\" according to config" category="" url="" fix "Use correct alias" [e/e.go:5:2..136 -> "iio \"io\""] [e/e.go:12:2..474 -> "iio"]
+importas e/e.go:6:2..272: "import \"os\" imported as \"wrong_alias_again\" but must be \"stdos\" according to config" category="" url="" fix "Use correct alias" [e/e.go:6:2..272 -> "stdos \"os\""] [e/e.go:11:2..444 -> "stdos"]

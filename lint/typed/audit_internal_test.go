@@ -14,6 +14,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
 type auditFact struct{ Name string }
@@ -226,6 +227,10 @@ func TestOneFailingAnalyzerKeepsTheFindingsAndFactsOfTheOthers(t *testing.T) {
 				ae, ok := errors.AsType[*AnalyzerError](e)
 				if !ok || ae.Analyzer != "auditboom" {
 					t.Fatalf("error %v is not the failure of auditboom", e)
+				}
+				p, ok := errors.AsType[*typedapi.AnalyzerPanicError](e)
+				if !ok || p.Analyzer != ae.Analyzer || p.Package != filepath.Base(ae.Package) || !p.Initial || p.Message != "boom" || p.Stack == "" {
+					t.Errorf("wrong panic detail: %+v", p)
 				}
 				if !strings.Contains(e.Error(), "panic: boom") || !strings.Contains(e.Error(), "goroutine") {
 					t.Errorf("the failure lost its message or its stack: %v", e)

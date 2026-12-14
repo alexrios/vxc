@@ -5,8 +5,10 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -113,8 +115,8 @@ func TestPlaceholdersFollowTheMode(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := os.Mkdir(filepath.Join(root, ".git"), 0o755); err != nil {
-		t.Fatal(err)
+	if out, err := exec.Command("git", "-C", root, "init", "-q").CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v: %s", err, out)
 	}
 	t.Chdir(mod)
 	file := filepath.ToSlash(filepath.Join(mod, "sub", "s.go"))
@@ -143,6 +145,41 @@ func TestPlaceholdersFollowTheMode(t *testing.T) {
 		if got := selected(c.mode, c.pattern); got != c.want {
 			t.Errorf("mode %q pattern %q: selected %v, want %v", c.mode, c.pattern, got, c.want)
 		}
+	}
+}
+
+func TestGitRootKeepsTheWorkingDirectoryOutOfArguments(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script as git")
+	}
+	bin := t.TempDir()
+	script := `#!/bin/sh
+[ "$#" = 2 ] && [ "$1" = rev-parse ] && [ "$2" = --show-toplevel ] || exit 1
+pwd
+`
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	t.Chdir(t.TempDir())
+	configure(t, importpolicy.Options{
+		Policies:         map[string]importpolicy.Policy{"p": {Deny: []importpolicy.Denied{{Pkg: "x"}}}},
+		RelativePathMode: "gitroot",
+	})
+}
+
+func TestGitRootRejectsAnEmptyGitDirectory(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	_, err := (importpolicy.Rule{}).Configure(importpolicy.Options{
+		Policies:         map[string]importpolicy.Policy{"p": {Deny: []importpolicy.Denied{{Pkg: "x"}}}},
+		RelativePathMode: "gitroot",
+	})
+	if err == nil || !strings.Contains(err.Error(), "not inside a git repository") {
+		t.Fatalf("expected a missing repository error, got %v", err)
 	}
 }
 

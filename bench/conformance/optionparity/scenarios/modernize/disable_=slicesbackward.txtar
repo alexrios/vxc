@@ -47,3 +47,6 @@ x-slicesbackward/slicesbackward.go:6:6: slicesbackward: backward loop over slice
 	    ^
 1 issues:
 * modernize: 1
+-- @defaults --
+exit: 0
+0 issues.

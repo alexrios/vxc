@@ -1,0 +1,78 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity govet
+summary: govet enable[]=printf is live
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - printf
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-stdlib/stdlib.go --
+package stdlib
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/signal"
+	"sort"
+	"time"
+)
+
+func check(ctx context.Context, n int) {
+	fmt.Printf("%s", n)
+	fmt.Sprintf("%d", n)
+	slog.Info("value", "key")
+	ch := make(chan os.Signal)
+	signal.Notify(ch, os.Interrupt)
+	json.Unmarshal(nil, n)
+	time.Now().Format("2006-02-01")
+	sort.Slice(n, nil)
+	_, _ = context.WithCancel(ctx)
+	_ = os.PathError{"open", "file", os.ErrNotExist}
+	_ = os.Root{}
+	defer fmt.Println(time.Since(time.Now()))
+}
+-- @recorded --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+1 issues:
+* govet: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 1
+x-stdlib/stdlib.go:15:14: printf: fmt.Printf format %s has arg n of wrong type int (govet)
+	fmt.Printf("%s", n)
+	            ^
+1 issues:
+* govet: 1

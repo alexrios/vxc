@@ -7,50 +7,75 @@ import (
 	"github.com/versatile-sh/vxc/lint/typed/native/ir"
 )
 
-type dense struct{ l lattice }
+const chunkSize = 128
 
-func (dense) ident() []ValueNilness { return nil }
+type chunk [chunkSize]ValueNilness
 
-func (s dense) equals(a, b []ValueNilness) bool {
-	nmin := min(len(a), len(b))
-	ident := s.l.Ident()
-	return slices.EqualFunc(a[:nmin], b[:nmin], s.l.Equals) &&
-		!slices.ContainsFunc(a[nmin:], func(e ValueNilness) bool { return !s.l.Equals(e, ident) }) &&
-		!slices.ContainsFunc(b[nmin:], func(e ValueNilness) bool { return !s.l.Equals(e, ident) })
+type vector struct {
+	size  int
+	pages []*chunk
 }
 
-func (s dense) merge(a, b []ValueNilness) []ValueNilness {
-	if len(a) == 0 {
+var emptyChunk chunk
+
+func (v vector) chunk(i int) *chunk {
+	if i >= len(v.pages) || v.pages[i] == nil {
+		return &emptyChunk
+	}
+	return v.pages[i]
+}
+
+func (v vector) at(i int) ValueNilness {
+	return v.chunk(i / chunkSize)[i%chunkSize]
+}
+
+type dense struct{ l lattice }
+
+func (dense) ident() vector { return vector{} }
+
+func (dense) equals(a, b vector) bool {
+	for i := range max(len(a.pages), len(b.pages)) {
+		x, y := a.chunk(i), b.chunk(i)
+		if x != y && *x != *y {
+			return false
+		}
+	}
+	return true
+}
+
+func (s dense) merge(a, b vector) vector {
+	if a.size == 0 {
 		return b
-	} else if len(b) == 0 {
+	} else if b.size == 0 {
 		return a
 	}
-	out := make([]ValueNilness, max(len(a), len(b)))
-	for k := range max(len(a), len(b)) {
-		av := s.l.Ident()
-		bv := s.l.Ident()
-		if k < len(a) {
-			av = a[k]
+	out := vector{size: max(a.size, b.size), pages: make([]*chunk, max(len(a.pages), len(b.pages)))}
+	for i := range out.pages {
+		x, y := a.chunk(i), b.chunk(i)
+		if x == y || *x == *y {
+			out.pages[i] = x
+			continue
 		}
-		if k < len(b) {
-			bv = b[k]
+		z := new(chunk)
+		for j := range min(chunkSize, out.size-i*chunkSize) {
+			z[j] = s.l.Merge(x[j], y[j])
 		}
-		out[k] = s.l.Merge(av, bv)
+		out.pages[i] = z
 	}
 	return out
 }
 
 type analysisResult struct {
-	ins [][]ValueNilness
+	ins []vector
 }
 
-func (a *analysisResult) In(nid int) []ValueNilness { return a.ins[nid] }
+func (a *analysisResult) In(nid int) vector { return a.ins[nid] }
 
 type blockInfo struct {
 	dirty bool
 	preds []blockEdge
-	in    []ValueNilness
-	out   [][]ValueNilness
+	in    vector
+	out   []vector
 }
 
 type blockEdge struct {
@@ -61,12 +86,12 @@ type blockEdge struct {
 type fwdBuilder struct {
 	l        dense
 	cfg      *ir.Function
-	transfer func(from, to int, fact []ValueNilness) []ValueNilness
+	transfer func(from, to int, fact vector) vector
 	blocks   []blockInfo
 	queue    nodeHeap
 }
 
-func forward(g *ir.Function, entry map[int][]ValueNilness, transfer func(from, to int, fact []ValueNilness) []ValueNilness) *analysisResult {
+func forward(g *ir.Function, entry map[int]vector, transfer func(from, to int, fact vector) vector) *analysisResult {
 	nNodes := g.NumNodes()
 	fb := &fwdBuilder{cfg: g, transfer: transfer, blocks: make([]blockInfo, nNodes)}
 	fb.queue.init(g)
@@ -83,12 +108,12 @@ func forward(g *ir.Function, entry map[int][]ValueNilness, transfer func(from, t
 			fact = fb.l.ident()
 		}
 		b.in = fact
-		b.out = slices.Repeat([][]ValueNilness{fb.l.ident()}, outs)
+		b.out = slices.Repeat([]vector{fb.l.ident()}, outs)
 		b.dirty = true
 		fb.queue.enqueue(ni)
 	}
 	fb.propagate()
-	a := analysisResult{ins: make([][]ValueNilness, nNodes)}
+	a := analysisResult{ins: make([]vector, nNodes)}
 	for pred := range nNodes {
 		a.ins[pred] = fb.blocks[pred].in
 	}
@@ -199,7 +224,7 @@ func (h *nodeHeap) Pop() any {
 	return x
 }
 
-func (fb *fwdBuilder) merge(a, b []ValueNilness) []ValueNilness {
+func (fb *fwdBuilder) merge(a, b vector) vector {
 	if fb.l.equals(a, b) {
 		return a
 	}
@@ -210,11 +235,11 @@ func (fb *fwdBuilder) propagate() {
 	for fb.queue.pending() {
 		bi := fb.queue.dequeue()
 		block := &fb.blocks[bi]
-		var in []ValueNilness
+		var in vector
 		first := true
 		for _, edge := range block.preds {
 			pred := &fb.blocks[edge.node]
-			var edgeFact []ValueNilness
+			var edgeFact vector
 			if pred.dirty {
 				edgeFact = fb.l.ident()
 			} else {

@@ -1,0 +1,48 @@
+tool: vxlint
+peers: golangci-lint
+category: success
+tags: read-through option-parity govet
+summary: govet enable[]=framepointer is default
+-- go.mod --
+module example.com/m
+
+go 1.21
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+      enable:
+          - framepointer
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-nilfunc/nilfunc.go --
+package nilfunc
+
+func run() {}
+
+var missing = run == nil
+-- @recorded --
+exit: 0
+0 issues.
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [govet]
+  settings:
+    govet:
+      disable-all: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 0
+0 issues.
+-- @defaults --
+exit: 0
+0 issues.

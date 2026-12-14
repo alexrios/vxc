@@ -46,3 +46,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-gen/helper.go:3:6: func helper is unused (unused)
+func helper() {}
+     ^
+1 issues:
+* unused: 1

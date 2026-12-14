@@ -47,7 +47,7 @@ type Options struct {
 	Workers int
 	Module  golang.Module
 	Filter  Filter
-	// FailUnreadable makes a file without read permission an error; by default it is skipped silently, as golangci-lint does.
+	// FailUnreadable makes a file without read permission an error. By default the loader silently skips such files.
 	FailUnreadable bool
 	// Physical reports the position in the file read; by default a //line directive moves the position, as in golangci-lint.
 	Physical bool

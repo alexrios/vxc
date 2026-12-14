@@ -1,0 +1,14 @@
+tool: vxfmt
+peers: swaggo
+category: edge
+tags: vxfmt swaggo
+summary: a file that does not parse keeps its text and logs a warning
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- a.go --
+package m
+
+// @Summary   Get
+func Get( {

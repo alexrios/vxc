@@ -1,0 +1,93 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity staticcheck
+summary: staticcheck checks[]=S1040 is live
+-- go.mod --
+module example.com/m
+
+go 1.14
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+  settings:
+    staticcheck:
+      checks:
+          - S1040
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-types/types.go --
+package types
+
+type first struct{ A int }
+type second struct{ A int }
+
+func use(x interface{}, a first, e error) {
+	_ = second{A: a.A}
+	_ = make(chan int, 0)
+	if _, ok := x.(string); ok && x != nil {
+		print(x)
+	}
+	var n int
+	n = a.A
+	print(n)
+	switch x.(type) {
+	case string:
+		print(x.(string))
+		break
+	}
+	_ = e.(error)
+}
+-- @recorded --
+exit: 1
+x-types/types.go:20:6: S1040: type assertion to the same type: e already has type error (staticcheck)
+	_ = e.(error)
+	    ^
+1 issues:
+* staticcheck: 1
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [staticcheck]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-types/types.go:7:6: S1016: should convert a (type first) to second instead of using struct literal (staticcheck)
+	_ = second{A: a.A}
+	    ^
+x-types/types.go:8:21: S1019: should use make(chan int) instead (staticcheck)
+	_ = make(chan int, 0)
+	                   ^
+x-types/types.go:9:2: S1020: when ok is true, x can't be nil (staticcheck)
+	if _, ok := x.(string); ok && x != nil {
+	^
+x-types/types.go:12:2: S1021: should merge variable declaration with assignment on next line (staticcheck)
+	var n int
+	^
+x-types/types.go:15:9: S1034: assigning the result of this type assertion to a variable (switch x := x.(type)) could eliminate type assertions in switch cases (staticcheck)
+	switch x.(type) {
+	       ^
+x-types/types.go:17:9: S1034(related information): could eliminate this type assertion (staticcheck)
+		print(x.(string))
+		      ^
+x-types/types.go:18:3: S1023: redundant break statement (staticcheck)
+		break
+		^
+x-types/types.go:20:6: S1040: type assertion to the same type: e already has type error (staticcheck)
+	_ = e.(error)
+	    ^
+8 issues:
+* staticcheck: 8
+-- @defaults --
+exit: 1
+x-types/types.go:20:6: S1040: type assertion to the same type: e already has type error (staticcheck)
+	_ = e.(error)
+	    ^
+1 issues:
+* staticcheck: 1

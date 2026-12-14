@@ -59,3 +59,16 @@ x-made/made.go:5:6: append to slice `s` with non-zero initialized length (makeze
 	    ^
 1 issues:
 * makezero: 1
+-- @defaults --
+exit: 1
+x-made/made.go:4:2: slice `s` does not have non-zero initial length (makezero)
+	s := make([]int, n)
+	^
+x-made/made.go:5:6: append to slice `s` with non-zero initialized length (makezero)
+	s = append(s, 1)
+	    ^
+x-made/made.go:10:2: slice `s` does not have non-zero initial length (makezero)
+	s := make([]int, n)
+	^
+3 issues:
+* makezero: 3

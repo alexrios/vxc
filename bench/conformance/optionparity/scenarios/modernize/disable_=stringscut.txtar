@@ -1048,3 +1048,6 @@ repo-stringscut/stringscut_go127.go:159:14: stringscut: bytes.LastIndexByte can 
 	            ^
 58 issues:
 * modernize: 58
+-- @defaults --
+exit: 0
+0 issues.

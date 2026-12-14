@@ -65,3 +65,6 @@ repo-any/any.go:6:8: any: interface{} can be replaced by any (modernize)
 	      ^
 2 issues:
 * modernize: 2
+-- @defaults --
+exit: 0
+0 issues.

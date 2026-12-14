@@ -167,7 +167,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 	if sel.on("goheader") {
 		p.goheader(d, d.obj(settings, "goheader"), use)
 	}
-	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source) {
+	if sel.on("govet") && p.govet(d, d.obj(settings, "govet"), source, d.str(d.obj(m, "run"), "go")) {
 		handled["govet"] = true
 	}
 	if sel.on("staticcheck") {
@@ -214,11 +214,7 @@ func (p *plan) golangci(d *doc, m map[string]any, source string) string {
 		formatters = v1.Formatters
 	}
 	for _, n := range formatters {
-		note := "formatter: delegated to golangci-lint, which reports unformatted files; vxfmt formats with it"
-		if n == "gofmt" || n == "goimports" {
-			note = "formatter: vxc lint runs it natively through vxfmt; vxlint alone delegates it to golangci-lint"
-		}
-		p.add(source, n, "", Unsupported, note)
+		p.add(source, n, "", Unsupported, "formatter: vxlint checks it through vxfmt when reading the original config. Use the fmt section of vxc.yml after migration")
 		p.delegate = append(p.delegate, n)
 		handled[n] = true
 	}

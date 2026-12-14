@@ -74,6 +74,7 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
 		cacheDir = filepath.Join(dir, "vxc", "fmt")
 	}
+	base = formatterBase(res.RelativePathMode, base, absRoot, proj)
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
 	cfg.Enable = []string{name}
@@ -92,6 +93,10 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
+	ruleErr := rewriteError(pipe)
+	if pipe.Swaggo != nil {
+		pipe.Swaggo.InPlace = true
+	}
 	var fumpt *gofumpt.Options
 	if name == config.GoFumpt {
 		g := cfg.Settings.GoFumpt
@@ -105,30 +110,33 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	walked := map[string]bool{}
 	var mu sync.Mutex
 	var found []port.Finding
-	var failures []error
+	failures := map[string]error{}
 	broken := map[string]bool{}
 	var walkErr error
+	var anyFile bool
 	engine.RunFeed(func(emit func(string)) {
 		packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: buildContext(res.BuildTags)}
 		walkErr = walk.EachLinked([]string{absRoot}, func(p string) bool {
-			if !packages.contains(p) {
+			if res.NoTests && strings.HasSuffix(p, "_test.go") || !packages.contains(p) {
 				return true
 			}
-			rel, err := filepath.Rel(base, filepath.FromSlash(p))
-			return err == nil && cfg.Excluded(filepath.ToSlash(rel))
+			anyFile = true
+			return ruleErr != nil
 		}, func(f walk.File) {
 			walked[f.Path] = true
 			emit(f.Path)
 		})
 	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
-		fs, err := checkFile(pipe, fumpt, clean, c, generated, path, name)
+		rel, err := filepath.Rel(base, path)
+		excluded := err == nil && cfg.Excluded(filepath.ToSlash(rel))
+		fs, err := checkFile(pipe, fumpt, clean, c, generated, path, name, excluded)
 		mu.Lock()
 		defer mu.Unlock()
 		switch {
 		case isSyntaxError(path, err):
 			broken[filepath.Dir(path)] = true
 		case err != nil:
-			failures = append(failures, err)
+			failures[path] = err
 		default:
 			found = append(found, fs...)
 		}
@@ -136,8 +144,17 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if walkErr != nil {
 		return nil, walkErr
 	}
-	if len(failures) > 0 {
-		return nil, failures[0]
+	if ruleErr != nil && anyFile {
+		return nil, runnerError(name, ruleErr)
+	}
+	var first string
+	for path := range failures {
+		if !broken[filepath.Dir(path)] && (first == "" || path < first) {
+			first = path
+		}
+	}
+	if first != "" {
+		return nil, runnerError(name, failures[first])
 	}
 	if clean != nil {
 		_ = clean.Save(func(p string) bool { return walked[p] || !strings.HasPrefix(p, absRoot+string(filepath.Separator)) })
@@ -150,6 +167,47 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 		return a.Pos.Line - b.Pos.Line
 	})
 	return found, nil
+}
+
+func rewriteError(pipe *format.Pipeline) error {
+	if pipe.GoFmt == nil {
+		return nil
+	}
+	for _, r := range pipe.GoFmt.Rules {
+		if err := r.Err(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func runnerError(name string, err error) *AnalyzerError {
+	cause := name + ": error while running " + name + ": " + err.Error()
+	return &AnalyzerError{Text: "level=warning msg=" + strconv.Quote("[runner] Can't run linter goanalysis_metalinter: "+cause) + "\n" +
+		"level=error msg=" + strconv.Quote("Running error: can't run linter goanalysis_metalinter\n"+cause)}
+}
+
+func formatterBase(mode, base, root string, proj *gomod.Project) string {
+	switch mode {
+	case "wd":
+		if wd, err := os.Getwd(); err == nil {
+			return wd
+		}
+	case "gomod":
+		if mod := proj.ModFor(root); mod != nil {
+			return mod.Dir
+		}
+	case "gitroot":
+		for d := base; ; d = filepath.Dir(d) {
+			if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+				return d
+			}
+			if d == filepath.Dir(d) {
+				break
+			}
+		}
+	}
+	return base
 }
 
 type packageFiles struct {
@@ -222,13 +280,20 @@ func isSyntaxError(path string, err error) bool {
 	return perr != nil
 }
 
-func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache, c *format.Checker, generated, path, name string) ([]port.Finding, error) {
+func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache, c *format.Checker, generated, path, name string, excluded bool) ([]port.Finding, error) {
+	probe := name == config.Gci || name == config.Golines
+	if excluded && !probe {
+		return nil, nil
+	}
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
 	if clean != nil && clean.Stat(path, info, false) == cache.Clean {
 		return nil, nil
+	}
+	if name == config.Swaggo {
+		c = nil
 	}
 	src, err := c.ReadFile(path, info.Size())
 	if err != nil {
@@ -241,11 +306,20 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache
 			return nil, nil
 		}
 	}
-	if walk.Generated(generated, path, src) {
-		if clean != nil {
+	if excluded || walk.Generated(generated, path, src) {
+		if probe {
+			if _, _, err := formatFile(pipe, fumpt, c, path, src); err != nil {
+				return nil, err
+			}
+		}
+		if clean != nil && !excluded {
 			clean.Put(path, info, key, true, cache.Any)
 		}
 		return nil, nil
+	}
+	var originalLines int
+	if name == config.Swaggo {
+		originalLines = bytes.Count(bytes.TrimSuffix(src, []byte("\n")), []byte("\n")) + 1
 	}
 	after, local, err := formatFile(pipe, fumpt, c, path, src)
 	if err != nil {
@@ -262,6 +336,9 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache
 	}
 	var out []port.Finding
 	for _, line := range startLines(diff.Diff("a", src, "b", after)) {
+		if originalLines != 0 {
+			line = min(line, originalLines)
+		}
 		out = append(out, port.Finding{Pos: token.Position{Filename: path, Line: line, Column: 1}, Rule: name, Message: unformattedMessage})
 	}
 	return out, nil

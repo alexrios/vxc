@@ -51,3 +51,19 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-params/params.go:3:1: File is not properly formatted (gofumpt)
+func F(a int, b int) int { return a + b }
+^
+1 issues:
+* gofumpt: 1
+-- @defaults/stderr --
+level=warning msg="[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead."
+level=warning msg="[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead."
+-- @defaults/fmt/x-params/params.go --
+package params
+
+func F(a, b int) int { return a + b }
+-- @defaults/fmt-stderr --
+level=warning msg="[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead."

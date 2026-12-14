@@ -133,10 +133,10 @@ func (p *port) fragment() error {
 	if _, err := os.Stat(dir); err != nil {
 		return nil
 	}
-	en := fmt.Sprintf("- `%s` runs on vxc's own port (`lint/typed/native/%s`, from %s %s, %s; see NOTICE) instead of the hosted analyzer. The reports, messages and positions are unchanged: the differential oracle compares both on upstream's test data. `-typed-off native:%s` runs the hosted analyzer.",
-		p.name, p.name, p.entry.Module, p.entry.Version, p.entry.License, p.name)
-	pt := fmt.Sprintf("- `%s` roda no port próprio do vxc (`lint/typed/native/%s`, de %s %s, %s; veja NOTICE) em vez do analisador hospedado. Os relatórios, mensagens e posições são os mesmos: o oráculo diferencial compara os dois nos dados de teste do upstream. `-typed-off native:%s` roda o analisador hospedado.",
-		p.name, p.name, p.entry.Module, p.entry.Version, p.entry.License, p.name)
+	en := fmt.Sprintf("- `%s` runs on vxc's own port (`lint/typed/native/%s`, from %s %s, %s; see NOTICE) instead of the hosted analyzer. The reports, messages and positions are unchanged: the differential oracle compares both on upstream's test data.",
+		p.name, p.name, p.entry.Module, p.entry.Version, p.entry.License)
+	pt := fmt.Sprintf("- `%s` roda no port próprio do vxc (`lint/typed/native/%s`, de %s %s, %s; veja NOTICE) em vez do analisador hospedado. Os relatórios, mensagens e posições são os mesmos: o oráculo diferencial compara os dois nos dados de teste do upstream.",
+		p.name, p.name, p.entry.Module, p.entry.Version, p.entry.License)
 	body := "---\nsection: Changed\n---\n\n## en\n\n" + en + "\n\n## pt-br\n\n" + pt + "\n"
 	return os.WriteFile(filepath.Join(dir, fmt.Sprintf("%d-native-%s.md", p.issue, p.name)), []byte(body), 0o644)
 }

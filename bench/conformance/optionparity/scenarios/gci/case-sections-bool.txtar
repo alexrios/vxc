@@ -48,3 +48,7 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 3
+-- @defaults/stderr --
+level=error msg="[linter] gci: create analyzer: invalid params: 1"

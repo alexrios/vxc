@@ -171,3 +171,19 @@ x-both/a.go:13:1: return can be reached without calling span.End (spancheck)
 ^
 2 issues:
 * spancheck: 2
+-- @defaults --
+exit: 1
+x-both/a.go:11:2: span.End is not called on all paths, possible memory leak (spancheck)
+	ctx, span := otel.Tracer("t").Start(context.Background(), "s")
+	^
+x-both/a.go:13:1: return can be reached without calling span.End (spancheck)
+}
+^
+x-both/a.go:16:2: span.SetStatus is not called on all paths (spancheck)
+	_, span := otel.Tracer("t").Start(context.Background(), "s")
+	^
+x-both/a.go:21:3: return can be reached without calling span.SetStatus (spancheck)
+		return err
+		^
+4 issues:
+* spancheck: 4

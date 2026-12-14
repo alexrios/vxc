@@ -22,23 +22,24 @@ func (p *ForbidigoPattern) UnmarshalJSON(b []byte) error {
 		return nil
 	}
 	var m struct {
-		Pattern string `json:"pattern"`
-		P       string `json:"p"`
-		Pkg     string `json:"pkg"`
-		Msg     string `json:"msg"`
+		Pattern *string `json:"pattern"`
+		P       string  `json:"p"`
+		Pkg     string  `json:"pkg"`
+		Msg     string  `json:"msg"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&m); err != nil {
 		return err
 	}
-	if m.Pattern == "" {
-		m.Pattern = m.P
-	}
-	if m.Pattern == "" {
+	if m.Pattern == nil && m.P == "" {
 		return errors.New("forbid entry without a pattern")
 	}
-	*p = ForbidigoPattern{Pattern: m.Pattern, Pkg: m.Pkg, Msg: m.Msg}
+	pattern := m.P
+	if m.Pattern != nil {
+		pattern = *m.Pattern
+	}
+	*p = ForbidigoPattern{Pattern: pattern, Pkg: m.Pkg, Msg: m.Msg}
 	return nil
 }
 

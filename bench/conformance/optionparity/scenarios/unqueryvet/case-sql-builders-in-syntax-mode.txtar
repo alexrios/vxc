@@ -278,3 +278,16 @@ x-sqlx/a.go:6:23: avoid SELECT * - explicitly specify needed columns for better 
 	                     ^
 4 issues:
 * unqueryvet: 4
+-- @defaults --
+exit: 1
+x-bun/a.go:6:11: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	b.NewRaw("SELECT * FROM users")
+	         ^
+x-gorm/a.go:6:8: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	g.Raw("SELECT * FROM users")
+	      ^
+x-pgx/a.go:10:25: avoid SELECT * - explicitly specify needed columns for better performance, maintainability and stability (unqueryvet)
+	_, err := c.Query(ctx, "SELECT * FROM users")
+	                       ^
+3 issues:
+* unqueryvet: 3

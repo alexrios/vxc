@@ -1,0 +1,85 @@
+tool: vxlint
+peers: golangci-lint
+category: finding
+tags: read-through option-parity decorder
+summary: decorder ignore-underscore-vars is live
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+  settings:
+    decorder:
+      disable-dec-num-check: false
+      ignore-underscore-vars: true
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- x-d/d.go --
+package d
+
+type A int
+type B int
+
+const C1 = 1
+const C2 = 2
+
+var _ = 1
+var _ = 2
+
+func f() {}
+
+func init() {}
+
+var late = 3
+-- @recorded --
+exit: 1
+x-d/d.go:4:1: multiple "type" declarations are not allowed; use parentheses instead (decorder)
+type B int
+^
+x-d/d.go:7:1: multiple "const" declarations are not allowed; use parentheses instead (decorder)
+const C2 = 2
+^
+2 issues:
+* decorder: 2
+-- @base.golangci.yml --
+version: "2"
+linters:
+  default: none
+  enable: [decorder]
+  settings:
+    decorder:
+      disable-dec-num-check: false
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+-- @base --
+exit: 1
+x-d/d.go:4:1: multiple "type" declarations are not allowed; use parentheses instead (decorder)
+type B int
+^
+x-d/d.go:7:1: multiple "const" declarations are not allowed; use parentheses instead (decorder)
+const C2 = 2
+^
+x-d/d.go:10:1: multiple "var" declarations are not allowed; use parentheses instead (decorder)
+var _ = 2
+^
+x-d/d.go:16:1: multiple "var" declarations are not allowed; use parentheses instead (decorder)
+var late = 3
+^
+4 issues:
+* decorder: 4
+-- @defaults --
+exit: 1
+x-d/d.go:4:1: multiple "type" declarations are not allowed; use parentheses instead (decorder)
+type B int
+^
+x-d/d.go:7:1: multiple "const" declarations are not allowed; use parentheses instead (decorder)
+const C2 = 2
+^
+2 issues:
+* decorder: 2

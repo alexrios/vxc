@@ -64,3 +64,13 @@ x-cuddlego/cuddlego.go:8:2: missing whitespace above this line (invalid statemen
 	^
 3 issues:
 * wsl_v5: 3
+-- @defaults --
+exit: 1
+x-cuddlego/cuddlego.go:6:11: missing whitespace below this line (after-go) (wsl_v5)
+	go work()
+	         ^
+x-cuddlego/cuddlego.go:7:2: missing whitespace above this line (invalid statement above assign) (wsl_v5)
+	a := 1
+	^
+2 issues:
+* wsl_v5: 2

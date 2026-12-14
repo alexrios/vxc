@@ -45,3 +45,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-background/background_test.go:8:32: context.Background() could be replaced by t.Context() in TestA (usetesting)
+func TestA(t *testing.T) { _ = context.Background() }
+                               ^
+1 issues:
+* usetesting: 1

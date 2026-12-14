@@ -8,7 +8,10 @@ import (
 	"strings"
 )
 
-const oracleTest = "TestPortedChecksMatchTheHostedOnesOnTestData"
+const (
+	oracleTest     = "TestPortedChecksMatchTheHostedOnesOnTestData"
+	oracleFindings = "./typed/native/oracle/findings/"
+)
 
 func (p *port) rel(name string) string {
 	return strings.TrimPrefix(name, p.root+string(filepath.Separator))
@@ -32,7 +35,7 @@ func (p *port) format() error {
 		return err
 	}
 	vxfmt := filepath.Join(p.root, ".bin", "vxfmt")
-	if _, err := command(p.root, nil, vxfmt, "-w", p.rel(p.target), p.rel(p.native("native.go")), p.rel(p.native("oracle_test.go"))); err != nil {
+	if _, err := command(p.root, nil, vxfmt, "-w", p.rel(p.target), p.rel(p.native("native.go")), p.rel(p.oracleTables())); err != nil {
 		return err
 	}
 	if files := p.testdataFiles(); len(files) > 0 {
@@ -45,7 +48,7 @@ func (p *port) format() error {
 
 func (p *port) build() error {
 	pkgs := "./typed/native/" + p.name + "/..."
-	if _, err := command(p.lint(), nil, "go", "vet", pkgs, "./typed/native/"); err != nil {
+	if _, err := command(p.lint(), nil, "go", "vet", pkgs, "./typed/native/", "./typed/internal/oracletest/"); err != nil {
 		return fmt.Errorf("the port does not build or vet: %w", err)
 	}
 	if _, err := command(p.lint(), nil, "go", "test", "-count=1", pkgs); err != nil {
@@ -56,7 +59,7 @@ func (p *port) build() error {
 
 func (p *port) record() error {
 	recorded := p.rel(p.native("testdata", "recorded"))
-	out, err := command(p.lint(), nil, "go", "test", "-count=1", "-v", "-run", oracleTest, "./typed/native/", "-update")
+	out, err := command(p.lint(), nil, "go", "test", "-count=1", "-v", "-run", oracleTest, oracleFindings, "-update")
 	compared := regexp.MustCompile(`(?m)^\s*\S+: ` + regexp.QuoteMeta(p.name) + `(\.\S+)?: (\d+) diagnostics compared on its own upstream test data`)
 	for _, m := range compared.FindAllStringSubmatch(out, -1) {
 		p.note("oracle: %s%s compared %s diagnostics on its own upstream test data", p.name, m[1], m[2])
@@ -99,7 +102,7 @@ func (p *port) record() error {
 	if err := os.MkdirAll(long, 0o755); err != nil {
 		return err
 	}
-	if out, err := command(p.lint(), []string{"TMPDIR=" + long}, "go", "test", "-count=1", "-run", oracleTest, "./typed/native/"); err != nil {
+	if out, err := command(p.lint(), []string{"TMPDIR=" + long}, "go", "test", "-count=1", "-run", oracleTest, oracleFindings); err != nil {
 		p.left("a second run of the oracle, under a TMPDIR of another length, fails on the recordings of the first:\n%s", tail(failures(out), 20))
 	} else {
 		p.note("oracle: the recordings hold under a TMPDIR of another length")
@@ -178,7 +181,7 @@ func (p *port) gates() error {
 		dir  string
 		args []string
 	}{
-		{"the registry does not hold the port as the native analyzer of the hosted one", p.lint(), []string{"go", "test", "-count=1", "-run", "TestEveryPortedCheckReplacesAHostedOne|TestNoDefaultRunBuildsStaticchecksOwnIR", "./typed/"}},
+		{"the registry does not run the native analyzer", p.lint(), []string{"go", "test", "-count=1", "-run", "TestEveryPortedCheckIsRegisteredDirectly|TestNoDefaultRunBuildsStaticchecksOwnIR", "./typed/"}},
 		{"package init is over its allocation budget: make the eager package variables lazy", p.lint(), []string{"go", "test", "-count=1", "-run", "TestStartupInitWorkStaysInBudget", "./cmd/vxlint/"}},
 		{"the coverage inventory, its lock or NOTICE is not consistent", p.lint(), []string{"go", "test", "-count=1", "-short", "./coverage"}},
 		{"vxfmt would change a file of the port", p.root, []string{filepath.Join(p.root, ".bin", "vxfmt"), "-check", p.rel(p.target)}},

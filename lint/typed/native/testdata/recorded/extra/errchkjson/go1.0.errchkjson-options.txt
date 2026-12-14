@@ -1,0 +1,2 @@
+errchkjson noexport/a.go:15:11..0: "Error argument passed to `encoding/json.Marshal` does not contain any exported field" category="" url=""
+errchkjson noexport/a.go:28:11..0: "Error return value of `encoding/json.Marshal` is checked but passed argument is safe" category="" url=""

@@ -76,3 +76,6 @@ func L() []T { return []T{{}} }
                           ^
 6 issues:
 * exhaustruct_v5: 6
+-- @defaults --
+exit: 0
+0 issues.

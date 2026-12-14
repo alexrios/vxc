@@ -1,12 +1,12 @@
 ---
 title: "vxfmt"
-description: "A Go formatter that runs gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical to each, in parallel and with a cache."
+description: "A Go formatter that runs gofmt, gofumpt, goimports, swaggo, gci and golines in one pass, byte-identical to each, in parallel and with a cache."
 status: available
 ---
 
 <ToolBenchmarks tool="vxfmt" compact />
 
-vxfmt runs gofmt, gofumpt, goimports, gci and golines in one process. Its output is byte-identical to the five commands run in golangci-lint's order ([Formatters](/docs/guide/formatter/formatters)).
+vxfmt runs gofmt, gofumpt, goimports, swaggo, gci and golines in one process. Its output is byte-identical to the six formatters run in golangci-lint's order ([Formatters](/docs/guide/formatter/formatters)).
 
 ```sh
 vxfmt -l .    # list files that would change

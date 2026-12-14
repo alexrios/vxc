@@ -44,3 +44,10 @@ issues:
 -- @base --
 exit: 0
 0 issues.
+-- @defaults --
+exit: 1
+x-kvs/kvs.go:6:19: the "k" key should be a constant (sloglint)
+	slog.Info("msg", "k", 1)
+	                 ^
+1 issues:
+* sloglint: 1

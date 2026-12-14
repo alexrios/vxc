@@ -82,7 +82,7 @@ const en: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: syntax rules per file, in parallel', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, gci and golines in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatter: gofmt, gofumpt, goimports, swaggo, gci and golines in one pass, byte-identical', status: 'available', href: '/docs/guide/formatter' },
     { id: 'vxtest', name: 'vxtest', what: 'Runs go test on only the packages a change can affect', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
@@ -196,7 +196,7 @@ const en: Strings = {
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'Not yet in full. Of the 115 golangci-lint linters, 57 run native, 57 run hosted and 1 is partial, each under its golangci-lint name, and 5 of its 6 formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer, editor integration and the swaggo formatter are not in this release, so golangci-lint still runs those.',
+        a: 'Not yet in full. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer and editor integration are not in this release, so golangci-lint still runs those.',
       },
       {
         q: 'Why is it so much faster?',
@@ -360,7 +360,7 @@ const ptBr: Strings = {
   },
   tools: [
     { id: 'vxlint', name: 'vxlint', what: 'Linter: regras de sintaxe por arquivo, em paralelo', status: 'available', href: '/docs/guide/linter' },
-    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, gci e golines em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
+    { id: 'vxfmt', name: 'vxfmt', what: 'Formatador: gofmt, gofumpt, goimports, swaggo, gci e golines em uma passada, idêntico byte a byte', status: 'available', href: '/docs/guide/formatter' },
     { id: 'vxtest', name: 'vxtest', what: 'Roda go test só nos pacotes que uma mudança pode afetar', status: 'preview', href: '/docs/guide/test-runner' },
   ],
   meta: {
@@ -474,7 +474,7 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Ainda não por completo. Dos 115 linters do golangci-lint, 57 rodam nativos, 57 rodam hospedados e 1 é parcial, cada um com o nome que tem no golangci-lint, e 5 dos 6 formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática, integração com editores e o formatador swaggo não estão nesta versão, então o golangci-lint continua rodando esses.',
+        a: 'Ainda não por completo. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
       },
       {
         q: 'Por que é tão mais rápido?',

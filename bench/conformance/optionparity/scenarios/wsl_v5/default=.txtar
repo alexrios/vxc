@@ -61,3 +61,16 @@ x-incdec/a.go:7:2: missing whitespace above this line (too many lines above retu
 	^
 3 issues:
 * wsl_v5: 3
+-- @defaults --
+exit: 1
+x-incdec/a.go:5:2: missing whitespace above this line (no shared variables above expr) (wsl_v5)
+	println()
+	^
+x-incdec/a.go:6:2: missing whitespace above this line (invalid statement above inc-dec) (wsl_v5)
+	x++
+	^
+x-incdec/a.go:7:2: missing whitespace above this line (too many lines above return) (wsl_v5)
+	return x
+	^
+3 issues:
+* wsl_v5: 3

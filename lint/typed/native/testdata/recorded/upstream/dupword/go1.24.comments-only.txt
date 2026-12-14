@@ -1,0 +1,1 @@
+dupword comments_only/a.go:6:2..136: "Duplicate words (is) found" category="" url="" fix "Update" [comments_only/a.go:6:2..136 -> "// This is a comment with duplicate words //@ diag(re`Duplicate words \\(is\\) found`)"]

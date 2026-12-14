@@ -190,3 +190,28 @@ x-rules/rules.go:13:26: Metric: wait_ms Error: metric names should not contain a
 	                        ^
 8 issues:
 * promlinter: 8
+-- @defaults --
+exit: 1
+x-rules/rules.go:7:28: Metric: nohelp_total Error: no help text (promlinter)
+	b = prometheus.NewCounter(prometheus.CounterOpts{Name: "nohelp_total"})
+	                          ^
+x-rules/rules.go:8:28: Metric: wait_milliseconds_total Error: use base unit "seconds" instead of "milliseconds" (promlinter)
+	c = prometheus.NewCounter(prometheus.CounterOpts{Name: "wait_milliseconds_total", Help: "h"})
+	                          ^
+x-rules/rules.go:9:26: Metric: app:size Error: metric names should not contain ':' (promlinter)
+	d = prometheus.NewGauge(prometheus.GaugeOpts{Name: "app:size", Help: "h"})
+	                        ^
+x-rules/rules.go:10:26: Metric: queueSize Error: metric names should be written in 'snake_case' not 'camelCase' (promlinter)
+	e = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queueSize", Help: "h"})
+	                        ^
+x-rules/rules.go:11:26: Metric: latency_histogram_seconds Error: metric name should not include type 'histogram' (promlinter)
+	f = prometheus.NewGauge(prometheus.GaugeOpts{Name: "latency_histogram_seconds", Help: "h"})
+	                        ^
+x-rules/rules.go:12:26: Metric: queue_count Error: non-histogram and non-summary metrics should not have "_count" suffix (promlinter)
+	g = prometheus.NewGauge(prometheus.GaugeOpts{Name: "queue_count", Help: "h"})
+	                        ^
+x-rules/rules.go:13:26: Metric: wait_ms Error: metric names should not contain abbreviated units (promlinter)
+	h = prometheus.NewGauge(prometheus.GaugeOpts{Name: "wait_ms", Help: "h"})
+	                        ^
+7 issues:
+* promlinter: 7

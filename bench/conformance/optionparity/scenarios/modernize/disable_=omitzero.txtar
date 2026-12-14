@@ -80,3 +80,6 @@ repo-omitzero/omitzero.go:29:33: omitzero: Omitempty has no effect on nested str
 	                               ^
 5 issues:
 * modernize: 5
+-- @defaults --
+exit: 0
+0 issues.
