@@ -39,14 +39,20 @@ example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.
 
 ## JSON fields
 
-`base`, `rev`, `warning` (why it fell back to every package), `cost` (recorded time of selected and all), and `result`: `all`, `why`, `selected` (package, `trigger`), `exec`, `total`, `files`. With `--granularity test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`.
+`base`, `rev`, `warning` (why it fell back to every package), `cost` (recorded time of selected and all), and `result`: `all`, `why`, `selected` (package, `trigger`), `exec`, `total`, `files`. With `--granularity auto` or `test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`, `auto` (why each narrowed package was narrowed or run whole).
 
 ## Test granularity
 
-`--granularity test` narrows a selected package to the tests whose call graph reaches a changed declaration, and runs them with an anchored `-run`. The default, `package`, runs every test of a selected package.
+A selected package is narrowed to the tests whose call graph reaches a changed declaration, which run with an anchored `-run`. `--granularity auto` (opt-in; the default is `package`) does it only where it pays: when the recorded run time of the selected packages exceeds four times the measured cost of the analysis, and for each package only if the tests it skips were recorded as taking time; a package with no recorded run, or whose narrowing would save almost nothing, runs whole, and `-explain` says why. `--granularity test` always narrows; `--granularity package` runs every test of a selected package, as `go test` does.
 
 vxtest hashes each top-level declaration of changed files at base and head, type-checks the repository and builds a call graph. A test runs when it reaches a changed declaration, or when an initializer or `TestMain` of its binary does. A package whose tests all miss is only built with its tests and vetted (`go test -run '^()$'`), so a break still fails.
 
 Anything it cannot see through widens to the whole package: `init`, `unsafe`, `go:linkname`, cgo, `go:embed`, generated code, dot and blank imports, state writes, and changed directives or `Example` comments. `-run`, `-skip`, `-bench`, `-fuzz` and `-list` keep the package selection.
 
 Limits and the full run: [Safety](/docs/guide/test-runner/safety).
+
+## Learned coverage
+
+`vxtest -learn` runs every top-level test of a clean work tree alone, built with coverage, and keeps the lines each one executed, keyed by the git tree and the `go test` flags (`-tags`, `-short`). When a later run compares against that tree with `--granularity test` or `auto`, and every changed declaration is the body of an existing function in a non-test file, a test that the call graph selects only through those functions runs only if it executed one of them. A test that failed, skipped or timed out alone, a test with no entry, a test that reaches a process spawn (`go build`, `os.Executable`, a helper process), a changed signature, type, variable, `init`, `TestMain`, directive or non-Go file, a function with no coverage block, or a map learned at another tree or with other flags keeps the call-graph plan. Changed test files are kept by the call graph.
+
+`-learn` also records how long the selection costs on this repository and what share of the learned tests a typical changed file lets it skip. Before it analyses, `--granularity test` compares the recorded run time of the selected packages, scaled by that share, with the cost, and runs the packages whole when the analysis would cost more than it can save. Each selection updates the share, and every skipped analysis moves it back toward its starting value, so a repository whose changes start to skip tests is analysed again. A package with no recorded run is always analysed. `VXTEST_GUARD=off` turns the comparison off.
