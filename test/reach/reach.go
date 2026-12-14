@@ -4,11 +4,13 @@ package reach
 
 import (
 	"go/ast"
+	"go/importer"
 	"go/parser"
 	"go/scanner"
 	"go/token"
 	"go/types"
 	"hash/fnv"
+	"io"
 	"maps"
 	"os"
 	"path"
@@ -57,11 +59,28 @@ type Source struct {
 	Files []string
 }
 
-// Input is everything Analyze needs. Ext locates a package outside Pkgs by import path (nil when unknown);
-// Universe lists the packages to decide; Exec says a changed file belongs to a binary that tests may run.
+// Fact is what the analysis keeps of a package outside the repository besides its types: its imports, the method
+// names of its interfaces, the method names of its unnamed interfaces and whether it looks methods up by name.
+type Fact struct {
+	Imports []string `json:"imports,omitempty"`
+	Ifaces  []string `json:"ifaces,omitempty"`
+	Anon    []string `json:"anon,omitempty"`
+	Dynamic bool     `json:"dynamic,omitempty"`
+}
+
+// Facts stores the Fact of an outside package under a key that changes with the package content.
+type Facts interface {
+	Load(key string) (Fact, bool)
+	Store(key string, f Fact)
+}
+
+// Input is everything Analyze needs: Ext locates an outside package by import path, Export names its compiled export
+// data (used instead of its source, with Facts), Universe lists the packages to decide, Exec marks a changed binary file.
 type Input struct {
 	Pkgs     []Pkg
 	Ext      func(importPath string) *Source
+	Export   func(importPath string) string
+	Facts    Facts
 	Changes  []Change
 	Universe []string
 	Exec     bool
@@ -321,45 +340,61 @@ type extInfo struct {
 }
 
 type analysis struct {
-	in         Input
-	fset       *token.FileSet
-	repo       map[string]*Pkg
-	heads      map[string][]*fileInfo
-	nodes      map[string]*node
-	byName     map[string][]string
-	rev        map[string][]string
-	ifaceUsers map[string][]*node
-	extUsers   map[string][]string
-	dynUsers   []string
-	flagged    map[string]string
-	tests      map[string][]string
-	self       map[string]string
-	closures   map[string]map[string]bool
-	imports    map[string][]string
-	libImps    map[string][]string
-	diff       diff
-	done       map[string]*types.Package
-	busy       map[string]bool
-	infos      map[string]*types.Info
-	typeErrs   map[string]int
-	ext        map[string]*extInfo
-	extIfaces  map[string][]*types.Interface
-	anon       map[string]bool
-	vars       map[string]map[string]bool
-	nameUsers  map[string][]string
-	nameToExts map[string][]string
-	cbMemo     map[string]map[string]bool
-	impl       map[icall]map[string]bool
-	types      []*types.Named
-	embedders  map[*types.Named][]*types.Named
+	in           Input
+	fset         *token.FileSet
+	repo         map[string]*Pkg
+	heads        map[string][]*fileInfo
+	nodes        map[string]*node
+	byName       map[string][]string
+	rev          map[string][]string
+	ifaceUsers   map[string][]*node
+	extUsers     map[string][]string
+	dynUsers     []string
+	flagged      map[string]string
+	tests        map[string][]string
+	self         map[string]string
+	closures     map[string]map[string]bool
+	imports      map[string][]string
+	libImps      map[string][]string
+	diff         diff
+	done         map[string]*types.Package
+	busy         map[string]bool
+	libBusy      map[string]bool
+	lib          map[string]*types.Package
+	mixed        bool
+	infos        map[string]*types.Info
+	typeErrs     map[string]int
+	ext          map[string]*extInfo
+	extIfaces    map[string][]*types.Interface
+	anon         map[string]bool
+	vars         map[string]map[string]bool
+	nameUsers    map[string][]string
+	nameToExts   map[string][]string
+	cbMemo       map[string]map[string]bool
+	impl         map[icall]map[string]bool
+	types        []*types.Named
+	embedders    map[*types.Named][]*types.Named
+	gc           types.Importer
+	exportFailed bool
 }
 
 // Analyze returns the plan for the changes.
 func Analyze(in Input) Plan {
+	if in.Export != nil {
+		if pl, ok := analyze(in); ok {
+			return pl
+		}
+		in.Export = nil
+	}
+	pl, _ := analyze(in)
+	return pl
+}
+
+func analyze(in Input) (Plan, bool) {
 	a := &analysis{in: in, fset: token.NewFileSet(), repo: map[string]*Pkg{}, heads: map[string][]*fileInfo{}, nodes: map[string]*node{},
 		byName: map[string][]string{}, rev: map[string][]string{}, ifaceUsers: map[string][]*node{}, extUsers: map[string][]string{},
 		flagged: map[string]string{}, tests: map[string][]string{}, self: map[string]string{}, closures: map[string]map[string]bool{},
-		imports: map[string][]string{}, libImps: map[string][]string{}, done: map[string]*types.Package{}, busy: map[string]bool{},
+		imports: map[string][]string{}, libImps: map[string][]string{}, done: map[string]*types.Package{}, busy: map[string]bool{}, libBusy: map[string]bool{}, lib: map[string]*types.Package{},
 		infos: map[string]*types.Info{}, typeErrs: map[string]int{}, ext: map[string]*extInfo{}, extIfaces: map[string][]*types.Interface{},
 		anon: map[string]bool{}, nameUsers: map[string][]string{}, nameToExts: map[string][]string{}, cbMemo: map[string]map[string]bool{}, impl: map[icall]map[string]bool{}}
 	for i := range in.Pkgs {
@@ -368,11 +403,22 @@ func Analyze(in Input) Plan {
 	if err, ok := types.Universe.Lookup("error").Type().Underlying().(*types.Interface); ok {
 		a.extIfaces["Error"] = append(a.extIfaces["Error"], err)
 	}
+	if in.Export != nil {
+		a.gc = importer.ForCompiler(a.fset, "gc", func(path string) (io.ReadCloser, error) {
+			if f := in.Export(path); f != "" {
+				return os.Open(filepath.Clean(f))
+			}
+			return nil, os.ErrNotExist
+		})
+	}
 	a.parseHeads()
 	a.diff = a.changedSet()
 	a.typecheck()
+	if a.exportFailed {
+		return Plan{}, false
+	}
 	a.link()
-	return a.plan()
+	return a.plan(), true
 }
 
 func (a *analysis) parseHeads() {
@@ -420,12 +466,22 @@ func (a *analysis) Import(p string) (*types.Package, error) {
 		return t, nil
 	}
 	if a.busy[p] {
+		if rp, ok := a.repo[p]; ok && !a.libBusy[p] {
+			return a.checkLib(rp), nil
+		}
 		return nil, os.ErrInvalid
 	}
 	a.busy[p] = true
 	defer delete(a.busy, p)
 	if rp, ok := a.repo[p]; ok {
 		return a.checkRepo(rp, false), nil
+	}
+	if a.gc != nil {
+		for _, q := range []string{p, "vendor/" + p} {
+			if f := a.in.Export(q); f != "" {
+				return a.importExport(p, q, f)
+			}
+		}
 	}
 	if a.in.Ext != nil {
 		for _, q := range []string{p, "vendor/" + p} {
@@ -435,6 +491,147 @@ func (a *analysis) Import(p string) (*types.Package, error) {
 		}
 	}
 	return nil, os.ErrNotExist
+}
+
+func (a *analysis) importExport(p, q, file string) (*types.Package, error) {
+	tp, err := a.gc.Import(q)
+	if err != nil || tp == nil {
+		a.exportFailed = true
+		return nil, os.ErrInvalid
+	}
+	a.done[p] = tp
+	fact, ok := Fact{}, false
+	if a.in.Facts != nil {
+		fact, ok = a.in.Facts.Load(file)
+	}
+	if !ok {
+		src := a.in.Ext(q)
+		if src == nil {
+			a.exportFailed = true
+			return nil, os.ErrInvalid
+		}
+		fact = scanFiles(p, parseExt(a.fset, src))
+		if a.in.Facts != nil {
+			a.in.Facts.Store(file, fact)
+		}
+	}
+	ei := &extInfo{ifaces: map[string]bool{}, imports: fact.Imports, dynamic: fact.Dynamic}
+	for _, nm := range fact.Ifaces {
+		ei.ifaces[nm] = true
+	}
+	for _, nm := range fact.Anon {
+		a.anon[nm] = true
+	}
+	a.ext[p] = ei
+	covered := a.collectIfaces(tp)
+	for nm := range ei.ifaces {
+		if !covered[nm] {
+			a.anon[nm] = true
+		}
+	}
+	for _, ip := range fact.Imports {
+		if ip != "C" && ip != "unsafe" {
+			if _, err := a.Import(ip); err != nil && a.exportFailed {
+				return nil, os.ErrInvalid
+			}
+		}
+	}
+	return tp, nil
+}
+
+func (a *analysis) collectIfaces(tp *types.Package) map[string]bool {
+	covered := map[string]bool{}
+	for _, nm := range tp.Scope().Names() {
+		tn, ok := tp.Scope().Lookup(nm).(*types.TypeName)
+		if !ok {
+			continue
+		}
+		if it, ok := tn.Type().Underlying().(*types.Interface); ok && !tn.IsAlias() {
+			for i := 0; i < it.NumMethods(); i++ {
+				a.extIfaces[it.Method(i).Name()] = append(a.extIfaces[it.Method(i).Name()], it)
+				covered[it.Method(i).Name()] = true
+			}
+		}
+	}
+	return covered
+}
+
+func parseExt(fset *token.FileSet, src *Source) []*ast.File {
+	var files []*ast.File
+	for _, n := range src.Files {
+		raw, err := os.ReadFile(filepath.Clean(filepath.Join(src.Dir, n)))
+		if err != nil {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(src.Dir, n), raw, parser.SkipObjectResolution)
+		if err != nil {
+			continue
+		}
+		files = append(files, f)
+	}
+	return files
+}
+
+func scanFiles(p string, files []*ast.File) Fact {
+	seen := map[string]bool{}
+	anon := map[string]bool{}
+	imports := map[string]bool{}
+	var fact Fact
+	pkgName := ""
+	for _, f := range files {
+		if pkgName == "" {
+			pkgName = f.Name.Name
+		}
+		for _, im := range f.Imports {
+			imports[strings.Trim(im.Path.Value, "\"`")] = true
+		}
+		named := map[*ast.InterfaceType]bool{}
+		ast.Inspect(f, func(x ast.Node) bool {
+			switch v := x.(type) {
+			case *ast.TypeSpec:
+				if it, ok := v.Type.(*ast.InterfaceType); ok {
+					named[it] = true
+				}
+			case *ast.InterfaceType:
+				for _, m := range v.Methods.List {
+					for _, nm := range m.Names {
+						seen[nm.Name] = true
+						if !named[v] {
+							anon[nm.Name] = true
+						}
+					}
+				}
+			case *ast.CallExpr:
+				if s, ok := v.Fun.(*ast.SelectorExpr); ok && p != "reflect" && (s.Sel.Name == "MethodByName" || s.Sel.Name == "Method" && len(v.Args) == 1) {
+					fact.Dynamic = true
+				}
+			}
+			return true
+		})
+	}
+	fact.Imports = slices.Sorted(maps.Keys(imports))
+	fact.Ifaces = slices.Sorted(maps.Keys(seen))
+	fact.Anon = slices.Sorted(maps.Keys(anon))
+	return fact
+}
+
+func (a *analysis) checkLib(p *Pkg) *types.Package {
+	if t, ok := a.lib[p.Path]; ok {
+		return t
+	}
+	a.libBusy[p.Path] = true
+	defer delete(a.libBusy, p.Path)
+	var files []*ast.File
+	for _, fi := range a.heads[p.Path] {
+		if fi.file != nil && fi.kind == Lib {
+			files = append(files, fi.file)
+		}
+	}
+	conf := types.Config{Importer: a, FakeImportC: true, IgnoreFuncBodies: true, Error: func(error) { a.typeErrs[p.Path]++ }}
+	tp, _ := conf.Check(p.Path, a.fset, files, nil)
+	a.lib[p.Path] = tp
+	a.mixed = true
+	return tp
 }
 
 func (a *analysis) checkRepo(p *Pkg, xtest bool) *types.Package {
@@ -468,61 +665,21 @@ func (a *analysis) checkRepo(p *Pkg, xtest bool) *types.Package {
 }
 
 func (a *analysis) checkExt(p string, src *Source) *types.Package {
-	ei := &extInfo{ifaces: map[string]bool{}}
-	a.ext[p] = ei
-	var files []*ast.File
-	for _, n := range src.Files {
-		raw, err := os.ReadFile(filepath.Clean(filepath.Join(src.Dir, n)))
-		if err != nil {
-			continue
-		}
-		f, err := parser.ParseFile(a.fset, filepath.Join(src.Dir, n), raw, parser.SkipObjectResolution)
-		if err != nil {
-			continue
-		}
-		files = append(files, f)
-		for _, im := range f.Imports {
-			ei.imports = append(ei.imports, strings.Trim(im.Path.Value, "\"`"))
-		}
-		named := map[*ast.InterfaceType]bool{}
-		ast.Inspect(f, func(x ast.Node) bool {
-			switch v := x.(type) {
-			case *ast.TypeSpec:
-				if it, ok := v.Type.(*ast.InterfaceType); ok {
-					named[it] = true
-				}
-			case *ast.InterfaceType:
-				for _, m := range v.Methods.List {
-					for _, nm := range m.Names {
-						ei.ifaces[nm.Name] = true
-						if !named[v] {
-							a.anon[nm.Name] = true
-						}
-					}
-				}
-			case *ast.CallExpr:
-				if s, ok := v.Fun.(*ast.SelectorExpr); ok && (s.Sel.Name == "MethodByName" || s.Sel.Name == "Method" && len(v.Args) == 1) && p != "reflect" {
-					ei.dynamic = true
-				}
-			}
-			return true
-		})
+	files := parseExt(a.fset, src)
+	fact := scanFiles(p, files)
+	ei := &extInfo{ifaces: map[string]bool{}, imports: fact.Imports, dynamic: fact.Dynamic}
+	for _, nm := range fact.Ifaces {
+		ei.ifaces[nm] = true
 	}
+	for _, nm := range fact.Anon {
+		a.anon[nm] = true
+	}
+	a.ext[p] = ei
 	conf := types.Config{Importer: a, FakeImportC: true, IgnoreFuncBodies: true, Error: func(error) {}}
 	tp, _ := conf.Check(p, a.fset, files, nil)
 	a.done[p] = tp
 	if tp != nil {
-		for _, nm := range tp.Scope().Names() {
-			tn, ok := tp.Scope().Lookup(nm).(*types.TypeName)
-			if !ok {
-				continue
-			}
-			if it, ok := tn.Type().Underlying().(*types.Interface); ok && !tn.IsAlias() {
-				for i := 0; i < it.NumMethods(); i++ {
-					a.extIfaces[it.Method(i).Name()] = append(a.extIfaces[it.Method(i).Name()], it)
-				}
-			}
-		}
+		a.collectIfaces(tp)
 	}
 	return tp
 }
@@ -796,7 +953,7 @@ func (a *analysis) embeddersOf(nt *types.Named) []*types.Named {
 func (a *analysis) isCallable(n *node) bool {
 	if n.callable == 0 {
 		n.callable = 2
-		if n.fn == nil || a.anon[n.method] {
+		if n.fn == nil || a.anon[n.method] || a.mixed {
 			n.callable = 1
 		} else if sig, ok := n.fn.Type().(*types.Signature); ok && sig.Recv() != nil {
 			t := sig.Recv().Type()
@@ -873,7 +1030,22 @@ type diff struct {
 	changed map[string]bool
 	wild    map[string]string
 	api     map[string]bool
-	writes  bool
+	writes  effects
+}
+
+type effects struct {
+	vars    map[string]bool
+	process bool
+}
+
+func (e *effects) add(o effects) {
+	e.process = e.process || o.process
+	if len(o.vars) > 0 && e.vars == nil {
+		e.vars = map[string]bool{}
+	}
+	for v := range o.vars {
+		e.vars[v] = true
+	}
 }
 
 func (a *analysis) changedSet() diff {
@@ -980,9 +1152,9 @@ func (a *analysis) changedSet() diff {
 		}
 	}
 	a.vars = vars
-	writes := false
+	var writes effects
 	for _, w := range code {
-		writes = writes || a.writes(w)
+		writes.add(a.writes(w))
 	}
 	return diff{changed, wild, api, writes}
 }
@@ -995,13 +1167,38 @@ func (a *analysis) headsAll() []*fileInfo {
 	return out
 }
 
+var inertGlobals = map[string][]string{"io.Discard": nil, "ioutil.Discard": nil, "base64.StdEncoding": nil, "base64.URLEncoding": nil,
+	"base64.RawStdEncoding": nil, "base64.RawURLEncoding": nil, "binary.LittleEndian": nil, "binary.BigEndian": nil, "binary.NativeEndian": nil,
+	"time.UTC": nil, "time.Local": nil, "os.Stdout": {"Write", "WriteString"}, "os.Stderr": {"Write", "WriteString"}}
+
+func inertGlobal(e ast.Expr, method string) bool {
+	s, ok := e.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	id, ok := s.X.(*ast.Ident)
+	if !ok {
+		return false
+	}
+	methods, ok := inertGlobals[id.Name+"."+s.Sel.Name]
+	return ok && (methods == nil || slices.Contains(methods, method))
+}
+
 var stateWriters = map[string]bool{"Setenv": true, "Unsetenv": true, "Clearenv": true, "Chdir": true, "Create": true, "CreateTemp": true, "WriteFile": true,
 	"OpenFile": true, "Remove": true, "RemoveAll": true, "Rename": true, "Mkdir": true, "MkdirAll": true, "MkdirTemp": true, "Chmod": true, "Chtimes": true,
 	"Symlink": true, "Link": true, "Truncate": true, "Lchown": true, "Chown": true}
 
-func (a *analysis) writes(w written) bool {
+func (a *analysis) writes(w written) effects {
+	var out effects
 	if w.decl == nil {
-		return false
+		return out
+	}
+	process := func() { out.process = true }
+	variable := func(name string) {
+		if out.vars == nil {
+			out.vars = map[string]bool{}
+		}
+		out.vars[w.pkg+"|"+name] = true
 	}
 	pkgVars := a.vars[w.pkg]
 	qualified := func(e ast.Expr) bool {
@@ -1037,41 +1234,53 @@ func (a *analysis) writes(w written) bool {
 			}
 		}
 	}
-	shared := func(e ast.Expr) bool {
+	mark := func(e ast.Expr) {
 		name, ok := root(e)
-		return ok && (name == "" || pkgVars[name])
+		switch {
+		case !ok:
+		case name == "":
+			process()
+		case pkgVars[name]:
+			variable(name)
+		}
 	}
-	found := false
 	ast.Inspect(w.decl, func(x ast.Node) bool {
 		switch v := x.(type) {
 		case *ast.AssignStmt:
 			if v.Tok != token.DEFINE {
 				for _, l := range v.Lhs {
-					found = found || shared(l)
+					mark(l)
 				}
 			}
 		case *ast.IncDecStmt:
-			found = found || shared(v.X)
+			mark(v.X)
 		case *ast.UnaryExpr:
-			found = found || v.Op == token.AND && shared(v.X)
+			if v.Op == token.AND {
+				mark(v.X)
+			}
 		case *ast.CallExpr:
 			if s, ok := v.Fun.(*ast.SelectorExpr); ok {
 				if id, ok := s.X.(*ast.Ident); ok && id.Name == "os" && stateWriters[s.Sel.Name] {
-					found = true
+					process()
 				}
-				if r, ok := root(s.X); ok && (pkgVars[r] || r == "" && qualified(s.X)) {
-					found = true
+				if r, ok := root(s.X); ok {
+					switch {
+					case pkgVars[r]:
+						variable(r)
+					case r == "" && qualified(s.X) && !inertGlobal(s.X, s.Sel.Name):
+						process()
+					}
 				}
 			}
 			for _, arg := range v.Args {
 				if id, ok := arg.(*ast.Ident); ok && pkgVars[id.Name] {
-					found = true
+					variable(id.Name)
 				}
 			}
 		}
-		return !found
+		return true
 	})
-	return found
+	return out
 }
 
 func (a *analysis) closure(p string) map[string]bool {
@@ -1098,7 +1307,8 @@ func (a *analysis) closure(p string) map[string]bool {
 
 func (a *analysis) plan() Plan {
 	changed, wild, api := a.diff.changed, maps.Clone(a.diff.wild), a.diff.api
-	writes := a.diff.writes || a.forwardWrites(changed)
+	writes := a.diff.writes
+	writes.add(a.forwardWrites(changed))
 	for p, why := range a.in.Wild {
 		wild[p] = why
 	}
@@ -1122,6 +1332,14 @@ func (a *analysis) plan() Plan {
 	}
 	for id := range changed {
 		push(id)
+	}
+	for v := range a.aliasClosure(writes.vars) {
+		pkg, name, _ := strings.Cut(v, "|")
+		for _, id := range []string{v, pkg + "_test|" + name} {
+			for _, u := range a.rev[id] {
+				push(u)
+			}
+		}
 	}
 	dyn := false
 	drain := func() {
@@ -1197,28 +1415,7 @@ func (a *analysis) plan() Plan {
 	}
 	for _, p := range a.in.Universe {
 		cl := a.closure(p)
-		why := ""
-		for w, r := range wild {
-			if cl[w] {
-				why = r + " in " + w
-				break
-			}
-		}
-		if why == "" {
-			why = a.self[p]
-		}
-		if why == "" {
-			if f, ok := a.flagged[p]; ok && reachPkg[p] {
-				why = f
-			}
-		}
-		if why == "" && a.linkedChange(cl, changed) {
-			why = "a package linked by go:linkname and a changed declaration share the binary"
-		}
-		if why == "" && writes && slices.ContainsFunc(a.tests[p], func(id string) bool { return reach[id] }) {
-			why = "the change may write package or process state that another test reads"
-		}
-		if why != "" {
+		if why := a.wholeWhy(p, cl, wild, changed, writes, reach, reachPkg); why != "" {
 			pl.Whole[p] = why
 			continue
 		}
@@ -1271,7 +1468,44 @@ func (a *analysis) plan() Plan {
 	return pl
 }
 
-func (a *analysis) forwardWrites(changed map[string]bool) bool {
+func (a *analysis) aliasClosure(vars map[string]bool) map[string]bool {
+	if len(vars) == 0 {
+		return vars
+	}
+	holders := map[string][]string{}
+	for _, n := range a.nodes {
+		if n.decl == nil || n.fi == nil || n.isVar {
+			continue
+		}
+		w := a.writes(written{n.decl, n.fi.aliases, n.pkg})
+		if len(w.vars) == 0 {
+			continue
+		}
+		for _, d := range n.deps {
+			if dn := a.nodes[d]; dn != nil && dn.isVar {
+				for v := range w.vars {
+					holders[d] = append(holders[d], v)
+				}
+			}
+		}
+	}
+	out := maps.Clone(vars)
+	queue := slices.Collect(keys(vars))
+	for len(queue) > 0 {
+		v := queue[0]
+		queue = queue[1:]
+		for _, h := range holders[v] {
+			if !out[h] {
+				out[h] = true
+				queue = append(queue, h)
+			}
+		}
+	}
+	return out
+}
+
+func (a *analysis) forwardWrites(changed map[string]bool) effects {
+	var out effects
 	seen := map[string]bool{}
 	queue := slices.Collect(keys(changed))
 	for len(queue) > 0 {
@@ -1285,15 +1519,15 @@ func (a *analysis) forwardWrites(changed map[string]bool) bool {
 		if n == nil {
 			continue
 		}
-		if n.decl != nil && n.fi != nil && a.writes(written{n.decl, n.fi.aliases, n.pkg}) {
-			return true
+		if n.decl != nil && n.fi != nil {
+			out.add(a.writes(written{n.decl, n.fi.aliases, n.pkg}))
 		}
 		queue = append(queue, n.deps...)
 		for _, c := range n.icalls {
 			queue = append(queue, a.byName[c.name]...)
 		}
 	}
-	return false
+	return out
 }
 
 func (a *analysis) linkedChange(cl, changed map[string]bool) bool {
@@ -1398,4 +1632,25 @@ func keys(m map[string]bool) func(func(string) bool) {
 			}
 		}
 	}
+}
+
+func (a *analysis) wholeWhy(p string, cl map[string]bool, wild map[string]string, changed map[string]bool, writes effects, reach, reachPkg map[string]bool) string {
+	for w, r := range wild {
+		if cl[w] {
+			return r + " in " + w
+		}
+	}
+	if why := a.self[p]; why != "" {
+		return why
+	}
+	if f, ok := a.flagged[p]; ok && reachPkg[p] {
+		return f
+	}
+	if a.linkedChange(cl, changed) {
+		return "a package linked by go:linkname and a changed declaration share the binary"
+	}
+	if writes.process && slices.ContainsFunc(a.tests[p], func(id string) bool { return reach[id] }) {
+		return "the change may write package or process state that another test reads"
+	}
+	return ""
 }

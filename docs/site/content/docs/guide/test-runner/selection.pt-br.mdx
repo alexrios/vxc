@@ -43,17 +43,17 @@ example.com/m/b  go a/a.go via example.com/m/a [example.com/m/b imports example.
 
 `-tags` depois de `--` também vale para o grafo de pacotes. Arquivos `.feature` do godog citados numa lista `Paths` selecionam o pacote que os lê.
 
-{/* i18n-section:54994d325d99 */}
+{/* i18n-section:246c27d2b274 */}
 
 ## Campos do JSON
 
-`base`, `rev`, `warning` (por que voltou a todos os pacotes), `cost` (tempo registrado dos selecionados e de todos), e `result`: `all`, `why`, `selected` (pacote, `trigger`), `exec`, `total`, `files`. Com `--granularity test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`.
+`base`, `rev`, `warning` (por que voltou a todos os pacotes), `cost` (tempo registrado dos selecionados e de todos), e `result`: `all`, `why`, `selected` (pacote, `trigger`), `exec`, `total`, `files`. Com `--granularity auto` ou `test`, `result.granular`: `whole`, `tests`, `build`, `changed_decls`, `skipped`, `auto` (por que cada pacote foi reduzido ou rodou inteiro).
 
-{/* i18n-section:5bced1a6012a */}
+{/* i18n-section:ea101cca4dec */}
 
 ## Granularidade de teste
 
-`--granularity test` reduz um pacote selecionado aos testes cujo grafo de chamadas alcança uma declaração alterada, e os roda com um `-run` ancorado. O padrão, `package`, roda todos os testes de um pacote selecionado.
+Um pacote selecionado é reduzido aos testes cujo grafo de chamadas alcança uma declaração alterada, que rodam com um `-run` ancorado. `--granularity auto` (opcional; o padrão é `package`) só faz isso onde compensa: quando o tempo registrado dos pacotes selecionados passa de quatro vezes o custo medido da análise, e em cada pacote só se os testes pulados foram registrados com tempo; um pacote sem execução registrada, ou cuja redução economizaria quase nada, roda inteiro, e `-explain` diz por quê. `--granularity test` sempre reduz; `--granularity package` roda todos os testes de um pacote selecionado, como o `go test`.
 
 O vxtest calcula o hash de cada declaração de nível superior dos arquivos alterados na base e no head, faz a checagem de tipos do repositório e monta um grafo de chamadas. Um teste roda quando alcança uma declaração alterada, ou quando um inicializador ou o `TestMain` do seu binário a alcança. Um pacote cujos testes todos não alcançam é só compilado com seus testes e verificado pelo vet (`go test -run '^()$'`), então uma quebra ainda falha.
 

@@ -10,6 +10,9 @@ import (
 	"github.com/versatile-sh/vxc/lint/rules"
 )
 
+// VetProtocol is the revision of the vet worker protocol and of the findings vxtest reads from vxlint; bump it with any change of either.
+const VetProtocol = 1
+
 // Version returns the module version recorded at build time: a tag under go install, (devel) from a checkout.
 func Version() string {
 	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {

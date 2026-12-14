@@ -32,12 +32,22 @@ var (
 	vxtestStats = regexp.MustCompile(`(?m)^vxtest: .*\n`)
 )
 
+func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningItUnderTheVxlintVetEngine(t *testing.T) {
+	exe, err := vxlintBinary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("VXTEST_VET_ENGINE", "vxlint")
+	t.Setenv("VXTEST_VXLINT", exe)
+	TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t)
+}
+
 func TestNativeBuildFailuresPrintWhatGoTestPrintsWithoutSpawningIt(t *testing.T) {
 	dir := repo(t)
 	write(t, dir, nativeFailureFixture)
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "failing builds")
-	log := goShim(t)
+	log := goShim(t, dir)
 	for _, patterns := range [][]string{{"./inner", "./good"}, {"./uses1", "./uses2", "./good"}, {"./inner", "./uses1", "./good"}} {
 		for _, extra := range [][]string{nil, {"-json"}} {
 			if slices.Contains(patterns, "./uses1") && slices.Contains(patterns, "./inner") && extra != nil {

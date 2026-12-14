@@ -1,22 +1,33 @@
 package app
 
 import (
+	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
 )
+
+const vetProtocol = 1
 
 const vxlintInstall = "go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest"
 
-func (o *options) resolveVetEngine() error {
+func (o *options) resolveVetEngine(ctx context.Context, stderr io.Writer) error {
 	if o.vetEngine == "auto" {
 		o.vetEngine = "go"
 		if o.vet == "off" {
 			return nil
 		}
 		if exe, err := locateVxlint(o.env); err == nil {
-			o.vetEngine, o.vxlintExe = "vxlint", exe
+			if err := checkVxlintProtocol(ctx, exe); err != nil {
+				fmt.Fprintf(stderr, "vxtest: %v; the go vet engine runs instead\n", err)
+			} else {
+				o.vetEngine, o.vxlintExe = "vxlint", exe
+			}
 		}
 		return nil
 	}
@@ -27,8 +38,35 @@ func (o *options) resolveVetEngine() error {
 	if err != nil {
 		return err
 	}
+	if err := checkVxlintProtocol(ctx, exe); err != nil {
+		return fmt.Errorf("-vet-engine vxlint: %w", err)
+	}
 	o.vxlintExe = exe
 	return nil
+}
+
+func checkVxlintProtocol(ctx context.Context, exe string) error {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	out, _ := exec.CommandContext(ctx, exe, "-vet-protocol").Output()
+	if n, err := strconv.Atoi(strings.TrimSpace(string(out))); err == nil && n == vetProtocol {
+		return nil
+	}
+	return fmt.Errorf("%s is not the vxlint of this vxtest (%s, vet protocol %d, but it reports %s): reinstall it with `%s`", exe, vxtestVersion(), vetProtocol, vxlintIdentity(ctx, exe, string(out)), vxlintInstall)
+}
+
+func vxtestVersion() string { return "vxtest " + buildVersion() }
+
+func vxlintIdentity(ctx context.Context, exe, protocol string) string {
+	version, _ := exec.CommandContext(ctx, exe, "--version").Output()
+	v := strings.TrimSpace(string(version))
+	if v == "" {
+		v = "no version"
+	}
+	if p := strings.TrimSpace(protocol); p != "" && len(p) < 8 {
+		return v + ", vet protocol " + p
+	}
+	return v + ", no vet protocol"
 }
 
 func locateVxlint(env environment) (string, error) {
