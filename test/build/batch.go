@@ -152,7 +152,7 @@ func rootsOf(p Package, in Instrument) ([]string, error) {
 	var roots []string
 	name := ""
 	for i, n := range slices.Concat(p.CgoFiles, p.GoFiles, p.TestGoFiles, p.XTestGoFiles) {
-		f, err := parser.ParseFile(fset, filepath.Join(p.Dir, n), nil, parser.ImportsOnly|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, join(p.Dir, n), nil, parser.ImportsOnly|parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}

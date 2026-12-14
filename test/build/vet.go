@@ -52,6 +52,9 @@ func listFields(in Instrument) string {
 		fields += strings.Replace(vetListFields, ",Module", "", 1)
 	} else {
 		fields += ",GoFiles"
+		if len(in.Overlay) > 0 {
+			fields += ",Dir"
+		}
 	}
 	return fields
 }

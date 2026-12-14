@@ -61,17 +61,32 @@ type listed struct {
 	listedVet
 }
 
+func (in Instrument) unsupported(p Package, touched bool) error {
+	switch {
+	case len(p.CgoFiles) > 0 && in.Cover != nil:
+		return fmt.Errorf("%w: cgo with coverage", ErrUnsupported)
+	case len(p.CgoFiles) > 0 && in.Trimpath:
+		return fmt.Errorf("%w: cgo with -trimpath", ErrUnsupported)
+	case in.Fuzz && len(in.Gcflags) > 0:
+		return fmt.Errorf("%w: fuzzing with -gcflags", ErrUnsupported)
+	case touched && in.Vet != nil:
+		return fmt.Errorf("%w: -overlay with vet", ErrUnsupported)
+	}
+	return nil
+}
+
+func (b *Batch) takesOverlay(touched bool) bool {
+	return !touched || (b != nil && b.sched != nil)
+}
+
 // Build writes the test binary of r.Package to r.Binary; ErrUnsupported names what it cannot build yet.
 func Build(ctx context.Context, r Request) error {
-	p := r.Package
-	if len(p.CgoFiles) > 0 && r.Instrument.Cover != nil {
-		return fmt.Errorf("%w: cgo with coverage", ErrUnsupported)
+	p, origin, touched, err := r.Instrument.overlaid(r.Package)
+	if err != nil {
+		return err
 	}
-	if len(p.CgoFiles) > 0 && r.Instrument.Trimpath {
-		return fmt.Errorf("%w: cgo with -trimpath", ErrUnsupported)
-	}
-	if r.Instrument.Fuzz && len(r.Instrument.Gcflags) > 0 {
-		return fmt.Errorf("%w: fuzzing with -gcflags", ErrUnsupported)
+	if err := r.Instrument.unsupported(p, touched); err != nil {
+		return err
 	}
 	user, err := r.Instrument.userFlags(p)
 	if err != nil {
@@ -81,7 +96,10 @@ func Build(ctx context.Context, r Request) error {
 	if b == nil {
 		b, _ = Resolve(ctx, p.Dir, r.Env, r.Instrument, []Package{p})
 	}
-	if b != nil {
+	if b.overlayReachesDependency(r.Instrument, p.Dir) {
+		return fmt.Errorf("%w: -overlay of a dependency without the scheduled build", ErrUnsupported)
+	}
+	if b != nil && b.takesOverlay(touched) {
 		if source, cfg, ok := b.goTestMain(p.ImportPath, r.Instrument); ok {
 			return linkGoTestMain(ctx, r, b, user, source, cfg)
 		}
@@ -169,7 +187,7 @@ func Build(ctx context.Context, r Request) error {
 			return err
 		}
 	}
-	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user}
+	c := compiler{tools: env["GOTOOLDIR"], work: r.Work, env: r.Env, goroot: env["GOROOT"], lang: lang(p.GoVersion), keepDebug: in.KeepDebug, flags: in.compileFlags(), tags: in.FileTags(), test: p.ImportPath, user: user, origin: origin}
 	if in.Trimpath {
 		c.trim = func(importPath string) string { return in.trimRewrite(p, importPath) }
 	}
@@ -179,7 +197,7 @@ func Build(ctx context.Context, r Request) error {
 	if _, ok := cfg["runtime/cgo"]; ok {
 		c.extld = env["CC"]
 	}
-	if pre, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil {
+	if pre, ok := b.prebuilt(p.ImportPath, compiled && !own, len(xtest) > 0, in); ok && syntax == nil && b.takesOverlay(touched) {
 		maps.Copy(cfg, pre)
 		return b.vetWhile(ctx, p, in, cfg, r.Env, func() error {
 			return c.testMain(ctx, b, p, funcs, in, cfg, r.Binary)
@@ -357,7 +375,7 @@ func (e *TestFileError) Error() string { return e.Pos.String() + ": " + e.Msg }
 func importsOnly(fset *token.FileSet, dir string, names []string) ([]*ast.File, error) {
 	out := make([]*ast.File, 0, len(names))
 	for _, n := range names {
-		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ImportsOnly|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, join(dir, n), nil, parser.ImportsOnly|parser.SkipObjectResolution)
 		if err != nil {
 			return nil, err
 		}
@@ -369,7 +387,7 @@ func importsOnly(fset *token.FileSet, dir string, names []string) ([]*ast.File, 
 func loadTests(fset *token.FileSet, dir string, names []string, load func(*ast.File) error) ([]*ast.File, error) {
 	out := make([]*ast.File, 0, len(names))
 	for _, n := range names {
-		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
 		if list, ok := errors.AsType[scanner.ErrorList](err); ok && len(list) > 0 {
 			return nil, &TestFileError{Pos: list[0].Pos, Msg: list[0].Msg}
 		}
@@ -395,7 +413,7 @@ func parseAll(fset *token.FileSet, pkg, dir string, names []string) ([]*ast.File
 	out := make([]*ast.File, 0, len(names))
 	var first error
 	for _, n := range names {
-		f, err := parser.ParseFile(fset, filepath.Join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
+		f, err := parser.ParseFile(fset, join(dir, n), nil, parser.ParseComments|parser.SkipObjectResolution)
 		if err != nil {
 			if f == nil {
 				return nil, &CompileError{Package: pkg, Tool: "parse", Output: err.Error() + "\n"}
@@ -451,7 +469,7 @@ func sorted(s []string) []string {
 func abs(dir string, names []string) []string {
 	out := make([]string, len(names))
 	for i, n := range names {
-		out[i] = filepath.Join(dir, n)
+		out[i] = join(dir, n)
 	}
 	return out
 }
@@ -539,6 +557,7 @@ type compiler struct {
 	objs                                              *Objects
 	user                                              userFlags
 	trim                                              func(importPath string) string
+	origin                                            map[string]string
 }
 
 type userFlags struct {

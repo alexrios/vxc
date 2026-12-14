@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tool": "vxaudit",
+  "root": "/repo",
+  "patterns": ["./..."],
+  "passes": [],
+  "findings": [
+    {"rule": "VXA001", "name": "no-assertion", "severity": "error", "file": "/repo/pkg/a_test.go", "line": 10, "column": 2, "test": "TestA", "message": "test makes no assertion", "hint": "add an assertion"}
+  ],
+  "mutation": {
+    "operator": "zero-value-return", "selection": "cover", "matrix": false,
+    "packages": [],
+    "mutants": [{"id": 1, "key": "k", "package": "ex/pkg", "function": "Parse", "file": "/repo/pkg/parse.go", "line": 12, "status": "survived", "covering": ["TestParse"], "run_ms": 5}],
+    "tests": [{"package": "ex/pkg", "name": "TestOld", "wall_ms": 120, "covers": 1, "kills": 1, "unique_kills": 0}],
+    "deletion_candidates": [{"package": "ex/pkg", "test": "TestOld", "wall_ms": 120, "kills": 1, "subsumed_by": ["TestParse"], "reason": "subsumed by TestParse"}],
+    "cache_hits": 0
+  },
+  "summary": {"findings": 1, "mutants": 1, "killed": 0, "survived": 1, "mutation_score": 0, "pseudo_tested": 1, "deletion_candidates": 1, "deletion_candidate_wall_ms": 120, "wall_ms": 100, "saved_per_run_ms": 120, "cost_per_run_usd": 0, "saved_per_month_usd": 0}
+}

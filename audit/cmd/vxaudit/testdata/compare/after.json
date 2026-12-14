@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "tool": "vxaudit",
+  "root": "/work/new",
+  "patterns": ["./..."],
+  "passes": [{"name": "list", "wall_ms": 35, "cpu_ms": 25, "child_cpu_ms": 5, "max_rss_kib": 4000, "child_max_rss_kib": 0, "items": 2}],
+  "findings": [
+    {"rule": "VXA001", "name": "no-assert", "severity": "error", "file": "/work/new/pkg/a_test.go", "line": 14, "column": 2, "test": "TestA", "message": "test asserts nothing", "hint": "add an assertion"},
+    {"rule": "VXA003", "name": "filler", "severity": "warning", "file": "/work/new/pkg/c_test.go", "line": 2, "column": 1, "test": "TestC", "message": "filler test", "hint": "delete it"}
+  ],
+  "mutation": {
+    "operator": "zero-value-return",
+    "selection": "cover",
+    "matrix": false,
+    "packages": [],
+    "mutants": [
+      {"id": 1, "key": "k1", "package": "ex/pkg", "function": "Parse", "file": "/work/new/pkg/parse.go", "line": 12, "status": "killed", "killed_by": ["TestA"], "operator": "zero-value-return"},
+      {"id": 2, "key": "k2", "package": "ex/pkg", "function": "Render", "file": "/work/new/pkg/render.go", "line": 3, "status": "killed", "operator": "zero-value-return"}
+    ],
+    "tests": [
+      {"package": "ex/pkg", "name": "TestA", "wall_ms": 1500, "isolated_ms": 0, "covers": 1, "kills": 1, "unique_kills": 1}
+    ],
+    "deletion_candidates": [],
+    "cache_hits": 0,
+    "arid": 0
+  },
+  "summary": {
+    "findings": 2, "mutants": 2, "killed": 2, "survived": 0, "mutation_score": 1,
+    "pseudo_tested": 0, "deletion_candidates": 0, "deletion_candidate_wall_ms": 0, "wall_ms": 35,
+    "saved_per_run_ms": 0, "cost_per_run_usd": 0.02, "saved_per_month_usd": 0,
+    "covered_functions": 2, "proven_functions": 2, "coverage_inflation": 0, "filler_tests": 1
+  }
+}
