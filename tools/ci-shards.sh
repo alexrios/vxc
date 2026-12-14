@@ -4,7 +4,7 @@ root=$(git rev-parse --show-toplevel)
 cd "$root"
 spec=${CI_SHARDS_SPEC:-.github/test-shards.txt}
 durations=${CI_SHARD_DURATIONS:-shard-durations.json}
-group_secs=${CI_GROUP_SECS:-1500}
+group_secs=${CI_GROUP_SECS:-900}
 unknown_secs=${CI_UNKNOWN_SECS:-300}
 vxtest=${CI_VXTEST:-$root/.bin/vxtest}
 usage="usage: tools/ci-shards.sh check | balance | matrix | groups | pkgs <shard> | tests <shard> | run <group> | rest | affected < paths | select"

@@ -23,12 +23,25 @@ var vetFailureFixture = map[string]string{
 
 var vetElapsed = regexp.MustCompile(`\t\d+\.\d+s\n`)
 
+type vetLine struct{ pkg, text string }
+
+func vetPackage(ev map[string]any) string {
+	if pkg, ok := ev["Package"].(string); ok {
+		return pkg
+	}
+	if path, ok := ev["ImportPath"].(string); ok {
+		before, _, _ := strings.Cut(path, " [")
+		return before
+	}
+	return ""
+}
+
 func vetNormalize(s string) string {
-	var lines []string
+	var lines []vetLine
 	for line := range strings.Lines(s) {
 		var ev map[string]any
 		if json.Unmarshal([]byte(line), &ev) != nil {
-			lines = append(lines, vetElapsed.ReplaceAllString(line, "\tT\n"))
+			lines = append(lines, vetLine{text: vetElapsed.ReplaceAllString(line, "\tT\n")})
 			continue
 		}
 		if out, ok := ev["Output"].(string); ok {
@@ -37,9 +50,14 @@ func vetNormalize(s string) string {
 		delete(ev, "Time")
 		delete(ev, "Elapsed")
 		b, _ := json.Marshal(ev)
-		lines = append(lines, string(b)+"\n")
+		lines = append(lines, vetLine{pkg: vetPackage(ev), text: string(b) + "\n"})
 	}
-	return strings.Join(lines, "")
+	slices.SortStableFunc(lines, func(a, b vetLine) int { return strings.Compare(a.pkg, b.pkg) })
+	var out strings.Builder
+	for _, l := range lines {
+		out.WriteString(l.text)
+	}
+	return out.String()
 }
 
 func TestAVetFailureIsPrintedFromTheBuildThatFoundItNotFromASecondGoTest(t *testing.T) {
