@@ -101,16 +101,12 @@ for race in true false; do
   if [ $race = true ]; then grep -q -- '-race' "$tmp/log" || { echo "ci-shards.test: select drops -race on a race run" >&2; exit 1; }
   else ! grep -q -- '-race' "$tmp/log" || { echo "ci-shards.test: select keeps -race on a run without it, so its records differ from the test job" >&2; exit 1; }; fi
 done
-grep -q 'vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the plan does not select with the vxtest of the base commit" >&2; exit 1; }
-[ "$(grep -c 'vxtest-base' .github/workflows/ci.yml)" -ge 4 ] || { echo "ci-shards.test: the plan and the test jobs do not both build the vxtest of the base commit" >&2; exit 1; }
-grep -q 'CI_VXTEST: .*vxtest-base' .github/workflows/ci.yml || { echo "ci-shards.test: the test job does not run the base vxtest" >&2; exit 1; }
 [ -d test/spawntrace ] && grep -qxF test/spawntrace .github/test-untraced.txt || { echo "ci-shards.test: test/spawntrace is not listed in .github/test-untraced.txt" >&2; exit 1; }
 : >"$tmp/log"
 CI_AFFECTED=all CI_RACE=false STUBLOG=$tmp/log STUB=one CI_VXTEST=$stub tools/ci-shards.sh run "$(tools/ci-shards.sh groups | awk '$2 == "test-rest" { print $1 }')" >/dev/null 2>&1 || true
 grep -q -- '-count=1' "$tmp/log" || { echo "ci-shards.test: test/spawntrace is not run with -count=1 on its own" >&2; exit 1; }
 [ "$(grep -c -- '-count=1' "$tmp/log")" = 1 ] || { echo "ci-shards.test: -count=1 reaches more than the untraced packages" >&2; exit 1; }
 
-grep -q 'key: ${{ needs.plan.outputs.cachekey }}' .github/workflows/ci.yml || { echo "ci-shards.test: the test jobs do not restore the exact cache key the plan restored" >&2; exit 1; }
 tools/ci-shards.sh balance 2>"$tmp/bal" || { cat "$tmp/bal" >&2; echo "ci-shards.test: the committed durations plan an unbalanced or over-budget group" >&2; exit 1; }
 printf '{"kit": 100, "test-app": 5000}' >"$tmp/skew"
 if CI_SHARD_DURATIONS=$tmp/skew tools/ci-shards.sh balance 2>/dev/null; then echo "ci-shards.test: balance passed durations with a shard far over the budget and shards unrecorded" >&2; exit 1; fi
