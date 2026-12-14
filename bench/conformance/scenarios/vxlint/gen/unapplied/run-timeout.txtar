@@ -1,9 +1,8 @@
 tool: vxlint
 peers: golangci-lint
 category: finding
-tags: config unapplied read-through
-summary: run.timeout is set: the findings are the same and vxlint says it does not apply the timeout
-expect.vxlint: run.timeout is not applied
+tags: config read-through
+summary: run.timeout is set: the findings are the same and vxlint applies the timeout as golangci-lint does
 -- go.mod --
 module example.com/m
 
