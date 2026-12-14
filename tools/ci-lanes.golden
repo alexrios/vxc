@@ -2,6 +2,7 @@ checks+go|.|ci-shards.sh rest
 checks+go|.|mise run build:all 
 checks+go|.|mise run guards:test 
 checks+go|.|mise run standalone 
+checks+go|.|mise run conform:fast 
 checks|.|ci-lanes.test.sh 
 checks|.|ci-parallel.test.sh 
 checks|.|ci-shards.test.sh 
