@@ -473,10 +473,6 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		at[p] = i
 		link = append(link, p)
 	}
-	if o.build != "go" {
-		o.natShare = newNativeShare(link)
-		defer o.natShare.close()
-	}
 	spec := o.spec.claim(ld.universe, missed, link, rf, ldflags, vg.covers(link))
 	reach := closureSizes(link)
 	slices.SortStableFunc(link, func(a, b *load.Package) int {

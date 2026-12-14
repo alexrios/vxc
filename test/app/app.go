@@ -48,7 +48,6 @@ type options struct {
 	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
-	natShare                                                                                                                  *nativeShare
 	startAt                                                                                                                   time.Time
 	cpuAt                                                                                                                     float64
 	res                                                                                                                       resources

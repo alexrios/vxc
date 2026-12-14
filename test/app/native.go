@@ -45,55 +45,6 @@ func (o options) sharedCache(override, name string) string {
 	return filepath.Join(o.cache, name)
 }
 
-type nativeShare struct {
-	groups map[string][]build.Package
-	mu     sync.Mutex
-	runs   map[string]*shareRun
-}
-
-type shareRun struct {
-	once  sync.Once
-	batch *build.Batch
-	err   error
-}
-
-func newNativeShare(pkgs []*load.Package) *nativeShare {
-	s := &nativeShare{groups: map[string][]build.Package{}, runs: map[string]*shareRun{}}
-	for _, p := range pkgs {
-		if bp, ok := nativePackage(p); ok {
-			s.groups[p.Module.Dir] = append(s.groups[p.Module.Dir], bp)
-		}
-	}
-	return s
-}
-
-func (s *nativeShare) resolve(ctx context.Context, dir string, o options, objs *build.Objects, env []string, in build.Instrument) (*build.Batch, error) {
-	s.mu.Lock()
-	r, ok := s.runs[dir]
-	if !ok {
-		r = &shareRun{}
-		s.runs[dir] = r
-	}
-	s.mu.Unlock()
-	r.once.Do(func() {
-		if members := s.groups[dir]; len(members) > 0 {
-			r.batch, r.err = resolveBatch(ctx, o.build, objs, env, in, members)
-		}
-	})
-	return r.batch, r.err
-}
-
-func (s *nativeShare) close() {
-	if s == nil {
-		return
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for _, r := range s.runs {
-		r.batch.Close()
-	}
-}
-
 func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o options, workers int, in build.Instrument) ([]*load.Package, map[string]error) {
 	native := make([]*build.Package, len(pkgs))
 	groups := map[string][]build.Package{}
@@ -112,13 +63,7 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 	for dir, members := range groups {
 		wg.Go(func() {
 			defer recovery.Catch(ctx)
-			var b *build.Batch
-			var err error
-			if o.natShare != nil {
-				b, err = o.natShare.resolve(ctx, dir, o, objs, env, in)
-			} else {
-				b, err = resolveBatch(ctx, o.build, objs, env, in, members)
-			}
+			b, err := resolveBatch(ctx, o.build, objs, env, in, members)
 			mu.Lock()
 			resolved[dir], failed[dir] = b, err
 			mu.Unlock()
@@ -140,10 +85,8 @@ func nativeBuild(ctx context.Context, dst string, pkgs []*load.Package, o option
 		})
 	}
 	wg.Wait()
-	if o.natShare == nil {
-		for _, b := range resolved {
-			b.Close()
-		}
+	for _, b := range resolved {
+		b.Close()
 	}
 	var left []*load.Package
 	failures := map[string]error{}
