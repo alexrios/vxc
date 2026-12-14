@@ -20,6 +20,10 @@ exclusions:
     - path: '(^|/)app/delegate\.go$'
       linters: [gosec]
       text: 'G(204|304|703)'
+    # The phase log opens the file the VXTEST_PHASES variable names, a diagnostic the operator turns on.
+    - path: '(^|/)app/phases\.go$'
+      linters: [gosec]
+      text: 'G703'
     # The goheader migration reads the template file the config's template-path names, wherever it is, as golangci-lint does.
     - path: '(^|/)migrate/fileheader\.go$'
       linters: [gosec]

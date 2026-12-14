@@ -1,11 +1,15 @@
 package resultcache
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	"golang.org/x/mod/modfile"
 )
@@ -43,13 +47,13 @@ func (s Results) hashModuleInput(in Input, p string) (string, bool, error) {
 	case opStatKind:
 		info, err := os.Stat(p)
 		if err != nil {
-			return "missing", true, nil
+			return missingOr(err)
 		}
 		return sum(kindOf(info.Mode()), fmt.Sprint(info.IsDir())).String(), true, nil
 	case opOpenMod, opOpenSum:
-		b, err := os.ReadFile(p)
+		b, err := os.ReadFile(filepath.Clean(p))
 		if err != nil {
-			return "missing", true, nil
+			return missingOr(err)
 		}
 		if in.Op == opOpenSum {
 			return sum("gosum", canonicalSum(b)).String(), true, nil
@@ -57,6 +61,13 @@ func (s Results) hashModuleInput(in Input, p string) (string, bool, error) {
 		return sum("gomod", canonicalMod(b)).String(), true, nil
 	}
 	return "", false, nil
+}
+
+func missingOr(err error) (string, bool, error) {
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
+		return "missing", true, nil
+	}
+	return "", true, err
 }
 
 func canonicalSum(b []byte) string {
