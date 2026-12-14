@@ -3,11 +3,13 @@ package app_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"go/scanner"
 	"go/token"
 	"maps"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
@@ -204,51 +206,75 @@ func TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus(t *testing.T) {
 	if len(faults) < 100 {
 		t.Fatalf("the corpus has %d faults, want at least 100", len(faults))
 	}
-	var total, applied, skipped, missed, detected, suite, ranTotal int
-	classes := map[string][5]int{}
-	var pkgSuite int
-	for _, f := range faults {
-		src := files[f.file]
-		if src[f.at:f.at+len(f.from)] != f.from {
-			t.Fatalf("fault offset %d of %s is %q, not %q", f.at, f.file, src[f.at:f.at+len(f.from)], f.from)
+	type outcome struct {
+		skipped, applied    bool
+		wantRan, gotRan     int
+		inPackage, detected int
+		missed              int
+	}
+	outcomes := make([]outcome, len(faults))
+	t.Run("faults", func(t *testing.T) {
+		for i, f := range faults {
+			src := files[f.file]
+			if src[f.at:f.at+len(f.from)] != f.from {
+				t.Fatalf("fault offset %d of %s is %q, not %q", f.at, f.file, src[f.at:f.at+len(f.from)], f.from)
+			}
+			t.Run(fmt.Sprintf("%03d %s %s->%s at %d", i, f.file, f.from, f.to, f.at), func(t *testing.T) {
+				t.Parallel()
+				work := filepath.Join(t.TempDir(), "m")
+				git(t, filepath.Dir(work), "clone", "-q", dir, work)
+				write(t, work, map[string]string{f.file: src[:f.at] + f.to + src[f.at+len(f.from):]})
+				wantRan, wantFailed, broken := corpusRun(t, work, []string{"./..."}, true, classFlags[f.class]...)
+				if broken {
+					outcomes[i].skipped = true
+					return
+				}
+				gotRan, gotFailed, _ := corpusRun(t, work, []string{"./..."}, false, classFlags[f.class]...)
+				o := &outcomes[i]
+				o.applied, o.wantRan, o.gotRan = true, len(wantRan), len(gotRan)
+				for k := range wantRan {
+					if strings.HasPrefix(k, "example.com/m/"+f.class+"|") {
+						o.inPackage++
+					}
+				}
+				for k := range wantFailed {
+					if pkg, test, _ := strings.Cut(k, "|"); test == "" && packageHasFailedTest(wantFailed, pkg) {
+						continue
+					}
+					o.detected++
+					if !gotFailed[k] {
+						o.missed++
+						t.Errorf("false negative: %s %s -> %s at %d: go test fails %s, vxtest does not (ran %d of %d)", f.file, f.from, f.to, f.at, k, len(gotRan), len(wantRan))
+					}
+				}
+			})
 		}
-		write(t, dir, map[string]string{f.file: src[:f.at] + f.to + src[f.at+len(f.from):]})
+	})
+	var total, applied, skipped, missed, detected, suite, ranTotal, pkgSuite int
+	classes := map[string][5]int{}
+	for i, f := range faults {
+		o := outcomes[i]
 		total++
-		wantRan, wantFailed, broken := corpusRun(t, dir, []string{"./..."}, true, classFlags[f.class]...)
-		if broken {
+		if o.skipped {
 			skipped++
-			git(t, dir, "checkout", "-q", "--", ".")
+			continue
+		}
+		if !o.applied {
 			continue
 		}
 		applied++
-		gotRan, gotFailed, _ := corpusRun(t, dir, []string{"./..."}, false, classFlags[f.class]...)
 		c := classes[f.class]
 		c[0]++
-		suite += len(wantRan)
-		ranTotal += len(gotRan)
-		c[1] += len(gotRan)
-		inPackage := 0
-		for k := range wantRan {
-			if strings.HasPrefix(k, "example.com/m/"+f.class+"|") {
-				inPackage++
-			}
-		}
-		c[3] += inPackage
-		pkgSuite += inPackage
-		for k := range wantFailed {
-			if pkg, test, _ := strings.Cut(k, "|"); test == "" && packageHasFailedTest(wantFailed, pkg) {
-				continue
-			}
-			detected++
-			c[4]++
-			if !gotFailed[k] {
-				missed++
-				c[2]++
-				t.Errorf("false negative: %s %s -> %s at %d: go test fails %s, vxtest does not (ran %d of %d)", f.file, f.from, f.to, f.at, k, len(gotRan), len(wantRan))
-			}
-		}
+		suite += o.wantRan
+		ranTotal += o.gotRan
+		c[1] += o.gotRan
+		c[3] += o.inPackage
+		pkgSuite += o.inPackage
+		detected += o.detected
+		missed += o.missed
+		c[4] += o.detected
+		c[2] += o.missed
 		classes[f.class] = c
-		git(t, dir, "checkout", "-q", "--", ".")
 	}
 	var names []string
 	for c := range classes {
