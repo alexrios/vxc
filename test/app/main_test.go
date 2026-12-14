@@ -18,6 +18,9 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	os.Setenv("VXTEST_VET_CACHE", dir)
+	if _, set := os.LookupEnv("VXTEST_VET_ENGINE"); !set {
+		os.Setenv("VXTEST_VET_ENGINE", "go")
+	}
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)
