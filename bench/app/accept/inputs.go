@@ -206,6 +206,11 @@ func (h *harness) execEnv(env map[string]string) execEnv {
 }
 
 func (h *harness) plan(ctx context.Context, name string, r Repo) (sidePlan, error) {
+	h.begin(name, r)
+	name = h.current
+	if name != SideGolangci && name != SideReadthrough && name != SideMigrate {
+		return sidePlan{}, fmt.Errorf("ACCEPT_SIDE is %q, want %s, %s or %s", name, SideGolangci, SideReadthrough, SideMigrate)
+	}
 	tools, err := h.sideTools(ctx, name)
 	if err != nil {
 		return sidePlan{}, err
@@ -232,6 +237,9 @@ func (h *harness) plan(ctx context.Context, name string, r Repo) (sidePlan, erro
 		}
 	}
 	module := filepath.Join(clone, filepath.FromSlash(r.Dir))
+	if err := checkConfig(module, r.Config); err != nil {
+		return sidePlan{}, err
+	}
 	in := Inputs{
 		Policy: inputsPolicy, Harness: h.selfSHA, Timeout: stepTimeout.String(), Repo: r.Repo, Commit: r.Commit, Dir: r.Dir,
 		Config: r.Config, ConfigVersion: r.ConfigV, Mode: name, Tools: tools,

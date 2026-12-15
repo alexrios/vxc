@@ -27,22 +27,14 @@ func newSide(name string, r Repo) Side {
 }
 
 func (h *harness) side(ctx context.Context, name string, r Repo) (Side, error) {
-	if name == "vxc" {
-		name = SideMigrate
+	p, err := h.plan(ctx, name, r)
+	if err != nil {
+		return newSide(h.current, r), err
 	}
-	h.begin(name, r)
-	switch name {
-	case SideGolangci, SideReadthrough, SideMigrate:
-		p, err := h.plan(ctx, name, r)
-		if err != nil {
-			return newSide(name, r), err
-		}
-		if name == SideGolangci {
-			return h.golangci(ctx, r, p)
-		}
-		return h.vxcSide(ctx, name, r, p)
+	if p.in.Mode == SideGolangci {
+		return h.golangci(ctx, r, p)
 	}
-	return Side{}, fmt.Errorf("ACCEPT_SIDE is %q, want %s, %s or %s", name, SideGolangci, SideReadthrough, SideMigrate)
+	return h.vxcSide(ctx, p.in.Mode, r, p)
 }
 
 type sideDirs struct {
@@ -101,7 +93,7 @@ func (h *harness) prepare(ctx context.Context, s *Side, r Repo) (sideDirs, error
 	if r.Dir != "" {
 		s.Overrides = append(s.Overrides, "dir "+r.Dir+": every step runs in this module directory, and paths are relative to it")
 	}
-	return d, checkConfig(d.tree, r.Config)
+	return d, nil
 }
 
 func (d sideDirs) log(side, step string) string {
