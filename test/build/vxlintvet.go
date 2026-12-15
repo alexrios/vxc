@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os/exec"
 	"slices"
 	"strings"
@@ -22,6 +23,8 @@ const (
 )
 
 var workerSilence = 20 * time.Second
+
+var workerOutput = func(out io.Reader) io.Reader { return out }
 
 type exportsMessage struct{ Exports map[string]string }
 
@@ -179,20 +182,28 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 	}
 	reaped := make(chan error, 1)
 	replies := make(chan vxlintReply, 4)
+	drained := make(chan struct{})
+	answers := bufio.NewReader(workerOutput(out))
 	go func() {
 		defer recovery.Done(ctx, func() { close(replies) })
-		dec := json.NewDecoder(bufio.NewReader(out))
+		defer close(drained)
+		dec := json.NewDecoder(answers)
 		for {
 			var r vxlintReply
 			if err := dec.Decode(&r); err != nil {
 				return
 			}
-			replies <- r
+			select {
+			case replies <- r:
+			case <-ctx.Done():
+				return
+			}
 		}
 	}()
 	waitErr := errors.New("vxlint worker wait panicked")
 	go func() {
 		defer recovery.Done(ctx, func() { reaped <- waitErr })
+		awaitReader(ctx, drained)
 		waitErr = cmd.Wait()
 	}()
 	req := vxlintRequest{Root: dir, Patterns: patterns, Cwd: dir, Names: names, Loader: "kit", Environ: env, CacheDir: facts.Dir, NoCache: facts.Dir == "", Remote: facts.Remote, Tags: facts.Tags, ExportsLate: exports != nil}
@@ -238,6 +249,13 @@ func askVxlint(ctx context.Context, exe, dir string, env []string, patterns, nam
 		case <-ctx.Done():
 			return nil, nil, ctx.Err()
 		}
+	}
+}
+
+func awaitReader(ctx context.Context, drained <-chan struct{}) {
+	select {
+	case <-drained:
+	case <-ctx.Done():
 	}
 }
 
@@ -326,8 +344,8 @@ func (b *Batch) vetRules(l listed) []string {
 }
 
 func (b *Batch) vxlintVet(p Package) error {
-	if len(p.CgoFiles) > 0 {
-		return fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
+	if !VxlintVets(p) {
+		return fmt.Errorf("%w: vet of files that are not Go", ErrUnsupported)
 	}
 	deps := b.deps
 	if tests, err := b.tests(); err == nil {
@@ -352,7 +370,11 @@ func (b *Batch) vxlintVet(p Package) error {
 			return err
 		}
 		files := map[string]bool{}
-		for _, f := range vetGoFiles(l) {
+		names := vetGoFiles(l)
+		if plain(t) == p.ImportPath {
+			names = slices.Concat(names, abs(p.Dir, ignoredGo(p)))
+		}
+		for _, f := range names {
 			files[f] = true
 		}
 		out, err := b.vx.outputOf(files, b.vetRules(l))

@@ -736,8 +736,12 @@ func (t *tracer) syscall(pid int) bool {
 	if (nr == unix.SYS_EXECVE || nr == unix.SYS_EXECVEAT) && t.privilegedExec(pid, nr, a, c) {
 		return true
 	}
-	if c.flags != noFlags && a[c.flags]&unix.O_ACCMODE == unix.O_WRONLY {
-		return false
+	ops := [2]string{c.op}
+	if c.flags != noFlags && a[c.flags]&unix.O_ACCMODE != unix.O_RDONLY {
+		ops = [2]string{OpWrite, c.op}
+		if a[c.flags]&unix.O_ACCMODE == unix.O_WRONLY {
+			ops[1] = ""
+		}
 	}
 	p, ok := t.readString(pid, uintptr(a[c.path]))
 	if !ok {
@@ -757,7 +761,11 @@ func (t *tracer) syscall(pid int) bool {
 	}
 	for _, root := range t.roots {
 		if abs == root || strings.HasPrefix(abs, root+"/") {
-			t.reads[Read{Op: c.op, Path: abs}] = struct{}{}
+			for _, op := range ops {
+				if op != "" {
+					t.reads[Read{Op: op, Path: abs}] = struct{}{}
+				}
+			}
 			return false
 		}
 	}

@@ -34,7 +34,7 @@ func startGoVet(ctx context.Context, dir string, o options, rf goFlags, ldflags 
 	byModule := map[string][]build.Package{}
 	for _, p := range missed {
 		bp, ok := nativePackage(p)
-		if !ok || len(bp.CgoFiles) > 0 || len(bp.TestGoFiles)+len(bp.XTestGoFiles) == 0 {
+		if !ok || !build.VxlintVets(bp) || len(bp.TestGoFiles)+len(bp.XTestGoFiles) == 0 {
 			continue
 		}
 		g.pkgs[p] = bp

@@ -18,6 +18,8 @@ type declScanner struct {
 	stamp []uint32
 	epoch uint32
 	ids   []uint32
+
+	assigns []vx.NodeID
 }
 
 var scanners = sync.Pool{New: func() any { return &declScanner{p: syntax.Parser{Bodies: syntax.All}} }}
@@ -26,6 +28,7 @@ func (n *node) fastScan() (demandScan, bool) {
 	s := scanners.Get().(*declScanner)
 	defer scanners.Put(s)
 	var out demandScan
+	var extra printfDemand
 	root := !n.declared()
 	var seeds map[string]bool
 	if root {
@@ -47,8 +50,11 @@ func (n *node) fastScan() (demandScan, bool) {
 			}
 			continue
 		}
-		out.units = s.units(out.units)
+		out.units = s.units(out.units, &extra)
+		extra.openedBy(n, src)
+		s.methods(&extra)
 	}
+	out.units = extra.units(out.units)
 	out.seeds = slices.Sorted(maps.Keys(seeds))
 	return out, true
 }
@@ -78,7 +84,11 @@ func (s *declScanner) name(id uint32) string {
 	return s.names[id]
 }
 
-func (s *declScanner) units(out []demandUnit) []demandUnit {
+func (s *declScanner) units(out []demandUnit, extra *printfDemand) []demandUnit {
+	add := func(u demandUnit) {
+		out = append(out, u)
+		s.targets(extra, u)
+	}
 	f := s.f
 	for _, d := range f.Root(1).Decls() {
 		switch f.Kind[d] {
@@ -86,7 +96,7 @@ func (s *declScanner) units(out []demandUnit) []demandUnit {
 			fd := f.FuncDecl(d)
 			s.begin()
 			s.collect(d)
-			out = append(out, demandUnit{names: []string{s.ident(fd.Name())}, recv: s.recv(fd), body: fd.Body() != 0 && !s.generic(fd), uses: s.end()})
+			add(demandUnit{names: []string{s.ident(fd.Name())}, recv: s.recv(fd), body: fd.Body() != 0 && !s.generic(fd), uses: s.end()})
 		case vx.KindGenDecl:
 			for _, spec := range f.GenDecl(d).Specs() {
 				switch f.Kind[spec] {
@@ -95,7 +105,7 @@ func (s *declScanner) units(out []demandUnit) []demandUnit {
 					s.begin()
 					s.collect(ts.TypeParams())
 					s.collect(ts.Type())
-					out = append(out, demandUnit{names: []string{s.ident(ts.Name())}, uses: s.end()})
+					add(demandUnit{names: []string{s.ident(ts.Name())}, uses: s.end()})
 				case vx.KindValueSpec:
 					vs := f.ValueSpec(spec)
 					ids := vs.Names()
@@ -108,7 +118,7 @@ func (s *declScanner) units(out []demandUnit) []demandUnit {
 					for _, v := range vs.Values() {
 						s.collect(v)
 					}
-					out = append(out, demandUnit{names: names, uses: s.end()})
+					add(demandUnit{names: names, uses: s.end()})
 				}
 			}
 		}
@@ -120,7 +130,7 @@ func (s *declScanner) ident(id vx.NodeID) string { return s.name(s.f.Ident(id).N
 
 func (s *declScanner) begin() {
 	s.epoch++
-	s.ids = s.ids[:0]
+	s.ids, s.assigns = s.ids[:0], s.assigns[:0]
 }
 
 func (s *declScanner) collect(id vx.NodeID) {
@@ -129,6 +139,9 @@ func (s *declScanner) collect(id vx.NodeID) {
 	}
 	f := s.f
 	s.w.Walk(f, id, func(c vx.NodeID) bool {
+		if f.Kind[c] == vx.KindAssignStmt {
+			s.assigns = append(s.assigns, c)
+		}
 		if f.Kind[c] == vx.KindIdent {
 			nid := f.Ident(c).NameID()
 			if s.stamp[nid] != s.epoch+1 {

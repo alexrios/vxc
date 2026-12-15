@@ -2,8 +2,13 @@ package build
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	gobuild "go/build"
+	"io/fs"
+	"math/bits"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -11,6 +16,9 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 
 	"github.com/versatile-sh/vxc/kit/load"
 )
@@ -25,8 +33,8 @@ type Source struct {
 func ToolEnv() []string { return slices.Clone(toolEnv) }
 
 // SourceFromLoad turns a finished kit/load result into the graph go list -deps -test would report; ErrUnsupported names what it cannot answer exactly.
-// env holds go env values for ToolEnv plus GOROOT, GOWORK and GOFIPS140; mainDir is the module directory of the tested packages.
-func SourceFromLoad(res *load.Result, env map[string]string, mainDir string) (*Source, error) {
+// env holds go env values for ToolEnv plus GOROOT, GOWORK, GOMODCACHE and GOFIPS140; tags are those of the load; mainDir is the module directory of the tested packages.
+func SourceFromLoad(res *load.Result, env map[string]string, tags []string, mainDir string) (*Source, error) {
 	for _, k := range toolEnv {
 		if _, ok := env[k]; !ok {
 			return nil, fmt.Errorf("%w: go env %s was not provided", ErrUnsupported, k)
@@ -40,42 +48,33 @@ func SourceFromLoad(res *load.Result, env map[string]string, mainDir string) (*S
 	case env["GOWORK"] != "" && env["GOWORK"] != "off":
 		return nil, fmt.Errorf("%w: go.work", ErrUnsupported)
 	}
-	if _, err := os.Stat(filepath.Join(mainDir, "vendor")); err == nil {
+	if _, err := fs.Stat(os.DirFS(mainDir), "vendor"); err == nil {
 		return nil, fmt.Errorf("%w: vendor directory", ErrUnsupported)
 	}
-	if raw, err := os.ReadFile(filepath.Clean(filepath.Join(mainDir, "go.mod"))); err != nil || bytes.Contains(raw, []byte("godebug")) {
+	if _, ok := env["GOMODCACHE"]; !ok {
+		return nil, fmt.Errorf("%w: go env GOMODCACHE was not provided", ErrUnsupported)
+	}
+	gomod, err := mainGoMod(mainDir)
+	if err != nil {
+		return nil, err
+	}
+	if len(gomod.Godebug) > 0 {
 		return nil, fmt.Errorf("%w: go.mod godebug", ErrUnsupported)
 	}
+	mods := &loadedModules{cache: env["GOMODCACHE"], replace: gomod.Replace, raw: map[*load.Module]json.RawMessage{}}
 	g := &Graph{nodes: make(map[string]*Node, len(res.Packages))}
-	deps := make(map[string]map[string]bool, len(res.Packages))
+	closure := newClosures(res.Packages)
 	gd := newGodebugs(env["GOROOT"])
+	sources := &otherSources{ctxt: buildContext(env, tags), dirs: map[string][]otherSource{}}
 	for _, p := range res.Packages {
-		n, err := nodeFromLoad(p)
+		n, err := nodeFromLoad(p, mods)
 		if err != nil {
 			return nil, err
 		}
-		set := map[string]bool{}
-		direct := slices.Clone(n.Imports)
-		for _, q := range p.Imported {
-			direct = append(direct, q.ImportPath)
+		if err := n.addUnloadedFiles(sources); err != nil {
+			return nil, err
 		}
-		for _, imp := range direct {
-			if imp == "C" {
-				continue
-			}
-			set[imp] = true
-			for d := range deps[imp] {
-				set[d] = true
-			}
-		}
-		deps[n.ImportPath] = set
-		n.Deps = slices.Sorted(func(yield func(string) bool) {
-			for d := range set {
-				if !yield(d) {
-					return
-				}
-			}
-		})
+		n.Deps = closure.add(n.ImportPath, n.Imports, p.Imported)
 		if p.Name == "main" && p.ForTest == "" && strings.HasSuffix(p.ImportPath, ".test") {
 			if n.DefaultGODEBUG, err = gd.forTestMain(p, res); err != nil {
 				return nil, err
@@ -87,7 +86,150 @@ func SourceFromLoad(res *load.Result, env map[string]string, mainDir string) (*S
 	return &Source{Graph: g, Env: env}, nil
 }
 
-func nodeFromLoad(p *load.Package) (*Node, error) {
+type closures struct {
+	names []string
+	at    map[string]int
+	sets  map[string][]uint64
+}
+
+func newClosures(pkgs []*load.Package) *closures {
+	c := &closures{at: make(map[string]int, len(pkgs)), sets: make(map[string][]uint64, len(pkgs))}
+	note := func(name string) {
+		if _, ok := c.at[name]; !ok {
+			c.at[name] = 0
+			c.names = append(c.names, name)
+		}
+	}
+	for _, p := range pkgs {
+		note(p.ImportPath)
+		for _, imp := range p.Imports {
+			note(imp)
+		}
+		for _, q := range p.Imported {
+			note(q.ImportPath)
+		}
+	}
+	slices.Sort(c.names)
+	for i, name := range c.names {
+		c.at[name] = i
+	}
+	return c
+}
+
+func (c *closures) add(path string, imports []string, imported []*load.Package) []string {
+	set := make([]uint64, (len(c.names)+63)/64)
+	join := func(imp string) {
+		if imp == "C" {
+			return
+		}
+		i := c.at[imp]
+		set[i/64] |= 1 << (i % 64)
+		for w, b := range c.sets[imp] {
+			set[w] |= b
+		}
+	}
+	for _, imp := range imports {
+		join(imp)
+	}
+	for _, q := range imported {
+		join(q.ImportPath)
+	}
+	c.sets[path] = set
+	n := 0
+	for _, b := range set {
+		n += bits.OnesCount64(b)
+	}
+	out := make([]string, 0, n)
+	for w, b := range set {
+		for ; b != 0; b &= b - 1 {
+			out = append(out, c.names[w*64+bits.TrailingZeros64(b)])
+		}
+	}
+	return out
+}
+
+func mainGoMod(dir string) (*modfile.File, error) {
+	raw, err := fs.ReadFile(os.DirFS(dir), "go.mod")
+	if err != nil {
+		return nil, fmt.Errorf("%w: go.mod: %w", ErrUnsupported, err)
+	}
+	f, err := modfile.Parse(filepath.Join(dir, "go.mod"), raw, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%w: go.mod: %w", ErrUnsupported, err)
+	}
+	return f, nil
+}
+
+type loadedModules struct {
+	cache   string
+	replace []*modfile.Replace
+	raw     map[*load.Module]json.RawMessage
+}
+
+type loadedModule struct {
+	listedModule
+	Dir, GoVersion string
+}
+
+func (l *loadedModules) json(m *load.Module) (json.RawMessage, error) {
+	if raw, ok := l.raw[m]; ok {
+		return raw, nil
+	}
+	out := loadedModule{listedModule: listedModule{Path: m.Path, Version: m.Version}, Dir: m.Dir, GoVersion: m.GoVersion}
+	switch {
+	case m.Replace == nil:
+		out.Sum = l.sum(m.Path, m.Version)
+	case m.Replace.Version != "":
+		out.Replace = &listedModule{Path: m.Replace.Path, Version: m.Replace.Version, Sum: l.sum(m.Replace.Path, m.Replace.Version)}
+	default:
+		written, ok := l.written(m)
+		if !ok {
+			return nil, fmt.Errorf("%w: no replace directive for %s", ErrUnsupported, m.Path)
+		}
+		out.Replace = &listedModule{Path: written}
+	}
+	raw, err := json.Marshal(out)
+	l.raw[m] = raw
+	return raw, err
+}
+
+func (l *loadedModules) written(m *load.Module) (string, bool) {
+	path, found := "", false
+	for _, r := range l.replace {
+		if r.Old.Path != m.Path {
+			continue
+		}
+		if r.Old.Version == m.Version {
+			return r.New.Path, r.New.Version == ""
+		}
+		if r.Old.Version == "" {
+			path, found = r.New.Path, r.New.Version == ""
+		}
+	}
+	return path, found
+}
+
+func (l *loadedModules) sum(path, version string) string {
+	if l.cache == "" || version == "" {
+		return ""
+	}
+	ep, err := module.EscapePath(path)
+	if err != nil {
+		return ""
+	}
+	ev, err := module.EscapeVersion(version)
+	if err != nil {
+		return ""
+	}
+	raw, err := os.ReadFile(filepath.Clean(filepath.Join(l.cache, "cache", "download", filepath.FromSlash(ep), "@v", ev+".ziphash")))
+	sum := string(bytes.TrimSpace(raw))
+	if err != nil || strings.ContainsRune(sum, 0) || len(sum) != len("h1:")+base64.StdEncoding.EncodedLen(sha256.Size) {
+		return ""
+	}
+	return sum
+}
+
+func nodeFromLoad(p *load.Package, mods *loadedModules) (*Node, error) {
 	n := &Node{
 		Name: p.Name, DepOnly: p.DepOnly, ForTest: p.ForTest,
 		TestGoFiles: p.TestGoFiles, XTestGoFiles: p.XTestGoFiles, EmbedFiles: p.EmbedFiles,
@@ -118,7 +260,7 @@ func nodeFromLoad(p *load.Package) (*Node, error) {
 		}
 	}
 	if p.Module != nil {
-		mod, err := json.Marshal(struct{ Path, Version, Dir, GoVersion string }{p.Module.Path, p.Module.Version, p.Module.Dir, p.Module.GoVersion})
+		mod, err := mods.json(p.Module)
 		if err != nil {
 			return nil, err
 		}
@@ -140,6 +282,77 @@ func headers(dir string) []string {
 	}
 	return out
 }
+
+type otherSources struct {
+	ctxt gobuild.Context
+	dirs map[string][]otherSource
+}
+
+type otherSource struct {
+	name, ext string
+	built     bool
+}
+
+func (o *otherSources) in(dir string, loaded []string) ([]otherSource, error) {
+	if got, ok := o.dirs[dir]; ok {
+		return got, nil
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnsupported, err)
+	}
+	var out []otherSource
+	for _, e := range entries {
+		f := otherSource{name: e.Name(), ext: filepath.Ext(e.Name())}
+		if e.IsDir() || strings.HasPrefix(f.name, "_") || strings.HasPrefix(f.name, ".") || !slices.Contains(sourceExts, f.ext) || slices.Contains(loaded, f.name) {
+			continue
+		}
+		if e.Type()&os.ModeSymlink != 0 {
+			if info, err := os.Stat(filepath.Join(dir, f.name)); err == nil && info.IsDir() {
+				continue
+			}
+		}
+		if !slices.Contains(loadedExts, f.ext) {
+			if f.built, err = o.ctxt.MatchFile(dir, f.name); err != nil {
+				return nil, fmt.Errorf("%w: %s: %w", ErrUnsupported, filepath.Join(dir, f.name), err)
+			}
+		}
+		out = append(out, f)
+	}
+	o.dirs[dir] = out
+	return out, nil
+}
+
+func (n *Node) addUnloadedFiles(sources *otherSources) error {
+	if n.DepOnly || n.Standard || n.Error != nil || isTestMain(n.ImportPath) || plain(n.ImportPath) == n.ForTest+"_test" {
+		return nil
+	}
+	files, err := sources.in(n.Dir, slices.Concat(n.GoFiles, n.CgoFiles, n.TestGoFiles, n.XTestGoFiles, n.SFiles, n.SysoFiles))
+	if err != nil {
+		return err
+	}
+	n.HFiles = nil
+	for _, f := range files {
+		switch {
+		case f.ext == ".go":
+			n.IgnoredGoFiles = append(n.IgnoredGoFiles, f.name)
+		case !f.built:
+			n.IgnoredOtherFiles = append(n.IgnoredOtherFiles, f.name)
+		case f.ext == ".c":
+			n.CFiles = append(n.CFiles, f.name)
+		case strings.HasPrefix(f.ext, ".c"):
+			n.CXXFiles = append(n.CXXFiles, f.name)
+		case strings.HasPrefix(f.ext, ".h"):
+			n.HFiles = append(n.HFiles, f.name)
+		}
+	}
+	return nil
+}
+
+var (
+	loadedExts = []string{".go", ".s", ".S", ".sx", ".syso"}
+	sourceExts = slices.Concat(loadedExts, []string{".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".swig", ".swigcxx"})
+)
 
 type godebugs struct {
 	root string

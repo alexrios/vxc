@@ -263,20 +263,19 @@ func (s *Sources) pkgHash(p *load.Package, buf []byte) ([]byte, error) {
 }
 
 func (s *Sources) hashGoMod(h io.Writer, dir string) error {
-	var b []byte
-	if v, ok := s.mods.Load(dir); ok {
-		b = v.([]byte)
-	} else {
+	read, _ := s.mods.LoadOrStore(dir, sync.OnceValues(func() (string, error) {
 		raw, err := os.ReadFile(filepath.Join(dir, "go.mod"))
 		if err != nil {
-			return err
+			return "", err
 		}
-		b = raw
-		s.mods.Store(dir, raw)
+		return canonicalMod(raw), nil
+	}))
+	c, err := read.(func() (string, error))()
+	if err != nil {
+		return err
 	}
-	c := canonicalMod(b)
 	fmt.Fprintf(h, "go.mod %d\n", len(c))
-	_, err := io.WriteString(h, c)
+	_, err = io.WriteString(h, c)
 	return err
 }
 

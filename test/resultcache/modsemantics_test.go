@@ -89,9 +89,12 @@ func TestDirectReadsOfGoModStayKeyedByContent(t *testing.T) {
 func TestSourceKeyOfAGoModIgnoresCommentsAndOrder(t *testing.T) {
 	hash := func(mod string) string {
 		var s Sources
-		s.mods.Store("d", []byte(mod))
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(mod), 0o600); err != nil {
+			t.Fatal(err)
+		}
 		h := sha256.New()
-		if err := s.hashGoMod(h, "d"); err != nil {
+		if err := s.hashGoMod(h, dir); err != nil {
 			t.Fatal(err)
 		}
 		return hex.EncodeToString(h.Sum(nil))
