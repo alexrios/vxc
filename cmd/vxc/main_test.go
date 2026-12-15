@@ -21,6 +21,7 @@ func TestRun(t *testing.T) {
 		{"version prints the module version", []string{"version"}, 0, "vxc ", ""},
 		{"help prints usage", []string{"help"}, 0, "vxc lint", ""},
 		{"lint -h reaches vxlint", []string{"lint", "-h"}, 0, "", "usage: vxlint"},
+		{"fix -h reaches vxc fix", []string{"fix", "-h"}, 0, "", "usage: vxc fix"},
 		{"fmt -h reaches vxfmt", []string{"fmt", "-h"}, -1, "", "vxfmt"},
 		{"debug without diff prints its usage", []string{"debug"}, 2, "", "vxc debug diff"},
 		{"debug diff of a directory without a bundle fails", []string{"debug", "diff", "testdata-none", "testdata-none"}, 2, "", "vxc debug:"},

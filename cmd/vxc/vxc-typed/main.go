@@ -10,6 +10,10 @@ import (
 )
 
 func main() {
+	if typedhost.IsUnitcheckerArgs(os.Args[1:]) {
+		typedhost.RunUnitchecker(os.Args[1:])
+		return
+	}
 	stop := debug.Begin(os.Environ(), os.Stderr)
 	code := app.Tool{Host: typedhost.Host{}}.Main("vxc-typed", os.Args[1:], os.Stdout, os.Stderr)
 	stop()
