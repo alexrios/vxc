@@ -37,7 +37,7 @@ jobs:
       - name: gates on the recording
         if: always()
         continue-on-error: true
-        run: mise exec -- sh -c 'cd bench && go test ./conformance/optionparity -run "^(TestRecordingsMatchVxlint|TestLiveRecordingsDifferWithoutTheirKey|TestEveryPointIsCoveredOrAllowlisted|TestAllowlistStaysWithinItsBudget)$" -timeout 60m'
+        run: mise exec -- sh -c 'cd bench && go test ./conformance/optionparity -run "^(TestRecordingsMatchVxlint|TestEveryWaiverIsARecording|TestLiveRecordingsDifferWithoutTheirKey|TestEveryPointIsCoveredOrAllowlisted|TestAllowlistStaysWithinItsBudget)$" -timeout 60m'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

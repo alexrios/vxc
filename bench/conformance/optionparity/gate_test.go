@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"golang.org/x/tools/txtar"
@@ -152,59 +153,101 @@ func TestRecordingsMatchVxlint(t *testing.T) {
 	for i, w := range waivers {
 		waived[w.Linter+"/"+w.Scenario] = &waivers[i]
 	}
-	g := gate{vxlint: build(t, "./lint/cmd/vxlint"), vxfmt: build(t, "./fmt/cmd/vxfmt"), shim: shim(t), env: os.Environ()}
-	results := make([][]Difference, len(scenarios))
-	failed := make([]string, len(scenarios))
-	crashes := make([]string, len(scenarios))
-	sem := make(chan struct{}, 4)
-	var wg sync.WaitGroup
-	for i, s := range scenarios {
+	byLinter := map[string][]*conformance.Scenario{}
+	for _, s := range scenarios {
 		linter, _, _ := strings.Cut(s.Name, "/")
-		l, ok := inv.Find(linter)
-		if !ok {
-			failed[i] = linter + " is not in inventory.json"
-			continue
-		}
-		wg.Add(1)
-		sem <- struct{}{}
-		go func() {
-			defer wg.Done()
-			defer func() { <-sem }()
-			results[i], failed[i], crashes[i] = g.replay(t, l, s)
-		}()
+		byLinter[linter] = append(byLinter[linter], s)
 	}
-	wg.Wait()
-	seen := map[string]bool{}
-	for i, s := range scenarios {
-		w := waived[s.Name]
-		seen[s.Name] = true
-		if crashes[i] != "" {
-			t.Errorf("%s: vxlint crashed, which known.txt never waives (%s)\n%s", s.Name, s.Summary, crashes[i])
-			continue
+	bin := t.TempDir()
+	built := sync.OnceValues(func() (gate, error) {
+		vxlint, err := buildIn(bin, "./lint/cmd/vxlint")
+		if err != nil {
+			return gate{}, err
 		}
-		if failed[i] != "" {
-			t.Errorf("%s: %s", s.Name, failed[i])
-			continue
-		}
-		if *rescope && w != nil {
-			w.Scope = map[string]string{}
-			for _, d := range results[i] {
-				w.Scope[d.Key()] = d.Pin()
-			}
-			continue
-		}
-		for _, problem := range Judge(results[i], w) {
-			t.Errorf("%s (%s): %s", s.Name, s.Summary, problem)
-		}
-	}
-	for name := range waived {
-		if !seen[name] {
-			t.Errorf("known.txt lists %s, which is not a recording", name)
-		}
-	}
+		vxfmt, err := buildIn(bin, "./fmt/cmd/vxfmt")
+		return gate{vxlint: vxlint, vxfmt: vxfmt}, err
+	})
+	sh := shim(t)
+	env := os.Environ()
+	sem := make(chan struct{}, 4)
+	var judged atomic.Int64
 	if *rescope {
-		if err := writeWaivers("known.txt", waivers); err != nil {
-			t.Fatal(err)
+		t.Cleanup(func() {
+			for _, w := range waivers {
+				if name := w.Linter + "/" + w.Scenario; !slices.ContainsFunc(scenarios, func(s *conformance.Scenario) bool { return s.Name == name }) {
+					t.Fatalf("-rescope keeps known.txt as it is: it lists %s, which is not a recording", name)
+				}
+			}
+			if n := judged.Load(); n != int64(len(scenarios)) {
+				t.Fatalf("-rescope rewrites known.txt only after every recording ran; %d of %d did", n, len(scenarios))
+			}
+			if err := writeWaivers("known.txt", waivers); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	for _, linter := range slices.Sorted(maps.Keys(byLinter)) {
+		t.Run(linter, func(t *testing.T) {
+			l, ok := inv.Find(linter)
+			if !ok {
+				t.Fatalf("%s is not in inventory.json", linter)
+			}
+			for _, s := range byLinter[linter] {
+				_, leaf, _ := strings.Cut(s.Name, "/")
+				if leaf == "" || strings.Contains(leaf, "/") {
+					t.Errorf("%s: a recording sits directly under its linter's directory", s.Name)
+					continue
+				}
+				t.Run(leaf, func(t *testing.T) {
+					t.Parallel()
+					sem <- struct{}{}
+					defer func() { <-sem }()
+					g, err := built()
+					if err != nil {
+						t.Fatal(err)
+					}
+					g.shim, g.env = sh, env
+					diffs, failed, crash := g.replay(t, l, s)
+					switch {
+					case crash != "":
+						t.Fatalf("vxlint crashed, which known.txt never waives (%s)\n%s", s.Summary, crash)
+					case failed != "":
+						t.Fatal(failed)
+					}
+					judged.Add(1)
+					w := waived[s.Name]
+					if *rescope && w != nil {
+						w.Scope = map[string]string{}
+						for _, d := range diffs {
+							w.Scope[d.Key()] = d.Pin()
+						}
+						return
+					}
+					for _, problem := range Judge(diffs, w) {
+						t.Errorf("%s: %s", s.Summary, problem)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestEveryWaiverIsARecording(t *testing.T) {
+	scenarios, err := conformance.Load("scenarios")
+	if err != nil {
+		t.Fatal(err)
+	}
+	waivers, err := ReadWaivers("known.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorded := map[string]bool{}
+	for _, s := range scenarios {
+		recorded[s.Name] = true
+	}
+	for _, w := range waivers {
+		if name := w.Linter + "/" + w.Scenario; !recorded[name] {
+			t.Errorf("known.txt lists %s, which is not a recording", name)
 		}
 	}
 }
@@ -358,15 +401,14 @@ func runBin(dir string, env []string, bin string, args ...string) (Result, error
 	return capture(cmd)
 }
 
-func build(t *testing.T, pkg string) string {
-	t.Helper()
-	bin := filepath.Join(t.TempDir(), filepath.Base(pkg))
+func buildIn(dir, pkg string) (string, error) {
+	bin := filepath.Join(dir, filepath.Base(pkg))
 	cmd := exec.Command("go", "build", "-o", bin, pkg)
 	cmd.Dir = filepath.Join("..", "..", "..")
 	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build %s: %v: %s", pkg, err, out)
+		return "", fmt.Errorf("build %s: %w: %s", pkg, err, out)
 	}
-	return bin
+	return bin, nil
 }
 
 func shim(t *testing.T) string {

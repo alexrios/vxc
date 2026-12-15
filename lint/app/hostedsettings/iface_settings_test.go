@@ -74,13 +74,19 @@ func TestEveryIfaceSettingChangesTheFindings(t *testing.T) {
 	if err != nil || len(cases) == 0 {
 		t.Fatalf("no iface peer goldens: %v", err)
 	}
-	seen := map[string]string{}
+	def, err := os.ReadFile(filepath.Join("..", "testdata", "iface", "default.peer"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range cases {
 		name := strings.TrimSuffix(filepath.Base(p), ".peer")
 		t.Run(name, func(t *testing.T) {
 			want, err := os.ReadFile(p)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if name != "default" && name != "unknown-name" && string(want) == string(def) {
+				t.Errorf("case %s finds what the default finds: it proves no setting", name)
 			}
 			settings, err := os.ReadFile(strings.TrimSuffix(p, ".peer") + ".yml")
 			if err != nil {
@@ -92,16 +98,6 @@ func TestEveryIfaceSettingChangesTheFindings(t *testing.T) {
 			if got != string(want) {
 				t.Fatalf("differs from golangci-lint 2.15.0 (-golangci-lint +vxlint):\n%s\n---\n%s", want, got)
 			}
-			seen[name] = got
 		})
-	}
-	def, ok := seen["default"]
-	if !ok {
-		return
-	}
-	for name, got := range seen {
-		if name != "default" && name != "unknown-name" && got == def {
-			t.Errorf("case %s finds what the default finds: it proves no setting", name)
-		}
 	}
 }
