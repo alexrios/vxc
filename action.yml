@@ -25,7 +25,7 @@ inputs:
     description: The golangci-lint release installed beside vxc for what vxc lint delegates to golangci-lint (a linter name vxc does not know, a formatter setting vxfmt does not read), only when the workspace holds a .golangci.yml, .yaml, .toml or .json. 2.15.0 is checked against the SHA-256 the action pins and its release's checksums file; another version against that file alone. Empty installs none. vxc matches golangci-lint 2.15.0 and warns on any other version.
     default: "2.15.0"
   install-only:
-    description: true puts vxc on PATH and stops: it installs no golangci-lint, runs no lint and uses no cache. For jobs that run vxc fmt or another command themselves.
+    description: 'true puts vxc on PATH and stops: it installs no golangci-lint, runs no lint and uses no cache. For jobs that run vxc fmt or another command themselves.'
     default: "false"
   github-token:
     description: The token that downloads the release and reads the pull request's patch.
