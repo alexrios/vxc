@@ -22,6 +22,8 @@ import (
 
 const maxBackendConcurrency = 4
 
+var errClosed = errors.New("the batch is closed")
+
 var incomplete = []string{"bytes", "internal/poll", "net", "os", "runtime/metrics", "runtime/pprof", "runtime/trace", "sync", "syscall", "time"}
 
 type schedBatch struct {
@@ -33,12 +35,12 @@ type schedBatch struct {
 	budget    int
 	c         compiler
 	env       map[string]string
-	nodwarf   bool
 	dir       string
 	tagFlag   string
 	cover     *Cover
 	coverDeps []string
 	overlay   Instrument
+	std       *stdMemo
 
 	exportOnce sync.Once
 	exports    map[string]listed
@@ -49,6 +51,7 @@ type schedNode struct {
 	pkg      *Node
 	exported bool
 	root     bool
+	recalled bool
 	done     chan struct{}
 	once     sync.Once
 	out      string
@@ -81,6 +84,8 @@ func (b *Batch) Close() {
 	}
 	b.sched.cancel()
 	<-b.sched.finished
+	b.vetOnce.Do(func() { b.vetErr = errClosed })
+	b.sched.saveStdVet(b.vetter)
 	_ = os.RemoveAll(b.sched.work)
 }
 
@@ -152,6 +157,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 	if err != nil {
 		return nil, err
 	}
+	b.graph = g
 	for _, id := range g.Order() {
 		n := g.nodes[id]
 		l := n.listed
@@ -172,10 +178,15 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 		return nil, err
 	}
 	run, cancel := context.WithCancel(ctx)
-	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, nodwarf: !in.KeepDebug, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
+	s := &schedBatch{work: work, cancel: cancel, finished: make(chan struct{}), nodes: nodes, budget: max(1, runtime.GOMAXPROCS(0)), env: vals, dir: dir, tagFlag: in.tagFlag(), cover: in.Cover, coverDeps: coverClosure(nodes, in), overlay: Instrument{Overlay: in.Overlay}}
 	s.c = compiler{coverTool: filepath.Join(vals["GOTOOLDIR"], "cover"), tools: vals["GOTOOLDIR"], work: work, env: env, flags: in.compileFlags(), tags: in.FileTags(), objs: objs}
 	b.sched = s
-	recovery.Go(run, func() { s.start(run, g) })
+	remember := false
+	if m := s.openStdMemo(ctx, in); m != nil {
+		s.std = m
+		remember = !m.recall(s)
+	}
+	recovery.Go(run, func() { s.start(run, g, remember, in) })
 	if err := b.adoptCompiled(run, s); err != nil {
 		b.Close()
 		return nil, err
@@ -187,21 +198,7 @@ func ResolveScheduledFrom(ctx context.Context, dir string, env []string, in Inst
 func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNode, error) {
 	roots := slices.Concat([]string{"os", "reflect", "testing", "testing/internal/testdeps"}, in.roots())
 	for _, t := range tested {
-		_, variant := g.nodes[t+" ["+t+".test]"]
-		var own []string
-		for _, id := range []string{t + " [" + t + ".test]", t + "_test [" + t + ".test]", t + ".test"} {
-			if n, ok := g.nodes[id]; ok {
-				own = append(own, n.Imports...)
-			}
-		}
-		if !variant {
-			own = append(own, t)
-		}
-		for _, r := range own {
-			if r = plain(r); r != t+"_test" && r != t+".test" && (!variant || r != t) {
-				roots = append(roots, r)
-			}
-		}
+		roots = append(roots, testedImports(g, t)...)
 	}
 	nodes := map[string]*schedNode{}
 	todo := slices.Clone(roots)
@@ -217,13 +214,14 @@ func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNod
 			return nil, unsupported("%s was not reported by go list", id)
 		case n.Error != nil:
 			return nil, unsupported("package %s: %s", id, strings.TrimSpace(n.Error.Err))
-		case len(n.EmbedFiles) > 0:
-			return nil, unsupported("embedded files in the closure (%s)", id)
+		case len(n.EmbedFiles) > 0 && len(in.Overlay) > 0:
+			return nil, unsupported("-overlay with embedded files in the closure (%s)", id)
 		case len(n.CgoFiles)+len(n.CFiles)+len(n.CXXFiles)+len(n.SysoFiles) > 0 && strings.Contains(id, " ["):
 			return nil, unsupported("cgo or C sources in a test variant (%s)", id)
 		}
 		nodes[id] = &schedNode{pkg: n, done: make(chan struct{}), exported: len(n.CgoFiles)+len(n.CFiles)+len(n.CXXFiles)+len(n.SysoFiles) > 0}
 		todo = append(todo, n.Imports...)
+		todo = append(todo, cgoImplied(g, n)...)
 	}
 	for id, n := range nodes {
 		if n.exported && len(n.pkg.CgoFiles)+len(n.pkg.CFiles)+len(n.pkg.CXXFiles)+len(n.pkg.SysoFiles) > 0 {
@@ -234,6 +232,46 @@ func schedulable(g *Graph, tested []string, in Instrument) (map[string]*schedNod
 	return nodes, nil
 }
 
+func testedImports(g *Graph, tested string) []string {
+	suffix := " [" + tested + ".test]"
+	var out []string
+	if _, variant := g.nodes[tested+suffix]; !variant {
+		out = append(out, tested)
+	}
+	seen := map[string]bool{}
+	todo := []string{tested + suffix, tested + "_test" + suffix, tested + ".test"}
+	for len(todo) > 0 {
+		id := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		n, ok := g.nodes[id]
+		if !ok || seen[id] {
+			continue
+		}
+		seen[id] = true
+		for _, imp := range slices.Concat(n.Imports, cgoImplied(g, n)) {
+			if strings.HasSuffix(imp, suffix) {
+				todo = append(todo, imp)
+			} else {
+				out = append(out, imp)
+			}
+		}
+	}
+	return out
+}
+
+func cgoImplied(g *Graph, n *Node) []string {
+	if len(n.CgoFiles) == 0 {
+		return nil
+	}
+	var out []string
+	for _, imp := range []string{"runtime/cgo", "syscall"} {
+		if _, ok := g.nodes[imp]; ok && imp != n.ImportPath && slices.Contains(n.Deps, imp) {
+			out = append(out, imp)
+		}
+	}
+	return out
+}
+
 func markClosure(nodes map[string]*schedNode, id string) {
 	for _, dep := range nodes[id].pkg.Deps {
 		if d, ok := nodes[dep]; ok {
@@ -242,12 +280,12 @@ func markClosure(nodes map[string]*schedNode, id string) {
 	}
 }
 
-func (s *schedBatch) start(ctx context.Context, g *Graph) {
+func (s *schedBatch) start(ctx context.Context, g *Graph, remember bool, in Instrument) {
 	defer close(s.finished)
 	tasks := make([]sched.Task, 0, len(s.nodes))
 	for _, id := range g.Order() {
 		n, ok := s.nodes[id]
-		if !ok {
+		if !ok || n.recalled {
 			continue
 		}
 		if id == "unsafe" {
@@ -256,12 +294,16 @@ func (s *schedBatch) start(ctx context.Context, g *Graph) {
 		}
 		var deps []string
 		for _, imp := range n.pkg.Imports {
-			if imp != "unsafe" && !n.exported {
+			if imp != "unsafe" && !n.exported && !s.nodes[imp].recalled {
 				deps = append(deps, imp)
 			}
 		}
 		if s.covered(n.pkg) {
-			deps = append(deps, s.coverDeps...)
+			for _, id := range s.coverDeps {
+				if !s.nodes[id].recalled {
+					deps = append(deps, id)
+				}
+			}
 		}
 		tasks = append(tasks, sched.Task{ID: id, Deps: deps, Cost: sourceBytes(n.pkg), Weight: 1, Run: func(ctx context.Context) error {
 			out, err := s.obtain(ctx, n)
@@ -272,6 +314,9 @@ func (s *schedBatch) start(ctx context.Context, g *Graph) {
 	_, _ = sched.Run(ctx, tasks, s.budget)
 	for _, n := range s.nodes {
 		n.settle("", errors.New("skipped: a dependency did not build"))
+	}
+	if remember && ctx.Err() == nil {
+		s.std.save(ctx, s, in)
 	}
 }
 
@@ -435,11 +480,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	if u.complete() && (!n.Standard || !slices.Contains(incomplete, n.ImportPath)) {
 		args = append(args, "-complete")
 	}
-	args = append(args, "-nolocalimports")
-	if s.nodwarf {
-		args = append(args, "-dwarf=false")
-	}
-	args = append(args, "-pack")
+	args = append(args, "-nolocalimports", "-pack")
 	args = slices.Concat(args, c.flags)
 	files, origin, err := s.overlay.overlayFiles(n.Dir, n.GoFiles)
 	if err != nil {
@@ -463,6 +504,11 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 		}
 		keyArgs = append(keyArgs, "cover="+s.cover.Mode+":"+id)
 	}
+	embedFlags, embedKey, embedFiles, err := s.embedded(n, name)
+	if err != nil {
+		return "", err
+	}
+	keyArgs, keyFiles = append(keyArgs, embedKey...), slices.Concat(keyFiles, embedFiles)
 	hit, keep := c.cached(ctx, n.ImportPath, cfg, keyArgs, keyFiles, out)
 	if hit {
 		return out, nil
@@ -479,7 +525,7 @@ func (s *schedBatch) compile(ctx context.Context, n *Node) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	args = append(args, extra...)
+	args = slices.Concat(args, extra, embedFlags)
 	s.running.Add(1)
 	defer s.running.Add(-1)
 	if k := s.concurrency(); k > 1 {

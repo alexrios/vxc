@@ -46,6 +46,7 @@ type options struct {
 	env                                                                                                                       environment
 	base, since, format, outside, cache, vet, cpuset, shard, remote, traceFile, granularity, root, otlp, junit, report, build string
 	vxlintExe                                                                                                                 string
+	vxlintID                                                                                                                  string
 	vetEngine                                                                                                                 string
 	tr                                                                                                                        *trace.Trace
 	goCache                                                                                                                   string
@@ -424,7 +425,7 @@ func flagSet(o *options, cf *configFlags, stderr io.Writer) *flag.FlagSet {
 	fs.StringVar(&o.report, "report", "", "write the run as one JSON document (vxtest.report/v1) to this file")
 	fs.BoolVar(&o.noCache, "no-cache", false, "run plain go test, with only go test's own cache")
 	fs.StringVar(&o.res.memory, "memory", "auto", "memory budget of the test binaries running at once, from their recorded peaks, also their GOMEMLIMIT share: auto (half the available memory), 0 (none), or a size such as 512M or 8G")
-	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)")
+	fs.IntVar(&o.res.cpus, "cpus", 0, "cores for the whole run: caps -procs times -threads (default: GOMAXPROCS, which follows a CPU limit of the container, or the -cpuset count)")
 	fs.StringVar(&o.cpuset, "cpuset", "", "CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)")
 	fs.IntVar(&o.res.procs, "procs", 0, "test binaries running at once, go test's -p (default: -p, else -cpus)")
 	fs.IntVar(&o.res.threads, "threads", 0, "GOMAXPROCS inside each test binary (default: unchanged, or -cpus divided by -procs)")
@@ -519,6 +520,8 @@ type loaded struct {
 	dir      string
 	environ  []string
 	cfg      load.Config
+	vet      string
+	sound    bool
 }
 
 func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
@@ -547,7 +550,8 @@ func loadPackages(ctx context.Context, dir string, o options) (loaded, error) {
 			universe = append(universe, p)
 		}
 	}
-	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg}, nil
+	return loaded{res: res, universe: universe, env: env, hashes: resultcache.NewFileHashes(), cacheDir: cfg.CacheDir, dir: dir, environ: environ(ctx), cfg: cfg, vet: o.vetIdentity(),
+		sound: !slices.ContainsFunc(res.Packages, func(p *load.Package) bool { return p.Err != nil })}, nil
 }
 
 func loadCacheDir(env map[string]string, resultRoot string) string {

@@ -41,14 +41,23 @@ func Assign(root string, r *report.Report) error {
 	if err != nil || rules == nil || r == nil {
 		return err
 	}
+	byFile := map[string][]string{}
+	ownersOf := func(file string) []string {
+		names, known := byFile[file]
+		if !known {
+			names = rules.Owners(relative(root, file))
+			byFile[file] = names
+		}
+		return append([]string(nil), names...)
+	}
 	for i := range r.Findings {
-		r.Findings[i].Owners = rules.Owners(relative(root, r.Findings[i].File))
+		r.Findings[i].Owners = ownersOf(r.Findings[i].File)
 	}
 	if r.Mutation == nil {
 		return nil
 	}
 	for i := range r.Mutation.Mutants {
-		r.Mutation.Mutants[i].Owners = rules.Owners(relative(root, r.Mutation.Mutants[i].File))
+		r.Mutation.Mutants[i].Owners = ownersOf(r.Mutation.Mutants[i].File)
 	}
 	return nil
 }

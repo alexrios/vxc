@@ -19,6 +19,8 @@ const (
 	FlavorMutesting
 )
 
+var directiveMarks = [...]string{FlavorGremlins: "//nomutant:", FlavorGorgon: "gorgon:ignore", FlavorMutesting: "mutator-disable-"}
+
 type rule struct {
 	from, to int
 	col      int
@@ -35,7 +37,7 @@ type Directives struct {
 func ParseDirectives(src []byte, flavor Flavor) *Directives {
 	d := &Directives{}
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "", src, parser.ParseComments)
+	file, err := parser.ParseFile(fset, "", src, parser.ParseComments|parser.SkipObjectResolution)
 	if err != nil {
 		return d
 	}
@@ -211,21 +213,25 @@ func ApplyDirectives(run *Run, flavor Flavor) {
 		return
 	}
 	cache := map[string]*Directives{}
-	var kept []Mutant
-	for _, m := range run.Mutants {
+	kept := make([]Mutant, 0, len(run.Mutants))
+	for i := range run.Mutants {
+		m := &run.Mutants[i]
 		d, ok := cache[m.File]
 		if !ok {
-			d = ParseDirectives(run.Source(m.File), flavor)
+			d = &Directives{}
+			if text := run.text(m.File).text; strings.Contains(text, directiveMarks[flavor]) {
+				d = ParseDirectives([]byte(text), flavor)
+			}
 			cache[m.File] = d
 		}
-		if d.SuppressedAt(m.Line, m.Column, m.Operator) {
-			if flavor == FlavorGremlins {
-				m.Status = Skipped
-				kept = append(kept, m)
-			}
+		silenced := d.SuppressedAt(m.Line, m.Column, m.Operator)
+		if silenced && flavor != FlavorGremlins {
 			continue
 		}
-		kept = append(kept, m)
+		kept = append(kept, *m)
+		if silenced {
+			kept[len(kept)-1].Status = Skipped
+		}
 	}
 	run.Mutants = kept
 }

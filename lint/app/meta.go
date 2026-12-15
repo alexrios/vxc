@@ -11,7 +11,7 @@ import (
 )
 
 // VetProtocol is the revision of the vet worker protocol and of the findings vxtest reads from vxlint; bump it with any change of either.
-const VetProtocol = 1
+const VetProtocol = 2
 
 // Version returns the module version recorded at build time: a tag under go install, (devel) from a checkout.
 func Version() string {

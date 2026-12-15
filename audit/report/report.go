@@ -156,7 +156,8 @@ func (m *Mutation) CountNoVerdict() int {
 		}
 	}
 	n := 0
-	for _, mu := range m.Mutants {
+	for i := range m.Mutants {
+		mu := &m.Mutants[i]
 		if mu.Status == CompileError || mu.Status == Unverified || (mu.Status == Skipped && broken[mu.Package]) {
 			n++
 		}

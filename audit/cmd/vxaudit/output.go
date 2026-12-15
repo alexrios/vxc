@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -46,12 +45,7 @@ func writeReport(w io.Writer, rep *report.Report, format string, gate *report.Ga
 	case "html":
 		return report.WriteHTML(w, rep, ro)
 	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(rep); err != nil {
-		return fmt.Errorf("write json: %w", err)
-	}
-	return nil
+	return report.WriteJSON(w, rep)
 }
 
 func colourEnabled(w io.Writer) bool {

@@ -57,10 +57,10 @@ func (w *walker) hoistPatch(c *ast.CallExpr) string {
 		return ""
 	}
 	id, ok := as.Lhs[0].(*ast.Ident)
-	if !ok || id.Name == "_" || w.u.res.object(id) == nil || w.s.names[id.Name] {
+	if !ok || id.Name == "_" || w.u.resolver().object(id) == nil || w.s.declares(id.Name) {
 		return ""
 	}
-	if !w.u.res.hasUses(block, w.u.res.object(id), id) || !w.u.res.onlyMethodCalls(block, w.u.res.object(id), id, func(m string) bool { return m != "Longest" }) {
+	if !w.u.resolver().hasUses(block, w.u.resolver().object(id), id) || !w.u.resolver().onlyMethodCalls(block, w.u.resolver().object(id), id, func(m string) bool { return m != "Longest" }) {
 		return ""
 	}
 	ed := &editor{u: w.u}
@@ -123,12 +123,12 @@ func (w *walker) walkPatch(c *ast.CallExpr) string {
 		return ""
 	}
 	pkg, ok := sel.X.(*ast.Ident)
-	if !ok || w.u.res.object(pkg) != nil || (pkg.Name != w.u.importName("os") && pkg.Name != w.u.importName("io/fs")) {
+	if !ok || w.u.resolver().object(pkg) != nil || (pkg.Name != w.u.importName("os") && pkg.Name != w.u.importName("io/fs")) {
 		return ""
 	}
 	if len(field.Names) == 1 && field.Names[0].Name != "_" {
-		obj := w.u.res.object(field.Names[0])
-		if obj == nil || (w.u.res.hasUses(fl.Body, obj, field.Names[0]) && !w.u.res.onlyMethodCalls(fl.Body, obj, field.Names[0], func(m string) bool { return m == "Name" || m == "IsDir" })) {
+		obj := w.u.resolver().object(field.Names[0])
+		if obj == nil || (w.u.resolver().hasUses(fl.Body, obj, field.Names[0]) && !w.u.resolver().onlyMethodCalls(fl.Body, obj, field.Names[0], func(m string) bool { return m == "Name" || m == "IsDir" })) {
 			return ""
 		}
 	}

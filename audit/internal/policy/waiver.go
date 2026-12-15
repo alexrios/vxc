@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -45,7 +46,7 @@ func (w Waiver) describe() string {
 	return fmt.Sprintf("rule=%q path=%q test=%q key=%q reason=%q", w.Rule, w.Path, w.Test, w.Key, w.Reason)
 }
 
-func (w Waiver) coversFinding(f report.Finding) bool {
+func (w Waiver) coversFinding(f *report.Finding, matches globMemo) bool {
 	if w.Line > 0 || w.Column > 0 || w.Operator != "" {
 		return false
 	}
@@ -55,13 +56,13 @@ func (w Waiver) coversFinding(f report.Finding) bool {
 	if w.Test != "" && w.Test != f.Test {
 		return false
 	}
-	if w.Key != "" && w.Key != Fingerprint(f) {
+	if w.Key != "" && w.Key != Fingerprint(*f) {
 		return false
 	}
-	return w.Path == "" || globMatch(w.Path, f.File)
+	return w.Path == "" || matches.match(w.Path, f.File)
 }
 
-func (w Waiver) coversMutant(m report.Mutant) bool {
+func (w Waiver) coversMutant(m *report.Mutant, matches globMemo) bool {
 	if w.Rule != "" || w.Test != "" {
 		return false
 	}
@@ -71,42 +72,55 @@ func (w Waiver) coversMutant(m report.Mutant) bool {
 	if (w.Line > 0 && w.Line != m.Line) || (w.Column > 0 && w.Column != m.Column) || (w.Operator != "" && w.Operator != m.Operator) {
 		return false
 	}
-	return w.Path == "" || globMatch(w.Path, m.File)
+	return w.Path == "" || matches.match(w.Path, m.File)
 }
 
 func removeWaived(r *report.Report, active []Waiver) int {
-	waived := 0
-	kept := r.Findings[:0:0]
-	for _, f := range r.Findings {
-		if anyCovers(active, func(w Waiver) bool { return w.coversFinding(f) }) {
-			waived++
-			continue
-		}
-		kept = append(kept, f)
+	if len(active) == 0 {
+		return 0
 	}
-	r.Findings = kept
+	matches := globMemo{}
+	findings, waived := without(r.Findings, func(f *report.Finding) bool {
+		return slices.ContainsFunc(active, func(w Waiver) bool { return w.coversFinding(f, matches) })
+	})
+	r.Findings = findings
 	if r.Mutation == nil {
 		return waived
 	}
-	mutants := r.Mutation.Mutants[:0:0]
-	for _, m := range r.Mutation.Mutants {
-		if anyCovers(active, func(w Waiver) bool { return w.coversMutant(m) }) {
-			waived++
-			continue
-		}
-		mutants = append(mutants, m)
-	}
+	mutants, more := without(r.Mutation.Mutants, func(m *report.Mutant) bool {
+		return slices.ContainsFunc(active, func(w Waiver) bool { return w.coversMutant(m, matches) })
+	})
 	r.Mutation.Mutants = mutants
-	return waived
+	return waived + more
 }
 
-func anyCovers(ws []Waiver, covers func(Waiver) bool) bool {
-	for _, w := range ws {
-		if covers(w) {
-			return true
+func without[T any](items []T, waived func(*T) bool) ([]T, int) {
+	first := 0
+	for first < len(items) && !waived(&items[first]) {
+		first++
+	}
+	if first == len(items) {
+		return items, 0
+	}
+	kept := append(make([]T, 0, len(items)), items[:first]...)
+	for i := first + 1; i < len(items); i++ {
+		if !waived(&items[i]) {
+			kept = append(kept, items[i])
 		}
 	}
-	return false
+	return kept, len(items) - len(kept)
+}
+
+type globMemo map[[2]string]bool
+
+func (g globMemo) match(pattern, name string) bool {
+	key := [2]string{pattern, name}
+	ok, known := g[key]
+	if !known {
+		ok = globMatch(pattern, name)
+		g[key] = ok
+	}
+	return ok
 }
 
 // Match reports whether the slash path name matches the glob pattern: a pattern without a slash matches the base name, one with slashes matches segments, and ** spans any number of them.

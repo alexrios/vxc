@@ -93,19 +93,27 @@ func mdKilled(b *strings.Builder, r *Report) {
 	mdTable(b, []string{"Function", "Location", "Killed by"}, rows)
 }
 
+var cellEscapes = strings.NewReplacer("|", "\\|", "\n", " ", "\r", "")
+
 func mdCell(s string) string {
-	return strings.NewReplacer("|", "\\|", "\n", " ", "\r", "").Replace(s)
+	if !strings.ContainsAny(s, "|\n\r") {
+		return s
+	}
+	return cellEscapes.Replace(s)
 }
 
 func mdTable(b *strings.Builder, header []string, rows [][]string) {
 	b.WriteString("| " + strings.Join(header, " | ") + " |\n")
 	b.WriteString("|" + strings.Repeat(" --- |", len(header)) + "\n")
 	for _, row := range rows {
-		cells := make([]string, len(row))
+		b.WriteString("| ")
 		for i, c := range row {
-			cells[i] = mdCell(c)
+			if i > 0 {
+				b.WriteString(" | ")
+			}
+			b.WriteString(mdCell(c))
 		}
-		b.WriteString("| " + strings.Join(cells, " | ") + " |\n")
+		b.WriteString(" |\n")
 	}
 	b.WriteString("\n")
 }

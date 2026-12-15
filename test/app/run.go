@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
 	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/proc"
 	"github.com/versatile-sh/vxc/test/build"
@@ -113,6 +114,10 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		rf.test = append(rf.test, "-test.fuzzcachedir="+filepath.Join(ld.env["GOCACHE"], "fuzz", pkgs[0].ImportPath))
 	}
 	store := o.results()
+	store.Ignored = sync.OnceValues(func() (string, bool) {
+		sum, ok, err := gitdiff.Ignored(ctx, o.root, ignoredLimit, o.cacheRoot(), o.cache, ld.env["GOCACHE"], ld.env["GOMODCACHE"])
+		return sum, ok && err == nil
+	})
 	keys, links := resultKeys(rf, ld, pkgs)
 	spawners := resultcache.Spawners(ld.res.Packages)
 	spawns, sp := map[string]bool{}, tracing{keys: map[string]cache.Key{}, roots: traceRoots(o.root)}
@@ -126,7 +131,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 		stdout, stderr = ui.wrap(stdout), ui.wrap(stderr)
 		o.ui = ui
 	}
-	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), order: printOrder(pkgs), rec: o.rec, ui: ui, tel: o.rep}
+	pr := &printer{w: stdout, rf: rf, pkgs: pkgs, outs: make([]outcome, len(pkgs)), ready: make([]bool, len(pkgs)), order: printOrder(ld, pkgs), rec: o.rec, ui: ui, tel: o.rep}
 	hits := make([]outcome, len(pkgs))
 	found := make([]bool, len(pkgs))
 	var wg sync.WaitGroup
@@ -146,7 +151,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	var missed []*load.Package
 	var bare []int
 	for i, p := range pkgs {
-		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) == nil {
+		if len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && ld.failure(p) == nil {
 			bare = append(bare, i)
 		}
 	}
@@ -164,7 +169,7 @@ func cachedTest(ctx context.Context, dir string, o options, pkgs []*load.Package
 	for i, p := range pkgs {
 		r := hits[i]
 		switch {
-		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && loadFailure(p) != nil:
+		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 && ld.failure(p) != nil:
 			r = setupFailed(dir, p)
 		case len(p.TestGoFiles)+len(p.XTestGoFiles) == 0:
 			continue
@@ -218,10 +223,10 @@ type printer struct {
 	tel    *telemetry.Collector
 }
 
-func printOrder(pkgs []*load.Package) []int {
+func printOrder(ld loaded, pkgs []*load.Package) []int {
 	var loaded, rest []int
 	for i, p := range pkgs {
-		if loadFailure(p) != nil {
+		if ld.failure(p) != nil {
 			loaded = append(loaded, i)
 		} else {
 			rest = append(rest, i)
@@ -270,6 +275,7 @@ func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache
 		return tracedOnly(keys, o, spawns, sp, traceOff)
 	}
 	ix := cover.New(tree, ld.res.Packages)
+	sp.tree = map[string]bool{}
 	left := map[string]bool{}
 	for p := range spawns {
 		k, ok := keys[p]
@@ -280,7 +286,7 @@ func treeKeyed(ctx context.Context, dir string, o options, keys map[string]cache
 		if !traceOff {
 			sp.keys[p] = resultcache.TracedKey(k)
 		}
-		keys[p] = resultcache.TreeKey(k, ix.Key(p))
+		keys[p], sp.tree[p] = resultcache.TreeKey(k, ix.Key(p)), true
 	}
 	return left, sp
 }
@@ -354,9 +360,12 @@ func cgoToolchainSalt(env map[string]string, dir string, environ []string) []str
 	return salt
 }
 
-func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[string]cache.Key, map[string]cache.Key) {
+func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, verdicts bool) (map[string]cache.Key, map[string]cache.Key) {
 	salt := append(rf.build(), rf.coverSalt()...)
 	salt = append(salt, "build-format="+buildFormat)
+	if verdicts {
+		salt = append(salt, "vet="+ld.vet)
+	}
 	for _, k := range saltEnv {
 		v := ld.env[k]
 		if k == "GOFLAGS" {
@@ -376,7 +385,7 @@ func sourceKeys(rf goFlags, ld loaded, pkgs []*load.Package, goMod bool) (map[st
 	if slices.ContainsFunc(ld.res.Packages, func(p *load.Package) bool { return p.Cgo && !p.Standard }) {
 		salt = append(salt, cgoToolchainSalt(ld.env, ld.dir, ld.environ)...)
 	}
-	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: goMod, Files: ld.hashes}
+	src := resultcache.Sources{ModCache: ld.env["GOMODCACHE"], Salt: salt, LDFlags: ld.env["CGO_LDFLAGS"], GoMod: verdicts, Files: ld.hashes}
 	links := src.Keys(testMains(ld.res.Packages, pkgs))
 	keys := map[string]cache.Key{}
 	for p, k := range links {
@@ -448,7 +457,6 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 	if rf.extra.fuzz != "" {
 		links = nil
 	}
-	vg := startGoVet(ctx, dir, o, rf, ldflags, missed)
 	kept := o.binaries(ld.env["GOCACHE"])
 	anchored := sync.OnceValue(func() anchors {
 		return newAnchors(reachable(testMains(ld.res.Packages, missed)), openAnchorStore(ld.cacheDir, buildID()))
@@ -476,6 +484,7 @@ func runMissed(ctx context.Context, dir string, o options, ld loaded, store resu
 		at[p] = i
 		link = append(link, p)
 	}
+	vg := startGoVet(ctx, dir, o, rf, ldflags, link)
 	if o.build != "go" {
 		o.natShare = newNativeShare(link, ld)
 		defer o.natShare.close()
@@ -735,6 +744,35 @@ func fileExists(path string) bool {
 	return err == nil
 }
 
+func killNoteOf(quit *atomic.Bool, rf goFlags, err error) string {
+	switch {
+	case !quit.Load():
+		return ""
+	case errors.Is(err, exec.ErrWaitDelay) || isKilled(err):
+		return fmt.Sprintf("*** Test killed: ran too long (%v).\n", rf.timeout()+quitGrace)
+	}
+	return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
+}
+
+func noteSplit(stderr io.Writer, rf goFlags, p *load.Package, parts [][]string, prior cost.Entry) {
+	if parts != nil && rf.split < 0 {
+		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
+	}
+}
+
+func openCover(rf goFlags, p *load.Package, stderr io.Writer) (coverSession, bool) {
+	if rf.cover.run == nil {
+		return coverSession{}, false
+	}
+	sess, err := rf.cover.run.session(p)
+	if err != nil {
+		fmt.Fprintln(stderr, "vxtest: coverage:", err)
+		rf.cover.run.failed.Store(true)
+		return sess, false
+	}
+	return sess, true
+}
+
 func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr *trace.Trace, co *concurrent, keys, recs map[string]cache.Key, sp tracing, alt cache.Key, p *load.Package, bin string, rf goFlags, stderr io.Writer) outcome {
 	self, finish := co.begin()
 	defer finish()
@@ -755,15 +793,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	}
 	logf := bin + ".log"
 	var quit atomic.Bool
-	killNote := func(err error) string {
-		switch {
-		case !quit.Load():
-			return ""
-		case errors.Is(err, exec.ErrWaitDelay) || isKilled(err):
-			return fmt.Sprintf("*** Test killed: ran too long (%v).\n", rf.timeout()+quitGrace)
-		}
-		return fmt.Sprintf("*** Test killed with quit: ran too long (%v).\n", rf.timeout()+quitGrace)
-	}
+	killNote := func(err error) string { return killNoteOf(&quit, rf, err) }
 	var stops []context.CancelFunc
 	var stopsMu sync.Mutex
 	defer func() {
@@ -773,21 +803,10 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	}()
 	parts := splitParts(ctx, book, p, bin, rf)
 	prior, _ := book.Get(p.ImportPath)
-	if parts != nil && rf.split < 0 {
-		fmt.Fprintf(stderr, "vxtest: %s: split across %d processes, recorded %.1fs wall and %.1fs CPU (-split=0 turns it off)\n", p.ImportPath, len(parts), prior.Seconds, prior.CPUSeconds)
-	}
+	noteSplit(stderr, rf, p, parts, prior)
 	splitFell := false
-	var sess coverSession
-	covering := rf.cover.run != nil
+	sess, covering := openCover(rf, p, stderr)
 	defer func() { sess.remove() }()
-	if covering {
-		var err error
-		if sess, err = rf.cover.run.session(p); err != nil {
-			fmt.Fprintln(stderr, "vxtest: coverage:", err)
-			rf.cover.run.failed.Store(true)
-			covering = false
-		}
-	}
 	newCmdWith := func(log, only string) *exec.Cmd {
 		args := append(slices.Clone(rf.test), "-test.testlogfile="+log)
 		extra := rf.env
@@ -818,6 +837,11 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	traced := false
 	exactTrace := prior.Privileged
 	var quiet bool
+	untraced := func() {
+		if sp.tree[p.ImportPath] && !rf.fresh {
+			store.Ignored()
+		}
+	}
 	plain := observe(&quiet)
 	run := plain
 	if canTrace {
@@ -840,6 +864,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 				recovery.Record(ctx, tracerPanic.Panic)
 			}
 			if errors.Is(err, spawntrace.ErrUnsupported) {
+				untraced()
 				return errUntraced
 			}
 			spawned, traced = t, true
@@ -847,18 +872,28 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 		}
 	}
 	var start time.Time
+	var began resultcache.Start
+	begin := func() {
+		if !canTrace {
+			untraced()
+		}
+		if keyed && !rf.fresh {
+			began = store.Begin(p.Dir, time.Now())
+		}
+		start = time.Now()
+	}
 	var cmd *exec.Cmd
 	var runErr error
 	for {
 		out.Reset()
-		start = time.Now()
+		begin()
 		cmd, runErr = nil, errors.New("split")
 		if parts != nil {
 			cmd, runErr = splitConverted(rf.conv, p.ImportPath, logf, parts, newCmdWith, &quiet, killNote, &out)
 			if runErr != nil {
 				parts, splitFell = nil, true
 				out.Reset()
-				start = time.Now()
+				begin()
 			}
 		}
 		if parts == nil {
@@ -871,7 +906,7 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 			exactTrace, traced = true, false
 			continue
 		}
-		traced, run = false, plain
+		traced, canTrace, run = false, false, plain
 	}
 	elapsed := time.Since(start).Seconds()
 	if rf.extra.outdir != "" && rf.extra.keep {
@@ -936,27 +971,45 @@ func runOne(ctx context.Context, store resultcache.Results, book *cost.Book, tr 
 	if keyed && logged && !rf.fresh {
 		k, in := key, ins
 		if traced && spawned.Complete {
-			k, in = tk, tracedInputs(store, ins, spawned, sp.roots, environ(ctx))
+			all, wrote := tracedInputs(store, ins, spawned, sp.roots, environ(ctx))
+			k, in, began = tk, all, began.Wrote(wrote, start.Add(time.Duration(elapsed*float64(time.Second))))
+		} else if sp.tree[p.ImportPath] {
+			in = append(slices.Clone(ins), resultcache.IgnoredFiles())
 		}
-		stored = put(store, co, self, stderr, k, in, result)
+		stored = put(store, co, self, stderr, k, in, result, began)
 	}
 	if quiet && logged && !rf.fresh && alt != (cache.Key{}) {
-		put(store, co, self, stderr, alt, ins, result)
+		put(store, co, self, stderr, alt, ins, result, began)
 	}
 	return outcome{output: output, summary: fmt.Sprintf("ok  \t%s\t%.3fs%s%s", p.ImportPath, elapsed, coverageNote(output), note), stored: stored, quiet: quiet}
 }
 
-func put(store resultcache.Results, co *concurrent, self *running, stderr io.Writer, k cache.Key, ins []resultcache.Input, r resultcache.Result) bool {
+const ignoredLimit = 5000
+
+func put(store resultcache.Results, co *concurrent, self *running, stderr io.Writer, k cache.Key, ins []resultcache.Input, r resultcache.Result, began resultcache.Start) bool {
 	write := func() bool {
-		err := store.Put(k, ins, r)
-		if err != nil {
+		changed, err := store.PutUnchanged(k, ins, r, began)
+		if err != nil && !errors.Is(err, resultcache.ErrUnkeyed) {
 			fmt.Fprintln(stderr, "vxtest: warning: result cache:", err)
 		}
-		return err == nil
+		if changed == "" {
+			return err == nil
+		}
+		if debug.Enabled() {
+			debug.Event("test.result", "not stored", changed+" changed while "+r.Package+" ran")
+		}
+		return false
 	}
 	ok := write()
-	if ok && co.overlapped(self) {
-		co.later(func() { write() })
+	if !ok || !co.overlapped(self) {
+		return ok
+	}
+	if then, err := store.View(ins); err == nil {
+		co.later(func() {
+			if now, err := store.View(ins); err == nil && then.OnlyScratchGone(now, co.began()) {
+				write()
+			}
+		})
 	}
 	return ok
 }
@@ -1373,6 +1426,13 @@ func setupFailed(dir string, p *load.Package) outcome {
 type failure struct {
 	owner *load.Package
 	err   error
+}
+
+func (ld loaded) failure(p *load.Package) *failure {
+	if ld.sound {
+		return nil
+	}
+	return loadFailure(p)
 }
 
 func loadFailure(p *load.Package) *failure {

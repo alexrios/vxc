@@ -159,7 +159,7 @@ func keptKey(units []demandUnit, want map[string]bool) cache.Key {
 func (n *node) scanKey() (cache.Key, bool) {
 	var b bytes.Buffer
 	files := n.files()
-	write(&b, schema, "demand", n.pkg.ID, n.pkg.Dir)
+	write(&b, schema, "demand-printf", n.pkg.ID, n.pkg.Dir, n.goVersion())
 	switch {
 	case n.immutable():
 		if m := n.pkg.Module; m != nil {
@@ -200,6 +200,7 @@ func (n *node) scan() (demandScan, bool) {
 
 func (n *node) parseScan() (demandScan, bool) {
 	var s demandScan
+	var extra printfDemand
 	fset := token.NewFileSet()
 	seeds := map[string]bool{}
 	for _, name := range n.files() {
@@ -216,8 +217,15 @@ func (n *node) parseScan() (demandScan, bool) {
 			})
 			continue
 		}
-		s.units = append(s.units, declUnits(f)...)
+		s.units = append(s.units, declUnits(f, &extra)...)
+		src, err := n.readSource(name)
+		if err != nil {
+			return demandScan{}, false
+		}
+		extra.openedBy(n, src)
+		extra.astMethods(f)
 	}
+	s.units = extra.units(s.units)
 	s.seeds = slices.Sorted(func(yield func(string) bool) {
 		for k := range seeds {
 			if !yield(k) {
@@ -228,12 +236,16 @@ func (n *node) parseScan() (demandScan, bool) {
 	return s, true
 }
 
-func declUnits(f *ast.File) []demandUnit {
+func declUnits(f *ast.File, extra *printfDemand) []demandUnit {
 	var out []demandUnit
+	add := func(u demandUnit, nodes ...ast.Node) {
+		out = append(out, u)
+		extra.astTargets(u, nodes...)
+	}
 	for _, d := range f.Decls {
 		switch v := d.(type) {
 		case *ast.FuncDecl:
-			out = append(out, demandUnit{names: []string{v.Name.Name}, recv: recvName(v), body: v.Body != nil && !generic(v), uses: identNames(v)})
+			add(demandUnit{names: []string{v.Name.Name}, recv: recvName(v), body: v.Body != nil && !generic(v), uses: identNames(v)}, v)
 		case *ast.GenDecl:
 			for _, spec := range v.Specs {
 				switch sp := spec.(type) {
@@ -242,7 +254,8 @@ func declUnits(f *ast.File) []demandUnit {
 					if sp.TypeParams != nil {
 						nodes = append(nodes, sp.TypeParams)
 					}
-					out = append(out, demandUnit{names: []string{sp.Name.Name}, uses: identNames(append(nodes, sp.Type)...)})
+					nodes = append(nodes, sp.Type)
+					add(demandUnit{names: []string{sp.Name.Name}, uses: identNames(nodes...)}, nodes...)
 				case *ast.ValueSpec:
 					names := make([]string, len(sp.Names))
 					for i, id := range sp.Names {
@@ -255,7 +268,7 @@ func declUnits(f *ast.File) []demandUnit {
 					for _, e := range sp.Values {
 						nodes = append(nodes, e)
 					}
-					out = append(out, demandUnit{names: names, uses: identNames(nodes...)})
+					add(demandUnit{names: names, uses: identNames(nodes...)}, nodes...)
 				}
 			}
 		}

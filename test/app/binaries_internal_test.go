@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -308,5 +309,79 @@ func TestNothingUsedWithinTheLastHourIsEvictedEvenOverTheCap(t *testing.T) {
 	}
 	if _, err := os.Stat(vet); err != nil {
 		t.Fatal("a vet fact used within the hour must survive a cap of zero")
+	}
+}
+
+func TestTheByteCapCoversTheRememberedStandardArchivesAndEvictsASetWhole(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "vxtest")
+	b := binaries(filepath.Join(root, "bin"))
+	kept := cache.Key{1}
+	linkFake(t, b, kept, "0123456789")
+	set := func(name string, idle time.Duration) string {
+		t.Helper()
+		dir := filepath.Join(root, "obj", "std", name)
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []string{"0.a", "1.a", "archives.json"} {
+			path := filepath.Join(dir, f)
+			if err := os.WriteFile(path, []byte("0123456789"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Chtimes(path, time.Now(), time.Now().Add(-idle)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+	idle, used := set("idle", 3*time.Hour), set("used", time.Minute)
+	b.trim(70)
+	if _, err := os.Stat(idle); err != nil {
+		t.Fatalf("70 bytes fit the cap: %v", err)
+	}
+	b.trim(69)
+	if _, err := os.Stat(idle); err == nil {
+		t.Fatal("the sets count against the cap: the idle one must go")
+	}
+	b.trim(0)
+	if left, err := os.ReadDir(used); err != nil || len(left) != 3 {
+		t.Fatalf("a set used within the hour must stay whole, got %d files, %v", len(left), err)
+	}
+	if left, err := os.ReadDir(filepath.Dir(used)); err != nil || len(left) != 1 {
+		t.Fatalf("the evicted set left something behind: %v, %v", left, err)
+	}
+}
+
+func TestAFileWithSeveralNamesCountsOnceAndFreesItsBytesWithTheLast(t *testing.T) {
+	root := filepath.Join(t.TempDir(), "vxtest")
+	b := binaries(filepath.Join(root, "bin"))
+	linkFake(t, b, cache.Key{1}, "0123456789")
+	slot := filepath.Join(root, "obj", "slot")
+	if err := os.MkdirAll(slot, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	put := func(name, from string, idle time.Duration) string {
+		t.Helper()
+		path := filepath.Join(slot, name)
+		err := os.WriteFile(path, []byte("0123456789"), 0o600)
+		if from != "" {
+			err = errors.Join(os.Remove(path), os.Link(from, path))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, time.Now(), time.Now().Add(-idle)); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	shared := put("a.a", "", 4*time.Hour)
+	also := put("b.a", shared, 4*time.Hour)
+	single := put("c.a", "", 3*time.Hour)
+	if b.trim(30); !fileExists(shared) || !fileExists(also) {
+		t.Fatal("three files of ten bytes fit into 30: one of them has two names")
+	}
+	if b.trim(20); fileExists(shared) || fileExists(also) || !fileExists(single) {
+		t.Fatal("both names of the oldest file have to go before its bytes are free, and then no other file")
 	}
 }

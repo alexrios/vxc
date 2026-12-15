@@ -40,20 +40,21 @@ type candidate struct {
 	pkg   string
 	name  string
 	wall  int64
-	kills map[int]bool
+	kills []int
 }
 
 // PlanBudget greedily picks, by new kills per millisecond, the tests that fit budgetMS and the kill curve of the whole greedy order.
 func PlanBudget(mutants []report.Mutant, tests []report.TestResult, budgetMS int64) Budget {
 	cands, universe := coverage(mutants, tests)
-	selected := greedy(cands, budgetMS)
+	killers := killersOf(cands, universe)
+	selected := greedy(cands, killers, budgetMS)
 	b := Budget{BudgetMS: budgetMS, SuiteMS: SuiteWallMS(tests), Universe: universe, Selected: selected}
 	for _, p := range selected {
 		b.SelectedMS += p.WallMS
 		b.Killed += p.NewKills
 	}
 	b.Percent = percentOf(b.Killed, universe)
-	b.Curve = curve(greedy(cands, -1), universe)
+	b.Curve = curve(greedy(cands, killers, -1), universe)
 	return b
 }
 
@@ -74,7 +75,7 @@ func coverage(mutants []report.Mutant, tests []report.TestResult) ([]candidate, 
 	cands := make([]candidate, len(sorted))
 	index := map[Key]int{}
 	for i, t := range sorted {
-		cands[i] = candidate{pkg: t.Package, name: t.Name, wall: t.WallMS, kills: map[int]bool{}}
+		cands[i] = candidate{pkg: t.Package, name: t.Name, wall: t.WallMS}
 		index[Key{t.Package, t.Name}] = i
 	}
 	universe := 0
@@ -83,8 +84,12 @@ func coverage(mutants []report.Mutant, tests []report.TestResult) ([]candidate, 
 			continue
 		}
 		for _, e := range m.KilledBy {
-			if i, ok := index[resolveKiller(m.Package, e)]; ok {
-				cands[i].kills[universe] = true
+			i, ok := index[resolveKiller(m.Package, e)]
+			if !ok {
+				continue
+			}
+			if k := cands[i].kills; len(k) == 0 || k[len(k)-1] != universe {
+				cands[i].kills = append(k, universe)
 			}
 		}
 		universe++
@@ -99,19 +104,39 @@ func resolveKiller(owner, entry string) Key {
 	return Key{owner, entry}
 }
 
-func greedy(cands []candidate, budgetMS int64) []Pick {
-	covered := map[int]bool{}
-	used := make([]bool, len(cands))
+func killersOf(cands []candidate, universe int) [][]int {
+	counts, total := make([]int, universe), 0
+	for _, c := range cands {
+		total += len(c.kills)
+		for _, m := range c.kills {
+			counts[m]++
+		}
+	}
+	out, free := make([][]int, universe), make([]int, total)
+	for m, n := range counts {
+		out[m], free = free[:0:n], free[n:]
+	}
+	for i, c := range cands {
+		for _, m := range c.kills {
+			out[m] = append(out[m], i)
+		}
+	}
+	return out
+}
+
+func greedy(cands []candidate, killers [][]int, budgetMS int64) []Pick {
+	covered := make([]bool, len(killers))
+	fresh := make([]int, len(cands))
+	for i, c := range cands {
+		fresh[i] = len(c.kills)
+	}
 	var picks []Pick
 	var spent int64
 	for {
 		best, bestScore, bestNew := -1, -1.0, 0
 		for i, c := range cands {
-			if used[i] || (budgetMS >= 0 && spent+c.wall > budgetMS) {
-				continue
-			}
-			added := newKills(c, covered)
-			if added == 0 {
+			added := fresh[i]
+			if added == 0 || (budgetMS >= 0 && spent+c.wall > budgetMS) {
 				continue
 			}
 			if score := float64(added) / float64(max(c.wall, 1)); score > bestScore {
@@ -122,23 +147,18 @@ func greedy(cands []candidate, budgetMS int64) []Pick {
 			return picks
 		}
 		c := cands[best]
-		used[best] = true
 		spent += c.wall
-		for m := range c.kills {
+		for _, m := range c.kills {
+			if covered[m] {
+				continue
+			}
 			covered[m] = true
+			for _, i := range killers[m] {
+				fresh[i]--
+			}
 		}
 		picks = append(picks, Pick{Package: c.pkg, Name: c.name, WallMS: c.wall, NewKills: bestNew})
 	}
-}
-
-func newKills(c candidate, covered map[int]bool) int {
-	n := 0
-	for m := range c.kills {
-		if !covered[m] {
-			n++
-		}
-	}
-	return n
 }
 
 func curve(order []Pick, universe int) []CurvePoint {

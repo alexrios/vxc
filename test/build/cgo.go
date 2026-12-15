@@ -62,9 +62,14 @@ func envFlags(s string) ([]string, error) {
 	return strings.Fields(s), nil
 }
 
-func scanDir(p Package, env map[string]string, tags []string) (*gobuild.Package, error) {
+func buildContext(env map[string]string, tags []string) gobuild.Context {
 	ctxt := gobuild.Default
 	ctxt.GOOS, ctxt.GOARCH, ctxt.CgoEnabled, ctxt.BuildTags = env["GOOS"], env["GOARCH"], env["CGO_ENABLED"] == "1", tags
+	return ctxt
+}
+
+func scanDir(p Package, env map[string]string, tags []string) (*gobuild.Package, error) {
+	ctxt := buildContext(env, tags)
 	bp, err := ctxt.ImportDir(p.Dir, 0)
 	if err != nil {
 		return nil, fmt.Errorf("%w: cgo scan of %s: %w", ErrUnsupported, p.ImportPath, err)

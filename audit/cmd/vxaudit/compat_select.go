@@ -183,9 +183,10 @@ func selectGorgon(root string, inv *migrate.Invocation, list func() (*compat.Run
 	}
 	sel := &selection{outside: map[string]bool{}, ref: ref, dropOut: true}
 	profile := compat.NewGorgonProfile(root, listed.Source)
+	keeps := g.Filter()
 	for _, m := range listed.Mutants {
 		_, generated := profile.Name(m)
-		if generated && g.Keeps(m) && (ref == "" || changes.Touches(m.File, m.Line)) {
+		if generated && keeps(m) && (ref == "" || changes.Touches(m.File, m.Line)) {
 			if m.Status == compat.NotViable {
 				sel.extra = append(sel.extra, m)
 				continue

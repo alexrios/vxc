@@ -51,7 +51,7 @@ func (t *PackageTiming) finish() {
 }
 
 func parseStableTime(output string) (p StableProcess) {
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		rest, ok := strings.CutPrefix(line, stableTimeMarker)
 		if !ok {
 			continue
@@ -60,8 +60,8 @@ func parseStableTime(output string) (p StableProcess) {
 		if len(f) != 4 {
 			continue
 		}
-		v := make([]int64, 4)
-		for i := range f {
+		var v [4]int64
+		for i := range v {
 			v[i], _ = strconv.ParseInt(f[i], 10, 64)
 		}
 		p.InitMS, p.SettleMS, p.ReadMS, p.Passes = float64(v[0])/1000, float64(v[1])/1000, float64(v[2])/1000, int(v[3])

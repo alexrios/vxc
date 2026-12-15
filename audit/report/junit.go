@@ -111,7 +111,8 @@ func junitEntries(r *Report, full bool) []junitEntry {
 	if r.Mutation == nil {
 		return out
 	}
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		c := junitCase{
 			Name:      fmt.Sprintf("mutant %d %s %s:%d", m.ID, m.Function, relPath(r.Root, m.File), m.Line),
 			Classname: packageOf(r.Root, m.Package, m.File),

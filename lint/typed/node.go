@@ -223,18 +223,7 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			write(&b, f, string(sum[:]))
 		}
 	}
-	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
-		src, err := os.ReadFile(f)
-		if err != nil {
-			write(&b, f, "unreadable: "+err.Error())
-			continue
-		}
-		sum := sha256.Sum256(src)
-		write(&b, f, string(sum[:]))
-	}
-	if n.otherErr != nil {
-		write(&b, "other files: "+n.otherErr.Error())
-	}
+	n.writeUnbuilt(&b)
 	for _, d := range n.deps {
 		k := d.key
 		if g.opts.Levers.Cutoff {
@@ -243,6 +232,21 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 		write(&b, d.pkg.ID, string(k[:]))
 	}
 	return sha256.Sum256(b.Bytes())
+}
+
+func (n *node) writeUnbuilt(b *bytes.Buffer) {
+	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			write(b, f, "unreadable: "+err.Error())
+			continue
+		}
+		sum := sha256.Sum256(src)
+		write(b, f, string(sum[:]))
+	}
+	if n.otherErr != nil {
+		write(b, "other files: "+n.otherErr.Error())
+	}
 }
 
 func (n *node) goVersion() string {

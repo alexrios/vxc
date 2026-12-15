@@ -1,15 +1,12 @@
 package compat
 
 import (
-	"bytes"
+	"bufio"
 	"crypto/md5"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"github.com/versatile-sh/vxc/audit/internal/hostenv"
 	"go/ast"
-	"go/parser"
-	"go/printer"
 	"go/token"
 	"io"
 	"os"
@@ -124,40 +121,6 @@ type mutestingReport struct {
 	Errored   []mutestingMutant `json:"errored"`
 }
 
-func mutatedSource(run *Run, m Mutant) (orig, mutated string, ok bool) {
-	if run.Source == nil {
-		return "", "", false
-	}
-	src := string(run.Source(m.File))
-	all := strings.Split(src, "\n")
-	if m.Line < 1 || m.Line > len(all) {
-		return src, "", false
-	}
-	line, ok := spliceLine(all[m.Line-1], m)
-	if !ok {
-		return src, "", false
-	}
-	all[m.Line-1] = line
-	return src, strings.Join(all, "\n"), true
-}
-
-func unifiedDiff(orig, mutated string, line int) string {
-	a, b := strings.Split(orig, "\n"), strings.Split(mutated, "\n")
-	start := max(line-4, 0)
-	end := min(line+3, len(a))
-	var body strings.Builder
-	n := 0
-	for i := start; i < end; i++ {
-		if a[i] != b[i] {
-			fmt.Fprintf(&body, "-%s\n+%s\n", a[i], b[i])
-		} else {
-			fmt.Fprintf(&body, " %s\n", a[i])
-		}
-		n++
-	}
-	return fmt.Sprintf("--- Original\n+++ New\n@@ -%d,%d +%d,%d @@\n%s", start+1, n, start+1, n, body.String())
-}
-
 var frameLine = strings.Repeat("-", 150)
 
 func mutestingVerdict(s Status) string {
@@ -174,6 +137,12 @@ func mutestingVerdict(s Status) string {
 
 // WriteMutesting prints the go-mutesting console report, writes report.json and returns the exit code, which is 0 after any finished run.
 func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
+	out, errs := buffered(stdout, stderr)
+	defer out.Flush()
+	return g.report(out, errs, run)
+}
+
+func (g Mutesting) report(stdout *bufio.Writer, stderr io.Writer, run *Run) int {
 	ApplyDirectives(run, FlavorMutesting)
 	g.prepare(run)
 	banned, err := g.loadBlacklist()
@@ -192,8 +161,7 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 		}
 		fmt.Fprintf(stdout, "Save mutations into %q\n", mutationDir)
 	}
-	var rep mutestingReport
-	rep.Escaped, rep.Timeouted, rep.Killed, rep.Errored = []mutestingMutant{}, []mutestingMutant{}, []mutestingMutant{}, []mutestingMutant{}
+	var rep mutestingLists
 	counter := map[string]int{}
 	seenFile := map[string]bool{}
 	duplicated, compileErrors := 0, 0
@@ -202,9 +170,14 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 			seenFile[m.File] = true
 			fmt.Fprintf(stdout, "Mutate %q\n", m.File)
 		}
-		orig, mutated, _ := mutatedSource(run, m)
-		sum := printedChecksum(m.File, mutated)
-		if mutated == "" {
+		if g.Exec != "" {
+			run.refresh(m.File)
+		}
+		change := mutationOf(run, m)
+		var sum string
+		if change.applied {
+			sum = change.src.replacedChecksum(change.line, change.with)
+		} else {
 			sum = mutantChecksum([]byte(fmt.Sprintf("%s:%d:%d:%d:%d:%s:%s", m.File, m.Line, m.Column, m.EndLine, m.EndColumn, m.Operator, m.Replacement)))
 		}
 		name := fmt.Sprintf("%s/%s.%d", mutationDir, filepath.Base(m.File), counter[m.File])
@@ -219,7 +192,8 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 		banned[sum] = true
 		status := m.Status
 		if g.Exec != "" {
-			status = g.runExec(stderr, run, m, mutated, name)
+			_ = stdout.Flush()
+			status = g.runExec(stderr, run, m, change.text(), name)
 		} else if status == NotViable {
 			compileErrors++
 			status = Killed
@@ -229,34 +203,25 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 		if verdict == "UNKOWN" {
 			out = fmt.Sprintf("UNKOWN exit code for %q with checksum %s\n", name, sum)
 		}
-		mu := mutestingMutant{
-			Mutator: mutestingMutator{
-				MutatorName: m.Type, OriginalSourceCode: orig, MutatedSourceCode: mutated,
-				OriginalFilePath: m.File, OriginalStartLine: int64(m.Line),
-			},
-			ProcessOutput: out,
-		}
-		if mutated != "" {
-			mu.Diff = unifiedDiff(orig, mutated, m.Line)
-		}
+		mu := mutestingEntry{mutation: change, name: m.Type, file: m.File, start: int64(m.Line), diff: change.diff(), output: out}
 		switch verdict {
 		case "PASS":
-			rep.Stats.KilledCount++
-			rep.Killed = append(rep.Killed, mu)
+			rep.stats.KilledCount++
+			rep.killed = append(rep.killed, mu)
 		case "FAIL":
-			rep.Stats.EscapedCount++
-			rep.Escaped = append(rep.Escaped, mu)
+			rep.stats.EscapedCount++
+			rep.escaped = append(rep.escaped, mu)
 		case "SKIP":
-			rep.Stats.SkippedCount++
+			rep.stats.SkippedCount++
 		default:
-			rep.Stats.ErrorCount++
-			rep.Errored = append(rep.Errored, mu)
+			rep.stats.ErrorCount++
+			rep.errored = append(rep.errored, mu)
 		}
 		if g.Debug {
 			fmt.Fprintf(stdout, "Mutator %s\nSave mutation into %q with checksum %s\n", m.Type, name, sum)
 		}
 		if verdict == "FAIL" {
-			say("%s\n", mu.Diff)
+			say("%s\n", mu.diff)
 		}
 		if !g.Silent && !g.NoExec {
 			fmt.Fprint(stdout, out, frameLine, "\n")
@@ -265,7 +230,7 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 	if compileErrors > 0 {
 		fmt.Fprintf(stderr, "vxaudit: note: %d mutants do not compile; go-mutesting counts a failed build as a kill and so does this report, while vxaudit's own report keeps them as compile errors outside the score\n", compileErrors)
 	}
-	st := &rep.Stats
+	st := &rep.stats
 	st.TotalMutantsCount = st.KilledCount + st.EscapedCount + st.ErrorCount + st.SkippedCount
 	if st.TotalMutantsCount > 0 {
 		st.Msi = float64(st.KilledCount+st.ErrorCount+st.SkippedCount) / float64(st.TotalMutantsCount)
@@ -276,12 +241,10 @@ func (g Mutesting) WriteMutesting(stdout, stderr io.Writer, run *Run) int {
 		fmt.Fprintf(stdout, "The mutation score is %f (%d passed, %d failed, %d duplicated, %d skipped, total is %d)\n",
 			st.Msi, st.KilledCount, st.EscapedCount, duplicated, st.SkippedCount, st.TotalMutantsCount)
 	}
-	data, err := json.Marshal(rep)
-	if err == nil {
-		err = os.WriteFile("report.json", data, 0o644)
-	}
+	_ = stdout.Flush()
+	err = rep.save("report.json")
 	if err == nil && g.HTML {
-		err = os.WriteFile("go-mutesting-report.html", MutestingHTML(rep), 0o644)
+		err = os.WriteFile("go-mutesting-report.html", rep.page(), 0o644)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -304,19 +267,11 @@ func mutantChecksum(b []byte) string {
 }
 
 func printedChecksum(file, mutated string) string {
-	if mutated == "" {
-		return mutantChecksum(nil)
-	}
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, file, mutated, parser.ParseComments)
+	out, _, err := printSource(file, mutated)
 	if err != nil {
-		return mutantChecksum([]byte(mutated))
+		out = mutated
 	}
-	var b bytes.Buffer
-	if err := printer.Fprint(&b, fset, f); err != nil {
-		return mutantChecksum([]byte(mutated))
-	}
-	return mutantChecksum(b.Bytes())
+	return mutantChecksum([]byte(out))
 }
 
 func (g Mutesting) loadBlacklist() (map[string]bool, error) {
@@ -400,22 +355,18 @@ func mutestingGenerates(m Mutant) bool {
 	return true
 }
 
-func soleBranchStatement(run *Run, m Mutant) bool {
-	src := run.Source
-	if src == nil {
-		return false
+type position struct{ line, col int }
+
+func soleBranchStatements(run *Run, file string) map[position]bool {
+	sole := map[position]bool{}
+	if run.Source == nil {
+		return sole
 	}
-	data := src(m.File)
-	if data == nil {
-		return false
+	fset, parsed := run.text(file).syntax()
+	if parsed == nil {
+		return sole
 	}
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "x.go", data, 0)
-	if err != nil {
-		return false
-	}
-	sole := false
-	ast.Inspect(file, func(n ast.Node) bool {
+	ast.Inspect(parsed, func(n ast.Node) bool {
 		var list []ast.Stmt
 		switch v := n.(type) {
 		case *ast.IfStmt:
@@ -423,31 +374,38 @@ func soleBranchStatement(run *Run, m Mutant) bool {
 		case *ast.CaseClause:
 			list = v.Body
 		}
-		if len(list) == 1 && stmtAt(fset, list[0], m) {
-			sole = true
+		if len(list) == 1 {
+			p := fset.Position(list[0].Pos())
+			sole[position{p.Line, p.Column}] = true
 		}
-		return !sole
+		return true
 	})
 	return sole
 }
 
-func stmtAt(fset *token.FileSet, s ast.Stmt, m Mutant) bool {
-	p := fset.Position(s.Pos())
-	return p.Line == m.Line && p.Column == m.Column
+type fileLine struct {
+	file string
+	line int
+}
+
+type siteOf struct {
+	file      string
+	line, col int
+	kind      string
 }
 
 func unviableMutestingSites(run *Run, have []Mutant) []Mutant {
 	kinds := map[string]bool{}
-	have1 := map[string]bool{}
-	seen := map[string]bool{}
+	have1 := map[fileLine]bool{}
+	seen := map[siteOf]bool{}
 	files := map[string]bool{}
 	for _, m := range have {
 		kinds[m.Type] = true
 		if m.Type == "branch/case" {
-			have1[fmt.Sprintf("%s:%d", m.File, m.Line)] = true
+			have1[fileLine{m.File, m.Line}] = true
 		}
 		files[m.File] = true
-		seen[fmt.Sprintf("%s:%d:%d:%s", m.File, m.Line, m.Column, m.Type)] = true
+		seen[siteOf{m.File, m.Line, m.Column, m.Type}] = true
 	}
 	var names []string
 	for f := range files {
@@ -459,19 +417,14 @@ func unviableMutestingSites(run *Run, have []Mutant) []Mutant {
 		if run.Source == nil {
 			break
 		}
-		data := run.Source(f)
-		if data == nil {
-			continue
-		}
-		fset := token.NewFileSet()
-		file, err := parser.ParseFile(fset, "x.go", data, 0)
-		if err != nil {
+		fset, file := run.text(f).syntax()
+		if file == nil {
 			continue
 		}
 		emptyCase := false
 		add := func(kind, op string, pos token.Pos, original string, status Status) {
 			at := fset.Position(pos)
-			key := fmt.Sprintf("%s:%d:%d:%s", f, at.Line, at.Column, kind)
+			key := siteOf{f, at.Line, at.Column, kind}
 			if !kinds[kind] || seen[key] {
 				return
 			}
@@ -506,7 +459,7 @@ func unviableMutestingSites(run *Run, have []Mutant) []Mutant {
 						emptyCase = true
 						add("branch/case", "branch-case", v.Colon, "case body", Lived)
 					}
-				} else if !have1[fmt.Sprintf("%s:%d", f, fset.Position(v.Body[0].Pos()).Line)] {
+				} else if !have1[fileLine{f, fset.Position(v.Body[0].Pos()).Line}] {
 					add("branch/case", "branch-case", v.Body[0].Pos(), "case body", NotViable)
 				}
 			}
@@ -516,7 +469,7 @@ func unviableMutestingSites(run *Run, have []Mutant) []Mutant {
 	return out
 }
 
-type literalSet map[[2]int]bool
+type literalSet map[position]bool
 
 func makeArgLiterals(run *Run, file string, cache map[string]literalSet) literalSet {
 	if set, ok := cache[file]; ok {
@@ -527,10 +480,8 @@ func makeArgLiterals(run *Run, file string, cache map[string]literalSet) literal
 	if run.Source == nil {
 		return set
 	}
-	data := run.Source(file)
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, "x.go", data, 0)
-	if err != nil {
+	fset, f := run.text(file).syntax()
+	if f == nil {
 		return set
 	}
 	var collect func(e ast.Expr)
@@ -539,7 +490,7 @@ func makeArgLiterals(run *Run, file string, cache map[string]literalSet) literal
 		case *ast.BasicLit:
 			if v.Kind == token.INT {
 				p := fset.Position(v.Pos())
-				set[[2]int{p.Line, p.Column}] = true
+				set[position{p.Line, p.Column}] = true
 			}
 		case *ast.BinaryExpr:
 			collect(v.X)
@@ -582,16 +533,23 @@ func (g Mutesting) prepare(run *Run) {
 	}
 	kept := run.Mutants[:0]
 	makeArgs := map[string]literalSet{}
+	sole := map[string]map[position]bool{}
+	names := MutestingList()
 	for _, m := range run.Mutants {
-		if (m.Operator == "numbers-incrementer" || m.Operator == "numbers-decrementer") && makeArgLiterals(run, m.File, makeArgs)[[2]int{m.Line, m.Column}] {
+		if (m.Operator == "numbers-incrementer" || m.Operator == "numbers-decrementer") && makeArgLiterals(run, m.File, makeArgs)[position{m.Line, m.Column}] {
 			continue
 		}
-		if branches && m.Operator == "statement-remove" && soleBranchStatement(run, m) {
-			continue
+		if branches && m.Operator == "statement-remove" {
+			if sole[m.File] == nil {
+				sole[m.File] = soleBranchStatements(run, m.File)
+			}
+			if sole[m.File][position{m.Line, m.Column}] {
+				continue
+			}
 		}
 		if mutestingGenerates(m) {
 			m.Type = MutestingName(m.Operator)
-			if slices.Contains(MutestingList(), m.Type) {
+			if slices.Contains(names, m.Type) {
 				kept = append(kept, m)
 			}
 		}
@@ -601,19 +559,19 @@ func (g Mutesting) prepare(run *Run) {
 		run.Mutants = append(run.Mutants, unviableMutestingSites(run, run.Mutants)...)
 	}
 	rank := map[string]int{}
-	for i, n := range MutestingList() {
+	for i, n := range names {
 		rank[n] = i
 	}
-	sort.SliceStable(run.Mutants, func(i, j int) bool {
-		a, b := run.Mutants[i], run.Mutants[j]
-		switch {
-		case a.File != b.File:
-			return a.File < b.File
-		case rank[a.Type] != rank[b.Type]:
-			return rank[a.Type] < rank[b.Type]
-		case a.Line != b.Line:
-			return a.Line < b.Line
+	sortMutants(run.Mutants, func(a, b *Mutant) int {
+		if c := strings.Compare(a.File, b.File); c != 0 {
+			return c
 		}
-		return a.Column < b.Column
+		if a.Type != b.Type {
+			return rank[a.Type] - rank[b.Type]
+		}
+		if a.Line != b.Line {
+			return a.Line - b.Line
+		}
+		return a.Column - b.Column
 	})
 }

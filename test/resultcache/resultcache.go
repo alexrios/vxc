@@ -49,6 +49,8 @@ type Results struct {
 	Root   string
 	Ignore []string
 	Getenv func(string) (string, bool)
+	// Ignored digests the git-ignored files, or reports false when they are too many.
+	Ignored func() (string, bool)
 }
 
 // DefaultIgnore lists the environment variables that differ between machines and runs but not between results.
@@ -211,18 +213,54 @@ func (s Results) rel(name string) (string, bool) {
 }
 
 func (s Results) inputsKey(key cache.Key, ins []Input) (cache.Key, error) {
-	parts := []string{"vxtest-inputs-v2", key.String()}
-	for _, in := range ins {
-		v, err := s.hashInput(in)
-		if err != nil {
-			return cache.Key{}, err
-		}
-		parts = append(parts, in.Op+" "+in.Name+" "+v)
+	hashes, err := s.hashInputs(ins)
+	if err != nil {
+		return cache.Key{}, err
+	}
+	parts := []string{"vxtest-inputs-v3", key.String()}
+	for i, in := range ins {
+		parts = append(parts, in.Op+" "+in.Name+" "+hashes[i])
 	}
 	return sum(parts...), nil
 }
 
+func (s Results) hashInputs(ins []Input) ([]string, error) {
+	known := map[Input]bool{}
+	for _, in := range ins {
+		known[in] = true
+	}
+	out := make([]string, len(ins))
+	for i, in := range ins {
+		read := known[Input{Op: "open", Name: in.Name}]
+		if in.Op == opRead && read || in.Op == opStatBody && (read || known[Input{Op: opRead, Name: in.Name}]) {
+			continue
+		}
+		v, err := s.hashInput(in)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = v
+	}
+	return out, nil
+}
+
+// IgnoredFiles is the input of a run nobody traced: the git-ignored files, which the key of its work tree leaves out.
+func IgnoredFiles() Input { return Input{Op: opIgnored, Name: "."} }
+
+const opIgnored = "ignored"
+
+// ErrUnkeyed is returned for a result whose inputs cannot all be named, so nothing is stored or served.
+var ErrUnkeyed = errors.New("result cache: too many ignored files to key the result by")
+
 func (s Results) hashInput(in Input) (string, error) {
+	if in.Op == opIgnored {
+		if s.Ignored != nil {
+			if sum, ok := s.Ignored(); ok {
+				return sum, nil
+			}
+		}
+		return "", ErrUnkeyed
+	}
 	if in.Op == "getenv" {
 		v, ok := s.Getenv(in.Name)
 		if !ok {
@@ -234,8 +272,26 @@ func (s Results) hashInput(in Input) (string, error) {
 	if v, ok, err := s.hashModuleInput(in, p); ok {
 		return v, err
 	}
+	if in.Op == "stat" {
+		return statAnswer(p)
+	}
+	if in.Op == opLstat {
+		return hashUnfollowed(p)
+	}
+	link, err := linkText(p)
+	if err != nil {
+		return "", err
+	}
+	v, err := hashContent(in.Op, p)
+	if err != nil || link == "" {
+		return v, err
+	}
+	return sum("link", link, v).String(), nil
+}
+
+func hashContent(op, p string) (string, error) {
 	info, err := os.Stat(p)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EINVAL) || errors.Is(err, syscall.ENAMETOOLONG) {
+	if absent(err) {
 		return "missing", nil
 	}
 	if err != nil {
@@ -243,33 +299,128 @@ func (s Results) hashInput(in Input) (string, error) {
 	}
 	kind := kindOf(info.Mode())
 	switch {
-	case info.IsDir() && in.Op == "open":
-		entries, err := os.ReadDir(p)
-		if err != nil {
-			return "", err
-		}
-		names := []string{kind}
-		for _, e := range entries {
-			names = append(names, e.Name()+" "+e.Type().String())
-		}
-		return sum(names...).String(), nil
+	case info.IsDir() && (op == "open" || op == opRead):
+		return hashListing(p, kind, op == "open")
 	case info.IsDir():
 		return sum(kind, "true").String(), nil
-	case in.Op != "open":
-		return sum(kind, "false", fmt.Sprint(info.Size())).String(), nil
+	case op == opStatBody || op == "chdir":
+		return hashStated(p, kind, info)
 	}
-	b, err := os.ReadFile(p)
+	b, err := os.ReadFile(filepath.Clean(p))
 	if err != nil {
 		return "", err
 	}
 	return sumKindBody(kind, b).String(), nil
 }
 
-func kindOf(m fs.FileMode) string {
-	if m.IsRegular() && m.Perm()&0o111 != 0 {
-		return "executable"
+func absent(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) || errors.Is(err, syscall.EINVAL) || errors.Is(err, syscall.ENAMETOOLONG)
+}
+
+const gitDir = ".git"
+
+func statAnswer(p string) (string, error) {
+	to, err := os.Stat(p)
+	if err != nil && !absent(err) {
+		return "", err
 	}
-	return m.Type().String()
+	self, lerr := os.Lstat(p)
+	switch {
+	case absent(lerr):
+		return "missing", nil
+	case lerr != nil:
+		return "", lerr
+	}
+	link, err := linkText(p)
+	if err != nil {
+		return "", err
+	}
+	return sum("stat", infoText(to), infoText(self), link).String(), nil
+}
+
+func hashUnfollowed(p string) (string, error) {
+	info, err := os.Lstat(p)
+	switch {
+	case absent(err):
+		return "missing", nil
+	case err != nil:
+		return "", err
+	case info.Mode()&fs.ModeSymlink == 0:
+		return hashContent(opStatBody, p)
+	}
+	link, err := linkText(p)
+	return sum("link", link).String(), err
+}
+
+func infoText(info fs.FileInfo) string {
+	switch {
+	case info == nil:
+		return "missing"
+	case info.Name() == gitDir:
+		return info.Mode().Type().String()
+	}
+	return fmt.Sprintf("%d %o %d", info.Size(), uint32(info.Mode()), info.ModTime().UnixNano())
+}
+
+func linkText(p string) (string, error) {
+	to, err := os.Readlink(p)
+	if absent(err) {
+		return "", nil
+	}
+	return to, err
+}
+
+func hashListing(p, kind string, told bool) (string, error) {
+	entries, err := os.ReadDir(p)
+	if err != nil {
+		return "", err
+	}
+	names := []string{kind}
+	for _, e := range entries {
+		text, err := entryText(p, e, told)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		names = append(names, e.Name(), text)
+	}
+	return sum(names...).String(), nil
+}
+
+func entryText(dir string, e fs.DirEntry, told bool) (string, error) {
+	text := e.Type().String()
+	if e.Type()&fs.ModeSymlink != 0 {
+		link, err := linkText(filepath.Join(dir, e.Name()))
+		if err != nil {
+			return "", err
+		}
+		text += " " + link
+	}
+	if !told {
+		return text, nil
+	}
+	info, err := e.Info()
+	if err != nil {
+		return "", err
+	}
+	return text + " " + infoText(info), nil
+}
+
+const statedMax = 32 << 20
+
+func hashStated(p, kind string, info fs.FileInfo) (string, error) {
+	if info.Mode().IsRegular() && info.Size() <= statedMax {
+		if b, err := os.ReadFile(filepath.Clean(p)); err == nil {
+			return sumKindBody("stat "+kind, b).String(), nil
+		}
+	}
+	return sum(kind, "false", strconv.FormatInt(info.Size(), 10), strconv.FormatInt(info.ModTime().UnixNano(), 10)).String(), nil
+}
+
+func kindOf(m fs.FileMode) string {
+	return fmt.Sprintf("%s %o", m.Type(), m.Perm()&^0o022)
 }
 
 // Get returns the stored result for the binary key whose recorded inputs still hash the same, or ErrMiss; it
@@ -322,6 +473,23 @@ func (s Results) Put(key cache.Key, ins []Input, r Result) error {
 	if err != nil {
 		return err
 	}
+	return s.put(key, k2, ins, r)
+}
+
+// PutUnchanged is Put for a run that began at start. It stores nothing and names the input when one of ins changed after
+// that: the run read it before or after the change, and no hash taken now says which.
+func (s Results) PutUnchanged(key cache.Key, ins []Input, r Result, start Start) (changed string, err error) {
+	k2, err := s.inputsKey(key, ins)
+	if err != nil {
+		return "", err
+	}
+	if changed := s.changed(ins, start); changed != "" {
+		return changed, nil
+	}
+	return "", s.put(key, k2, ins, r)
+}
+
+func (s Results) put(key, k2 cache.Key, ins []Input, r Result) error {
 	if err := s.Store.Put(outputKey(k2), r.Output); err != nil {
 		return err
 	}

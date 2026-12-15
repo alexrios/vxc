@@ -66,11 +66,10 @@ type BaselineBench struct {
 // RunBenchmarks runs the selected benchmarks of the selected packages, one process at a time after building every test binary in one go command.
 func RunBenchmarks(ctx context.Context, o BenchOptions) ([]BenchResult, error) {
 	o = o.withDefaults()
-	pkgs, err := golist.LoadTags(ctx, o.Root, o.Tags, o.Patterns)
+	pkgs, err := benchPackages(ctx, o.Root, o)
 	if err != nil {
 		return nil, err
 	}
-	pkgs = slices.DeleteFunc(pkgs, func(p golist.Package) bool { return len(p.TestGoFiles)+len(p.XTestGoFiles) == 0 })
 	if len(pkgs) == 0 {
 		return nil, fmt.Errorf("no package with tests matches %v under %s (a go.work above the root hides it: set GOWORK=off)", o.Patterns, o.Root)
 	}
@@ -111,32 +110,23 @@ func buildBenchBinaries(ctx context.Context, o BenchOptions, pkgs []golist.Packa
 		return nil, err
 	}
 	defer unlock()
-	names := map[string]int{}
-	for _, p := range pkgs {
-		names[engine.TestBinaryName(p.ImportPath)]++
-	}
-	var batch []string
-	rel := map[string]string{}
-	for _, p := range pkgs {
-		name := engine.TestBinaryName(p.ImportPath)
-		if names[name] == 1 {
-			batch = append(batch, p.ImportPath)
-			rel[p.ImportPath] = filepath.Join("all", name)
-			continue
-		}
-		rel[p.ImportPath] = filepath.Join(strconv.Itoa(len(rel)), name)
-	}
+	rounds, rel := buildRounds(pkgs)
 	staged := filepath.Join(dir, "staged")
 	for _, p := range pkgs {
-		if names[engine.TestBinaryName(p.ImportPath)] == 1 {
+		offerLastBinary(filepath.Join(dir, "bin", rel[p.ImportPath]), filepath.Join(staged, rel[p.ImportPath]))
+	}
+	for r, batch := range rounds {
+		err := buildTestBatch(ctx, o.Root, o.Tags, o.Pgo, filepath.Join(staged, roundDir(r)), batch)
+		if err == nil {
 			continue
 		}
-		if err := buildTestBinary(ctx, o.Root, p.ImportPath, o.Tags, o.Pgo, filepath.Join(staged, rel[p.ImportPath])); err != nil {
-			return nil, fmt.Errorf("bench %s: %w", p.ImportPath, err)
+		if len(rounds) == 1 || ctx.Err() != nil {
+			return nil, fmt.Errorf("bench: %w", err)
 		}
-	}
-	if err := buildTestBatch(ctx, o.Root, o.Tags, o.Pgo, filepath.Join(staged, "all"), batch); err != nil {
-		return nil, fmt.Errorf("bench: %w", err)
+		if err := buildClashesAlone(ctx, o, pkgs, rel, staged); err != nil {
+			return nil, err
+		}
+		break
 	}
 	bins := map[string]string{}
 	for _, p := range pkgs {
@@ -150,6 +140,63 @@ func buildBenchBinaries(ctx context.Context, o BenchOptions, pkgs []golist.Packa
 		bins[p.ImportPath] = final
 	}
 	return bins, nil
+}
+
+// buildRounds splits the packages so that no two binaries of a round share a name: go test -c writes one round per command.
+// rel is the path of each binary under the build directory.
+func buildRounds(pkgs []golist.Package) (rounds [][]string, rel map[string]string) {
+	rel = map[string]string{}
+	seen := map[string]int{}
+	for _, p := range pkgs {
+		name := engine.TestBinaryName(p.ImportPath)
+		r := seen[name]
+		seen[name]++
+		if r == len(rounds) {
+			rounds = append(rounds, nil)
+		}
+		rounds[r] = append(rounds[r], p.ImportPath)
+		rel[p.ImportPath] = filepath.Join(roundDir(r), name)
+	}
+	return rounds, rel
+}
+
+func roundDir(r int) string {
+	if r == 0 {
+		return "all"
+	}
+	return strconv.Itoa(r)
+}
+
+// buildClashesAlone builds every package that shares its binary name with another in its own command, then the others together.
+// It runs after a failed round, so that the error names the package that does not build.
+func buildClashesAlone(ctx context.Context, o BenchOptions, pkgs []golist.Package, rel map[string]string, staged string) error {
+	names := map[string]int{}
+	for _, p := range pkgs {
+		names[engine.TestBinaryName(p.ImportPath)]++
+	}
+	var batch []string
+	for _, p := range pkgs {
+		if names[engine.TestBinaryName(p.ImportPath)] == 1 {
+			batch = append(batch, p.ImportPath)
+			continue
+		}
+		if err := buildTestBinary(ctx, o.Root, p.ImportPath, o.Tags, o.Pgo, filepath.Join(staged, rel[p.ImportPath])); err != nil {
+			return fmt.Errorf("bench %s: %w", p.ImportPath, err)
+		}
+	}
+	if err := buildTestBatch(ctx, o.Root, o.Tags, o.Pgo, filepath.Join(staged, roundDir(0)), batch); err != nil {
+		return fmt.Errorf("bench: %w", err)
+	}
+	return nil
+}
+
+// offerLastBinary links the binary of the last run where go test -c is about to write.
+// The go command compares its build ID with the one it would produce and skips the link step when they match; otherwise it replaces the file.
+func offerLastBinary(last, staged string) {
+	_ = os.Remove(staged)
+	if os.MkdirAll(filepath.Dir(staged), 0o755) == nil {
+		_ = os.Link(last, staged)
+	}
 }
 
 func buildTestBatch(ctx context.Context, dir, tags, pgo, outDir string, importPaths []string) error {
@@ -274,7 +321,7 @@ func (o BenchOptions) withDefaults() BenchOptions {
 
 func benchPackage(ctx context.Context, o BenchOptions, pkg golist.Package, bin string) ([]BenchResult, error) {
 	procs := runtime.GOMAXPROCS(0)
-	var out strings.Builder
+	out := benchParser{pkg: pkg.ImportPath, procs: procs}
 	for range max(o.Processes, 1) {
 		res, err := Exec(ctx, RunSpec{Binary: bin, Dir: pkg.Dir, Run: "^$", Timeout: o.Timeout, Extra: o.runArgs(procs)})
 		if err != nil {
@@ -283,10 +330,9 @@ func benchPackage(ctx context.Context, o BenchOptions, pkg golist.Package, bin s
 		if !res.Passed && !o.KeepGoing {
 			return nil, fmt.Errorf("bench %s failed: %s", pkg.ImportPath, lastBytes(res.Output, benchFailTail))
 		}
-		out.WriteString(res.Output)
-		out.WriteString("\n")
+		out.add(res.Output)
 	}
-	return parseBenchOutput(pkg.ImportPath, out.String(), procs), nil
+	return out.results, nil
 }
 
 func (o BenchOptions) runArgs(procs int) []string {
@@ -309,44 +355,70 @@ func lastBytes(s string, n int) string {
 }
 
 func parseBenchOutput(pkg, out string, procs int) []BenchResult {
-	var rs []BenchResult
-	at := map[string]int{}
-	for _, line := range strings.Split(out, "\n") {
-		name, values, ok := parseBenchLine(line, procs)
+	p := benchParser{pkg: pkg, procs: procs}
+	p.add(out)
+	return p.results
+}
+
+type benchParser struct {
+	pkg     string
+	procs   int
+	results []BenchResult
+	at      map[string]int
+}
+
+func (p *benchParser) add(out string) {
+	for line := range strings.SplitSeq(out, "\n") {
+		name, sample, ok := parseBenchLine(line, p.procs)
 		if !ok {
 			continue
 		}
-		i, seen := at[name]
+		i, seen := p.at[name]
 		if !seen {
-			i = len(rs)
-			at[name] = i
-			rs = append(rs, BenchResult{Package: pkg, Name: name})
+			if p.at == nil {
+				p.at = map[string]int{}
+			}
+			i = len(p.results)
+			p.at[name] = i
+			p.results = append(p.results, BenchResult{Package: p.pkg, Name: name})
 		}
-		rs[i].addSample(values)
+		p.results[i].addSample(sample)
 	}
-	return rs
 }
 
-func parseBenchLine(line string, procs int) (string, map[string]float64, bool) {
+type benchSample struct {
+	ns, bytes, allocs          float64
+	hasNs, hasBytes, hasAllocs bool
+}
+
+func parseBenchLine(line string, procs int) (string, benchSample, bool) {
+	var s benchSample
+	line = strings.TrimSpace(line)
+	if !strings.HasPrefix(line, "Benchmark") {
+		return "", s, false
+	}
 	f := strings.Fields(line)
-	if len(f) < 4 || len(f)%2 != 0 || !strings.HasPrefix(f[0], "Benchmark") {
-		return "", nil, false
+	if len(f) < 4 || len(f)%2 != 0 {
+		return "", s, false
 	}
 	if _, err := strconv.Atoi(f[1]); err != nil {
-		return "", nil, false
+		return "", s, false
 	}
-	values := map[string]float64{}
 	for i := 2; i < len(f); i += 2 {
 		v, err := strconv.ParseFloat(f[i], 64)
 		if err != nil {
-			return "", nil, false
+			return "", s, false
 		}
-		values[f[i+1]] = v
+		switch f[i+1] {
+		case "ns/op":
+			s.ns, s.hasNs = v, true
+		case "B/op":
+			s.bytes, s.hasBytes = v, true
+		case "allocs/op":
+			s.allocs, s.hasAllocs = v, true
+		}
 	}
-	if _, ok := values["ns/op"]; !ok {
-		return "", nil, false
-	}
-	return benchName(f[0], procs), values, true
+	return benchName(f[0], procs), s, s.hasNs
 }
 
 func benchName(s string, procs int) string {
@@ -356,13 +428,13 @@ func benchName(s string, procs int) string {
 	return strings.TrimSuffix(s, "-"+strconv.Itoa(procs))
 }
 
-func (r *BenchResult) addSample(values map[string]float64) {
-	r.NsOp = append(r.NsOp, values["ns/op"])
-	if v, ok := values["B/op"]; ok {
-		r.BytesOp = append(r.BytesOp, v)
+func (r *BenchResult) addSample(s benchSample) {
+	r.NsOp = append(r.NsOp, s.ns)
+	if s.hasBytes {
+		r.BytesOp = append(r.BytesOp, s.bytes)
 	}
-	if v, ok := values["allocs/op"]; ok {
-		r.AllocsOp = append(r.AllocsOp, v)
+	if s.hasAllocs {
+		r.AllocsOp = append(r.AllocsOp, s.allocs)
 	}
 }
 
@@ -394,14 +466,11 @@ func RunPairedBenchmarks(ctx context.Context, o BenchOptions) ([]BenchPair, []Be
 			return nil, nil, err
 		}
 	}
-	prefix, err := gitOut(ctx, o.Root, "rev-parse", "--show-prefix")
+	where, err := gitOut(ctx, o.Root, "rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
 		return nil, nil, err
 	}
-	top, err := gitOut(ctx, o.Root, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return nil, nil, err
-	}
+	top, prefix, _ := strings.Cut(where, "\n")
 	src, err := extractRevision(ctx, top, sha, filepath.Join(cache, "base", sha))
 	if err != nil {
 		return nil, nil, err
@@ -486,7 +555,7 @@ func collectPairs(ctx context.Context, o BenchOptions, headPkgs, basePkgs []goli
 }
 
 func benchPackages(ctx context.Context, root string, o BenchOptions) ([]golist.Package, error) {
-	pkgs, err := golist.LoadTags(ctx, root, o.Tags, o.Patterns)
+	pkgs, err := golist.LoadFiles(ctx, root, o.Tags, o.Patterns)
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ usage: vxtest [flags and go test flags] [packages]
   -config string
     	path of the .vxtest.yml, or of a vxc.yml whose test: section to use (default: the test: section of the nearest vxc.yml, else the nearest .vxtest.yml, up to the repository root)
   -cpus int
-    	cores for the whole run: caps -procs times -threads (default: every core, or the -cpuset count)
+    	cores for the whole run: caps -procs times -threads (default: GOMAXPROCS, which follows a CPU limit of the container, or the -cpuset count)
   -cpuset string
     	CPUs vxtest, go and the test binaries may run on, such as 0-3,8 (Linux)
   -dry-run

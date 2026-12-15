@@ -101,7 +101,7 @@ func (e *editor) ensureImport(path, def string) (string, bool) {
 	if name := e.u.importName(path); name != "" {
 		return name, true
 	}
-	if e.u.idents[def] || e.u.pkgNameTaken(def) {
+	if e.u.mentions(def) || e.u.pkgNameTaken(def) {
 		e.bad = true
 		return "", false
 	}
@@ -189,7 +189,7 @@ func (e *editor) dropImportIfUnused(path string) {
 	used := false
 	ast.Inspect(e.u.file, func(n ast.Node) bool {
 		if s, ok := n.(*ast.SelectorExpr); ok {
-			if id, ok := s.X.(*ast.Ident); ok && id.Name == name && e.u.res.object(id) == nil && !e.inEdit(e.u.off(id.Pos())) {
+			if id, ok := s.X.(*ast.Ident); ok && id.Name == name && e.u.resolver().object(id) == nil && !e.inEdit(e.u.off(id.Pos())) {
 				used = true
 			}
 		}

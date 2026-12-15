@@ -24,7 +24,7 @@ func TestInputHashIgnoresPermissionBitsGitDoesNotKeep(t *testing.T) {
 		}
 		return v
 	}
-	inputs := []Input{{Op: "open", Name: "in.txt"}, {Op: "stat", Name: "in.txt"}, {Op: "open", Name: "d"}, {Op: "stat", Name: "d"}}
+	inputs := []Input{{Op: "open", Name: "in.txt"}, {Op: opStatBody, Name: "in.txt"}, {Op: "open", Name: "d"}, {Op: opStatBody, Name: "d"}}
 	chmod := func(file, dir os.FileMode) {
 		t.Helper()
 		if err := os.Chmod(filepath.Join(root, "in.txt"), file); err != nil {

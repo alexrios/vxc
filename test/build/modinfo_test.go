@@ -2,12 +2,16 @@ package build_test
 
 import (
 	"archive/zip"
+	"errors"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/test/build"
 )
 
@@ -88,6 +92,7 @@ func moduleEnv(t *testing.T) {
 	t.Helper()
 	proxy := t.TempDir()
 	publish(t, proxy, moduleSource{path: "example.org/dep", version: "v1.2.3", files: map[string]string{"dep.go": "package dep\n\nconst Name = \"dep\"\n"}})
+	publish(t, proxy, moduleSource{path: "example.org/user", version: "v1.0.0", files: map[string]string{"go.mod": "module example.org/user\n\ngo 1.22\n\nrequire example.org/dep v1.2.3\n", "user.go": "package user\n\nimport \"example.org/dep\"\n\nconst Name = dep.Name\n"}})
 	publish(t, proxy, moduleSource{path: "example.org/alt", version: "v1.0.0", files: map[string]string{"dep.go": "package dep\n\nconst Name = \"alt\"\n"}})
 	t.Setenv("GOPROXY", "file://"+filepath.ToSlash(proxy))
 	t.Setenv("GOSUMDB", "off")
@@ -193,6 +198,81 @@ func TestANativeTestBinaryCarriesTheBuildInfoGoTestStamps(t *testing.T) {
 			}
 			if !strings.Contains(got, "path\texample.com/m/p.test\nmod\texample.com/m") {
 				t.Errorf("build info does not name the test binary and its module:\n%s", got)
+			}
+		})
+	}
+}
+
+func TestAScheduledTestBinaryCarriesTheModulesGoRecords(t *testing.T) {
+	local := map[string]string{"dep/go.mod": "module example.org/dep\n\ngo 1.22\n", "dep/dep.go": "package dep\n\nconst Name = \"local\"\n"}
+	cases := []struct {
+		name, goMod string
+		work        bool
+		want        []string
+	}{
+		{name: "a module of the cache", goMod: baseMod, want: []string{"dep\texample.org/dep\tv1.2.3\th1:"}},
+		{name: "a replacement by a version", goMod: baseMod + "\nreplace example.org/dep => example.org/alt v1.0.0\n", want: []string{"=>\texample.org/alt\tv1.0.0\th1:"}},
+		{name: "a replacement of one version by a directory", goMod: baseMod + "\nreplace example.org/dep v1.2.3 => ./dep\n", want: []string{"=>\t./dep\t(devel)"}},
+		{name: "a replacement by a directory", goMod: baseMod + "\nreplace example.org/dep => ./dep\n", want: []string{"=>\t./dep\t(devel)"}},
+		{name: "an indirect dependency", goMod: "module example.com/m\n\ngo 1.22\n\nrequire example.org/user v1.0.0\n", want: []string{"dep\texample.org/dep\tv1.2.3\th1:", "dep\texample.org/user\tv1.0.0\th1:"}},
+		{name: "a workspace", goMod: baseMod, work: true, want: []string{"dep\texample.org/dep\tv1.2.3\th1:"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			moduleEnv(t)
+			root := t.TempDir()
+			files := map[string]string{
+				"go.mod":      c.goMod,
+				"p/p.go":      "package p\n\nimport \"example.org/dep\"\n\nconst V = dep.Name\n",
+				"p/p_test.go": infoTest,
+			}
+			if strings.Contains(c.goMod, "example.org/user") {
+				files["p/p.go"] = "package p\n\nimport \"example.org/user\"\n\nconst V = user.Name\n"
+			}
+			maps.Copy(files, local)
+			writeFiles(t, root, files)
+			goIn(t, root, "mod", "tidy")
+			if c.work {
+				writeFiles(t, root, map[string]string{"go.work": "go 1.22\n\nuse .\n"})
+				t.Setenv("GOWORK", filepath.Join(root, "go.work"))
+			}
+			pkg := build.Package{ImportPath: "example.com/m/p", Dir: filepath.Join(root, "p"), ModulePath: "example.com/m", GoVersion: "1.22", GoFiles: []string{"p.go"}, TestGoFiles: []string{"p_test.go"}}
+			ref := filepath.Join(t.TempDir(), "p.test")
+			goIn(t, pkg.Dir, "test", "-c", "-o", ref, ".")
+			environ := os.Environ()
+			vals := goEnvMap(t, root, environ)
+			cfg := load.FromGoEnv(vals, root)
+			cfg.Tests = true
+			res, err := load.Load(cfg, pkg.ImportPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := build.SourceFromLoad(res, vals, cfg.Tags, root)
+			if c.work != errors.Is(err, build.ErrUnsupported) || !c.work && err != nil {
+				t.Fatalf("loaded graph: %v, workspace %v", err, c.work)
+			}
+			in, objs := build.Instrument{KeepDebug: true}, build.NewObjects(t.TempDir(), time.Now)
+			b, err := build.ResolveScheduledFrom(t.Context(), root, environ, in, []build.Package{pkg}, objs, src)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer b.Close()
+			bin := filepath.Join(t.TempDir(), "p.test")
+			if err := build.Build(t.Context(), build.Request{Package: pkg, Binary: bin, Work: t.TempDir(), Env: environ, Instrument: in, Batch: b, Objects: objs}); err != nil {
+				t.Fatal(err)
+			}
+			read := func(file string) string {
+				_, info, _ := strings.Cut(goIn(t, root, "version", "-m", file), "\n")
+				return info
+			}
+			want, got := read(ref), read(bin)
+			if want != got {
+				t.Errorf("go version -m differs\ngo test -c:\n%s\nscheduled:\n%s", want, got)
+			}
+			for _, line := range c.want {
+				if !strings.Contains(want, line) {
+					t.Errorf("go's own binary does not hold %q, so the case proves nothing:\n%s", line, want)
+				}
 			}
 		})
 	}

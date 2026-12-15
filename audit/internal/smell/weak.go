@@ -41,32 +41,32 @@ func argAt(x *ast.CallExpr, i int) ast.Expr {
 }
 
 func weakCall(name string, arg ast.Expr, s *scope) effect {
-	if arg != nil && successCheck(name, arg, s.fd) {
+	if arg != nil && successCheck(name, arg, s.flow) {
 		return effect{weak: true}
 	}
 	return effect{strong: true}
 }
 
-func successCheck(name string, arg ast.Expr, fd *ast.FuncDecl) bool {
+func successCheck(name string, arg ast.Expr, fl *flow) bool {
 	switch name {
 	case "NoError":
-		return produced(arg, fd)
+		return produced(arg, fl)
 	case "Nil":
-		return errCheck(arg, fd)
+		return errCheck(arg, fl)
 	}
 	return false
 }
 
-func errCheck(e ast.Expr, fd *ast.FuncDecl) bool {
-	return errExpr(e) && produced(e, fd)
+func errCheck(e ast.Expr, fl *flow) bool {
+	return errExpr(e) && produced(e, fl)
 }
 
-func weakCond(e ast.Expr, fd *ast.FuncDecl) bool {
+func weakCond(e ast.Expr, fl *flow) bool {
 	bin, ok := ast.Unparen(e).(*ast.BinaryExpr)
 	if !ok || bin.Op != token.NEQ {
 		return false
 	}
-	return isNilIdent(bin.X) && errCheck(bin.Y, fd) || isNilIdent(bin.Y) && errCheck(bin.X, fd)
+	return isNilIdent(bin.X) && errCheck(bin.Y, fl) || isNilIdent(bin.Y) && errCheck(bin.X, fl)
 }
 
 func isNilIdent(e ast.Expr) bool {
@@ -96,26 +96,26 @@ func intLit(e ast.Expr) string {
 	return lit.Value
 }
 
-func produced(e ast.Expr, fd *ast.FuncDecl) bool {
+func produced(e ast.Expr, fl *flow) bool {
 	switch x := ast.Unparen(e).(type) {
 	case *ast.Ident:
-		return x.Name != "_" && fd != nil && originPlain(x.Name, fd)
+		return x.Name != "_" && fl != nil && fl.originPlain(x.Name)
 	case *ast.CallExpr:
-		return plainCall(x, fd)
+		return plainCall(x, fl)
 	case *ast.SelectorExpr:
-		return produced(x.X, fd)
+		return produced(x.X, fl)
 	case *ast.IndexExpr:
-		return produced(x.X, fd)
+		return produced(x.X, fl)
 	}
 	return false
 }
 
-func plainCall(call *ast.CallExpr, fd *ast.FuncDecl) bool {
+func plainCall(call *ast.CallExpr, fl *flow) bool {
 	_, _, name := callee(call)
 	if name == "" || name == "recover" || isComparer(name) {
 		return false
 	}
-	return slicesAll(call.Args, func(a ast.Expr) bool { return inputOnly(a, fd) })
+	return slicesAll(call.Args, func(a ast.Expr) bool { return inputOnly(a, fl) })
 }
 
 func slicesAll(xs []ast.Expr, ok func(ast.Expr) bool) bool {
@@ -137,49 +137,28 @@ func isComparer(name string) bool {
 	return false
 }
 
-func originPlain(name string, fd *ast.FuncDecl) bool {
-	defs, ok := 0, true
-	ast.Inspect(fd, func(n ast.Node) bool {
-		var rhs []ast.Expr
-		var idx int
-		switch x := n.(type) {
-		case *ast.AssignStmt:
-			idx = indexOf(x.Lhs, name)
-			rhs = x.Rhs
-			if idx >= 0 {
-				rhs = pick(rhs, idx, len(x.Lhs))
-			}
-		case *ast.ValueSpec:
-			idx = indexOf(identExprs(x.Names), name)
-			rhs = pick(x.Values, idx, len(x.Names))
-			if idx >= 0 && len(x.Values) == 0 {
-				return ok
-			}
-		case *ast.RangeStmt:
-			if isNamed(x.Key, name) || isNamed(x.Value, name) {
-				defs++
-				ok = false
-			}
-			return ok
-		case *ast.Field:
-			for _, id := range x.Names {
-				if id.Name == name {
-					defs++
-					ok = ok && isParam(x, fd)
-				}
-			}
-			return ok
-		default:
-			return ok
+func (fl *flow) originPlain(name string) bool {
+	fl.index()
+	plain, known := fl.plain[name]
+	if !known {
+		plain = fl.settlePlain(name)
+		fl.plain[name] = plain
+	}
+	return plain
+}
+
+func (fl *flow) settlePlain(name string) bool {
+	found := false
+	for _, d := range fl.defs {
+		if d.name != name || d.unset {
+			continue
 		}
-		if idx < 0 {
-			return ok
+		if !d.param && (d.rhs == nil || !plainRHS(d.rhs, fl)) {
+			return false
 		}
-		defs++
-		ok = ok && len(rhs) == 1 && plainRHS(rhs[0], fd)
-		return ok
-	})
-	return ok && defs > 0
+		found = true
+	}
+	return found
 }
 
 func indexOf(lhs []ast.Expr, name string) int {
@@ -203,40 +182,31 @@ func pick(rhs []ast.Expr, i, n int) []ast.Expr {
 	return nil
 }
 
-func plainRHS(e ast.Expr, fd *ast.FuncDecl) bool {
+func plainRHS(e ast.Expr, fl *flow) bool {
 	call, ok := ast.Unparen(e).(*ast.CallExpr)
-	return ok && plainCall(call, fd)
+	return ok && plainCall(call, fl)
 }
 
-func inputOnly(e ast.Expr, fd *ast.FuncDecl) bool {
+func inputOnly(e ast.Expr, fl *flow) bool {
 	ok := true
 	ast.Inspect(e, func(n ast.Node) bool {
 		switch x := n.(type) {
 		case *ast.CallExpr:
 			ok = false
 		case *ast.Ident:
-			ok = ok && !callDerived(x.Name, fd)
+			ok = ok && !callDerived(x.Name, fl)
 		}
 		return ok
 	})
 	return ok
 }
 
-func callDerived(name string, fd *ast.FuncDecl) bool {
-	if fd == nil {
+func callDerived(name string, fl *flow) bool {
+	if fl == nil {
 		return false
 	}
-	found := false
-	ast.Inspect(fd, func(n ast.Node) bool {
-		switch x := n.(type) {
-		case *ast.AssignStmt:
-			found = found || (indexOf(x.Lhs, name) >= 0 && hasCall(x.Rhs))
-		case *ast.ValueSpec:
-			found = found || (indexOf(identExprs(x.Names), name) >= 0 && hasCall(x.Values))
-		}
-		return !found
-	})
-	return found
+	fl.index()
+	return slices.ContainsFunc(fl.defs, func(d def) bool { return d.call && d.name == name })
 }
 
 func hasCall(xs []ast.Expr) bool {
@@ -269,15 +239,11 @@ func (c *fileCtx) argsPlain(x *ast.CallExpr, s *scope) bool {
 		if id, ok := ast.Unparen(a).(*ast.Ident); ok && slices.Contains(s.names, id.Name) {
 			continue
 		}
-		if intLit(a) == "" && !isNilIdent(a) && !produced(a, s.fd) {
+		if intLit(a) == "" && !isNilIdent(a) && !produced(a, s.flow) {
 			return false
 		}
 	}
 	return true
-}
-
-func isParam(f *ast.Field, fd *ast.FuncDecl) bool {
-	return slices.Contains(fd.Type.Params.List, f)
 }
 
 func readsProduced(fd *ast.FuncDecl) bool {

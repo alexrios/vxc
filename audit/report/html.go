@@ -78,7 +78,8 @@ func packagesOf(r *Report) []htmlPackage {
 		return p
 	}
 	if r.Mutation != nil {
-		for _, m := range r.Mutation.Mutants {
+		for i := range r.Mutation.Mutants {
+			m := &r.Mutation.Mutants[i]
 			p := get(packageOf(r.Root, m.Package, m.File))
 			p.mutants++
 			switch m.Status {
@@ -132,7 +133,8 @@ func writeHTMLSurvivors(b *bufio.Writer, r *Report) {
 	}
 	cache := sourceCache{}
 	header := false
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status != Survived {
 			continue
 		}
@@ -155,7 +157,8 @@ func writeHTMLKilled(b *bufio.Writer, r *Report) {
 		return
 	}
 	header := false
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status != Killed {
 			continue
 		}

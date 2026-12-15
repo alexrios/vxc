@@ -133,6 +133,18 @@ func beginCache(c cacheRun) (*cache.Run, error) {
 	return run, nil
 }
 
+func executableSum() (cache.Hash, string, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return cache.Hash{}, "", err
+	}
+	b, err := os.ReadFile(filepath.Clean(exe))
+	if err != nil {
+		return cache.Hash{}, "", err
+	}
+	return cache.Sum(b), exe, nil
+}
+
 func optionsBytes(o rules.Options) []byte {
 	b, err := json.Marshal(o)
 	if err != nil {

@@ -57,6 +57,8 @@ func Prove(ctx context.Context, root string, findings []report.Finding, opts Pro
 		opts.Runs = defaultRuns
 	}
 	var proofs []Proof
+	var base baseline
+	defer base.discard()
 	for _, f := range findings {
 		if f.Fix == nil || f.Fix.Patch == "" || !slices.Contains(provable, f.Rule) {
 			continue
@@ -65,7 +67,7 @@ func Prove(ctx context.Context, root string, findings []report.Finding, opts Pro
 			return proofs, err
 		}
 		p := Proof{Rule: f.Rule, File: f.File, Line: f.Line}
-		if err := proveOne(ctx, &p, root, f, opts); err != nil {
+		if err := proveOne(ctx, &p, root, f, opts, &base); err != nil {
 			if ctx.Err() != nil {
 				return proofs, ctx.Err()
 			}
@@ -76,7 +78,7 @@ func Prove(ctx context.Context, root string, findings []report.Finding, opts Pro
 	return proofs, nil
 }
 
-func proveOne(ctx context.Context, p *Proof, root string, f report.Finding, opts ProveOptions) error {
+func proveOne(ctx context.Context, p *Proof, root string, f report.Finding, opts ProveOptions, base *baseline) error {
 	abs, err := filepath.Abs(filepath.Join(root, filepath.FromSlash(f.File)))
 	if err != nil {
 		return err
@@ -98,7 +100,7 @@ func proveOne(ctx context.Context, p *Proof, root string, f report.Finding, opts
 		return fmt.Errorf("temp dir: %w", err)
 	}
 	defer os.RemoveAll(tmp)
-	before, after, err := buildPair(ctx, filepath.Dir(abs), abs, patched, tmp)
+	before, after, err := buildPair(ctx, base, abs, patched, tmp)
 	if err != nil {
 		return err
 	}
@@ -125,7 +127,35 @@ func testArgs(f report.Finding, opts ProveOptions) ([]string, error) {
 	return append(args, "-test.run=^("+strings.Join(names, "|")+")$"), nil
 }
 
-func buildPair(ctx context.Context, dir, abs, patched, tmp string) (string, string, error) {
+type baseline struct {
+	tmp string
+	dir string
+}
+
+func (b *baseline) discard() {
+	if b.tmp != "" {
+		os.RemoveAll(b.tmp)
+	}
+	*b = baseline{}
+}
+
+func (b *baseline) build(ctx context.Context, dir string) (string, error) {
+	if b.dir != dir {
+		b.discard()
+		tmp, err := os.MkdirTemp("", "vxaudit-perf-")
+		if err != nil {
+			return "", fmt.Errorf("temp dir: %w", err)
+		}
+		b.tmp = tmp
+		if out, err := goTestC(ctx, dir, filepath.Join(tmp, "before.test"), ""); err != nil {
+			return "", fmt.Errorf("baseline build failed: %w: %s", err, tail(out))
+		}
+		b.dir = dir
+	}
+	return filepath.Join(b.tmp, "before.test"), nil
+}
+
+func buildPair(ctx context.Context, base *baseline, abs, patched, tmp string) (string, string, error) {
 	changed := filepath.Join(tmp, "patched.go.txt")
 	if err := os.WriteFile(changed, []byte(patched), 0o600); err != nil {
 		return "", "", fmt.Errorf("write patched file: %w", err)
@@ -138,9 +168,10 @@ func buildPair(ctx context.Context, dir, abs, patched, tmp string) (string, stri
 	if err := os.WriteFile(overlay, data, 0o600); err != nil {
 		return "", "", fmt.Errorf("write overlay: %w", err)
 	}
-	before, after := filepath.Join(tmp, "before.test"), filepath.Join(tmp, "after.test")
-	if out, err := goTestC(ctx, dir, before, ""); err != nil {
-		return "", "", fmt.Errorf("baseline build failed: %w: %s", err, tail(out))
+	dir, after := filepath.Dir(abs), filepath.Join(tmp, "after.test")
+	before, err := base.build(ctx, dir)
+	if err != nil {
+		return "", "", err
 	}
 	if out, err := goTestC(ctx, dir, after, overlay); err != nil {
 		return "", "", fmt.Errorf("patched build failed: %w: %s", err, tail(out))

@@ -89,7 +89,7 @@ func (s *nativeShare) source(dir string, o options, in build.Instrument) *build.
 	if o.build != "scheduled" || s.ld.res == nil || !slices.Equal(in.Tags, s.ld.cfg.Tags) || o.env.get("VXTEST_LOAD_GRAPH") == "off" {
 		return nil
 	}
-	src, err := build.SourceFromLoad(s.ld.res, s.ld.env, dir)
+	src, err := build.SourceFromLoad(s.ld.res, s.ld.env, s.ld.cfg.Tags, dir)
 	if err != nil {
 		if debug.Enabled() {
 			debug.Event("test.build", "load graph", err.Error())

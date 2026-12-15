@@ -1,6 +1,7 @@
 package perf
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
 	"go/token"
@@ -49,7 +50,17 @@ func (w *walker) run() {
 	w.regexpName = w.u.importName("regexp")
 	w.filepathName = w.u.importName("path/filepath")
 	w.fmtName = w.u.importName("fmt")
-	ast.Inspect(w.u.file, func(n ast.Node) bool {
+	w.stack = append(w.stack, w.u.file)
+	tf := w.u.fset.File(w.u.file.Package)
+	for _, d := range w.u.file.Decls {
+		if w.mayMatch(w.u.src[tf.Offset(d.Pos()):tf.Offset(d.End())]) {
+			w.inspect(d)
+		}
+	}
+}
+
+func (w *walker) inspect(root ast.Node) {
+	ast.Inspect(root, func(n ast.Node) bool {
 		if n == nil {
 			w.stack = w.stack[:len(w.stack)-1]
 			return true
@@ -58,6 +69,16 @@ func (w *walker) run() {
 		w.stack = append(w.stack, n)
 		return true
 	})
+}
+
+func (w *walker) mayMatch(decl []byte) bool {
+	has := func(words ...string) bool {
+		return slices.ContainsFunc(words, func(s string) bool { return bytes.Contains(decl, []byte(s)) })
+	}
+	return has("for") && has("+", "defer") ||
+		w.fmtName != "" && has("Sprintf") ||
+		w.filepathName != "" && has("Walk") ||
+		w.regexpName != "" && has("Compile", "MatchString", "FindString", "ReplaceAllString")
 }
 
 func (w *walker) visit(n ast.Node) {
@@ -96,7 +117,7 @@ func (w *walker) add(r rule, pos token.Pos, message, hint, patch string) {
 
 func (w *walker) isPkg(x ast.Expr, name string) bool {
 	id, ok := x.(*ast.Ident)
-	return ok && name != "" && id.Name == name && w.u.res.object(id) == nil
+	return ok && name != "" && id.Name == name && (w.u.onlyQualifies(name) || w.u.resolver().object(id) == nil)
 }
 
 func (w *walker) loops(n ast.Node) []ast.Node {
@@ -139,19 +160,33 @@ func (w *walker) call(c *ast.CallExpr) {
 	if !ok {
 		return
 	}
+	switch sel.Sel.Name {
+	case "Sprintf":
+		w.sprintf(c, sel)
+	case "Walk":
+		if w.isPkg(sel.X, w.filepathName) {
+			w.walkCall(c)
+		}
+	case "MustCompile", "Compile", "MustCompilePOSIX":
+		if w.isPkg(sel.X, w.regexpName) {
+			w.perCall(c)
+		}
+	case "MatchString", "FindString", "ReplaceAllString":
+		w.match(c, sel)
+	}
+}
+
+func (w *walker) match(c *ast.CallExpr, sel *ast.SelectorExpr) {
 	switch {
-	case w.isPkg(sel.X, w.fmtName) && sel.Sel.Name == "Sprintf":
-		w.sprintf(c)
-	case w.isPkg(sel.X, w.filepathName) && sel.Sel.Name == "Walk":
-		w.walkCall(c)
+	case w.regexpName == "":
 	case w.isPkg(sel.X, w.regexpName):
-		w.regexpFunc(c, sel)
+		w.regexpMatch(c, sel)
 	default:
 		w.regexpMethod(c, sel)
 	}
 }
 
-func (w *walker) sprintf(c *ast.CallExpr) {
+func (w *walker) sprintf(c *ast.CallExpr, sel *ast.SelectorExpr) {
 	if len(c.Args) != 2 || c.Ellipsis.IsValid() {
 		return
 	}
@@ -165,32 +200,27 @@ func (w *walker) sprintf(c *ast.CallExpr) {
 		want = kindString
 		hint = "use the argument itself, or call Error or String when it is an error or a Stringer"
 	}
-	if w.u.res.kindOfExpr(c.Args[1]) != want || (w.u.test && !w.inLoop(c)) {
+	if !hasKind(c.Args[1]) || (w.u.test && !w.inLoop(c)) || !w.isPkg(sel.X, w.fmtName) || w.u.resolver().kindOfExpr(c.Args[1]) != want {
 		return
 	}
 	w.add(ruleSprintfSimple, c.Pos(), ruleSprintfSimple.message, hint, "")
 }
 
-func (w *walker) regexpFunc(c *ast.CallExpr, sel *ast.SelectorExpr) {
-	switch {
-	case slices.Contains(compileFuncs, sel.Sel.Name):
-		w.perCall(c)
-	case sel.Sel.Name == "MatchString" && len(c.Args) == 2:
-		pat, ok := stringConst(c.Args[0])
-		if !ok {
-			return
-		}
-		if lit, kind := classify(pat, false); kind != litNone {
-			w.literal(c, "MatchString", litRe{lit: lit, kind: kind}, "")
-		}
+func (w *walker) regexpMatch(c *ast.CallExpr, sel *ast.SelectorExpr) {
+	if sel.Sel.Name != "MatchString" || len(c.Args) != 2 {
+		return
+	}
+	pat, ok := stringConst(c.Args[0])
+	if !ok {
+		return
+	}
+	if lit, kind := classify(pat, false); kind != litNone {
+		w.literal(c, "MatchString", litRe{lit: lit, kind: kind}, "")
 	}
 }
 
 func (w *walker) regexpMethod(c *ast.CallExpr, sel *ast.SelectorExpr) {
 	name := sel.Sel.Name
-	if name != "MatchString" && name != "FindString" && name != "ReplaceAllString" {
-		return
-	}
 	lr, ok := w.literalRegexp(sel.X)
 	if !ok {
 		return
@@ -329,11 +359,16 @@ func (w *walker) compileCall(e ast.Expr) (string, bool, bool) {
 func (w *walker) literalRegexp(x ast.Expr) (litRe, bool) {
 	x = unparen(x)
 	inline := true
+	name := ""
 	if id, ok := x.(*ast.Ident); ok {
-		if _, isVar := w.u.res.object(id).(*types.Var); !isVar || w.s.assigned[id.Name] {
+		name = id.Name
+		if !w.u.boundTo(id.Name, w.holdsLiteralRegexp) {
 			return litRe{}, false
 		}
-		x = w.u.res.declValue(id)
+		if _, isVar := w.u.resolver().object(id).(*types.Var); !isVar {
+			return litRe{}, false
+		}
+		x = w.u.resolver().declValue(id)
 		inline = false
 		if x == nil {
 			return litRe{}, false
@@ -344,7 +379,21 @@ func (w *walker) literalRegexp(x ast.Expr) (litRe, bool) {
 		return litRe{}, false
 	}
 	lit, kind := classify(pat, posix)
-	return litRe{lit: lit, kind: kind, inline: inline}, kind != litNone
+	if kind == litNone || name != "" && w.s.reassigned(name) {
+		return litRe{}, false
+	}
+	return litRe{lit: lit, kind: kind, inline: inline}, true
+}
+
+func (w *walker) holdsLiteralRegexp(b binding) bool {
+	return slices.ContainsFunc(b.values, func(v ast.Expr) bool {
+		pat, posix, ok := w.compileCall(v)
+		if !ok {
+			return false
+		}
+		_, kind := classify(pat, posix)
+		return kind != litNone
+	})
 }
 
 func (rs *resolver) declValue(id *ast.Ident) ast.Expr {
@@ -425,10 +474,10 @@ func (w *walker) concat(a *ast.AssignStmt) {
 		return
 	}
 	id, ok := a.Lhs[0].(*ast.Ident)
-	obj, isVar := w.u.res.object(id).(*types.Var)
-	if !ok || !isVar {
+	if !ok {
 		return
 	}
+	left := id
 	switch a.Tok {
 	case token.ADD_ASSIGN:
 	case token.ASSIGN:
@@ -436,13 +485,20 @@ func (w *walker) concat(a *ast.AssignStmt) {
 		if !ok || b.Op != token.ADD {
 			return
 		}
-		if x, isID := b.X.(*ast.Ident); !isID || w.u.res.object(x) != obj {
+		if left, ok = b.X.(*ast.Ident); !ok || left.Name != id.Name {
 			return
 		}
 	default:
 		return
 	}
-	decl, ok := w.u.res.stringDecl(id)
+	if !w.repeats(a, func(l ast.Node) bool { return !boundedLoop(l) }) || !w.u.mayBeString(id.Name) {
+		return
+	}
+	rs := w.u.resolver()
+	if obj, isVar := rs.object(id).(*types.Var); !isVar || rs.object(left) != types.Object(obj) {
+		return
+	}
+	decl, ok := rs.stringDecl(id)
 	if !ok {
 		return
 	}

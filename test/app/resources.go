@@ -71,7 +71,7 @@ func (r resources) cpuCount() int {
 	case len(r.cpuset) > 0:
 		return len(r.cpuset)
 	}
-	return runtime.NumCPU()
+	return runtime.GOMAXPROCS(0)
 }
 
 func (r resources) workers(fromGoFlags int, setByGoFlags bool) int {
