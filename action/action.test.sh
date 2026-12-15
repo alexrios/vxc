@@ -156,6 +156,7 @@ key_of() {
 [[ $(key_of restore VXC_CONFIG_HASH=cfgB) != "$(key_of key)"* ]] || fail "a restore key of another config matches the exact key"
 [[ $(key_of restore VXC_CONFIG_HASH=cfgB) != $(key_of restore) ]] || fail "restore key ignores the config hash"
 [[ $(key_of restore) == *-cfgA- ]] || fail "restore key does not end with the config hash"
+[[ $(key_of key VXC_CONFIG_HASH=) == vxc-$v-Linux-X64-*-none ]] || fail "an empty config hash (no go.sum or config in the workspace, #673) does not give a key"
 ! grep -q 'vxc-\${{ steps.install.outputs.version }}-\${{ runner.os }}-\${{ runner.arch }}-$' "$here/../action.yml" || fail "action.yml keeps a bare restore-key"
 grep -q 'steps.cachekey.outputs.save' "$here/../action.yml" || fail "action.yml save key does not come from cache-key.sh"
 echo ok
