@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.3"
-      - run: go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@v0.5.0
+      - run: go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@v0.5.1
       - uses: actions/cache@v4
         with:
           path: ~/.cache/vxc/fmt
