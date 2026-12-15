@@ -148,7 +148,7 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 		}
 	}
 	res, hasFixes, err := runGraph(ctx, env, pkgs, opts, memoOK)
-	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled && !res.Cut {
+	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled && !res.Cut && len(res.Broken) == 0 {
 		if err := saveMemo(opts.Store, memo, res, hasFixes); err != nil {
 			res.CacheErr = err
 		}

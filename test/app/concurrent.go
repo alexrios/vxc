@@ -27,6 +27,12 @@ func (c *concurrent) begin() (*running, func()) {
 	}
 }
 
+func (c *concurrent) began() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.spans[0].from
+}
+
 func (c *concurrent) overlapped(self *running) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()

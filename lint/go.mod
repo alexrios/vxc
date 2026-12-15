@@ -104,10 +104,10 @@ require (
 	github.com/ultraware/whitespace v0.2.0
 	github.com/uudashr/gocognit v1.3.0
 	github.com/uudashr/iface v1.5.3
-	github.com/versatile-sh/vxc/fmt v0.5.0
-	github.com/versatile-sh/vxc/kit v0.5.0
-	github.com/versatile-sh/vxc/parser v0.5.0
-	github.com/versatile-sh/vxc/tools/staticcheck v0.5.0
+	github.com/versatile-sh/vxc/fmt v0.5.1
+	github.com/versatile-sh/vxc/kit v0.5.1
+	github.com/versatile-sh/vxc/parser v0.5.1
+	github.com/versatile-sh/vxc/tools/staticcheck v0.5.1
 	github.com/yagipy/maintidx v1.0.0
 	github.com/yeya24/promlinter v0.3.0
 	gitlab.com/bosi/decorder v0.4.2

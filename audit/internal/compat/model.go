@@ -2,7 +2,7 @@
 package compat
 
 import (
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -59,30 +59,53 @@ type Run struct {
 	DiffRef       string
 	DiffEmpty     bool
 	DiffUnmatched []string
+
+	texts map[string]*sourceText
 }
 
 func (r *Run) count(s Status) int {
 	n := 0
-	for _, m := range r.Mutants {
-		if m.Status == s {
+	for i := range r.Mutants {
+		if r.Mutants[i].Status == s {
 			n++
 		}
 	}
 	return n
 }
 
-func sortByPosition(ms []Mutant, typeRank func(Mutant) int) {
-	sort.SliceStable(ms, func(i, j int) bool {
-		a, b := ms[i], ms[j]
-		switch {
-		case a.File != b.File:
-			return a.File < b.File
-		case a.Line != b.Line:
-			return a.Line < b.Line
-		case a.Column != b.Column:
-			return a.Column < b.Column
+func sortMutants(ms []Mutant, compare func(a, b *Mutant) int) {
+	order := make([]int, len(ms))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortFunc(order, func(i, j int) int {
+		if c := compare(&ms[i], &ms[j]); c != 0 {
+			return c
 		}
-		return typeRank(a) < typeRank(b)
+		return i - j
+	})
+	if slices.IsSorted(order) {
+		return
+	}
+	sorted := make([]Mutant, len(ms))
+	for i, from := range order {
+		sorted[i] = ms[from]
+	}
+	copy(ms, sorted)
+}
+
+func sortByPosition(ms []Mutant, typeRank func(*Mutant) int) {
+	sortMutants(ms, func(a, b *Mutant) int {
+		if c := strings.Compare(a.File, b.File); c != 0 {
+			return c
+		}
+		if a.Line != b.Line {
+			return a.Line - b.Line
+		}
+		if a.Column != b.Column {
+			return a.Column - b.Column
+		}
+		return typeRank(a) - typeRank(b)
 	})
 }
 

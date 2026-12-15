@@ -1,7 +1,6 @@
 package report
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 )
@@ -13,7 +12,7 @@ func Load(path string) (*Report, error) {
 		return nil, fmt.Errorf("read report: %w", err)
 	}
 	var r Report
-	if err := json.Unmarshal(data, &r); err != nil {
+	if err := unmarshal(data, &r); err != nil {
 		return nil, fmt.Errorf("decode report %s: %w", path, err)
 	}
 	r.CanonicalizeRules()

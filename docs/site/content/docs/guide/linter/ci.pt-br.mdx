@@ -20,17 +20,17 @@ vxlint -full-parse .
 
 Falhe pelo código de saída. Não analise a linha de totais: `errors=` conta falhas de carga, não achados.
 
-{/* i18n-section:a347ff5e25a2 */}
+{/* i18n-section:be7f8288c24d */}
 
 ## Instalar na CI
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
 ```
 
 Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
 
-{/* i18n-section:11c9b1b05310 */}
+{/* i18n-section:53ec47926f6f */}
 
 ## GitHub Actions
 
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v0.5.0
+      - uses: versatile-sh/vxc@v0.5.1
         with:
           only-new-issues: true
 ```
@@ -85,7 +85,7 @@ Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/g
 
 Precisa de `security-events: write`. [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:c012c8c3dbe5 */}
+{/* i18n-section:a4784ac05d95 */}
 
 ## GitLab CI
 
@@ -94,7 +94,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
     - vxc lint -full-parse .
 ```
 

@@ -28,7 +28,7 @@ func TestVetEngineFollowsFlagThenEnvThenConfig(t *testing.T) {
 }
 
 func TestVetEngineDefaultsToVxlintWhenItsBinaryIsFound(t *testing.T) {
-	exe := fakeVxlint(t, fmt.Sprint(vetProtocol))
+	exe := fakeVxlint(t, fmt.Sprint(vetProtocol, " id"))
 	t.Setenv("VXTEST_VET_ENGINE", "")
 	t.Setenv("VXTEST_VXLINT", exe)
 	o, err := parse(t.Context(), suite(t, map[string]string{}), nil, io.Discard)
@@ -85,7 +85,7 @@ func fakeVxlint(t *testing.T, protocol string) string {
 }
 
 func TestAutoFallsBackToGoWithOneWarningWhenTheVxlintOnPathIsOld(t *testing.T) {
-	for _, protocol := range []string{"", "0", fmt.Sprint(vetProtocol + 1)} {
+	for _, protocol := range []string{"", "0", fmt.Sprint(vetProtocol), fmt.Sprint(vetProtocol+1, " id")} {
 		exe := fakeVxlint(t, protocol)
 		t.Setenv("VXTEST_VET_ENGINE", "")
 		t.Setenv("VXTEST_VXLINT", "")
@@ -102,7 +102,7 @@ func TestAutoFallsBackToGoWithOneWarningWhenTheVxlintOnPathIsOld(t *testing.T) {
 }
 
 func TestAutoUsesTheVxlintOnPathWhenItsProtocolMatches(t *testing.T) {
-	exe := fakeVxlint(t, fmt.Sprint(vetProtocol))
+	exe := fakeVxlint(t, fmt.Sprint(vetProtocol, " id"))
 	t.Setenv("VXTEST_VET_ENGINE", "")
 	t.Setenv("VXTEST_VXLINT", "")
 	t.Setenv("PATH", filepath.Dir(exe))

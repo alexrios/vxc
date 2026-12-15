@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math/bits"
 )
 
 var errTruncated = errors.New("profile: truncated protobuf")
@@ -16,69 +17,112 @@ const (
 	wireFixed32 = 5
 )
 
-type field struct {
+type fields struct {
+	b    []byte
 	num  int
 	wire int
 	v    uint64
 	data []byte
 }
 
-func eachField(b []byte, fn func(f field) error) error {
-	for len(b) > 0 {
-		tag, n := binary.Uvarint(b)
-		if n <= 0 {
+func (f *fields) next() error {
+	b := f.b
+	tag, at := uvarint(b, 0)
+	if at < 0 {
+		return errTruncated
+	}
+	f.num, f.wire, f.v, f.data = int(tag>>3), int(tag&7), 0, nil
+	switch f.wire {
+	case wireVarint:
+		if f.v, at = uvarint(b, at); at < 0 {
 			return errTruncated
 		}
-		b = b[n:]
-		f := field{num: int(tag >> 3), wire: int(tag & 7)}
-		switch f.wire {
-		case wireVarint:
-			v, n := binary.Uvarint(b)
-			if n <= 0 {
-				return errTruncated
-			}
-			f.v, b = v, b[n:]
-		case wireBytes:
-			l, n := binary.Uvarint(b)
-			if n <= 0 || uint64(len(b)-n) < l {
-				return errTruncated
-			}
-			f.data, b = b[n:n+int(l)], b[n+int(l):]
-		case wireFixed64:
-			if len(b) < 8 {
-				return errTruncated
-			}
-			f.v, b = binary.LittleEndian.Uint64(b), b[8:]
-		case wireFixed32:
-			if len(b) < 4 {
-				return errTruncated
-			}
-			f.v, b = uint64(binary.LittleEndian.Uint32(b)), b[4:]
-		default:
-			return fmt.Errorf("profile: unsupported wire type %d", f.wire)
+	case wireBytes:
+		var n uint64
+		if n, at = uvarint(b, at); at < 0 || uint64(len(b)-at) < n {
+			return errTruncated
 		}
-		if err := fn(f); err != nil {
-			return err
+		f.data = b[at : at+int(n)]
+		at += int(n)
+	case wireFixed64:
+		if len(b)-at < 8 {
+			return errTruncated
 		}
+		f.v = binary.LittleEndian.Uint64(b[at:])
+		at += 8
+	case wireFixed32:
+		if len(b)-at < 4 {
+			return errTruncated
+		}
+		f.v = uint64(binary.LittleEndian.Uint32(b[at:]))
+		at += 4
+	default:
+		return fmt.Errorf("profile: unsupported wire type %d", f.wire)
+	}
+	f.b = b[at:]
+	return nil
+}
+
+func uvarint(b []byte, at int) (uint64, int) {
+	if at < len(b) && b[at] < 0x80 {
+		return uint64(b[at]), at + 1
+	}
+	v, n := binary.Uvarint(b[at:])
+	if n <= 0 {
+		return 0, -1
+	}
+	return v, at + n
+}
+
+const continuation = 0x8080808080808080
+
+func countVarints(b []byte) int {
+	n := 0
+	for ; len(b) >= 8; b = b[8:] {
+		n += bits.OnesCount64(^binary.LittleEndian.Uint64(b) & continuation)
+	}
+	for _, c := range b {
+		if c < 0x80 {
+			n++
+		}
+	}
+	return n
+}
+
+func unpack[T int64 | uint64](dst []T, b []byte) error {
+	at := 0
+	for i := range dst {
+		if at+1 < len(b) && b[at] >= 0x80 && b[at+1] < 0x80 {
+			dst[i] = T(b[at]&0x7f) | T(b[at+1])<<7
+			at += 2
+			continue
+		}
+		var v uint64
+		if v, at = uvarint(b, at); at < 0 {
+			return errTruncated
+		}
+		dst[i] = T(v)
+	}
+	if at != len(b) {
+		return errTruncated
 	}
 	return nil
 }
 
-func (f field) varints() ([]uint64, error) {
-	if f.wire == wireVarint {
-		return []uint64{f.v}, nil
+const arenaChunk = 4096
+
+type arena[T any] struct {
+	free []T
+	left int
+}
+
+func (a *arena[T]) take(n int) []T {
+	if n > len(a.free) {
+		a.free = make([]T, max(n, min(arenaChunk, a.left)))
 	}
-	var out []uint64
-	b := f.data
-	for len(b) > 0 {
-		v, n := binary.Uvarint(b)
-		if n <= 0 {
-			return nil, errTruncated
-		}
-		out = append(out, v)
-		b = b[n:]
-	}
-	return out, nil
+	s := a.free[:n:n]
+	a.free = a.free[n:]
+	return s
 }
 
 type encoder struct{ b []byte }
@@ -95,19 +139,40 @@ func (e *encoder) uint(num int, v uint64) {
 
 func (e *encoder) int(num int, v int64) { e.uint(num, uint64(v)) }
 
-func (e *encoder) bytes(num int, data []byte) {
+func (e *encoder) string(num int, s string) {
 	e.tag(num, wireBytes)
-	e.b = binary.AppendUvarint(e.b, uint64(len(data)))
-	e.b = append(e.b, data...)
+	e.b = binary.AppendUvarint(e.b, uint64(len(s)))
+	e.b = append(e.b, s...)
 }
 
-func (e *encoder) packed(num int, vs []uint64) {
+func (e *encoder) open(num int) int {
+	e.tag(num, wireBytes)
+	e.b = append(e.b, 0)
+	return len(e.b)
+}
+
+func (e *encoder) close(start int) {
+	n := len(e.b) - start
+	if n < 0x80 {
+		e.b[start-1] = byte(n)
+		return
+	}
+	var size [binary.MaxVarintLen64]byte
+	w := binary.PutUvarint(size[:], uint64(n))
+	e.b = append(e.b, size[1:w]...)
+	copy(e.b[start+w-1:], e.b[start:start+n])
+	copy(e.b[start-1:], size[:w])
+}
+
+func packed[T int64 | uint64](e *encoder, num int, vs []T) {
 	if len(vs) == 0 {
 		return
 	}
-	var p []byte
+	start := e.open(num)
+	b := e.b
 	for _, v := range vs {
-		p = binary.AppendUvarint(p, v)
+		b = binary.AppendUvarint(b, uint64(v))
 	}
-	e.bytes(num, p)
+	e.b = b
+	e.close(start)
 }

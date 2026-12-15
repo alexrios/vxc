@@ -45,9 +45,9 @@ vxc is a suite of high-performance Go tools, in the spirit of oxc: the repositor
    curl -fsSL vxc.versatile.sh/install | sh
    ```
 
-   Pick the directory or the version with `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.0`.
+   Pick the directory or the version with `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.1`.
 2. Release archive, by hand: download `vxc_<version>_<os>_<arch>.tar.gz` and `SHA256SUMS` from [Releases](https://github.com/versatile-sh/vxc/releases), check the hash, and put the binaries side by side on your `PATH` ([step by step](https://vxc.versatile.sh/docs/guide/getting-started#from-a-release-archive)).
-3. GitHub Actions: `uses: versatile-sh/vxc@v0.5.0` installs the archive of its tag, checked against its checksums, and, when the workspace holds a `.golangci.*` config, golangci-lint 2.15.0 for what vxc delegates to it (a linter name vxc does not know, a formatter setting vxfmt does not read), checked against the SHA-256 the action pins, and runs `vxc lint` with annotations, the cache and `only-new-issues`; `install-only: true` only puts vxc on PATH.
+3. GitHub Actions: `uses: versatile-sh/vxc@v0.5.1` installs the archive of its tag, checked against its checksums, and, when the workspace holds a `.golangci.*` config, golangci-lint 2.15.0 for what vxc delegates to it (a linter name vxc does not know, a formatter setting vxfmt does not read), checked against the SHA-256 the action pins, and runs `vxc lint` with annotations, the cache and `only-new-issues`; `install-only: true` only puts vxc on PATH.
 4. `go install` compiles from source: about 30 s on a fast 10-core machine and more on a laptop, after about 270 MB of modules to download, with a 640 MB build cache. It needs Go 1.27.3 or later (an older Go downloads that toolchain itself through `GOTOOLCHAIN=auto`):
 
    ```sh

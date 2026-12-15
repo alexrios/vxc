@@ -8,8 +8,11 @@ import (
 	"github.com/versatile-sh/vxc/test/recovery"
 )
 
-// Read is one file access of a traced command: Op is "open" for content (open, execute, readlink) or "stat" for
-// existence and metadata, and Path is absolute.
+// OpWrite is the Op of a path the command opened for writing or renamed a file to, whether or not it read it.
+const OpWrite = "write"
+
+// Read is one file access of a traced command: Op is "open" for content (open, execute, readlink), "stat" for existence
+// and metadata or OpWrite, and Path is absolute.
 type Read struct {
 	Op   string
 	Path string

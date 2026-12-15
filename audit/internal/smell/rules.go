@@ -1,6 +1,7 @@
 package smell
 
 import (
+	"bytes"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -125,17 +126,14 @@ func startsUpper(rest string) bool {
 }
 
 func clip(b []byte) string {
-	s := string(b)
-	if i := strings.IndexByte(s, '\n'); i >= 0 {
-		s = s[:i]
-	}
-	s = strings.TrimSpace(s)
-	if len(s) <= maxEvidence {
-		return s
+	b, _, _ = bytes.Cut(b, []byte{'\n'})
+	b = bytes.TrimSpace(b)
+	if len(b) <= maxEvidence {
+		return string(b)
 	}
 	cut := maxEvidence
-	for cut > 0 && !utf8.RuneStart(s[cut]) {
+	for cut > 0 && !utf8.RuneStart(b[cut]) {
 		cut--
 	}
-	return s[:cut]
+	return string(b[:cut])
 }

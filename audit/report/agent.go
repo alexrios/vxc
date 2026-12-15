@@ -1,7 +1,7 @@
 package report
 
 import (
-	"encoding/json"
+	"bufio"
 	"fmt"
 	"io"
 	"slices"
@@ -30,17 +30,24 @@ func WriteAgent(w io.Writer, r *Report) error {
 
 // WriteAgentWith is WriteAgent at the detail level of opts: summary is one summary task, full adds a task per killed mutant.
 func WriteAgentWith(w io.Writer, r *Report, opts RenderOptions) error {
-	enc := json.NewEncoder(w)
+	out := bufio.NewWriterSize(w, 1<<16)
 	tasks := agentTasks(r)
 	if opts.summaryOnly() {
 		tasks = []Task{summaryTask(r)}
 	} else if opts.listsKilled() {
 		tasks = append(tasks, killedTasks(r)...)
 	}
-	for _, t := range tasks {
-		if err := enc.Encode(t); err != nil {
+	for i := range tasks {
+		line, err := MarshalCompact(&tasks[i])
+		if err == nil {
+			_, err = out.Write(append(line, '\n'))
+		}
+		if err != nil {
 			return fmt.Errorf("write agent task: %w", err)
 		}
+	}
+	if err := out.Flush(); err != nil {
+		return fmt.Errorf("write agent task: %w", err)
 	}
 	return nil
 }
@@ -81,12 +88,13 @@ func candidateTasks(r *Report) []Task {
 	cands := slices.Clone(r.Mutation.Candidates)
 	slices.SortStableFunc(cands, func(a, b DeletionCandidate) int { return int(b.WallMS - a.WallMS) })
 	tasks := make([]Task, 0, len(cands))
+	uri := candidateURIs(r)
 	for _, c := range cands {
 		gain := fmt.Sprintf("saves %d ms of test wall time per run", c.WallMS)
 		tasks = append(tasks, Task{
 			Kind:         "redundant-test",
 			Rule:         RuleRedundantTest,
-			File:         candidateURI(r, c),
+			File:         uri(c),
 			Test:         c.Test,
 			Why:          c.Reason,
 			Prompt:       candidatePrompt(c),
@@ -113,7 +121,8 @@ func candidateEvidence(c DeletionCandidate) string {
 
 func mutantTasks(r *Report) []Task {
 	var tasks []Task
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status != Survived {
 			continue
 		}

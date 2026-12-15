@@ -193,8 +193,8 @@ func CacheRoot(dir string) (string, error) {
 	return filepath.Join(base, "vxc"), nil
 }
 
-// BuildVersion identifies this build of vxc for cache keys and daemon sockets: the module, its version, its commit and
-// its dependencies, or the hash of the executable for a modified checkout.
+// BuildVersion identifies this build of vxc for cache keys and daemon sockets: the module, its version, its commit, its
+// dependencies, the Go version and the build settings, or the hash of the executable for a modified checkout.
 func BuildVersion() string {
 	return BuildVersionWith(executableHash)
 }
@@ -218,7 +218,12 @@ func BuildVersionWith(exe func() string) string {
 		return orHash(exe())
 	}
 	var b strings.Builder
-	fmt.Fprint(&b, info.Main.Path, "@", info.Main.Version, "@", revision)
+	fmt.Fprint(&b, info.Main.Path, "@", info.Main.Version, "@", revision, ";", info.GoVersion)
+	for _, s := range info.Settings {
+		if s.Key != "vcs.time" {
+			fmt.Fprint(&b, ";", s.Key, "=", s.Value)
+		}
+	}
 	for _, d := range info.Deps {
 		fmt.Fprint(&b, ";", d.Path, "@", d.Version)
 	}

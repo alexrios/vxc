@@ -81,6 +81,14 @@ func (b *Batch) takesOverlay(touched bool) bool {
 
 // Build writes the test binary of r.Package to r.Binary; ErrUnsupported names what it cannot build yet.
 func Build(ctx context.Context, r Request) error {
+	err := buildOne(ctx, r)
+	if err != nil && !errors.Is(err, ErrUnsupported) && r.Batch.lostArchive() {
+		return fmt.Errorf("%w: a remembered standard library archive vanished: %s", ErrUnsupported, err.Error())
+	}
+	return err
+}
+
+func buildOne(ctx context.Context, r Request) error {
 	p, origin, touched, err := r.Instrument.overlaid(r.Package)
 	if err != nil {
 		return err
@@ -250,7 +258,7 @@ func Build(ctx context.Context, r Request) error {
 				return err
 			}
 		}
-		out, err := c.compile(ctx, p.ImportPath, cfg, slices.Concat(files, abs(p.Dir, p.TestGoFiles), cgoGo), u.complete() && len(p.CgoFiles) == 0, slices.Concat(extra, asmExtra, embedExtra)...)
+		out, err := c.compile(ctx, p.ImportPath, in.read(cfg, vImports), slices.Concat(files, abs(p.Dir, p.TestGoFiles), cgoGo), u.complete() && len(p.CgoFiles) == 0, slices.Concat(extra, asmExtra, embedExtra)...)
 		if err != nil {
 			if len(p.CgoFiles) > 0 {
 				if ce, ok := errors.AsType[*CompileError](err); ok {
@@ -278,7 +286,7 @@ func Build(ctx context.Context, r Request) error {
 				return err
 			}
 		}
-		out, err := c.compile(ctx, p.ImportPath+"_test", cfg, abs(p.Dir, p.XTestGoFiles), true, embedExtra...)
+		out, err := c.compile(ctx, p.ImportPath+"_test", in.read(cfg, xImports), abs(p.Dir, p.XTestGoFiles), true, embedExtra...)
 		if err != nil {
 			return described(err, p.ImportPath+"_test ["+p.ImportPath+".test]")
 		}
@@ -306,7 +314,11 @@ func (c compiler) testMain(ctx context.Context, b *Batch, p Package, funcs *test
 		}
 		mainExtra = []string{"-coveragecfg=" + coveragecfg}
 	}
-	mainA, err := c.compile(ctx, "main", cfg, mainFiles, true, mainExtra...)
+	read, err := in.readBy(cfg, src)
+	if err != nil {
+		return err
+	}
+	mainA, err := c.compile(ctx, "main", read, mainFiles, true, mainExtra...)
 	if err != nil {
 		return err
 	}
@@ -341,7 +353,11 @@ func linkGoTestMain(ctx context.Context, r Request, b *Batch, user userFlags, so
 		if err := os.WriteFile(file, src, 0o600); err != nil {
 			return err
 		}
-		mainA, err := c.compile(ctx, "main", cfg, []string{file}, true)
+		read, err := in.readBy(cfg, file)
+		if err != nil {
+			return err
+		}
+		mainA, err := c.compile(ctx, "main", read, []string{file}, true)
 		if err != nil {
 			return err
 		}
@@ -550,6 +566,28 @@ func (c importcfg) write(path string, extra ...string) error {
 	return os.WriteFile(path, []byte(b.String()), 0o600)
 }
 
+func (in Instrument) read(cfg importcfg, imports []string) importcfg {
+	if in.Cover != nil {
+		return cfg
+	}
+	out := make(importcfg, len(imports))
+	for _, imp := range imports {
+		if archive, ok := cfg[plain(imp)]; ok {
+			out[plain(imp)] = archive
+		}
+	}
+	return out
+}
+
+func (in Instrument) readBy(cfg importcfg, file string) (importcfg, error) {
+	parsed, err := importsOnly(token.NewFileSet(), filepath.Dir(file), []string{filepath.Base(file)})
+	if err != nil {
+		return nil, err
+	}
+	paths, err := imports(parsed)
+	return in.read(cfg, paths), err
+}
+
 type compiler struct {
 	tools, work, lang, extld, coverTool, test, goroot string
 	env, flags, tags                                  []string
@@ -685,6 +723,9 @@ func (c compiler) compile(ctx context.Context, pkg string, cfg importcfg, files 
 		args = append(args, "-complete")
 	}
 	args = append(args, "-nolocalimports", "-pack")
+	if pkg == "main" && !c.keepDebug {
+		args = append(args, "-dwarf=false")
+	}
 	if c.lang != "" && pkg != "main" {
 		args = append(args, "-lang="+c.lang)
 	}

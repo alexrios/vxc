@@ -12,7 +12,8 @@ func (r *Report) Summarize() {
 	r.Mutation.NoVerdict = r.Mutation.CountNoVerdict()
 	s.NoVerdict = r.Mutation.NoVerdict
 	s.ErroredPackages = len(r.Mutation.ErroredPackages())
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		switch m.Status {
 		case Killed:
 			s.Killed++

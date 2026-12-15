@@ -42,6 +42,7 @@ func actionItems(r *Report) []item {
 
 func candidateItems(r *Report) []item {
 	items := make([]item, 0, len(r.Mutation.Candidates))
+	uri := candidateURIs(r)
 	for _, c := range r.Mutation.Candidates {
 		why := c.Reason
 		prompt := fmt.Sprintf("delete %s: %s; run %s tests", c.Test, c.Reason, c.Package)
@@ -51,7 +52,7 @@ func candidateItems(r *Report) []item {
 			prompt = fmt.Sprintf("delete %s (subsumed by %s) or move its unique cases there; run %s tests", c.Test, by, c.Package)
 		}
 		items = append(items, item{
-			kind: kindRedundant, file: candidateURI(r, c), test: c.Test, gainMS: c.WallMS, sev: Warning,
+			kind: kindRedundant, file: uri(c), test: c.Test, gainMS: c.WallMS, sev: Warning,
 			why: why, prompt: prompt,
 		})
 	}
@@ -60,7 +61,8 @@ func candidateItems(r *Report) []item {
 
 func pseudoItems(r *Report) []item {
 	var items []item
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status != Survived {
 			continue
 		}
@@ -75,7 +77,7 @@ func pseudoItems(r *Report) []item {
 	return items
 }
 
-func pseudoPrompt(m Mutant) string {
+func pseudoPrompt(m *Mutant) string {
 	if len(m.Covering) == 0 {
 		return fmt.Sprintf("add a test that fails when %s returns zero values", m.Function)
 	}

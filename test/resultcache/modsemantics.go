@@ -18,16 +18,26 @@ const (
 	opOpenMod  = "openmod"
 	opOpenSum  = "opensum"
 	opStatKind = "statkind"
+	opStatBody = "statbody"
+	opRead     = "read"
+	opLstat    = "lstat"
+	opLinkKind = "linkkind"
 )
 
 // DescendantOp maps an operation a spawned process performed on name to the one that keys go.mod and go.sum by what they
-// mean, not by their bytes or size; any other file keeps op.
+// mean, not by their bytes or size, and any other path by its content and never by its times.
 func DescendantOp(op, name string) string {
 	switch path.Base(name) {
 	case "go.mod":
 		return descendantOp(op, opOpenMod)
 	case "go.sum":
 		return descendantOp(op, opOpenSum)
+	}
+	switch op {
+	case "stat":
+		return opStatBody
+	case "open":
+		return opRead
 	}
 	return op
 }
@@ -38,18 +48,25 @@ func descendantOp(op, open string) string {
 		return open
 	case "stat":
 		return opStatKind
+	case opLstat:
+		return opLinkKind
 	}
 	return op
 }
 
 func (s Results) hashModuleInput(in Input, p string) (string, bool, error) {
 	switch in.Op {
-	case opStatKind:
-		info, err := os.Stat(p)
+	case opStatKind, opLinkKind:
+		ask := os.Stat
+		if in.Op == opLinkKind {
+			ask = os.Lstat
+		}
+		info, err := ask(p)
 		if err != nil {
 			return missingOr(err)
 		}
-		return sum(kindOf(info.Mode()), fmt.Sprint(info.IsDir())).String(), true, nil
+		link, err := linkText(p)
+		return sum(kindOf(info.Mode()), fmt.Sprint(info.IsDir()), link).String(), true, err
 	case opOpenMod, opOpenSum:
 		b, err := os.ReadFile(filepath.Clean(p))
 		if err != nil {

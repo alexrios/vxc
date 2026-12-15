@@ -3,7 +3,6 @@ package report
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -127,9 +126,7 @@ func WriteSARIF(w io.Writer, r *Report) error {
 			Results: results,
 		}},
 	}
-	enc := json.NewEncoder(w)
-	enc.SetIndent("", "  ")
-	if err := enc.Encode(log); err != nil {
+	if err := EncodeIndented(w, log); err != nil {
 		return fmt.Errorf("write sarif: %w", err)
 	}
 	return nil
@@ -143,13 +140,15 @@ func sarifResults(r *Report) []sarifResult {
 	if r.Mutation == nil {
 		return results
 	}
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status == Survived {
 			results = append(results, mutantResult(r, m))
 		}
 	}
+	uri := candidateURIs(r)
 	for _, c := range r.Mutation.Candidates {
-		results = append(results, candidateResult(r, c))
+		results = append(results, candidateResult(uri(c), c))
 	}
 	return results
 }
@@ -175,7 +174,7 @@ func findingMessage(f Finding) string {
 	return f.Message + " (" + f.Hint + ")"
 }
 
-func mutantResult(r *Report, m Mutant) sarifResult {
+func mutantResult(r *Report, m *Mutant) sarifResult {
 	key := m.Key
 	if key == "" {
 		key = digest(RulePseudoTested, m.File, m.Function, m.Package)
@@ -192,26 +191,33 @@ func mutantResult(r *Report, m Mutant) sarifResult {
 	}
 }
 
-func candidateResult(r *Report, c DeletionCandidate) sarifResult {
+func candidateResult(uri string, c DeletionCandidate) sarifResult {
 	return sarifResult{
 		RuleID: RuleRedundantTest,
 		Level:  "warning",
 		Message: sarifText{Text: fmt.Sprintf("%s costs %d ms per run and kills nothing another test does not: %s",
 			c.Test, c.WallMS, c.Reason)},
-		Locations:           sarifLocations(candidateURI(r, c), 1, 0),
+		Locations:           sarifLocations(uri, 1, 0),
 		PartialFingerprints: map[string]string{fingerprint: digest(RuleRedundantTest, c.Package, c.Test)},
 	}
 }
 
-func candidateURI(r *Report, c DeletionCandidate) string {
+func candidateURIs(r *Report) func(DeletionCandidate) string {
+	dirs := map[string]string{}
 	if r.Mutation != nil {
-		for _, p := range r.Mutation.Packages {
-			if p.Path == c.Package && p.Dir != "" {
-				return relURI(r.Root, p.Dir)
+		for i := range r.Mutation.Packages {
+			p := &r.Mutation.Packages[i]
+			if _, known := dirs[p.Path]; !known && p.Dir != "" {
+				dirs[p.Path] = relURI(r.Root, p.Dir)
 			}
 		}
 	}
-	return c.Package
+	return func(c DeletionCandidate) string {
+		if dir, ok := dirs[c.Package]; ok {
+			return dir
+		}
+		return c.Package
+	}
 }
 
 func sarifLocations(uri string, line, column int) []sarifLocation {

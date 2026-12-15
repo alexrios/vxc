@@ -24,6 +24,9 @@ type Batch struct {
 	cwd   string
 	tests func() (map[string]listed, error)
 	sched *schedBatch
+	graph *Graph
+
+	modules moduleMemo
 
 	vx  *vxlintRun
 	vet *Vet
@@ -190,18 +193,25 @@ func (b *Batch) importcfg(pkg string, roots []string) (importcfg, bool, []string
 	seen := map[string]bool{}
 	own := slices.Contains(roots, pkg)
 	recompiled := false
+	if suffix := " [" + pkg + ".test]"; b.sched != nil && slices.ContainsFunc(b.deps[pkg+suffix].Deps, func(d string) bool { return strings.HasSuffix(d, suffix) }) {
+		return nil, false, nil, unsupported("a test file of %s imports a package that imports %s", pkg, pkg)
+	}
 	for _, r := range roots {
+		if seen[r] {
+			continue
+		}
 		d, _, ok := b.entry(pkg, r)
 		if !ok {
 			return nil, false, nil, fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, r)
 		}
+		back := !own && depsContain(d.Deps, pkg)
 		for _, name := range append([]string{r}, d.Deps...) {
 			path, _, _ := strings.Cut(name, " [")
-			if seen[path] {
+			if seen[path] || b.sched != nil && path == pkg && !own {
 				continue
 			}
 			seen[path] = true
-			variant, need, err := b.add(cfg, pkg, path, own)
+			variant, need, err := b.add(cfg, pkg, path, back)
 			if err != nil {
 				return nil, false, nil, err
 			}
@@ -224,12 +234,16 @@ func (b *Batch) entry(pkg, path string) (d listed, variant, ok bool) {
 	return d, false, ok
 }
 
-func (b *Batch) add(cfg importcfg, pkg, path string, own bool) (variant, rebuild bool, err error) {
+var depsContain = slices.Contains[[]string, string]
+
+func (b *Batch) add(cfg importcfg, pkg, path string, back bool) (variant, rebuild bool, err error) {
 	d, variant, ok := b.entry(pkg, path)
-	rebuild = !own && !variant && path != pkg && slices.Contains(d.Deps, pkg)
+	rebuild = back && !variant && path != pkg && depsContain(d.Deps, pkg)
 	switch {
 	case path == "unsafe":
 		return false, false, nil
+	case variant && b.sched != nil && d.Error == nil:
+		return false, true, nil
 	case ok && d.Error != nil && strings.HasPrefix(d.Error.Err, "# "+path+"\n"):
 		return false, false, &CompileError{Package: path, Tool: "compile", Output: b.rebase(strings.TrimPrefix(d.Error.Err, "# "+path+"\n"))}
 	case !ok || d.Error != nil || b.export(path, d) == "":

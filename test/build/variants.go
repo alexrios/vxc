@@ -17,7 +17,7 @@ func (b *Batch) buildVariants(ctx context.Context, c compiler, in Instrument, en
 	for len(todo) > 0 {
 		var next []string
 		for _, path := range todo {
-			if !b.variantReady(path, todo, done) {
+			if !b.variantReady(c.test, path, todo, done) {
 				next = append(next, path)
 				continue
 			}
@@ -34,8 +34,9 @@ func (b *Batch) buildVariants(ctx context.Context, c compiler, in Instrument, en
 	return nil
 }
 
-func (b *Batch) variantReady(path string, pending []string, done map[string]bool) bool {
-	for _, d := range b.deps[path].Deps {
+func (b *Batch) variantReady(test, path string, pending []string, done map[string]bool) bool {
+	l, _, _ := b.entry(test, path)
+	for _, d := range l.Deps {
 		plainDep, _, _ := strings.Cut(d, " [")
 		if plainDep != path && slices.Contains(pending, plainDep) && !done[plainDep] {
 			return false
@@ -45,13 +46,17 @@ func (b *Batch) variantReady(path string, pending []string, done map[string]bool
 }
 
 func (b *Batch) buildVariant(ctx context.Context, c compiler, in Instrument, env map[string]string, path string, cfg importcfg, work string) error {
-	l := b.deps[path]
+	l, _, _ := b.entry(c.test, path)
 	switch {
-	case l.Standard || len(l.CgoFiles) > 0 || len(l.CFiles) > 0 || len(l.SysoFiles) > 0 || slices.Contains(l.Imports, "embed") || len(l.GoFiles) == 0:
+	case l.Standard || len(l.CgoFiles) > 0 || len(l.CFiles) > 0 || len(l.SysoFiles) > 0 || b.graph == nil && slices.Contains(l.Imports, "embed") || len(l.GoFiles) == 0:
 		return fmt.Errorf("%w: test variant of %s", ErrUnsupported, path)
+	case b.sched != nil && len(in.Overlay) > 0:
+		return unsupported("-overlay with the test variant of %s", path)
+	case b.sched != nil && in.Cover != nil:
+		return unsupported("coverage with the test variant of %s", path)
 	}
 	for raw, final := range l.ImportMap {
-		if raw != final {
+		if raw != plain(final) {
 			return fmt.Errorf("%w: test variant of %s remaps imports", ErrUnsupported, path)
 		}
 	}
@@ -88,7 +93,11 @@ func (b *Batch) buildVariant(ctx context.Context, c compiler, in Instrument, env
 	if err != nil {
 		return err
 	}
-	out, err := vc.compile(ctx, path, cfg, files, u.complete(), slices.Concat(extra, asmExtra)...)
+	embedExtra, err := b.variantEmbeds(vc, path)
+	if err != nil {
+		return err
+	}
+	out, err := vc.compile(ctx, path, in.read(cfg, l.Imports), files, u.complete(), slices.Concat(extra, asmExtra, embedExtra)...)
 	if err != nil {
 		return described(err, path+" ["+vc.test+".test]")
 	}
@@ -97,6 +106,21 @@ func (b *Batch) buildVariant(ctx context.Context, c compiler, in Instrument, env
 	}
 	cfg[path] = out
 	return nil
+}
+
+func (b *Batch) variantEmbeds(c compiler, path string) ([]string, error) {
+	if b.graph == nil {
+		return nil, nil
+	}
+	n, ok := b.graph.nodes[path+" ["+c.test+".test]"]
+	if !ok {
+		n, ok = b.graph.nodes[path]
+	}
+	if !ok {
+		return nil, unsupported("%s was not reported by go list", path)
+	}
+	flags, _, _, err := (&schedBatch{env: b.env, c: c}).embedded(n, strings.NewReplacer("/", "_", ".", "_").Replace(path))
+	return flags, err
 }
 
 func packageName(file string) (string, error) {

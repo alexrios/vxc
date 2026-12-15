@@ -100,9 +100,12 @@ type vetter struct {
 	goVersion string
 	deps      map[string]listed
 	export    func(name string, l listed) string
+	variants  sync.Map
 	sem       chan struct{}
 	mu        sync.Mutex
 	facts     map[string]func() factResult
+	runs      map[string]*vetRun
+	computed  map[string]vetx
 }
 
 func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []string, deps map[string]listed) (*vetter, error) {
@@ -121,7 +124,7 @@ func newVetter(ctx context.Context, cfg Vet, goEnv map[string]string, env []stri
 		trimVet(cfg.Dir, cfg.Now())
 	}
 	return &vetter{
-		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)), env: env, goVersion: goEnv["GOVERSION"], deps: deps,
+		cfg: cfg, tool: tool, id: strings.TrimSpace(string(out)) + " " + goEnv["GOOS"] + "/" + goEnv["GOARCH"], env: env, goVersion: goEnv["GOVERSION"], deps: deps,
 		sem: make(chan struct{}, max(1, runtime.GOMAXPROCS(0))), facts: map[string]func() factResult{},
 	}, nil
 }
@@ -231,6 +234,12 @@ func (v *vetter) computeFacts(ctx context.Context, path string) factResult {
 	if err != nil {
 		return factResult{err: fmt.Errorf("%w: vet facts of %s: %w", ErrUnsupported, path, err)}
 	}
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.computed == nil {
+		v.computed = map[string]vetx{}
+	}
+	v.computed[path] = got
 	return factResult{vetx: got}
 }
 
@@ -259,6 +268,9 @@ func (v *vetter) importFacts(ctx context.Context, l listed) (map[string]vetx, er
 }
 
 func (v *vetter) exportOf(name string, l listed) string {
+	if a, ok := v.variants.Load(name); ok {
+		return a.(string)
+	}
 	if v.export == nil {
 		return l.Export
 	}
@@ -399,11 +411,18 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 	for imp, f := range facts {
 		cfg.PackageVetx[imp] = f.file
 	}
+	cfg.VetxOnly = vetxOnly
 	flags := v.flagsFor(l, vetxOnly)
 	key, err := v.key(l, cfg, flags, vetxOnly, facts)
 	if err != nil {
 		return vetx{}, nil, err
 	}
+	return v.shared(ctx, path+"\x00"+key, func() (vetx, []byte, error) {
+		return v.run(ctx, path, l, cfg, key, flags, facts)
+	})
+}
+
+func (v *vetter) run(ctx context.Context, path string, l listed, cfg vetConfig, key string, flags []string, facts map[string]vetx) (vetx, []byte, error) {
 	cached := filepath.Join(v.cfg.Dir, key+".vetx")
 	if data, err := readFile(cached); err == nil {
 		if v.cfg.Now != nil {
@@ -417,7 +436,7 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 		return vetx{}, nil, err
 	}
 	defer os.RemoveAll(work)
-	cfg.VetxOnly, cfg.VetxOutput, cfg.Stdout = vetxOnly, filepath.Join(work, "vet.out"), filepath.Join(work, "vet.stdout")
+	cfg.VetxOutput, cfg.Stdout = filepath.Join(work, "vet.out"), filepath.Join(work, "vet.stdout")
 	js, err := json.MarshalIndent(cfg, "", "\t")
 	if err != nil {
 		return vetx{}, nil, err
@@ -443,7 +462,7 @@ func (v *vetter) vetOnce(ctx context.Context, path string, over map[string]strin
 	if err := publish(work, cached, data); err != nil {
 		return vetx{}, nil, err
 	}
-	if !vetxOnly {
+	if !cfg.VetxOnly {
 		if again, err := v.key(l, cfg, factFlags, true, facts); err == nil {
 			_ = publish(work, filepath.Join(v.cfg.Dir, again+".vetx"), data)
 		}
@@ -490,6 +509,9 @@ func (b *Batch) vetTests(ctx context.Context, p Package, in Instrument, cfg impo
 	}
 	for path, archive := range cfg {
 		over[variantKey(path)] = archive
+		if name := path + " [" + p.ImportPath + ".test]"; b.sched != nil && v.deps[name].ImportPath != "" {
+			v.variants.Store(name, archive)
+		}
 	}
 	errs := make([]error, len(targets))
 	var wg sync.WaitGroup
@@ -584,6 +606,7 @@ func (b *Batch) vetterFor(ctx context.Context, cfg Vet, env []string) (*vetter, 
 		b.vetter, b.vetErr = newVetter(ctx, cfg, b.env, env, deps)
 		if b.vetter != nil {
 			b.vetter.export = b.export
+			b.sched.recallStdVet(b.vetter)
 		}
 	})
 	return b.vetter, b.vetErr

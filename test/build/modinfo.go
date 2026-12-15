@@ -9,6 +9,7 @@ import (
 	"runtime/debug"
 	"slices"
 	"strings"
+	"sync"
 )
 
 const (
@@ -41,6 +42,28 @@ func moduleOf(raw json.RawMessage) (m *listedModule, ok bool, err error) {
 		return nil, false, err
 	}
 	return m, true, nil
+}
+
+type moduleMemo struct {
+	mu    sync.Mutex
+	known map[string]*listedModule
+}
+
+func (c *moduleMemo) of(raw json.RawMessage) (*listedModule, bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if m, ok := c.known[string(raw)]; ok {
+		return m, m != nil, nil
+	}
+	m, ok, err := moduleOf(raw)
+	if err != nil {
+		return nil, false, err
+	}
+	if c.known == nil {
+		c.known = map[string]*listedModule{}
+	}
+	c.known[string(raw)] = m
+	return m, ok, nil
 }
 
 var archEnv = map[string]string{
@@ -78,7 +101,7 @@ func (b *Batch) modinfo(p Package, in Instrument, cfg importcfg, godebug string,
 		if !ok {
 			return "", fmt.Errorf("%w: dependency %s was not listed", ErrUnsupported, name)
 		}
-		m, ok, err := moduleOf(d.Module)
+		m, ok, err := b.modules.of(d.Module)
 		if err != nil {
 			return "", err
 		}

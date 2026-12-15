@@ -124,9 +124,7 @@ func renderReport(raw json.RawMessage) toolResult {
 	case "agent":
 		err = report.WriteAgent(&buf, r)
 	case "json":
-		enc := json.NewEncoder(&buf)
-		enc.SetIndent("", "  ")
-		err = enc.Encode(r)
+		err = report.EncodeIndented(&buf, r)
 	default:
 		return failed("unknown format %q: use ai, md, agent or json", a.Format)
 	}

@@ -17,7 +17,7 @@ Fail on the exit status. Do not parse the totals line: `errors=` counts load fai
 ## Install in CI
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
 ```
 
 Or use a release archive: [Getting started](/docs/guide/getting-started#from-a-release-archive). `vxc lint` takes the flags of vxlint.
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v0.5.0
+      - uses: versatile-sh/vxc@v0.5.1
         with:
           only-new-issues: true
 ```
@@ -80,7 +80,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
     - vxc lint -full-parse .
 ```
 

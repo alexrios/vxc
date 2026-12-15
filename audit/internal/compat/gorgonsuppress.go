@@ -39,6 +39,9 @@ func (g Gorgon) projectRoot() string {
 }
 
 func (g Gorgon) suppressions() map[suppressKey]map[string]map[int]bool {
+	if len(g.Suppress) == 0 {
+		return nil
+	}
 	root := g.projectRoot()
 	out := map[suppressKey]map[string]map[int]bool{}
 	for _, e := range g.Suppress {
@@ -78,15 +81,15 @@ func (g Gorgon) suppressions() map[suppressKey]map[string]map[int]bool {
 	return out
 }
 
-func (g Gorgon) suppressed(m Mutant) bool {
-	if len(g.Suppress) == 0 {
+func (g Gorgon) suppressed(m Mutant, silenced map[suppressKey]map[string]map[int]bool) bool {
+	if len(silenced) == 0 {
 		return false
 	}
 	file := m.File
 	if !filepath.IsAbs(file) {
 		file = filepath.Join(g.Root, file)
 	}
-	ops := g.suppressions()[suppressKey{filepath.Clean(file), m.Line}]
+	ops := silenced[suppressKey{filepath.Clean(file), m.Line}]
 	if ops == nil {
 		return false
 	}

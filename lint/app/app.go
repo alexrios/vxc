@@ -670,7 +670,12 @@ func (t Tool) Main(name string, args []string, out, errOut io.Writer) int {
 		return 0
 	}
 	if len(args) == 1 && args[0] == "-vet-protocol" {
-		fmt.Fprintln(out, VetProtocol)
+		sum, exe, err := executableSum()
+		if err != nil {
+			fmt.Fprintln(errOut, err)
+			return 2
+		}
+		fmt.Fprintf(out, "%d %x %s\n", VetProtocol, sum, exe)
 		return 0
 	}
 	if _, err := memory.Apply(os.Getenv, memory.Config{}, DefaultMemory); err != nil {

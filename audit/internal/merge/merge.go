@@ -2,9 +2,11 @@
 package merge
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -37,7 +39,7 @@ func Merge(reports ...*report.Report) (*report.Report, error) {
 		out.Partial = out.Partial || r.Partial
 	}
 	out.Patterns = uniqueSorted(patterns)
-	sortBy(out.Passes, func(p report.Pass) string { return p.Name })
+	sortBy(out.Passes, func(b []byte, p *report.Pass) []byte { return append(b, p.Name...) })
 	sortBy(out.Findings, findingKey)
 	if reports[0].Shard != nil {
 		out.Findings = dedupeFindings(out.Findings)
@@ -100,41 +102,84 @@ func mergeMutation(reports []*report.Report) *report.Mutation {
 }
 
 func sortAll(m *report.Mutation) {
-	sortBy(m.Packages, func(p report.PackageResult) string { return p.Path })
-	sortBy(m.Mutants, func(x report.Mutant) string {
-		return fmt.Sprintf("%s\x00%s\x00%09d\x00%s\x00%s", x.Package, x.File, x.Line, x.Function, x.Key)
+	sortBy(m.Packages, func(b []byte, p *report.PackageResult) []byte { return append(b, p.Path...) })
+	sortBy(m.Mutants, func(b []byte, x *report.Mutant) []byte {
+		b = append(append(b, x.Package...), 0)
+		b = append(append(b, x.File...), 0)
+		b = append(appendPadded(b, x.Line), 0)
+		b = append(append(b, x.Function...), 0)
+		return append(b, x.Key...)
 	})
 	for i := range m.Mutants {
 		m.Mutants[i].ID = i + 1
 	}
-	sortBy(m.DroppedAt, func(d report.DroppedSite) string { return fmt.Sprintf("%s\x00%09d\x00%s", d.File, d.Line, d.Operator) })
-	sortBy(m.Tests, func(t report.TestResult) string { return t.Package + "\x00" + t.Name })
-	sortBy(m.Candidates, func(c report.DeletionCandidate) string { return c.Package + "\x00" + c.Test })
-}
-
-func findingKey(f report.Finding) string {
-	return fmt.Sprintf("%s\x00%09d\x00%09d\x00%s\x00%s\x00%s", f.File, f.Line, f.Column, f.Rule, f.Test, f.Message)
-}
-
-func sortBy[T any](items []T, key func(T) string) {
-	type keyed struct {
-		primary, full string
-		item          T
-	}
-	rows := make([]keyed, len(items))
-	for i, it := range items {
-		raw, _ := json.Marshal(it)
-		rows[i] = keyed{primary: key(it), full: string(raw), item: it}
-	}
-	sort.SliceStable(rows, func(i, j int) bool {
-		if rows[i].primary != rows[j].primary {
-			return rows[i].primary < rows[j].primary
-		}
-		return rows[i].full < rows[j].full
+	sortBy(m.DroppedAt, func(b []byte, d *report.DroppedSite) []byte {
+		b = append(append(b, d.File...), 0)
+		b = append(appendPadded(b, d.Line), 0)
+		return append(b, d.Operator...)
 	})
-	for i := range rows {
-		items[i] = rows[i].item
+	sortBy(m.Tests, func(b []byte, t *report.TestResult) []byte {
+		return append(append(append(b, t.Package...), 0), t.Name...)
+	})
+	sortBy(m.Candidates, func(b []byte, c *report.DeletionCandidate) []byte {
+		return append(append(append(b, c.Package...), 0), c.Test...)
+	})
+}
+
+func findingKey(b []byte, f *report.Finding) []byte {
+	b = append(append(b, f.File...), 0)
+	b = append(appendPadded(b, f.Line), 0)
+	b = append(appendPadded(b, f.Column), 0)
+	b = append(append(b, f.Rule...), 0)
+	b = append(append(b, f.Test...), 0)
+	return append(b, f.Message...)
+}
+
+func appendPadded(b []byte, n int) []byte {
+	if n < 0 || n >= 1e9 {
+		return fmt.Appendf(b, "%09d", n)
 	}
+	for unit := 100_000_000; unit > 0; unit /= 10 {
+		b = append(b, byte('0'+n/unit%10))
+	}
+	return b
+}
+
+func sortBy[T any](items []T, appendKey func([]byte, *T) []byte) {
+	var keys []byte
+	ends := make([]int, len(items)+1)
+	order := make([]int, len(items))
+	for i := range items {
+		keys = appendKey(keys, &items[i])
+		ends[i+1], order[i] = len(keys), i
+	}
+	full := map[int]string{}
+	encoded := func(i int) string {
+		s, ok := full[i]
+		if !ok {
+			raw, _ := json.Marshal(items[i])
+			s = string(raw)
+			full[i] = s
+		}
+		return s
+	}
+	slices.SortFunc(order, func(i, j int) int {
+		if c := bytes.Compare(keys[ends[i]:ends[i+1]], keys[ends[j]:ends[j+1]]); c != 0 || i == j {
+			return c
+		}
+		if c := strings.Compare(encoded(i), encoded(j)); c != 0 {
+			return c
+		}
+		return i - j
+	})
+	if slices.IsSorted(order) {
+		return
+	}
+	sorted := make([]T, len(items))
+	for i, from := range order {
+		sorted[i] = items[from]
+	}
+	copy(items, sorted)
 }
 
 func uniqueSorted(in []string) []string {

@@ -26,6 +26,7 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	for _, a := range opts.Analyzers {
 		write(&b, a.Name, rule.VersionOf(a.Name))
 	}
+	g := &graph{env: env}
 	confs := newConfDigests(opts.Staticcheck == nil)
 	for _, p := range pkgs {
 		if skipPackage(p) {
@@ -53,6 +54,7 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 		for _, s := range p.Sums {
 			b.Write(s[:])
 		}
+		(&node{pkg: p, g: g}).writeUnbuilt(&b)
 	}
 	return sha256.Sum256(b.Bytes()), true
 }

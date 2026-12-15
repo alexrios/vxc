@@ -1,14 +1,15 @@
 package app_test
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/test/app"
 )
 
@@ -163,7 +164,11 @@ func TestTheVxlintBuiltFromThisCommitReportsTheVetProtocolOfVxtest(t *testing.T)
 		t.Fatal(err)
 	}
 	out, err := exec.CommandContext(t.Context(), exe, "-vet-protocol").Output()
-	if got := strings.TrimSpace(string(out)); err != nil || got != strconv.Itoa(app.VetProtocolForTests) {
-		t.Fatalf("vxlint reports vet protocol %q (%v), vxtest expects %d", got, err, app.VetProtocolForTests)
+	raw, rerr := os.ReadFile(exe)
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	if got, want := strings.TrimSpace(string(out)), fmt.Sprintf("%d %x %s", app.VetProtocolForTests, cache.Sum(raw), exe); err != nil || got != want {
+		t.Fatalf("vxlint reports vet protocol %q (%v), vxtest expects %q", got, err, want)
 	}
 }

@@ -2,8 +2,11 @@ package build_test
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -80,7 +83,7 @@ func TestLoadedGraphAnswersWhatGoListAnswers(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			src, err := build.SourceFromLoad(res, vals, dir)
+			src, err := build.SourceFromLoad(res, vals, cfg.Tags, dir)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -107,6 +110,63 @@ func TestLoadedGraphAnswersWhatGoListAnswers(t *testing.T) {
 			}
 			if len(src.Graph.Order()) != len(want) {
 				t.Errorf("loaded graph has %d packages, go list has %d", len(src.Graph.Order()), len(want))
+			}
+		})
+	}
+}
+
+func TestLoadedGraphRefusesOnlyARealGodebugDirective(t *testing.T) {
+	cases := []struct {
+		name, mod, work, refused string
+	}{
+		{name: "a required module named godebug", mod: "require github.com/kylelemons/godebug v1.1.0 // indirect\n"},
+		{name: "a required module named godebug in a block", mod: "require (\n\tgithub.com/kylelemons/godebug v1.1.0 // indirect\n)\n"},
+		{name: "comments", mod: "// godebug http2client=0\n// godebug (\n// )\n"},
+		{name: "a directive", mod: "godebug http2client=0\n", refused: "go.mod godebug"},
+		{name: "a directive after tabs", mod: "\tgodebug\thttp2client=0 // why\n", refused: "go.mod godebug"},
+		{name: "a block", mod: "godebug (\n\t// why\n\thttp2client=0\n)\n", refused: "go.mod godebug"},
+		{name: "a default", mod: "godebug default=go1.21\n", refused: "go.mod godebug"},
+		{name: "a directive next to a required module", mod: "require github.com/kylelemons/godebug v1.1.0 // indirect\n\ngodebug http2client=0\n", refused: "go.mod godebug"},
+		{name: "a directive of go.work", work: "go 1.27\n\nuse .\n\ngodebug http2client=0\n", refused: "go.work"},
+		{name: "a block of go.work", work: "go 1.27\n\nuse .\n\ngodebug (\n\thttp2client=0\n)\n", refused: "go.work"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env(t)
+			dir := setup(t, fixture{goVersion: "1.21", files: map[string]string{
+				"go.mod":      "module example.com/m\n\ngo 1.21\n\nreplace github.com/kylelemons/godebug => ./dep\n\n" + tc.mod,
+				"dep/go.mod":  "module github.com/kylelemons/godebug\n\ngo 1.21\n",
+				"p/p.go":      "package p\n",
+				"p/p_test.go": "package p\n\nimport \"testing\"\n\nfunc TestP(t *testing.T) {}\n",
+			}})
+			if tc.work != "" {
+				work := filepath.Join(dir, "go.work")
+				if err := os.WriteFile(work, []byte(tc.work), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				t.Setenv("GOWORK", work)
+			}
+			environ := os.Environ()
+			vals := goEnvMap(t, dir, environ)
+			cfg := load.FromGoEnv(vals, dir)
+			cfg.Tests = true
+			res, err := load.Load(cfg, "example.com/m/p")
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := build.SourceFromLoad(res, vals, cfg.Tags, dir)
+			if tc.refused != "" {
+				if !errors.Is(err, build.ErrUnsupported) || !strings.Contains(err.Error(), tc.refused) {
+					t.Fatalf("got %v, want ErrUnsupported naming %q", err, tc.refused)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := goListNodes(t, dir, environ, []string{"example.com/m/p"})["example.com/m/p.test"].DefaultGODEBUG
+			if n, ok := src.Graph.Node("example.com/m/p.test"); !ok || n.DefaultGODEBUG != want || want == "" {
+				t.Fatalf("default godebug %+v, want %q", n, want)
 			}
 		})
 	}

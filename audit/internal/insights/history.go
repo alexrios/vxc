@@ -85,54 +85,59 @@ func Append(path string, run Run) error {
 	if err != nil {
 		return fmt.Errorf("encode run: %w", err)
 	}
-	lines, err := readLines(path)
-	if err != nil {
+	stored := 0
+	if err := eachLine(path, func([]byte) { stored++ }); err != nil {
 		return err
 	}
-	if len(lines) < MaxRuns {
+	if stored < MaxRuns {
 		return appendLine(path, line)
 	}
-	return rewrite(path, append(lines[len(lines)-MaxRuns+1:], line))
+	return rewrite(path, stored-MaxRuns+1, line)
 }
 
 // Load reads every run of the store at path, oldest first; a missing store holds no runs.
 func Load(path string) ([]Run, error) {
-	lines, err := readLines(path)
-	if err != nil {
-		return nil, err
-	}
-	runs := make([]Run, 0, len(lines))
-	for i, line := range lines {
+	runs := []Run{}
+	var bad error
+	if err := eachLine(path, func(line []byte) {
+		if bad != nil {
+			return
+		}
 		var r Run
 		if err := json.Unmarshal(line, &r); err != nil {
-			return nil, fmt.Errorf("history %s line %d: %w", path, i+1, err)
+			bad = fmt.Errorf("history %s line %d: %w", path, len(runs)+1, err)
+			return
 		}
 		runs = append(runs, r)
+	}); err != nil {
+		return nil, err
+	}
+	if bad != nil {
+		return nil, bad
 	}
 	return runs, nil
 }
 
-func readLines(path string) ([][]byte, error) {
+func eachLine(path string, visit func([]byte)) error {
 	f, err := os.Open(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil
+		return nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("open history: %w", err)
+		return fmt.Errorf("open history: %w", err)
 	}
 	defer f.Close()
-	var lines [][]byte
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 0, 64*1024), 16<<20)
 	for sc.Scan() {
 		if len(sc.Bytes()) > 0 {
-			lines = append(lines, slices.Clone(sc.Bytes()))
+			visit(sc.Bytes())
 		}
 	}
 	if err := sc.Err(); err != nil {
-		return nil, fmt.Errorf("read history: %w", err)
+		return fmt.Errorf("read history: %w", err)
 	}
-	return lines, nil
+	return nil
 }
 
 func appendLine(path string, line []byte) (err error) {
@@ -148,7 +153,7 @@ func appendLine(path string, line []byte) (err error) {
 	return err
 }
 
-func rewrite(path string, lines [][]byte) error {
+func rewrite(path string, drop int, last []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return fmt.Errorf("create history dir: %w", err)
 	}
@@ -158,11 +163,17 @@ func rewrite(path string, lines [][]byte) error {
 		return fmt.Errorf("create history: %w", err)
 	}
 	w := bufio.NewWriter(f)
-	for _, line := range lines {
+	put := func(line []byte) {
 		w.Write(line)
 		w.WriteByte('\n')
 	}
-	if err := errors.Join(w.Flush(), f.Close()); err != nil {
+	err = eachLine(path, func(line []byte) {
+		if drop--; drop < 0 {
+			put(line)
+		}
+	})
+	put(last)
+	if err := errors.Join(err, w.Flush(), f.Close()); err != nil {
 		return fmt.Errorf("write history: %w", err)
 	}
 	return os.Rename(tmp, path)

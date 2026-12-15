@@ -1,18 +1,20 @@
 package compat
 
 import (
-	"encoding/json"
+	"bufio"
 	"fmt"
 	"go/ast"
-	"go/parser"
 	"go/token"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/versatile-sh/vxc/audit/report"
 )
 
 var gremlinsTypes = []struct {
@@ -195,19 +197,30 @@ func failOn(v string) ([]string, error) {
 
 // Prepare filters, labels and orders the mutants of run the way gremlins does: excluded files dropped, types and IDs set.
 func (g Gremlins) Prepare(run *Run) {
-	var kept []Mutant
-	for _, m := range run.Mutants {
-		if g.excluded(m.File) || GremlinsClass(m.Operator) == "" || !g.Enabled[m.Operator] {
+	kept := make([]Mutant, 0, len(run.Mutants))
+	drops := map[string]bool{}
+	for i := range run.Mutants {
+		m := &run.Mutants[i]
+		drop, known := drops[m.File]
+		if !known {
+			drop = g.excluded(m.File)
+			drops[m.File] = drop
+		}
+		class := GremlinsClass(m.Operator)
+		if drop || class == "" || !g.Enabled[m.Operator] {
 			continue
 		}
-		m.Type = GremlinsClass(m.Operator)
+		kept = append(kept, *m)
+		m = &kept[len(kept)-1]
+		m.Type = class
 		if run.DryRun && m.Status != NotCovered && !m.Outside {
 			m.Status = Runnable
 		}
-		kept = append(kept, m)
 	}
 	if run.DiffRef == "" && g.Enabled["arith"] {
-		for _, m := range unviableArithSites(run, kept) {
+		sites := unviableArithSites(run, kept)
+		kept = slices.Grow(kept, len(sites))
+		for _, m := range sites {
 			if run.DryRun && m.Status != NotCovered {
 				m.Status = Runnable
 			}
@@ -215,13 +228,21 @@ func (g Gremlins) Prepare(run *Run) {
 			kept = append(kept, m)
 		}
 	}
-	sortByPosition(kept, func(m Mutant) int { return gremlinsRank(m.Operator) })
-	counts := map[string]int{}
+	sortByPosition(kept, func(m *Mutant) int { return gremlinsRank(m.Operator) })
+	counts := map[string]*int{}
+	var key []byte
 	for i := range kept {
 		m := &kept[i]
-		key := m.File + ":" + gremlinsFunction(m.Function) + ":" + m.Type
-		counts[key]++
-		m.ID = key + "#" + strconv.Itoa(counts[key])
+		key = append(append(key[:0], m.File...), ':')
+		key = append(append(key, gremlinsFunction(m.Function)...), ':')
+		key = append(key, m.Type...)
+		n := counts[string(key)]
+		if n == nil {
+			n = new(int)
+			counts[string(key)] = n
+		}
+		*n++
+		m.ID = string(strconv.AppendInt(append(key, '#'), int64(*n), 10))
 	}
 	run.Mutants = kept
 }
@@ -282,6 +303,12 @@ func (r *Run) MutantCoverage() float64 {
 
 // WriteGremlins prints the console report of gremlins and returns the exit code it would use.
 func (g Gremlins) WriteGremlins(stdout, stderr io.Writer, run *Run) int {
+	out, errs := buffered(stdout, stderr)
+	defer out.Flush()
+	return g.report(out, errs, run)
+}
+
+func (g Gremlins) report(stdout *bufio.Writer, stderr io.Writer, run *Run) int {
 	ApplyDirectives(run, FlavorGremlins)
 	g.Prepare(run)
 	if len(g.MutantIDs) > 0 {
@@ -310,11 +337,12 @@ func (g Gremlins) WriteGremlins(stdout, stderr io.Writer, run *Run) int {
 	if run.Interrupted {
 		say("\nShutting down gracefully...\n")
 		if !g.Silent {
-			for _, m := range run.Mutants {
+			for i := range run.Mutants {
+				m := run.Mutants[i]
 				if m.Status != Killed && m.Status != Lived && m.Status != NotCovered && m.Status != NotViable && m.Status != TimedOut {
 					m.Status = Skipped
 				}
-				g.printMutant(stdout, run, m)
+				g.printMutant(stdout, run, &m)
 			}
 		}
 		fmt.Fprintln(stderr, "ERROR: run interrupted: context canceled")
@@ -325,8 +353,8 @@ func (g Gremlins) WriteGremlins(stdout, stderr io.Writer, run *Run) int {
 		return g.interrupted(run, gremlinsOK)
 	}
 	if !g.Silent {
-		for _, m := range run.Mutants {
-			g.printMutant(stdout, run, m)
+		for i := range run.Mutants {
+			g.printMutant(stdout, run, &run.Mutants[i])
 		}
 	}
 	say("\n")
@@ -344,6 +372,7 @@ func (g Gremlins) WriteGremlins(stdout, stderr io.Writer, run *Run) int {
 			say("No mutant was tested.\n")
 		}
 	}
+	_ = stdout.Flush()
 	if err := g.writeFiles(run); err != nil {
 		fmt.Fprintf(stderr, "ERROR: %v\n", err)
 		return gremlinsFailed
@@ -413,12 +442,16 @@ func padStatus(s Status) string {
 	return strings.Repeat(" ", max(12-len(gremlinsStatusNames[s]), 0))
 }
 
-func (g Gremlins) printMutant(w io.Writer, run *Run, m Mutant) {
+func (g Gremlins) printMutant(w *bufio.Writer, run *Run, m *Mutant) {
 	if !g.shown(m.Status) {
 		return
 	}
 	pad := padStatus(m.Status)
-	fmt.Fprintf(w, "%s%s %s at %s:%d:%d [%s]\n", pad, gremlinsStatusNames[m.Status], m.Type, m.File, m.Line, m.Column, m.ID)
+	b := append(append(w.AvailableBuffer(), pad...), gremlinsStatusNames[m.Status]...)
+	b = append(append(append(b, ' '), m.Type...), " at "...)
+	b = strconv.AppendInt(append(append(b, m.File...), ':'), int64(m.Line), 10)
+	b = strconv.AppendInt(append(b, ':'), int64(m.Column), 10)
+	_, _ = w.Write(append(append(append(b, " ["...), m.ID...), "]\n"...))
 	if m.Status == Lived && g.TestSelection && len(m.Covering) > 0 {
 		shown, extra := m.Covering, ""
 		if len(shown) > 5 {
@@ -427,38 +460,41 @@ func (g Gremlins) printMutant(w io.Writer, run *Run, m Mutant) {
 		fmt.Fprintf(w, "%s  not caught by: %s%s\n", pad, strings.Join(shown, ", "), extra)
 	}
 	if g.diffShown(m.Status) {
-		for _, line := range snippetDiff(run, m) {
-			fmt.Fprintf(w, "%s%s\n", pad, line)
-		}
+		writeSnippet(w, run, m, pad)
 	}
 }
 
-func snippetDiff(run *Run, m Mutant) []string {
+func writeSnippet(w *bufio.Writer, run *Run, m *Mutant, pad string) {
 	if run.Source == nil || m.Line < 1 || m.Replacement == "" {
-		return nil
+		return
 	}
-	all := lines(run.Source(m.File))
-	if m.Line > len(all) {
-		return nil
+	src := run.text(m.File)
+	at := m.Line - 1
+	if at >= src.lineCount() {
+		return
 	}
-	end := min(m.Line+3, len(all))
+	end := min(m.Line+3, src.lineCount())
 	start := min(max(m.Line-4, 0), end)
-	if end > start && all[end-1] == "" && end-1 != m.Line-1 {
+	if end > start && src.line(end-1) == "" && end-1 != at {
 		end--
 	}
-	var out []string
+	mutated, ok := spliceLine(src.line(at), *m)
+	if !ok {
+		return
+	}
+	put := func(mark, line string) {
+		for _, part := range [...]string{pad, mark, line, "\n"} {
+			_, _ = w.WriteString(part)
+		}
+	}
 	for i := start; i < end; i++ {
-		if i != m.Line-1 {
-			out = append(out, " "+all[i])
+		if i == at {
+			put("-", src.line(i))
+			put("+", mutated)
 			continue
 		}
-		mutated, ok := spliceLine(all[i], m)
-		if !ok {
-			return nil
-		}
-		out = append(out, "-"+all[i], "+"+mutated)
+		put(" ", src.line(i))
 	}
-	return out
 }
 
 func spliceLine(line string, m Mutant) (string, bool) {
@@ -528,7 +564,8 @@ func (g Gremlins) GremlinsJSON(run *Run) ([]byte, error) {
 		BaselineVerified:  true,
 	}
 	index := map[string]int{}
-	for _, m := range run.Mutants {
+	for k := range run.Mutants {
+		m := &run.Mutants[k]
 		i, ok := index[m.File]
 		if !ok {
 			rep.Files = append(rep.Files, gremlinsFile{FileName: m.File})
@@ -541,7 +578,7 @@ func (g Gremlins) GremlinsJSON(run *Run) ([]byte, error) {
 		})
 		rep.Statistics.add(m.Operator)
 	}
-	return json.Marshal(rep)
+	return report.MarshalCompact(rep)
 }
 
 func (s *gremlinsStatsOut) add(class string) {
@@ -615,7 +652,7 @@ func (g Gremlins) writeFiles(run *Run) error {
 	return werr
 }
 
-func (g Gremlins) writeSelected(stdout, stderr io.Writer, run *Run) int {
+func (g Gremlins) writeSelected(stdout *bufio.Writer, stderr io.Writer, run *Run) int {
 	var picked []Mutant
 	for _, id := range g.MutantIDs {
 		var hits []Mutant
@@ -633,12 +670,13 @@ func (g Gremlins) writeSelected(stdout, stderr io.Writer, run *Run) int {
 	run.Mutants = picked
 	if !g.Silent {
 		fmt.Fprintln(stdout, "Starting...")
-		for _, m := range picked {
-			g.printMutant(stdout, run, m)
+		for i := range picked {
+			g.printMutant(stdout, run, &picked[i])
 		}
 		fmt.Fprintln(stdout)
 		g.summary(stdout, run)
 	}
+	_ = stdout.Flush()
 	if err := g.writeFiles(run); err != nil {
 		fmt.Fprintf(stderr, "ERROR: %v\n", err)
 		return gremlinsFailed
@@ -685,38 +723,42 @@ func unviableArithSites(run *Run, have []Mutant) []Mutant {
 	if run.Source == nil {
 		return nil
 	}
-	seen := map[string]bool{}
-	files := map[string]bool{}
-	byFile := map[string][]Mutant{}
-	for _, m := range have {
-		files[m.File] = true
-		byFile[m.File] = append(byFile[m.File], m)
-		if m.Operator == "arith" {
-			seen[fmt.Sprintf("%s:%d:%d", m.File, m.Line, m.Column)] = true
+	byFile := map[string]*arithFile{}
+	var names []string
+	for i := range have {
+		m := &have[i]
+		f := byFile[m.File]
+		if f == nil {
+			f = &arithFile{seen: map[position]bool{}}
+			byFile[m.File] = f
+			names = append(names, m.File)
 		}
-	}
-	names := make([]string, 0, len(files))
-	for f := range files {
-		names = append(names, f)
+		f.have = append(f.have, lineStatus{m.Line, m.Status})
+		if m.Operator == "arith" {
+			f.seen[position{m.Line, m.Column}] = true
+		}
 	}
 	sort.Strings(names)
 	var out []Mutant
 	for _, f := range names {
-		data := run.Source(f)
-		if data == nil {
-			continue
+		if fset, file := run.text(f).syntax(); file != nil {
+			out = append(out, arithSitesOf(fset, file, f, byFile[f])...)
 		}
-		fset := token.NewFileSet()
-		file, err := parser.ParseFile(fset, "x.go", data, 0)
-		if err != nil {
-			continue
-		}
-		out = append(out, arithSitesOf(fset, file, f, seen, byFile[f])...)
 	}
 	return out
 }
 
-func arithSitesOf(fset *token.FileSet, file *ast.File, name string, seen map[string]bool, have []Mutant) []Mutant {
+type lineStatus struct {
+	line   int
+	status Status
+}
+
+type arithFile struct {
+	seen map[position]bool
+	have []lineStatus
+}
+
+func arithSitesOf(fset *token.FileSet, file *ast.File, name string, known *arithFile) []Mutant {
 	var out []Mutant
 	for _, decl := range file.Decls {
 		function, constant := "", false
@@ -737,13 +779,13 @@ func arithSitesOf(fset *token.FileSet, file *ast.File, name string, seen map[str
 					return true
 				}
 				at := fset.Position(v.OpPos)
-				key := fmt.Sprintf("%s:%d:%d", name, at.Line, at.Column)
-				if seen[key] {
+				key := position{at.Line, at.Column}
+				if known.seen[key] {
 					return true
 				}
-				seen[key] = true
+				known.seen[key] = true
 				status := NotViable
-				if constant || !blockReached(fset, blocks, v.Pos(), have) {
+				if constant || !blockReached(fset, blocks, v.Pos(), known.have) {
 					status = NotCovered
 				}
 				out = append(out, Mutant{File: name, Function: function, Operator: "arith", Line: at.Line, Column: at.Column, EndLine: at.Line, EndColumn: at.Column + len(v.Op.String()), Original: v.Op.String(), Replacement: flip, Status: status})
@@ -754,7 +796,7 @@ func arithSitesOf(fset *token.FileSet, file *ast.File, name string, seen map[str
 	return out
 }
 
-func blockReached(fset *token.FileSet, blocks []*ast.BlockStmt, pos token.Pos, have []Mutant) bool {
+func blockReached(fset *token.FileSet, blocks []*ast.BlockStmt, pos token.Pos, have []lineStatus) bool {
 	var inner *ast.BlockStmt
 	for _, b := range blocks {
 		if b.Pos() <= pos && pos < b.End() {
@@ -770,9 +812,9 @@ func blockReached(fset *token.FileSet, blocks []*ast.BlockStmt, pos token.Pos, h
 	}
 	reached, any := false, false
 	for _, m := range have {
-		if m.Line >= from && m.Line <= to {
+		if m.line >= from && m.line <= to {
 			any = true
-			reached = reached || m.Status != NotCovered
+			reached = reached || m.status != NotCovered
 		}
 	}
 	if any {

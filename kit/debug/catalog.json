@@ -106,6 +106,10 @@
       "site": "test/app/app.go"
     },
     {
+      "name": "test.result",
+      "site": "test/app/run.go"
+    },
+    {
       "name": "test.select",
       "site": "test/app/app.go"
     }

@@ -22,7 +22,8 @@ func (r *Report) Inflation() {
 
 func provenFunctions(mutants []Mutant) (covered, proven int) {
 	seen := map[fnKey]bool{}
-	for _, m := range mutants {
+	for i := range mutants {
+		m := &mutants[i]
 		switch m.Status {
 		case NotCovered, Skipped, CompileError:
 			continue
@@ -44,7 +45,11 @@ func provenFunctions(mutants []Mutant) (covered, proven int) {
 func fillerTests(r *Report) map[fnKey]struct{} {
 	dirs := map[string]string{}
 	if r.Mutation != nil {
-		for _, m := range r.Mutation.Mutants {
+		for i := range r.Mutation.Mutants {
+			m := &r.Mutation.Mutants[i]
+			if i > 0 && m.File == r.Mutation.Mutants[i-1].File && m.Package == r.Mutation.Mutants[i-1].Package {
+				continue
+			}
 			dirs[path.Dir(m.File)] = m.Package
 		}
 	}

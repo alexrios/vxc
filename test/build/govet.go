@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -31,25 +32,25 @@ func StartVxlintVet(ctx context.Context, exe, dir string, env, patterns, flags [
 // Failures waits for the worker and returns the vet failures of p, the package itself first and its external tests
 // next, with paths shortened against cwd as go test does. It errors when the worker could not check the packages.
 func (v *VxlintVet) Failures(p Package, cwd string) ([]VetFailure, error) {
-	if len(p.CgoFiles) > 0 {
-		return nil, fmt.Errorf("%w: vet of a cgo package", ErrUnsupported)
+	if !VxlintVets(p) {
+		return nil, fmt.Errorf("%w: vet of files that are not Go", ErrUnsupported)
 	}
 	if err := v.run.anyBroken(); err != nil {
 		return nil, err
 	}
 	var out []VetFailure
 	for _, t := range []struct {
-		name  string
-		names []string
+		name           string
+		names, ignored []string
 	}{
-		{p.ImportPath, append(append([]string{}, p.GoFiles...), p.TestGoFiles...)},
-		{p.ImportPath + "_test", p.XTestGoFiles},
+		{p.ImportPath, slices.Concat(p.GoFiles, p.TestGoFiles), ignoredGo(p)},
+		{p.ImportPath + "_test", p.XTestGoFiles, nil},
 	} {
 		if len(t.names) == 0 {
 			continue
 		}
 		files := map[string]bool{}
-		for _, f := range abs(p.Dir, t.names) {
+		for _, f := range abs(p.Dir, slices.Concat(t.names, t.ignored)) {
 			files[f] = true
 		}
 		found, err := v.run.findingsOf(files, nil)
