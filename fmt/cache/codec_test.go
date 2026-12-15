@@ -12,7 +12,7 @@ import (
 func sampleEntries() map[string]entry {
 	return map[string]entry{
 		"a.go":            {Size: 12, MTime: 1700000000123456789, Key: Key{1, 2, 3}, Dir: Key{9}, Stamped: 1700000005000000000},
-		"pkg/b/b_test.go": {Size: 0, MTime: -5, CTime: 6, Key: Key{255}, Unformatted: true, Scope: Named},
+		"pkg/b/b_test.go": {Size: 0, MTime: -5, CTime: 6, Key: Key{255}, Unformatted: true, Scope: Named, Lines: []int{3, 17, 42}},
 		"":                {Size: 1 << 40},
 		"ünï/c.go":        {Size: 7, MTime: 8, Dir: Key{4, 4, 4}, Stamped: -1},
 	}

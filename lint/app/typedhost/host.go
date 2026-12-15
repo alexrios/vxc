@@ -88,6 +88,14 @@ func (Host) Run(ctx context.Context, r typedapi.Request) (typedapi.Outcome, erro
 	return run(ctx, r, state{})
 }
 
+// NewSession returns a runner that shares an in-memory cache and Universe across calls.
+func (Host) NewSession() func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
+	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse()}
+	return func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+		return run(ctx, r, st)
+	}
+}
+
 var runMu sync.Mutex
 
 func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, error) {

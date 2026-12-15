@@ -28,6 +28,9 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	}
 	confs := newConfDigests(opts.Staticcheck == nil)
 	for _, p := range pkgs {
+		if skipPackage(p) {
+			continue
+		}
 		immutable := p.Standard || env.ModCache != "" && strings.HasPrefix(p.Dir, env.ModCache+string(filepath.Separator)) && p.Module != nil && p.Module.Version != ""
 		if p.Error != nil || !immutable && (len(p.CgoFiles) > 0 || len(p.Sums) != len(p.GoFiles)) {
 			return cache.Key{}, false
@@ -54,8 +57,14 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	return sha256.Sum256(b.Bytes()), true
 }
 
+const (
+	memoFlagFixesSaved = 1 << iota
+	memoFlagHasFixes
+)
+
 func saveMemo(s cache.Store, k cache.Key, r Result, withFixes bool) error {
-	if withFixes {
+	hasFixes := withFixes && len(r.Fixes) > 0
+	if hasFixes {
 		fe := &encoder{}
 		encodeFindingFixes(fe, r.Fixes)
 		fe.num(len(r.PkgNames))
@@ -72,9 +81,16 @@ func saveMemo(s cache.Store, k cache.Key, r Result, withFixes bool) error {
 			return err
 		}
 	}
+	flags := 0
+	if withFixes {
+		flags |= memoFlagFixesSaved
+	}
+	if hasFixes {
+		flags |= memoFlagHasFixes
+	}
 	e := &encoder{}
 	st := r.Stats
-	e.num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
+	e.num(flags).num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
 	for _, f := range r.Findings {
 		e.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message).str(f.Main.Filename).num(f.Main.Line).num(f.Main.Column).num(f.Nth).num(f.Seq).num(f.Lines.From).num(f.Lines.To)
 	}
@@ -91,6 +107,7 @@ func loadMemo(s cache.Store, k cache.Key, wantFixes bool) (Result, bool) {
 		return Result{}, false
 	}
 	d := &decoder{b: raw}
+	flags := d.num()
 	var r Result
 	r.Stats.Packages, r.Stats.Roots, r.Stats.Prefilter, r.Stats.DepErrors = d.num(), d.num(), d.num(), d.num()
 	n := d.num()
@@ -111,6 +128,12 @@ func loadMemo(s cache.Store, k cache.Key, wantFixes bool) (Result, bool) {
 		return Result{}, false
 	}
 	if !wantFixes {
+		return r, true
+	}
+	if flags&memoFlagFixesSaved == 0 {
+		return Result{}, false
+	}
+	if flags&memoFlagHasFixes == 0 {
 		return r, true
 	}
 	fraw, ok, err := s.Get(part(k, "run-fixes"))

@@ -544,3 +544,52 @@ func TestFixRespectsVxcYmlFmtOnLinterChangedFiles(t *testing.T) {
 		t.Fatalf("untouched.go should not have been formatted:\n%s", gotUntouched)
 	}
 }
+
+func TestSettleTypecheckSkipsGoListOnCleanTypedRun(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	calls := recordedCalls(t, "")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		"a/a.go": "package a\n\n// Add adds two ints.\nfunc Add(x, y int) int { return x + y }\n",
+	})
+	t.Chdir(dir)
+
+	var out, errOut bytes.Buffer
+	code := (app.Tool{Host: typedhost.Host{}}).Main("vxlint", []string{"-delegate=false", "-cache-dir", t.TempDir(), "-typed", "govet", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	for _, l := range calls() {
+		if strings.HasPrefix(l, "list ") || strings.Contains(l, " list ") {
+			t.Errorf("clean typed run without gc-only risk should not shell out to go list, got: %s", l)
+		}
+	}
+}
+
+func TestFixSkipsFormatCheckOnSecondPass(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a.go":          "package m\n\nfunc F(x interface{}) any { return x }\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\nformatters:\n  enable: [gofmt]\n",
+	})
+	t.Chdir(dir)
+
+	var fmtCheckCalls int
+	tool := fixTool()
+	origFmt := tool.Format
+	tool.Format = func(root, config, name, generated string) ([]port.Finding, error) {
+		fmtCheckCalls++
+		return origFmt(root, config, name, generated)
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if fmtCheckCalls != 1 {
+		t.Fatalf("Format check called %d times across 2-pass fix, want 1", fmtCheckCalls)
+	}
+}

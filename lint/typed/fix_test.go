@@ -635,6 +635,60 @@ func TestUnifiedCacheWithRunMemoAndIncrementalEdit(t *testing.T) {
 	}
 }
 
+func TestCleanPackagesSkipFixesSidecarWritesAndReads(t *testing.T) {
+	dir := t.TempDir()
+	writeFile := func(rel, body string) {
+		t.Helper()
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile("go.mod", "module example.com/cleanmod\n\ngo 1.22\n")
+	writeFile("a/a.go", "package a\n\nfunc CleanA() {}\n")
+	writeFile("b/b.go", "package b\n\nfunc CleanB() {}\n")
+
+	store := &fixSpyStore{Memory: cache.NewMemory()}
+	as := []Analyzer{{Analyzer: testFixAnalyzer}}
+	run := func(collect bool) Result {
+		t.Helper()
+		res, err := Run(t.Context(), Options{
+			Dir:          dir,
+			Patterns:     []string{"./a", "./b"},
+			Analyzers:    as,
+			Loader:       GoList{},
+			Store:        store,
+			Workers:      2,
+			Version:      "v1",
+			Levers:       AllLevers(),
+			CollectFixes: collect,
+		})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatalf("Run(collect=%v) err=%v errors=%v", collect, err, res.Errors)
+		}
+		return res
+	}
+
+	_ = run(false)
+	if store.hasFixesPart(store.puts) {
+		t.Fatal("cold run wrote empty fixes sidecar for clean packages")
+	}
+	store.reset()
+	fix := run(true)
+	if fix.Stats.Checked != 0 || fix.Stats.Hits != fix.Stats.Packages {
+		t.Fatalf("warm -fix run on clean packages missed cache: checked=%v stats=%+v", fix.Checked, fix.Stats)
+	}
+	if len(fix.Fixes) != 0 {
+		t.Fatalf("got unexpected fixes: %+v", fix.Fixes)
+	}
+	if store.hasFixesPart(store.gets) || store.hasFixesPart(store.puts) {
+		t.Fatal("warm -fix run on clean packages read or wrote fixes sidecar")
+	}
+}
+
 func TestCollectFixesWithModernize(t *testing.T) {
 	dir := t.TempDir()
 	src := "package p\n\nfunc F(x interface{}) interface{} { return x }\n"

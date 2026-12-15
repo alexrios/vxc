@@ -97,10 +97,7 @@ func buildGolangciFixPlan(root, golangci string, names []string) (formatFixPlan,
 	if err != nil {
 		return formatFixPlan{}, false, err
 	}
-	cacheDir := os.Getenv("VXFMT_CACHE")
-	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
-		cacheDir = filepath.Join(dir, "vxc", "fmt")
-	}
+	cacheDir := checkCacheDir(os.Getenv)
 	base = formatterBase(res.RelativePathMode, base, absRoot, proj)
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
@@ -200,10 +197,7 @@ func buildNativeFixPlan(root string) (*formatFixPlan, error) {
 		}
 		gf.LangVersion = "go" + strings.TrimPrefix(lang, "go")
 	}
-	cacheDir := os.Getenv("VXFMT_CACHE")
-	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
-		cacheDir = filepath.Join(dir, "vxc", "fmt")
-	}
+	cacheDir := checkCacheDir(os.Getenv)
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
 	pipe, err := pipeline(cfg, proj, src, false)

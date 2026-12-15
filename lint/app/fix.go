@@ -410,15 +410,28 @@ func (t Tool) runFixDiff(rc *lintRunCtx, out, errOut io.Writer) error {
 }
 
 func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) error {
+	if len(rc.analyzers) > 0 {
+		sess, closeSess, err := t.openTypedSession(rc.place, errOut)
+		if err != nil {
+			return err
+		}
+		rc.typedSession = sess
+		defer func() {
+			rc.typedSession = nil
+			closeSess()
+		}()
+	}
+
 	var tracker cycleTracker
 	var lastPass passOutcome
 	var haveCleanFinal bool
 	hasDeleg := rc.deleg != nil && len(rc.deleg.linters) > 0
 	fmtNames := formatterNames(rc.deleg)
+	canFmtFix := t.FormatFixFiles != nil || (t.FormatFix != nil && rc.deleg != nil && len(fmtNames) > 0)
 
 	for pass := 1; pass <= maxPasses; pass++ {
 		var passErr syncBuffer
-		po, err := t.runPass(rc, true, false, true, false, &passErr)
+		po, err := t.runPass(rc, true, false, pass == 1, false, &passErr)
 		if err != nil {
 			_, _ = passErr.WriteTo(errOut)
 			return err
@@ -451,7 +464,7 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 		}
 		changed := mergeUniqueSorted(rep.Changed, fmtChanged)
 		if len(changed) == 0 {
-			if !hasDeleg && (len(fmtNames) == 0 || t.Format != nil) {
+			if !hasDeleg && (len(fmtNames) == 0 || (t.Format != nil && (pass == 1 || canFmtFix))) {
 				_, _ = passErr.WriteTo(errOut)
 				lastPass = po
 				haveCleanFinal = true

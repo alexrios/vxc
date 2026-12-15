@@ -2,6 +2,8 @@ package typed
 
 import (
 	"go/token"
+	"os"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"testing"
@@ -64,6 +66,15 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 	p[1].CgoFiles = []string{"cgo_bsd.go"}
 	if k, _ := runMemoKey(e, p, o); k == cgo {
 		t.Error("the cgo files of a standard package are not in the key")
+	}
+	eTest, pTest, oTest := memoInputs()
+	pTest = append(pTest,
+		&Package{ID: "example.com/m.test", Name: "main", Dir: "/src/m", GoFiles: []string{"_testmain.go"}},
+		&Package{ID: "example.com/other.test", Name: "main", Dir: "/src/other", GoFiles: []string{"/cache/go-build/ab/cd-d"}},
+		&Package{ID: "unsafe", Name: "unsafe", Standard: true},
+	)
+	if k, ok := runMemoKey(eTest, pTest, oTest); !ok || k != base {
+		t.Fatalf("synthetic .test / unsafe packages broke runMemoKey (ok=%v): got %x, want %x", ok, k, base)
 	}
 	skips := map[string]func([]*Package){
 		"cgo":           func(p []*Package) { p[0].CgoFiles = []string{"/src/m/c.go"} },
@@ -141,5 +152,95 @@ func TestRunMemoKeyChangesWithTheRuleVersion(t *testing.T) {
 	rule.Typed{Name: name, Run: func(*rule.Pass) error { return nil }}.Analyzer()
 	if one == two {
 		t.Fatal("a new rule version leaves the memo key unchanged")
+	}
+}
+
+func TestRunMemoSkipsEmptyRunFixesSidecar(t *testing.T) {
+	s := &fixSpyStore{Memory: cache.NewMemory()}
+	want := Result{
+		Findings: []port.Finding{{Pos: token.Position{Filename: "/src/m/m.go", Line: 3, Column: 2, Offset: 20}, Rule: "printf", Message: "bad", Seq: 1}},
+		Stats:    Stats{Packages: 3, Roots: 1},
+	}
+	k := cache.Key{12}
+	if err := saveMemo(s, k, want, true); err != nil {
+		t.Fatal(err)
+	}
+	if slices.Contains(s.puts, part(k, "run-fixes")) {
+		t.Fatal("saveMemo wrote empty run-fixes sidecar when len(Fixes) == 0")
+	}
+	s.reset()
+	got, ok := loadMemo(s, k, true)
+	if !ok || !slices.Equal(got.Findings, want.Findings) || len(got.Fixes) != 0 || got.Stats.Hits != 3 {
+		t.Fatalf("loadMemo(wantFixes=true) = %+v, %v", got, ok)
+	}
+	if slices.Contains(s.gets, part(k, "run-fixes")) {
+		t.Fatal("loadMemo(wantFixes=true) read run-fixes sidecar when memo had 0 fixes")
+	}
+}
+
+func TestRunMemoHitsOnModuleWithTests(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/testmemo\n\ngo 1.22\n")
+	write("p/p.go", "package p\n\nfunc Add(a, b int) int { return a + b }\n")
+	write("p/p_test.go", "package p\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(1, 2) != 3 {\n\t\tt.Fatal(\"bad\")\n\t}\n}\n")
+	write("p/p_ext_test.go", "package p_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/testmemo/p\"\n)\n\nfunc TestAddExt(t *testing.T) {\n\tif p.Add(2, 3) != 5 {\n\t\tt.Fatal(\"bad\")\n\t}\n}\n")
+
+	for _, tc := range []struct {
+		name   string
+		lister Lister
+	}{
+		{"golist", GoList{}},
+		{"kitload", KitLoad{Environ: os.Environ(), CacheDir: t.TempDir()}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fixSpyStore{Memory: cache.NewMemory()}
+			listStore := cache.NewMemory()
+			as := []Analyzer{{Analyzer: Registry["printf"].Analyzer}}
+			run := func(collect bool) Result {
+				t.Helper()
+				res, err := Run(t.Context(), Options{
+					Dir:          dir,
+					Patterns:     []string{"./..."},
+					Analyzers:    as,
+					Loader:       CachedList{List: tc.lister, Store: listStore},
+					Store:        store,
+					Workers:      2,
+					Version:      "v1",
+					Levers:       AllLevers(),
+					CollectFixes: collect,
+				})
+				if err != nil || len(res.Errors) > 0 {
+					t.Fatalf("Run err=%v errors=%v", err, res.Errors)
+				}
+				return res
+			}
+
+			r1 := run(false)
+			if r1.Stats.Checked == 0 {
+				t.Fatalf("cold run checked 0 packages: %+v", r1.Stats)
+			}
+			store.reset()
+			r2 := run(true)
+			if r2.Stats.Checked != 0 || r2.Stats.Hits != r2.Stats.Packages {
+				t.Fatalf("warm run missed cache: %+v", r2.Stats)
+			}
+			store.mu.Lock()
+			gets := len(store.gets)
+			puts := len(store.puts)
+			store.mu.Unlock()
+			if gets != 1 || puts != 0 {
+				t.Fatalf("warm run did not hit runMemo cleanly: gets=%d puts=%d (want gets=1 puts=0)", gets, puts)
+			}
+		})
 	}
 }

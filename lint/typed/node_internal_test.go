@@ -2,10 +2,13 @@ package typed
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"testing"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/kit/port"
 )
 
@@ -94,5 +97,112 @@ func TestOnlyADependencyThatNoRunReportsOnHasItsBodiesStripped(t *testing.T) {
 		if got := tc.n.strippable(); got != tc.want {
 			t.Errorf("%s: strippable = %v, want %v", name, got, tc.want)
 		}
+	}
+}
+
+func TestNodeComputeKeyMemoizesDirScanAndExtraFileHashes(t *testing.T) {
+	dir := t.TempDir()
+	goSrc := []byte("package p\n\nfunc F() {}\n")
+	ignSrc := []byte("//go:build ignore\n\npackage p\n")
+	if err := os.WriteFile(filepath.Join(dir, "p.go"), goSrc, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ign.go"), ignSrc, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g := &graph{
+		env:        Env{GoVersion: "go1.22", GOOS: "linux", GOARCH: "amd64"},
+		opts:       Options{Version: "v1", Settings: "s", Levers: AllLevers()},
+		confs:      newConfDigests(true),
+		dirKnownGo: map[string]map[string]bool{dir: {"p.go": true}},
+	}
+	mkNode := func(id string, m mode) *node {
+		return &node{
+			g:      g,
+			mode:   m,
+			runKey: "rk",
+			pkg: &Package{
+				ID:      id,
+				Name:    "p",
+				Dir:     dir,
+				GoFiles: []string{"p.go"},
+				Sums:    []cache.Key{{1}},
+				Module:  &Module{Path: "example.com/p", Dir: dir, GoVersion: "1.22", Main: true},
+			},
+		}
+	}
+	n1 := mkNode("example.com/p", modeFull)
+	n2 := mkNode("example.com/p [example.com/p.test]", modeFull)
+	k1 := n1.computeKey(nil)
+	k2 := n2.computeKey(nil)
+	if k1 == k2 {
+		t.Fatal("distinct package IDs produced identical keys")
+	}
+	if len(n1.ignoredFiles()) != 1 || filepath.Base(n1.ignoredFiles()[0]) != "ign.go" {
+		t.Fatalf("ignoredFiles = %v, want [ign.go]", n1.ignoredFiles())
+	}
+	if err := os.WriteFile(filepath.Join(dir, "ign.go"), append(ignSrc, '\n'), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g2 := &graph{
+		env:        g.env,
+		opts:       g.opts,
+		confs:      newConfDigests(true),
+		dirKnownGo: map[string]map[string]bool{dir: {"p.go": true}},
+	}
+	n1After := &node{g: g2, mode: modeFull, runKey: "rk", pkg: n1.pkg}
+	if kAfter := n1After.computeKey(nil); kAfter == k1 {
+		t.Fatal("editing ignored file did not change computeKey")
+	}
+	cleanDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(cleanDir, "a.go"), goSrc, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	gClean := &graph{
+		env:        g.env,
+		opts:       g.opts,
+		confs:      newConfDigests(true),
+		dirKnownGo: map[string]map[string]bool{cleanDir: {"a.go": true}},
+	}
+	if got := gClean.dirIgnoredFiles(cleanDir); len(got) != 0 {
+		t.Fatalf("dirIgnoredFiles(cleanDir) = %v, want empty", got)
+	}
+	de := gClean.dirExtra(cleanDir)
+	if de.needIgnored || de.needOther {
+		t.Fatalf("cleanDir unexpectedly flagged needIgnored=%v needOther=%v", de.needIgnored, de.needOther)
+	}
+	gSig := &graph{env: g.env, opts: g.opts, confs: newConfDigests(true)}
+	nSig := &node{g: gSig, mode: modeSig, runKey: "rk", pkg: n1.pkg}
+	_ = nSig.computeKey(nil)
+	if nSig.ignoredOK || nSig.otherOK {
+		t.Fatal("modeSig node scanned ignored/other files during computeKey")
+	}
+}
+
+func BenchmarkNodeComputeKeyWarm(b *testing.B) {
+	dir := b.TempDir()
+	goSrc := []byte("package p\n\nfunc F() int { return 42 }\n")
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), goSrc, 0o600); err != nil {
+		b.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a_test.go"), []byte("package p\n"), 0o600); err != nil {
+		b.Fatal(err)
+	}
+	env := Env{GoVersion: "go1.22", GOOS: "linux", GOARCH: "amd64"}
+	opts := Options{Version: "v1", Settings: "s", Levers: AllLevers()}
+	pkg1 := &Package{ID: "example.com/p", Name: "p", Dir: dir, GoFiles: []string{"a.go"}, TestGoFiles: []string{"a_test.go"}, Sums: []cache.Key{{1}}, Module: &Module{Path: "example.com/p", Dir: dir, GoVersion: "1.22", Main: true}}
+	pkg2 := &Package{ID: "example.com/p [example.com/p.test]", Name: "p", Dir: dir, GoFiles: []string{"a.go", "a_test.go"}, ForTest: "example.com/p", Sums: []cache.Key{{1}, {2}}, Module: pkg1.Module}
+	b.ResetTimer()
+	for b.Loop() {
+		g := &graph{
+			env:        env,
+			opts:       opts,
+			confs:      newConfDigests(true),
+			dirKnownGo: map[string]map[string]bool{dir: {"a.go": true, "a_test.go": true}},
+		}
+		n1 := &node{g: g, mode: modeFull, runKey: "rk", pkg: pkg1}
+		n2 := &node{g: g, mode: modeFull, runKey: "rk", pkg: pkg2}
+		_ = n1.computeKey(nil)
+		_ = n2.computeKey(nil)
 	}
 }

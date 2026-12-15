@@ -67,7 +67,7 @@ func (t Tool) lint(args []string, out, errOut io.Writer, timed bool) error {
 		return t.daemonCmd(args[1:], errOut)
 	}
 	if len(args) > 0 && args[0] == workerCommand {
-		return t.worker(os.Stdin, out)
+		return t.worker(args[1:], os.Stdin, out)
 	}
 	if len(args) > 0 && args[0] == "cache-server" {
 		return cacheServer(args[1:], errOut)
@@ -319,6 +319,7 @@ type lintRunCtx struct {
 	loader         string
 	typedOff       string
 	timed          bool
+	typedSession   typedRunner
 }
 
 type passOutcome struct {
@@ -339,9 +340,13 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 			return po, err
 		}
 		var warn bytes.Buffer
-		run, err := t.runner(rc.place, &warn)
-		if err != nil {
-			return po, err
+		run := rc.typedSession
+		if run == nil {
+			var err error
+			run, err = t.runner(rc.place, &warn)
+			if err != nil {
+				return po, err
+			}
 		}
 		warnTokenInClear(rc.remote, os.Environ(), errOut)
 		typedRun = startTyped(run, &warn, errOut, typedapi.Request{

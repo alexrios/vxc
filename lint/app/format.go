@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/migrate"
@@ -59,14 +60,27 @@ func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding
 	}
 	done := make(chan delegated, 1)
 	go func() {
+		if len(d.formatters) == 1 {
+			found, err := f(root, d.config, d.formatters[0], d.generated)
+			done <- delegated{found: found, err: err}
+			return
+		}
+		results := make([]delegated, len(d.formatters))
+		var wg sync.WaitGroup
+		for i, n := range d.formatters {
+			wg.Go(func() {
+				found, err := f(root, d.config, n, d.generated)
+				results[i] = delegated{found: found, err: err}
+			})
+		}
+		wg.Wait()
 		var out delegated
-		for _, n := range d.formatters {
-			found, err := f(root, d.config, n, d.generated)
-			if err != nil {
-				out.err = err
+		for _, r := range results {
+			if r.err != nil {
+				out.err = r.err
 				break
 			}
-			out.found = append(out.found, found...)
+			out.found = append(out.found, r.found...)
 		}
 		done <- out
 	}()

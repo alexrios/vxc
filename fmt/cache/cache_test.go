@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
@@ -136,5 +137,47 @@ func TestForgetDirRestampsTheSiblingsAfterAWrite(t *testing.T) {
 	c.ForgetDir(b)
 	if got := c.Stat(a, info, true); got != cache.Unknown {
 		t.Fatalf("after a sibling write: got %v, want Unknown", got)
+	}
+}
+
+func TestUnformattedLinesRoundTripThroughStatContentAndDisk(t *testing.T) {
+	old := time.Now().Add(-time.Hour)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.go")
+	src := []byte("package a\n\nvar x  = 1\n")
+	if err := os.WriteFile(path, src, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(path, old, old); err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().Add(time.Hour)
+	cacheDir := filepath.Join(dir, "cache")
+	c := cache.Open(cacheDir, "ns", func() time.Time { return now })
+	want := []int{3, 9}
+	k := c.ContentKey("mod", src)
+	c.PutUnformattedLines(path, info, k, true, cache.Any, want)
+	want[0] = 99
+
+	if err := c.Save(nil); err != nil {
+		t.Fatal(err)
+	}
+	reopened := cache.Open(cacheDir, "ns", func() time.Time { return now })
+	if v, got := reopened.StatLines(path, info, false); v != cache.Unformatted || !slices.Equal(got, []int{3, 9}) {
+		t.Fatalf("StatLines = (%v, %v), want (Unformatted, [3 9])", v, got)
+	}
+	if v, got := reopened.ContentLines(path, info, k, false); v != cache.Unformatted || !slices.Equal(got, []int{3, 9}) {
+		t.Fatalf("ContentLines = (%v, %v), want (Unformatted, [3 9])", v, got)
+	}
+	newInfo := rewrite(t, path, "package a\n\nvar x = 1\n", time.Now())
+	if v, got := reopened.StatLines(path, newInfo, false); v != cache.Unknown || got != nil {
+		t.Fatalf("after edit StatLines = (%v, %v), want (Unknown, nil)", v, got)
+	}
+	if v, got := reopened.ContentLines(path, newInfo, reopened.ContentKey("mod", []byte("package a\n\nvar x = 1\n")), false); v != cache.Unknown || got != nil {
+		t.Fatalf("after edit ContentLines = (%v, %v), want (Unknown, nil)", v, got)
 	}
 }

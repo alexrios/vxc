@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	fmtapp "github.com/versatile-sh/vxc/fmt/app"
@@ -42,9 +44,12 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	marker := fakeGolangci(t)
 	dir := module(t)
 	write(t, dir, map[string]string{".golangci.yml": formatterConfig})
+	var mu sync.Mutex
 	var asked []string
 	tool := app.Tool{Format: func(root, config, name, generated string) ([]port.Finding, error) {
+		mu.Lock()
 		asked = append(asked, name)
+		mu.Unlock()
 		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
 		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
 		return []port.Finding{f}, nil
@@ -57,6 +62,7 @@ func TestNativeFormattersStartNoGolangciLintChild(t *testing.T) {
 	if _, statErr := os.Stat(marker); statErr == nil {
 		t.Fatal("a config enabling only formatters started a golangci-lint child")
 	}
+	slices.Sort(asked)
 	if strings.Join(asked, ",") != "gci,gofmt,gofumpt,goimports,golines,swaggo" {
 		t.Fatalf("native formatters asked for %v", asked)
 	}
@@ -245,5 +251,41 @@ func TestAGciSectionGolangciLintCannotParseStopsNativelyAsGolangciLintRun(t *tes
 	}
 	if want := "level=error msg=\"[linter] gci: create analyzer: invalid params: 1\"\n"; code != 3 || errOut.String() != want {
 		t.Fatalf("golangci-lint run exits 3 with %q, got %d %q", want, code, errOut.String())
+	}
+}
+
+func TestNativeFormattersRunConcurrentlyWithDeterministicOrder(t *testing.T) {
+	dir := module(t)
+	write(t, dir, map[string]string{".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\n"})
+	const total = 4
+	started := make(chan struct{}, total)
+	release := make(chan struct{})
+	othersDone := make(chan struct{}, total-1)
+	tool := app.Tool{Format: func(root, config, name, _ string) ([]port.Finding, error) {
+		started <- struct{}{}
+		<-release
+		if name == "gci" {
+			for range total - 1 {
+				<-othersDone
+			}
+		} else {
+			othersDone <- struct{}{}
+		}
+		f := port.Finding{Rule: name, Message: "File is not properly formatted"}
+		f.Pos.Filename, f.Pos.Line, f.Pos.Column = filepath.Join(root, "m.go"), 7, 1
+		return []port.Finding{f}, nil
+	}}
+	go func() {
+		for range total {
+			<-started
+		}
+		close(release)
+	}()
+	var out, errOut bytes.Buffer
+	if err := tool.Lint([]string{dir}, &out, &errOut); failed(err) {
+		t.Fatalf("%v: %s", err, errOut.String())
+	}
+	if !strings.Contains(out.String(), "m.go:7:1: File is not properly formatted (gci)") {
+		t.Fatalf("first formatter in config order must win even when finishing last, got:\n%s", out.String())
 	}
 }

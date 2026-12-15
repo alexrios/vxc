@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,6 +30,7 @@ type entry struct {
 	Unformatted bool
 	Scope       Scope
 	Stamped     int64
+	Lines       []int
 }
 
 const racyWindow = 2 * time.Second
@@ -89,7 +91,7 @@ type Cache struct {
 // Open loads the cache of namespace ns under dir, stamping entries with now; a missing or unreadable file starts an empty cache.
 func Open(dir, ns string, now func() time.Time) *Cache {
 	sum := sha256.Sum256([]byte(ns))
-	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v5"), ns: sum[:], entries: map[string]entry{}, now: now}
+	c := &Cache{path: filepath.Join(dir, hex.EncodeToString(sum[:16])+".v6"), ns: sum[:], entries: map[string]entry{}, now: now}
 	if data, err := os.ReadFile(c.path); err == nil {
 		if m := decode(data); m != nil {
 			c.entries = m
@@ -111,42 +113,59 @@ func (c *Cache) ContentKey(modHash string, src []byte) Key {
 // Stat returns what is known of path, named on the command line or walked, by its size, mtime and ctime alone; an entry
 // recorded within two seconds of either time is not trusted, since a same-size rewrite in that window keeps them.
 func (c *Cache) Stat(path string, info fs.FileInfo, named bool) Verdict {
+	v, _ := c.StatLines(path, info, named)
+	return v
+}
+
+// StatLines is Stat that also returns any cached unformatted line numbers recorded by PutUnformattedLines.
+func (c *Cache) StatLines(path string, info fs.FileInfo, named bool) (Verdict, []int) {
 	c.mu.Lock()
 	e, ok := c.entries[path]
 	c.mu.Unlock()
 	if ok && !racy(e.MTime, e.CTime, e.Stamped) && e.matches(info, named) && c.dirOK(path, e.Dir) {
-		return e.verdict()
+		return e.verdict(), e.Lines
 	}
-	return Unknown
+	return Unknown, nil
 }
 
 // Content returns what is known of path with content key k, named or walked, and refreshes its stat when it is known.
 func (c *Cache) Content(path string, info fs.FileInfo, k Key, named bool) Verdict {
+	v, _ := c.ContentLines(path, info, k, named)
+	return v
+}
+
+// ContentLines is Content that also returns any cached unformatted line numbers recorded by PutUnformattedLines.
+func (c *Cache) ContentLines(path string, info fs.FileInfo, k Key, named bool) (Verdict, []int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	e, ok := c.entries[path]
 	if !ok || e.Key != k || !e.answers(named) || !c.dirOK(path, e.Dir) {
-		return Unknown
+		return Unknown, nil
 	}
 	e.Size, e.MTime, e.CTime, e.Stamped = info.Size(), info.ModTime().UnixNano(), changeTime(info), c.now().UnixNano()
 	c.entries[path] = e
 	c.dirty = true
-	return e.verdict()
+	return e.verdict(), e.Lines
 }
 
 // Put records path as clean with content key k; local is false when the result read the file's siblings, so a change
 // to any Go file of its directory invalidates it; scope says which runs the entry answers.
 func (c *Cache) Put(path string, info fs.FileInfo, k Key, local bool, scope Scope) {
-	c.put(path, info, k, local, scope, false)
+	c.put(path, info, k, local, scope, false, nil)
 }
 
 // PutUnformatted records path as changed by the configuration, with the same key, sibling and scope rules as Put.
 func (c *Cache) PutUnformatted(path string, info fs.FileInfo, k Key, local bool, scope Scope) {
-	c.put(path, info, k, local, scope, true)
+	c.put(path, info, k, local, scope, true, nil)
 }
 
-func (c *Cache) put(path string, info fs.FileInfo, k Key, local bool, scope Scope, unformatted bool) {
-	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), CTime: changeTime(info), Key: k, Unformatted: unformatted, Scope: scope, Stamped: c.now().UnixNano()}
+// PutUnformattedLines records path as changed by the configuration along with the 1-based finding line numbers.
+func (c *Cache) PutUnformattedLines(path string, info fs.FileInfo, k Key, local bool, scope Scope, lines []int) {
+	c.put(path, info, k, local, scope, true, slices.Clone(lines))
+}
+
+func (c *Cache) put(path string, info fs.FileInfo, k Key, local bool, scope Scope, unformatted bool, lines []int) {
+	e := entry{Size: info.Size(), MTime: info.ModTime().UnixNano(), CTime: changeTime(info), Key: k, Unformatted: unformatted, Scope: scope, Stamped: c.now().UnixNano(), Lines: lines}
 	if !local {
 		e.Dir = c.dirStamp(filepath.Dir(path))
 	}

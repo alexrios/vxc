@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	gofumpt "mvdan.cc/gofumpt/format"
@@ -70,10 +71,7 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
-	cacheDir := os.Getenv("VXFMT_CACHE")
-	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
-		cacheDir = filepath.Join(dir, "vxc", "fmt")
-	}
+	cacheDir := checkCacheDir(os.Getenv)
 	base = formatterBase(res.RelativePathMode, base, absRoot, proj)
 	idx := &gomod.Index{Dir: cacheDir}
 	src := &gomod.Source{Project: proj, Index: idx}
@@ -113,25 +111,36 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	failures := map[string]error{}
 	broken := map[string]bool{}
 	var walkErr error
-	var anyFile bool
+	var anyFile atomic.Bool
+	baseCtxt := buildContext(res.BuildTags)
+	packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: baseCtxt}
+	type checkWorker struct {
+		checker format.Checker
+		ctxt    build.Context
+	}
 	engine.RunFeed(func(emit func(string)) {
-		packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: buildContext(res.BuildTags)}
 		walkErr = walk.EachLinked([]string{absRoot}, func(p string) bool {
-			if res.NoTests && strings.HasSuffix(p, "_test.go") || !packages.contains(p) {
+			if res.NoTests && strings.HasSuffix(p, "_test.go") || !packages.inRootModule(p) {
 				return true
 			}
-			anyFile = true
-			return ruleErr != nil
+			return ruleErr != nil && anyFile.Load()
 		}, func(f walk.File) {
-			walked[f.Path] = true
 			emit(f.Path)
 		})
-	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
+	}, runtime.GOMAXPROCS(0), func() *checkWorker { return &checkWorker{ctxt: baseCtxt} }, func(w *checkWorker, path string) {
+		if !packages.matchesFile(&w.ctxt, path) {
+			return
+		}
+		anyFile.Store(true)
+		if ruleErr != nil {
+			return
+		}
 		rel, err := filepath.Rel(base, path)
 		excluded := err == nil && cfg.Excluded(filepath.ToSlash(rel))
-		fs, err := checkFile(pipe, fumpt, clean, c, generated, path, name, excluded)
+		fs, err := checkFile(pipe, fumpt, clean, &w.checker, generated, path, name, excluded)
 		mu.Lock()
 		defer mu.Unlock()
+		walked[path] = true
 		switch {
 		case isSyntaxError(path, err):
 			broken[filepath.Dir(path)] = true
@@ -144,7 +153,7 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if walkErr != nil {
 		return nil, walkErr
 	}
-	if ruleErr != nil && anyFile {
+	if ruleErr != nil && anyFile.Load() {
 		return nil, runnerError(name, ruleErr)
 	}
 	var first string
@@ -167,6 +176,19 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 		return a.Pos.Line - b.Pos.Line
 	})
 	return found, nil
+}
+
+func checkCacheDir(getenv func(string) string) string {
+	if dir := getenv("VXFMT_CACHE"); dir != "" {
+		return dir
+	}
+	if dir := getenv("VXC_CACHE_DIR"); dir != "" {
+		return filepath.Join(dir, "fmt")
+	}
+	if dir, err := os.UserCacheDir(); err == nil {
+		return filepath.Join(dir, "vxc", "fmt")
+	}
+	return ""
 }
 
 func rewriteError(pipe *format.Pipeline) error {
@@ -218,16 +240,24 @@ type packageFiles struct {
 }
 
 func (p *packageFiles) contains(path string) bool {
-	if ok, err := p.ctxt.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !ok {
-		return false
-	}
-	if !p.cgo && importsC(path) {
-		return false
-	}
+	return p.inRootModule(path) && p.matchesFile(&p.ctxt, path)
+}
+
+func (p *packageFiles) inRootModule(path string) bool {
 	for dir := filepath.Dir(path); dir != p.root && len(dir) > len(p.root); dir = filepath.Dir(dir) {
 		if strings.HasPrefix(filepath.Base(dir), "_") || p.module(dir) {
 			return false
 		}
+	}
+	return true
+}
+
+func (p *packageFiles) matchesFile(ctxt *build.Context, path string) bool {
+	if ok, err := ctxt.MatchFile(filepath.Dir(path), filepath.Base(path)); err != nil || !ok {
+		return false
+	}
+	if !p.cgo && importsC(path) {
+		return false
 	}
 	return true
 }
@@ -289,8 +319,15 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache
 	if err != nil {
 		return nil, err
 	}
-	if clean != nil && clean.Stat(path, info, false) == cache.Clean {
-		return nil, nil
+	if clean != nil {
+		switch v, lines := clean.StatLines(path, info, false); v {
+		case cache.Clean:
+			return nil, nil
+		case cache.Unformatted:
+			if !excluded && len(lines) > 0 {
+				return findingsFor(path, name, lines), nil
+			}
+		}
 	}
 	if name == config.Swaggo {
 		c = nil
@@ -302,8 +339,13 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache
 	var key cache.Key
 	if clean != nil {
 		key = clean.ContentKey(modHash(pipe, path), src)
-		if clean.Content(path, info, key, false) == cache.Clean {
+		switch v, lines := clean.ContentLines(path, info, key, false); v {
+		case cache.Clean:
 			return nil, nil
+		case cache.Unformatted:
+			if !excluded && len(lines) > 0 {
+				return findingsFor(path, name, lines), nil
+			}
 		}
 	}
 	if excluded || walk.Generated(generated, path, src) {
@@ -331,17 +373,28 @@ func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache
 		}
 		return nil, nil
 	}
-	if clean != nil {
-		clean.Forget(path)
-	}
-	var out []port.Finding
-	for _, line := range startLines(diff.Diff("a", src, "b", after)) {
-		if originalLines != 0 {
-			line = min(line, originalLines)
+	lines := startLines(diff.Diff("a", src, "b", after))
+	if originalLines != 0 {
+		for i, line := range lines {
+			lines[i] = min(line, originalLines)
 		}
-		out = append(out, port.Finding{Pos: token.Position{Filename: path, Line: line, Column: 1}, Rule: name, Message: unformattedMessage})
 	}
-	return out, nil
+	if clean != nil {
+		if len(lines) > 0 {
+			clean.PutUnformattedLines(path, info, key, local, cache.Any, lines)
+		} else {
+			clean.Forget(path)
+		}
+	}
+	return findingsFor(path, name, lines), nil
+}
+
+func findingsFor(path, name string, lines []int) []port.Finding {
+	out := make([]port.Finding, len(lines))
+	for i, line := range lines {
+		out[i] = port.Finding{Pos: token.Position{Filename: path, Line: line, Column: 1}, Rule: name, Message: unformattedMessage}
+	}
+	return out
 }
 
 var formatFile = formatted

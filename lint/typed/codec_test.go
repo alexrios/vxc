@@ -7,7 +7,7 @@ import (
 )
 
 func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
-	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, HasFixes: true, Findings: []finding{
+	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, FixesSaved: true, HasFixes: true, Findings: []finding{
 		{File: "/m/a.go", Line: 3, Col: 7, Offset: 41, Rule: "printf", Message: "bad %d", Pkg: "m", Seq: 7},
 		{File: "/m/b.go", Line: 6, Col: 9, Rule: "revive", Message: "indent-error-flow: x", From: 6, To: 8},
 		{File: "/m/é.go", Line: 1 << 20, Rule: "SA1000"},
@@ -24,6 +24,15 @@ func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
 		if _, ok := decodeEntry(raw[:i]); ok {
 			t.Fatalf("a %d-byte prefix of a %d-byte entry decoded", i, len(raw))
 		}
+	}
+	clean := entry{Out: [32]byte{4, 5, 6}, FixesSaved: true, HasFixes: false}
+	rawClean, err := clean.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotClean, ok := decodeEntry(rawClean)
+	if !ok || !gotClean.FixesSaved || gotClean.HasFixes {
+		t.Fatalf("decoded clean entry = %+v, %v; want FixesSaved=true HasFixes=false", gotClean, ok)
 	}
 }
 

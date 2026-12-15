@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-15"
+const schema = "vxlint-typed-16"
 
 type node struct {
 	g          *graph
@@ -75,6 +75,8 @@ type node struct {
 	rv         resultNameMemo
 	decodeErr  error
 	hasFacts   bool
+	fixesSaved bool
+	hasFixes   bool
 	types      *types.Package
 	deep       cache.Key
 	exportFile string
@@ -146,12 +148,7 @@ func (n *node) ignoredFiles() []string {
 	if !n.ignoredOK {
 		n.ignoredOK = true
 		if !n.immutable() {
-			e := n.g.env
-			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, n.pkg.Dir)
-			if len(e.Tags) > 0 {
-				cfg.Tags = e.Tags
-			}
-			n.ignored = load.IgnoredFiles(cfg, n.pkg.Dir)
+			n.ignored = n.g.dirIgnoredFiles(n.pkg.Dir)
 		}
 	}
 	return n.ignored
@@ -161,15 +158,139 @@ func (n *node) otherFiles() []string {
 	if !n.otherOK {
 		n.otherOK = true
 		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) {
-			e := n.g.env
-			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, p.Dir)
-			if len(e.Tags) > 0 {
-				cfg.Tags = e.Tags
-			}
-			n.other, n.otherErr = load.OtherFiles(cfg, p.Dir)
+			n.other, n.otherErr = n.g.dirOtherFiles(p.Dir)
 		}
 	}
 	return n.other
+}
+
+type dirExtraEntry struct {
+	scanOnce    sync.Once
+	readDirErr  error
+	needIgnored bool
+	needOther   bool
+
+	ignoredOnce sync.Once
+	ignored     []string
+
+	otherOnce sync.Once
+	other     []string
+	otherErr  error
+}
+
+type fileSumEntry struct {
+	once sync.Once
+	sum  cache.Key
+	err  error
+}
+
+func isOtherExt(ext string) bool {
+	switch ext {
+	case ".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".s", ".S", ".sx", ".swig", ".swigcxx", ".syso":
+		return true
+	default:
+		return false
+	}
+}
+
+func (g *graph) buildLoadConfig(dir string) load.Config {
+	g.loadCfgOnce.Do(func() {
+		e := g.env
+		cfg := load.FromGoEnv(map[string]string{
+			"GOROOT":      e.GOROOT,
+			"GOOS":        e.GOOS,
+			"GOARCH":      e.GOARCH,
+			"GOVERSION":   e.GoVersion,
+			"CGO_ENABLED": e.CgoEnabled,
+			"GOFLAGS":     e.GoFlags,
+		}, "")
+		if len(e.Tags) > 0 {
+			cfg.Tags = e.Tags
+		}
+		g.loadCfg = cfg
+	})
+	cfg := g.loadCfg
+	cfg.Dir = dir
+	return cfg
+}
+
+func (g *graph) dirExtra(dir string) *dirExtraEntry {
+	if v, ok := g.dirExtras.Load(dir); ok {
+		return v.(*dirExtraEntry)
+	}
+	v, _ := g.dirExtras.LoadOrStore(dir, &dirExtraEntry{})
+	return v.(*dirExtraEntry)
+}
+
+func (g *graph) scanDirExtra(dir string, de *dirExtraEntry) {
+	de.scanOnce.Do(func() {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			de.readDirErr = err
+			de.needIgnored = true
+			de.needOther = true
+			return
+		}
+		known := g.dirKnownGo[dir]
+		for _, e := range ents {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			ext := filepath.Ext(name)
+			if !de.needOther && isOtherExt(ext) {
+				de.needOther = true
+			}
+			if !de.needIgnored && len(name) > 0 && name[0] != '_' && name[0] != '.' && ext == ".go" {
+				if e.Type() != 0 || !known[name] {
+					de.needIgnored = true
+				}
+			}
+		}
+	})
+}
+
+func (g *graph) dirIgnoredFiles(dir string) []string {
+	de := g.dirExtra(dir)
+	g.scanDirExtra(dir, de)
+	if !de.needIgnored {
+		return nil
+	}
+	de.ignoredOnce.Do(func() {
+		de.ignored = load.IgnoredFiles(g.buildLoadConfig(dir), dir)
+	})
+	return de.ignored
+}
+
+func (g *graph) dirOtherFiles(dir string) ([]string, error) {
+	de := g.dirExtra(dir)
+	g.scanDirExtra(dir, de)
+	if !de.needOther {
+		return nil, nil
+	}
+	de.otherOnce.Do(func() {
+		de.other, de.otherErr = load.OtherFiles(g.buildLoadConfig(dir), dir)
+	})
+	return de.other, de.otherErr
+}
+
+func (g *graph) extraFileSum(path string) (cache.Key, error) {
+	var fe *fileSumEntry
+	if v, ok := g.extraFileSums.Load(path); ok {
+		fe = v.(*fileSumEntry)
+	} else {
+		v, _ := g.extraFileSums.LoadOrStore(path, &fileSumEntry{})
+		fe = v.(*fileSumEntry)
+	}
+	fe.once.Do(func() {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			fe.err = err
+			return
+		}
+		fe.sum = sha256.Sum256(src)
+	})
+	return fe.sum, fe.err
 }
 
 func (n *node) immutable() bool {
@@ -226,17 +347,18 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			write(&b, f, string(sum[:]))
 		}
 	}
-	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
-		src, err := os.ReadFile(f)
-		if err != nil {
-			write(&b, f, "unreadable: "+err.Error())
-			continue
+	if n.mode != modeSig {
+		for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
+			sum, err := g.extraFileSum(f)
+			if err != nil {
+				write(&b, f, "unreadable: "+err.Error())
+				continue
+			}
+			write(&b, f, string(sum[:]))
 		}
-		sum := sha256.Sum256(src)
-		write(&b, f, string(sum[:]))
-	}
-	if n.otherErr != nil {
-		write(&b, "other files: "+n.otherErr.Error())
+		if n.otherErr != nil {
+			write(&b, "other files: "+n.otherErr.Error())
+		}
 	}
 	for _, d := range n.deps {
 		k := d.key

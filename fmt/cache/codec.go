@@ -8,7 +8,7 @@ import (
 	"github.com/zeebo/xxh3"
 )
 
-var magic = []byte("vxfmt-cache-5\n")
+var magic = []byte("vxfmt-cache-6\n")
 
 const sumLen = 8
 
@@ -27,8 +27,17 @@ func encode(m map[string]entry) []byte {
 			flags = 1
 		}
 		flags |= byte(e.Scope) << 1
+		if len(e.Lines) > 0 {
+			flags |= 1 << 3
+		}
 		b = append(b, flags)
 		b = binary.AppendVarint(b, e.Stamped)
+		if len(e.Lines) > 0 {
+			b = binary.AppendUvarint(b, uint64(len(e.Lines)))
+			for _, line := range e.Lines {
+				b = binary.AppendVarint(b, int64(line))
+			}
+		}
 	}
 	return binary.LittleEndian.AppendUint64(b, xxh3.Hash(b))
 }
@@ -54,6 +63,20 @@ func decode(data []byte) map[string]entry {
 		flags := d.take(1)[0]
 		e.Unformatted, e.Scope = flags&1 != 0, Scope(flags>>1&3)
 		e.Stamped = d.varint()
+		if flags&(1<<3) != 0 {
+			count := d.uvarint()
+			if d.bad || count == 0 || count > uint64(len(d.b)) || count > math.MaxInt32 {
+				return nil
+			}
+			e.Lines = make([]int, count)
+			for i := range e.Lines {
+				v := d.varint()
+				if d.bad || v <= 0 || v > math.MaxInt32 {
+					return nil
+				}
+				e.Lines[i] = int(v)
+			}
+		}
 		if d.bad {
 			return nil
 		}

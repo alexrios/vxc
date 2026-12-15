@@ -73,7 +73,8 @@ func (d *decoder) key() cache.Key {
 const (
 	flagDepErrors = 1 << iota
 	flagFacts
-	flagFixes
+	flagFixesSaved
+	flagHasFixes
 )
 
 func (e entry) encode() ([]byte, error) {
@@ -84,8 +85,11 @@ func (e entry) encode() ([]byte, error) {
 	if e.Facts {
 		flags |= flagFacts
 	}
+	if e.FixesSaved {
+		flags |= flagFixesSaved
+	}
 	if e.HasFixes {
-		flags |= flagFixes
+		flags |= flagHasFixes
 	}
 	b := &encoder{b: append([]byte(nil), e.Out[:]...)}
 	b.num(flags).num(len(e.Findings))
@@ -99,7 +103,10 @@ func decodeEntry(raw []byte) (entry, bool) {
 	d := &decoder{b: raw}
 	e := entry{Out: d.key()}
 	flags := d.num()
-	e.DepErrors, e.Facts, e.HasFixes = flags&flagDepErrors != 0, flags&flagFacts != 0, flags&flagFixes != 0
+	e.DepErrors = flags&flagDepErrors != 0
+	e.Facts = flags&flagFacts != 0
+	e.FixesSaved = flags&flagFixesSaved != 0
+	e.HasFixes = flags&flagHasFixes != 0
 	n := d.num()
 	if d.bad || n < 0 || n > len(d.b) {
 		return entry{}, false

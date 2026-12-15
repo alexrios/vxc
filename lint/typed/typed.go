@@ -26,6 +26,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
@@ -236,6 +237,12 @@ type graph struct {
 	exports exportSource
 	loaded  atomic.Int64
 
+	loadCfgOnce   sync.Once
+	loadCfg       load.Config
+	dirKnownGo    map[string]map[string]bool
+	dirExtras     sync.Map
+	extraFileSums sync.Map
+
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
 	illTyped atomic.Bool
@@ -273,12 +280,32 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 	}
 	for _, p := range pkgs {
-		if p.Name == "main" && strings.HasSuffix(p.ID, ".test") || p.ID == "unsafe" {
+		if skipPackage(p) {
 			continue
 		}
 		if p.Error != nil {
 			errs = append(errs, failure{p.ID, fmt.Errorf("%s: %s", p.ID, strings.TrimSpace(p.Error.Err))})
 			continue
+		}
+		immutable := p.Standard || env.ModCache != "" && strings.HasPrefix(p.Dir, env.ModCache+string(filepath.Separator)) && p.Module != nil && p.Module.Version != ""
+		if p.Dir != "" && !immutable {
+			if g.dirKnownGo == nil {
+				g.dirKnownGo = make(map[string]map[string]bool)
+			}
+			known := g.dirKnownGo[p.Dir]
+			if known == nil {
+				known = make(map[string]bool, len(p.GoFiles)+len(p.CgoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles))
+				g.dirKnownGo[p.Dir] = known
+			}
+			for _, list := range [][]string{p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles} {
+				for _, f := range list {
+					if !strings.ContainsRune(f, filepath.Separator) {
+						known[f] = true
+					} else if filepath.Dir(f) == p.Dir {
+						known[filepath.Base(f)] = true
+					}
+				}
+			}
 		}
 		n := &node{pkg: p, g: g, mode: modeSig, types: types.NewPackage(p.Path(), p.Name)}
 		if len(g.facts) > 0 {
@@ -602,6 +629,10 @@ func (g *graph) fail(id string, err error) {
 	g.mu.Unlock()
 }
 
+func skipPackage(p *Package) bool {
+	return p.Name == "main" && strings.HasSuffix(p.ID, ".test") || p.ID == "unsafe"
+}
+
 func (g *graph) hasAllFixes() bool {
 	if g.opts.CollectFixes {
 		return true
@@ -610,7 +641,7 @@ func (g *graph) hasAllFixes() bool {
 		return false
 	}
 	for _, n := range g.nodes {
-		if n.mode == modeFull && n.fixable() && n.hit {
+		if n.mode == modeFull && n.fixable() && n.hit && (!n.fixesSaved || n.hasFixes) {
 			return false
 		}
 	}
