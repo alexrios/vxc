@@ -1,7 +1,6 @@
 package compat
 
 import (
-	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -14,6 +13,82 @@ import (
 type profileFile struct {
 	fset *token.FileSet
 	file *ast.File
+	*fileSites
+}
+
+type keptSite struct {
+	keep bool
+	at   position
+}
+
+// fileSites answers the position rules of one file from a single walk; the outer of two nodes at one position wins.
+type fileSites struct {
+	ifs, assigns        map[position]keptSite
+	checks, loops       map[position]bool
+	conditions, results map[position]position
+	returned            map[position]string
+	functions           map[int]int
+}
+
+func setFirst[V any](m map[position]V, at position, v V) {
+	if _, taken := m[at]; !taken {
+		m[at] = v
+	}
+}
+
+func sitesOf(fset *token.FileSet, file *ast.File) *fileSites {
+	s := &fileSites{
+		ifs: map[position]keptSite{}, assigns: map[position]keptSite{}, checks: map[position]bool{}, loops: map[position]bool{},
+		conditions: map[position]position{}, results: map[position]position{}, returned: map[position]string{}, functions: map[int]int{},
+	}
+	where := func(pos token.Pos) position {
+		at := fset.Position(pos)
+		return position{at.Line, at.Column}
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		switch v := n.(type) {
+		case *ast.FuncDecl:
+			at := where(v.Pos())
+			s.functions[at.line] = at.col
+		case *ast.IfStmt:
+			at := where(v.If)
+			if v.Cond != nil {
+				setFirst(s.ifs, where(v.Cond.Pos()), keptSite{ifKept(v), at})
+			}
+			setFirst(s.checks, at, checkKept(v))
+			if len(v.Body.List) > 0 {
+				setFirst(s.checks, where(v.Body.List[0].Pos()), checkKept(v))
+			}
+		case *ast.ForStmt:
+			if v.Cond != nil {
+				at, condition := where(v.For), where(v.Cond.Pos())
+				setFirst(s.loops, at, safeCondition(v.Cond))
+				setFirst(s.loops, condition, safeCondition(v.Cond))
+				setFirst(s.conditions, condition, at)
+			}
+		case *ast.AssignStmt:
+			setFirst(s.assigns, where(v.Pos()), keptSite{assignmentSite(v), where(v.TokPos)})
+		case *ast.ReturnStmt:
+			if len(v.Results) > 0 {
+				at := where(v.Return)
+				setFirst(s.returned, at, returnedKind(v.Results[0]))
+				setFirst(s.results, where(v.Results[0].Pos()), at)
+			}
+		}
+		return true
+	})
+	return s
+}
+
+func (p *GorgonProfile) sites(name string) *fileSites {
+	pf := p.parsed(name)
+	if pf == nil {
+		return &fileSites{}
+	}
+	if pf.fileSites == nil {
+		pf.fileSites = sitesOf(pf.fset, pf.file)
+	}
+	return pf.fileSites
 }
 
 // GorgonProfile decides which of our mutants Gorgon would generate, and how it names them.
@@ -21,12 +96,12 @@ type GorgonProfile struct {
 	source func(string) []byte
 	root   string
 	files  map[string]*profileFile
-	vars   map[string]map[siteKey]variableSite
+	vars   map[string]map[position]variableSite
 }
 
 // NewGorgonProfile reads sources through source; file names may be relative to root.
 func NewGorgonProfile(root string, source func(string) []byte) *GorgonProfile {
-	return &GorgonProfile{source: source, root: root, files: map[string]*profileFile{}, vars: map[string]map[siteKey]variableSite{}}
+	return &GorgonProfile{source: source, root: root, files: map[string]*profileFile{}, vars: map[string]map[position]variableSite{}}
 }
 
 func (p *GorgonProfile) parsed(name string) *profileFile {
@@ -37,7 +112,7 @@ func (p *GorgonProfile) parsed(name string) *profileFile {
 	if p.source != nil {
 		if data := p.source(name); data != nil {
 			fset := token.NewFileSet()
-			if file, err := parser.ParseFile(fset, filepath.Base(name), data, parser.ParseComments); err == nil {
+			if file, err := parser.ParseFile(fset, filepath.Base(name), data, parser.ParseComments|parser.SkipObjectResolution); err == nil {
 				pf = &profileFile{fset: fset, file: file}
 			}
 		}
@@ -71,112 +146,68 @@ func (p *GorgonProfile) Name(m Mutant) (string, bool) {
 		return "error_check_removal", p.errorCheckRule(m)
 	case "variable-replacement":
 		sites := p.variableSites(m.File)
-		_, ok := sites[siteKey{m.Line, m.Column}]
+		_, ok := sites[position{m.Line, m.Column}]
 		return "variable_replacement", sites == nil || ok
 	}
 	return GorgonOperator(m.Operator), true
 }
 
 func (p *GorgonProfile) zeroKind(m Mutant) string {
-	pf := p.parsed(m.File)
-	name := "zero_value_return_numeric"
-	if pf == nil {
+	if name, ok := p.sites(m.File).returned[position{m.Line, m.Column}]; ok {
 		return name
 	}
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		r, ok := n.(*ast.ReturnStmt)
-		if !ok || len(r.Results) == 0 || !at(pf, r.Pos(), &m) {
-			return true
+	return "zero_value_return_numeric"
+}
+
+func returnedKind(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.BasicLit:
+		if e.Kind == token.STRING {
+			return "zero_value_return_string"
 		}
-		switch e := r.Results[0].(type) {
-		case *ast.BasicLit:
-			if e.Kind == token.STRING {
-				name = "zero_value_return_string"
-			}
-		case *ast.Ident:
-			name = "zero_value_return_bool"
-		case *ast.CallExpr:
-			name = "zero_value_return_error"
-		}
-		return false
-	})
-	return name
+	case *ast.Ident:
+		return "zero_value_return_bool"
+	case *ast.CallExpr:
+		return "zero_value_return_error"
+	}
+	return "zero_value_return_numeric"
 }
 
 func (p *GorgonProfile) ifRule(m Mutant) bool {
-	pf := p.parsed(m.File)
-	if pf == nil {
-		return true
+	site, ok := p.sites(m.File).ifs[position{m.Line, m.Column}]
+	return !ok || site.keep
+}
+
+func ifKept(s *ast.IfStmt) bool {
+	if s.Init != nil {
+		if assign, ok := s.Init.(*ast.AssignStmt); !ok || assign.Tok == token.DEFINE {
+			return false
+		}
 	}
-	keep := true
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		s, ok := n.(*ast.IfStmt)
-		if !ok || s.Cond == nil || !at(pf, s.Cond.Pos(), &m) {
-			return true
-		}
-		if s.Init != nil {
-			assign, ok := s.Init.(*ast.AssignStmt)
-			keep = ok && assign.Tok != token.DEFINE
-		}
-		keep = keep && safeCondition(s.Cond)
-		return false
-	})
-	return keep
+	return safeCondition(s.Cond)
 }
 
 func (p *GorgonProfile) assignRule(m Mutant) bool {
-	pf := p.parsed(m.File)
-	if pf == nil {
-		return true
-	}
-	keep := true
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		s, ok := n.(*ast.AssignStmt)
-		if !ok || !at(pf, s.Pos(), &m) {
-			return true
-		}
-		keep = assignmentSite(s)
-		return false
-	})
-	return keep
+	site, ok := p.sites(m.File).assigns[position{m.Line, m.Column}]
+	return !ok || site.keep
 }
 
 func (p *GorgonProfile) errorCheckRule(m Mutant) bool {
-	pf := p.parsed(m.File)
-	if pf == nil {
-		return true
-	}
-	keep := true
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		s, ok := n.(*ast.IfStmt)
-		if !ok || !(at(pf, s.If, &m) || len(s.Body.List) > 0 && at(pf, s.Body.List[0].Pos(), &m)) {
-			return true
-		}
-		isReturn := false
-		if len(s.Body.List) == 1 {
-			_, isReturn = s.Body.List[0].(*ast.ReturnStmt)
-		}
-		keep = isReturn && s.Else == nil && s.Init == nil
+	keep, ok := p.sites(m.File).checks[position{m.Line, m.Column}]
+	return !ok || keep
+}
+
+func checkKept(s *ast.IfStmt) bool {
+	if len(s.Body.List) != 1 || s.Else != nil || s.Init != nil {
 		return false
-	})
-	return keep
+	}
+	_, isReturn := s.Body.List[0].(*ast.ReturnStmt)
+	return isReturn
 }
 
 func (p *GorgonProfile) forRule(m Mutant) bool {
-	pf := p.parsed(m.File)
-	if pf == nil {
-		return true
-	}
-	keep := true
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		s, ok := n.(*ast.ForStmt)
-		if !ok || s.Cond == nil || (!at(pf, s.Cond.Pos(), &m) && !at(pf, s.For, &m)) {
-			return true
-		}
-		keep = safeCondition(s.Cond)
-		return false
-	})
-	return keep
+	keep, ok := p.sites(m.File).loops[position{m.Line, m.Column}]
+	return !ok || keep
 }
 
 func safeCondition(e ast.Expr) bool {
@@ -301,8 +332,6 @@ func referenceShape(expr ast.Expr, ret string) (string, bool) {
 	}
 	return "pointer_returns", false
 }
-
-type siteKey struct{ line, col int }
 
 type peerVar struct {
 	name, typ string
@@ -515,7 +544,7 @@ type variableSite struct {
 	function string
 }
 
-func (p *GorgonProfile) variableSites(name string) map[siteKey]variableSite {
+func (p *GorgonProfile) variableSites(name string) map[position]variableSite {
 	pf := p.parsed(name)
 	if pf == nil {
 		return nil
@@ -523,7 +552,7 @@ func (p *GorgonProfile) variableSites(name string) map[siteKey]variableSite {
 	if sites, ok := p.vars[name]; ok {
 		return sites
 	}
-	sites := map[siteKey]variableSite{}
+	sites := map[position]variableSite{}
 	for _, d := range pf.file.Decls {
 		fn, ok := d.(*ast.FuncDecl)
 		if !ok {
@@ -554,7 +583,7 @@ func (p *GorgonProfile) variableSites(name string) map[siteKey]variableSite {
 					pos := pf.fset.Position(id.Pos())
 					_, isField := parent.(*ast.Field)
 					_, isSpec := parent.(*ast.ValueSpec)
-					sites[siteKey{pos.Line, pos.Column}] = variableSite{decl: isField || isSpec, late: v.visible > id.Pos(), name: id.Name, repl: v.name, function: fn.Name.Name}
+					sites[position{pos.Line, pos.Column}] = variableSite{decl: isField || isSpec, late: v.visible > id.Pos(), name: id.Name, repl: v.name, function: fn.Name.Name}
 					break
 				}
 			}
@@ -568,15 +597,15 @@ func (p *GorgonProfile) variableSites(name string) map[siteKey]variableSite {
 // MissingVariableSites lists the variable sites Gorgon mutates that no native mutant covers.
 // A renamed declaration collides with the variable it takes the name of, and a use renamed to a variable declared further down is undefined, so neither compiles; a missing use is reported survived.
 func (p *GorgonProfile) MissingVariableSites(have []Mutant) []Mutant {
-	seen := map[string]map[siteKey]bool{}
+	seen := map[string]map[position]bool{}
 	files := map[string]bool{}
 	for _, m := range have {
 		if m.Operator == "variable-replacement" {
 			files[m.File] = true
 			if seen[m.File] == nil {
-				seen[m.File] = map[siteKey]bool{}
+				seen[m.File] = map[position]bool{}
 			}
-			seen[m.File][siteKey{m.Line, m.Column}] = true
+			seen[m.File][position{m.Line, m.Column}] = true
 		}
 	}
 	var names []string
@@ -587,7 +616,7 @@ func (p *GorgonProfile) MissingVariableSites(have []Mutant) []Mutant {
 	var out []Mutant
 	for _, f := range names {
 		sites := p.variableSites(f)
-		var keys []siteKey
+		var keys []position
 		for k := range sites {
 			if !seen[f][k] {
 				keys = append(keys, k)
@@ -615,13 +644,13 @@ func variableStatus(s variableSite) Status {
 
 // MissingUnviableSites lists the switch defaults, arithmetic operators and assignments Gorgon mutates that we cannot build; its own compile step rejects them, so they count as compile errors.
 func (p *GorgonProfile) MissingUnviableSites(have []Mutant) []Mutant {
-	seen := map[string]bool{}
+	seen := map[siteOf]bool{}
 	files := map[string]bool{}
 	kinds := map[string]bool{}
 	for _, m := range have {
 		files[m.File] = true
 		kinds[m.Type] = true
-		seen[fmt.Sprintf("%s:%d:%d:%s", m.File, m.Line, m.Column, m.Type)] = true
+		seen[siteOf{m.File, m.Line, m.Column, m.Type}] = true
 	}
 	var names []string
 	for f := range files {
@@ -636,7 +665,7 @@ func (p *GorgonProfile) MissingUnviableSites(have []Mutant) []Mutant {
 		}
 		add := func(kind string, pos token.Pos, original string) {
 			at := pf.fset.Position(pos)
-			if !kinds[kind] || seen[fmt.Sprintf("%s:%d:%d:%s", f, at.Line, at.Column, kind)] {
+			if !kinds[kind] || seen[siteOf{f, at.Line, at.Column, kind}] {
 				return
 			}
 			out = append(out, Mutant{File: f, Operator: kind, Type: kind, Line: at.Line, Column: at.Column, EndLine: at.Line, EndColumn: at.Column + len(original), Original: original, Status: NotViable})
@@ -719,47 +748,26 @@ func (p *GorgonProfile) Relocate(m *Mutant) {
 	default:
 		return
 	}
-	pf := p.parsed(m.File)
-	if pf == nil {
-		return
-	}
-	ast.Inspect(pf.file, func(n ast.Node) bool {
-		switch s := n.(type) {
-		case *ast.FuncDecl:
-			if m.Operator == "extreme" && pf.fset.Position(s.Pos()).Line == m.Line {
-				m.Column = pf.fset.Position(s.Pos()).Column
-				return false
-			}
-		case *ast.ForStmt:
-			if m.Operator == "loop-condition" && s.Cond != nil && at(pf, s.Cond.Pos(), m) {
-				pos := pf.fset.Position(s.For)
-				m.Line, m.Column = pos.Line, pos.Column
-				return false
-			}
-		case *ast.IfStmt:
-			if (m.Operator == "if-true" || m.Operator == "if-false") && s.Cond != nil && at(pf, s.Cond.Pos(), m) {
-				pos := pf.fset.Position(s.If)
-				m.Line, m.Column = pos.Line, pos.Column
-				return false
-			}
-		case *ast.ReturnStmt:
-			if m.Operator == "return-zero" && len(s.Results) > 0 && at(pf, s.Results[0].Pos(), m) {
-				pos := pf.fset.Position(s.Return)
-				m.Line, m.Column = pos.Line, pos.Column
-				return false
-			}
-		case *ast.AssignStmt:
-			if (m.Operator == "invert-assignments" || m.Operator == "assign-compound") && at(pf, s.Pos(), m) {
-				pos := pf.fset.Position(s.TokPos)
-				m.Line, m.Column = pos.Line, pos.Column
-				return false
-			}
+	sites, here := p.sites(m.File), position{m.Line, m.Column}
+	var to position
+	var ok bool
+	switch m.Operator {
+	case "if-true", "if-false":
+		site, found := sites.ifs[here]
+		to, ok = site.at, found
+	case "loop-condition":
+		to, ok = sites.conditions[here]
+	case "return-zero":
+		to, ok = sites.results[here]
+	case "invert-assignments", "assign-compound":
+		site, found := sites.assigns[here]
+		to, ok = site.at, found
+	case "extreme":
+		if col, found := sites.functions[m.Line]; found {
+			to, ok = position{m.Line, col}, true
 		}
-		return true
-	})
-}
-
-func at(pf *profileFile, pos token.Pos, m *Mutant) bool {
-	p := pf.fset.Position(pos)
-	return p.Line == m.Line && p.Column == m.Column
+	}
+	if ok {
+		m.Line, m.Column = to.line, to.col
+	}
 }

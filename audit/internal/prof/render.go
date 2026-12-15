@@ -202,13 +202,14 @@ func WriteAI(w io.Writer, o *Output) error {
 	var b strings.Builder
 	b.WriteString(aiLegend + "\n")
 	for _, t := range slices.Concat(o.Tests, o.Shared) {
+		id := aiValue(t.ID())
 		if o.Mode == ModeLabeled && t.AllocBytes == 0 {
-			fmt.Fprintf(&b, "k=test t=%s cpu=%.1f wall=%.1f\n", aiValue(t.ID()), nsMS(t.CPUNanos), t.MedianWallMS())
+			fmt.Fprintf(&b, "k=test t=%s cpu=%.1f wall=%.1f\n", id, nsMS(t.CPUNanos), t.MedianWallMS())
 		} else {
-			fmt.Fprintf(&b, "k=test t=%s cpu=%.1f alloc=%d wall=%.1f\n", aiValue(t.ID()), nsMS(t.CPUNanos), t.AllocBytes, t.MedianWallMS())
+			fmt.Fprintf(&b, "k=test t=%s cpu=%.1f alloc=%d wall=%.1f\n", id, nsMS(t.CPUNanos), t.AllocBytes, t.MedianWallMS())
 		}
 		for _, s := range headOf(t.TopCPU, prettyTop) {
-			fmt.Fprintf(&b, "k=cpu t=%s fn=%s cpu=%.1f cum=%.1f\n", aiValue(t.ID()), aiValue(s.Name), nsMS(s.Flat), nsMS(s.Cum))
+			fmt.Fprintf(&b, "k=cpu t=%s fn=%s cpu=%.1f cum=%.1f\n", id, aiValue(s.Name), nsMS(s.Flat), nsMS(s.Cum))
 		}
 		aiBlock(&b, t)
 	}

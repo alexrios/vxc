@@ -7,15 +7,29 @@ import (
 	"slices"
 )
 
-const exactLimit = 300_000
+const (
+	exactLimit   = 300_000
+	maxPicks     = 10
+	stackSamples = 64
+	stackCells   = 2048
+)
 
 // Median returns the middle of xs, the mean of the two middle values for an even count, or 0 when xs is empty.
 func Median(xs []float64) float64 {
 	if len(xs) == 0 {
 		return 0
 	}
-	s := slices.Clone(xs)
+	var stack [stackSamples]float64
+	s := append(stack[:0], xs...)
 	slices.Sort(s)
+	return MedianSorted(s)
+}
+
+// MedianSorted is Median for values already in ascending order.
+func MedianSorted(s []float64) float64 {
+	if len(s) == 0 {
+		return 0
+	}
 	m := len(s) / 2
 	if len(s)%2 == 0 {
 		return (s[m-1] + s[m]) / 2
@@ -39,45 +53,44 @@ func mannWhitney(a, b []float64, greater bool) float64 {
 	if n == 0 || m == 0 {
 		return 1
 	}
-	ranks := midranks(append(slices.Clone(a), b...))
-	var obs float64
-	for _, r := range ranks[:n] {
-		obs += r
+	var values [stackSamples]float64
+	var ranked [stackSamples]int
+	pooled := append(append(values[:0], a...), b...)
+	ranks, obs, ties := doubledMidranks(ranked[:0], pooled[:n], pooled[n:])
+	if all := binomial(n+m, n); all <= exactLimit {
+		return exactP(ranks, n, obs, all, greater)
 	}
-	mean := float64(n) * float64(n+m+1) / 2
-	if binomial(n+m, n) <= exactLimit {
-		return exactP(ranks, n, obs, mean, greater)
-	}
-	return normalP(ranks, n, m, obs, mean, greater)
+	return normalP(n, m, float64(obs)/2, ties, greater)
 }
 
-func midranks(pooled []float64) []float64 {
-	idx := make([]int, len(pooled))
-	for i := range idx {
-		idx[i] = i
-	}
-	slices.SortFunc(idx, func(a, b int) int {
-		switch {
-		case pooled[a] < pooled[b]:
-			return -1
-		case pooled[a] > pooled[b]:
-			return 1
+// doubledMidranks sorts a and b and appends twice the midrank of every pooled value to ranks, in ascending order.
+// obs is the sum of those of a, ties the sum of c*c*c-c over the groups of c equal values.
+func doubledMidranks(ranks []int, a, b []float64) (sorted []int, obs int, ties float64) {
+	slices.Sort(a)
+	slices.Sort(b)
+	for i, j := 0, 0; i+j < len(a)+len(b); {
+		start, fromA := i+j, i
+		var v float64
+		if j == len(b) || i < len(a) && a[i] <= b[j] {
+			v = a[i]
+		} else {
+			v = b[j]
 		}
-		return 0
-	})
-	ranks := make([]float64, len(pooled))
-	for i := 0; i < len(idx); {
-		j := i
-		for j < len(idx) && pooled[idx[j]] == pooled[idx[i]] {
+		for i < len(a) && a[i] == v {
+			i++
+		}
+		for j < len(b) && b[j] == v {
 			j++
 		}
-		mid := float64(i+j+1) / 2
-		for k := i; k < j; k++ {
-			ranks[idx[k]] = mid
+		rank := start + i + j + 1
+		for range i + j - start {
+			ranks = append(ranks, rank)
 		}
-		i = j
+		obs += (i - fromA) * rank
+		c := float64(i + j - start)
+		ties += c*c*c - c
 	}
-	return ranks
+	return ranks, obs, ties
 }
 
 func binomial(n, k int) float64 {
@@ -88,35 +101,85 @@ func binomial(n, k int) float64 {
 	return r
 }
 
-func exactP(ranks []float64, n int, obs, mean float64, greater bool) float64 {
-	var hit, all float64
-	var walk func(start, left int, sum float64)
-	walk = func(start, left int, sum float64) {
-		if left == 0 {
-			all++
-			if greater && sum >= obs-1e-9 || !greater && math.Abs(sum-mean) >= math.Abs(obs-mean)-1e-9 {
-				hit++
-			}
-			return
-		}
-		for i := start; i <= len(ranks)-left; i++ {
-			walk(i+1, left-1, sum+ranks[i])
-		}
+// exactP is the share, out of all picks of n of the ascending doubled midranks, of those with a sum at least as extreme as obs.
+// It counts over the smaller side, whose sum mirrors that of the larger one.
+func exactP(ranks []int, n, obs int, all float64, greater bool) float64 {
+	size := len(ranks)
+	if ranks[0] == ranks[size-1] {
+		return 1
 	}
-	walk(0, n, 0)
-	return hit / all
+	total := size * (size + 1)
+	lo, hi := -1, obs
+	if 2*n > size {
+		n, obs = size-n, total-obs
+		lo, hi = obs, total+1
+	}
+	if !greater {
+		mean := n * (size + 1)
+		if obs == mean {
+			return 1
+		}
+		lo, hi = min(obs, 2*mean-obs), max(obs, 2*mean-obs)
+	}
+	return float64(countTails(ranks, n, lo, hi)) / all
 }
 
-func normalP(ranks []float64, n, m int, obs, mean float64, greater bool) float64 {
-	total := float64(n + m)
-	counts := map[float64]float64{}
+// countTails counts the picks of k of the ascending ranks whose sum is at most lo or at least hi, by dynamic programming over the sums.
+// Ranks are taken from the smallest one in units of their common divisor, which keeps the rows short; row j counts the picks of j ranks seen so far.
+func countTails(ranks []int, k, lo, hi int) uint32 {
+	size, base, unit := len(ranks), ranks[0], 0
 	for _, r := range ranks {
-		counts[r]++
+		unit = gcd(r-base, unit)
 	}
-	var ties float64
-	for _, c := range counts {
-		ties += c*c*c - c
+	lo, hi = lo-k*base, (hi-k*base+unit-1)/unit
+	if lo >= 0 {
+		lo /= unit
 	}
+	var row [maxPicks][]uint32
+	var stack [stackCells]uint32
+	free, widest := stack[:], 0
+	for j := range k {
+		if widest >= len(free) {
+			free = make([]uint32, widest+1)
+		}
+		row[j], free = free[:1:widest+1], free[widest+1:]
+		widest += (ranks[size-1-j] - base) / unit
+	}
+	row[0][0] = 1
+	var hits uint32
+	for i, r := range ranks {
+		w := (r - base) / unit
+		if i >= k-1 {
+			last := row[k-1]
+			for _, c := range last[:min(max(lo-w+1, 0), len(last))] {
+				hits += c
+			}
+			for _, c := range last[min(max(hi-w, 0), len(last)):] {
+				hits += c
+			}
+		}
+		for j := min(k-1, i+1); j >= max(1, k-(size-1-i)); j-- {
+			from := row[j-1]
+			row[j] = row[j][:len(from)+w]
+			to := row[j][w:]
+			for s, c := range from {
+				to[s] += c
+			}
+		}
+	}
+	return hits
+}
+
+func gcd(a, b int) int {
+	for b != 0 {
+		a, b = b, a%b
+	}
+	return a
+}
+
+func normalP(n, m int, obs, ties float64, greater bool) float64 {
+	total := float64(n + m)
+	mean := float64(n) * (total + 1) / 2
 	variance := float64(n) * float64(m) / 12 * (total + 1 - ties/(total*(total-1)))
 	if variance <= 0 {
 		return 1
@@ -149,20 +212,53 @@ func MedianDeltaCI(before, after []float64, conf float64) (lo, hi float64) {
 		return 0, 0
 	}
 	rng := rand.New(rand.NewPCG(bootstrapSeed, bootstrapSeed))
-	deltas := make([]float64, bootstrapRounds)
-	x, y := make([]float64, len(before)), make([]float64, len(after))
+	x, y := newResampler(before), newResampler(after)
+	var deltas [bootstrapRounds]float64
 	for i := range deltas {
-		resample(rng, x, before)
-		resample(rng, y, after)
-		deltas[i] = MedianDelta(x, y)
+		base, now := x.median(rng), y.median(rng)
+		if base != 0 {
+			deltas[i] = (now - base) / base
+		}
 	}
-	slices.Sort(deltas)
+	slices.Sort(deltas[:])
 	tail := (1 - conf) / 2
 	return deltas[int(tail*float64(bootstrapRounds-1))], deltas[int(math.Ceil((1-tail)*float64(bootstrapRounds-1)))]
 }
 
-func resample(rng *rand.Rand, dst, src []float64) {
-	for i := range dst {
-		dst[i] = src[rng.IntN(len(src))]
+// resampler draws samples with replacement and reads their median from the count of draws of each sorted value.
+type resampler struct {
+	sorted []float64
+	rank   []int
+	draws  []int
+}
+
+func newResampler(src []float64) *resampler {
+	r := &resampler{sorted: slices.Clone(src), rank: make([]int, len(src)), draws: make([]int, len(src))}
+	slices.Sort(r.sorted)
+	for i, v := range src {
+		r.rank[i], _ = slices.BinarySearch(r.sorted, v)
 	}
+	return r
+}
+
+func (r *resampler) median(rng *rand.Rand) float64 {
+	n := len(r.rank)
+	clear(r.draws)
+	for range n {
+		r.draws[r.rank[rng.IntN(n)]]++
+	}
+	at, seen := 0, r.draws[0]
+	for seen <= (n-1)/2 {
+		at++
+		seen += r.draws[at]
+	}
+	low := r.sorted[at]
+	if n%2 == 1 {
+		return low
+	}
+	for seen <= n/2 {
+		at++
+		seen += r.draws[at]
+	}
+	return (low + r.sorted[at]) / 2
 }

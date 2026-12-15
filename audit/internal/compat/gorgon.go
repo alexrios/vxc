@@ -1,6 +1,7 @@
 package compat
 
 import (
+	"bufio"
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
@@ -14,6 +15,8 @@ import (
 	"strings"
 	"text/tabwriter"
 	"time"
+
+	"github.com/versatile-sh/vxc/audit/report"
 )
 
 var gorgonOperators = map[string]string{
@@ -207,7 +210,7 @@ func (g Gorgon) prepare(run *Run) {
 			m.File = filepath.Join(run.Root, m.File)
 		}
 	}
-	sortByPosition(run.Mutants, func(Mutant) int { return 0 })
+	sortByPosition(run.Mutants, func(*Mutant) int { return 0 })
 	for i := range run.Mutants {
 		run.Mutants[i].ID = strconv.Itoa(i + 1)
 	}
@@ -215,6 +218,12 @@ func (g Gorgon) prepare(run *Run) {
 
 // WriteGorgon prints the Gorgon console report, writes the configured outputs and returns the exit code.
 func (g Gorgon) WriteGorgon(stdout, stderr io.Writer, run *Run) int {
+	out, errs := buffered(stdout, stderr)
+	defer out.Flush()
+	return g.report(out, errs, run)
+}
+
+func (g Gorgon) report(stdout *bufio.Writer, stderr io.Writer, run *Run) int {
 	ApplyDirectives(run, FlavorGorgon)
 	g.prepare(run)
 	if g.DryRun {
@@ -229,6 +238,7 @@ func (g Gorgon) WriteGorgon(stdout, stderr io.Writer, run *Run) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	_ = stdout.Flush()
 	if err := g.writeOutputs(run, stats); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -247,6 +257,11 @@ func (g Gorgon) writeText(w io.Writer, run *Run, s GorgonStats) error {
 	fmt.Fprintf(tw, "%.2f%%\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", s.Score, s.Killed, s.Survived, s.CompileErrors, s.RuntimeErrors, s.Timeout, s.Untested, s.Invalid, s.Total)
 	if err := tw.Flush(); err != nil {
 		return err
+	}
+	if out, ok := w.(*bufio.Writer); ok {
+		if err := out.Flush(); err != nil {
+			return err
+		}
 	}
 	if s.Killed > 0 {
 		fmt.Fprintf(w, "\n%s", topKillers(run, 10))
@@ -344,7 +359,7 @@ func GorgonJSON(run *Run) ([]byte, error) {
 		}
 		rep.Mutants = append(rep.Mutants, jm)
 	}
-	return json.MarshalIndent(rep, "", "  ")
+	return report.MarshalIndented(rep)
 }
 
 type junitSuite struct {
@@ -481,11 +496,11 @@ func (g Gorgon) textColumn(run *Run, m Mutant) int {
 	if run.Source == nil {
 		return m.Column
 	}
-	src := lines(run.Source(m.File))
-	if m.Line < 1 || m.Line > len(src) {
+	src := run.text(m.File)
+	if m.Line < 1 || m.Line > src.lineCount() {
 		return m.Column
 	}
-	line := src[m.Line-1]
+	line := src.line(m.Line - 1)
 	col := m.Column
 	for i := 0; i < min(m.Column-1, len(line)); i++ {
 		if line[i] == '\t' {
@@ -587,7 +602,7 @@ func GorgonSARIF(run *Run) ([]byte, error) {
 		Version string     `json:"version"`
 		Runs    []sarifRun `json:"runs"`
 	}{"2.1.0", []sarifRun{sr}}
-	return json.MarshalIndent(doc, "", "  ")
+	return report.MarshalIndented(doc)
 }
 
 // DirRule is one dir_rules entry of a Gorgon config.
@@ -624,6 +639,16 @@ func underPrefix(file, prefix string) bool {
 
 // Keeps reports whether the filters of the config let m be mutated: exclude, include, skip, skip_func and dir_rules.
 func (g Gorgon) Keeps(m Mutant) bool {
+	return g.Filter()(m)
+}
+
+// Filter is Keeps with the suppress list read once, for a caller that asks about many mutants.
+func (g Gorgon) Filter() func(Mutant) bool {
+	silenced := g.suppressions()
+	return func(m Mutant) bool { return g.keeps(m, silenced) }
+}
+
+func (g Gorgon) keeps(m Mutant, silenced map[suppressKey]map[string]map[int]bool) bool {
 	file := filepath.ToSlash(m.File)
 	for _, p := range g.Exclude {
 		if globMatch(p, file) {
@@ -650,7 +675,7 @@ func (g Gorgon) Keeps(m Mutant) bool {
 			return false
 		}
 	}
-	if g.suppressed(m) {
+	if g.suppressed(m, silenced) {
 		return false
 	}
 	return g.allowedByDirRules(file, GorgonOperator(m.Operator))

@@ -4,10 +4,11 @@ import (
 	"bytes"
 	"cmp"
 	"compress/gzip"
+	"encoding/binary"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
+	"sync"
 )
 
 // ValueType names one value column of a profile, such as cpu in nanoseconds.
@@ -59,159 +60,273 @@ type Profile struct {
 
 type rawType struct{ typ, unit int64 }
 
-func decodeType(b []byte) (rawType, error) {
-	var t rawType
-	err := eachField(b, func(f field) error {
+func decodeType(b []byte) (t rawType, err error) {
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return t, err
+		}
 		switch f.num {
 		case 1:
 			t.typ = int64(f.v)
 		case 2:
 			t.unit = int64(f.v)
 		}
-		return nil
-	})
-	return t, err
+	}
+	return t, nil
+}
+
+type inflater struct {
+	src bytes.Reader
+	zr  gzip.Reader
+	out bytes.Buffer
+}
+
+var inflaters = sync.Pool{New: func() any { return new(inflater) }}
+
+const (
+	inflateRatio  = 16
+	inflateRetain = 4 << 20
+)
+
+func (z *inflater) inflate(data []byte) ([]byte, error) {
+	z.src.Reset(data)
+	z.out.Reset()
+	if err := z.zr.Reset(&z.src); err != nil {
+		return nil, err
+	}
+	size := uint64(binary.LittleEndian.Uint32(data[len(data)-4:]))
+	z.out.Grow(int(min(size, inflateRatio*uint64(len(data)))) + bytes.MinRead)
+	_, err := z.out.ReadFrom(&z.zr)
+	return z.out.Bytes(), err
+}
+
+func (z *inflater) release() {
+	z.src.Reset(nil)
+	if z.out.Cap() > inflateRetain {
+		z.out = bytes.Buffer{}
+	}
+	inflaters.Put(z)
 }
 
 // Decode parses a gzip-compressed or raw profile.proto.
 func Decode(data []byte) (*Profile, error) {
 	if len(data) >= 2 && data[0] == 0x1f && data[1] == 0x8b {
-		zr, err := gzip.NewReader(bytes.NewReader(data))
-		if err != nil {
-			return nil, fmt.Errorf("profile gzip: %w", err)
-		}
-		if data, err = io.ReadAll(zr); err != nil {
+		z := inflaters.Get().(*inflater)
+		defer z.release()
+		var err error
+		if data, err = z.inflate(data); err != nil {
 			return nil, fmt.Errorf("profile gzip: %w", err)
 		}
 	}
-	d := &decoder{}
-	if err := eachField(data, d.field); err != nil {
+	var d decoder
+	d.reserve(data)
+	if err := d.decode(data); err != nil {
 		return nil, err
 	}
-	return d.finish()
+	return d.finish(), nil
 }
 
 type decoder struct {
 	p        Profile
+	text     strings.Builder
 	strs     []string
 	types    []rawType
 	period   rawType
 	defaultT int64
 	funcs    []rawFunc
-	labelIdx []int
-	labels   [][]rawLabel
+	locs     []Location
+	lines    arena[Line]
+	ids      arena[uint64]
+	values   arena[int64]
+	labelled []labelled
+	labels   []rawLabel
 }
+
+type labelled struct{ sample, labels int }
 
 type rawFunc struct {
 	id, name, file, start int64
 }
 
-func (d *decoder) field(f field) error {
-	switch f.num {
-	case 1:
-		t, err := decodeType(f.data)
-		d.types = append(d.types, t)
-		return err
-	case 2:
-		return d.sample(f.data)
-	case 4:
-		return d.location(f.data)
-	case 5:
-		return d.function(f.data)
-	case 6:
-		d.strs = append(d.strs, string(f.data))
-	case 9:
-		d.p.TimeNanos = int64(f.v)
-	case 10:
-		d.p.DurationNanos = int64(f.v)
-	case 11:
-		t, err := decodeType(f.data)
-		d.period = t
-		return err
-	case 12:
-		d.p.Period = int64(f.v)
-	case 14:
-		d.defaultT = int64(f.v)
+type rawLabel struct{ key, str int64 }
+
+func (d *decoder) reserve(data []byte) {
+	var count, size [7]int
+	for f := (fields{b: data}); len(f.b) > 0 && f.next() == nil; {
+		if f.num > 0 && f.num < len(count) {
+			count[f.num]++
+			size[f.num] += len(f.data)
+		}
+	}
+	if count[2] > 0 {
+		d.p.Samples = make([]Sample, 0, count[2])
+	}
+	if count[4] > 0 {
+		d.p.Locations = make([]*Location, 0, count[4])
+		d.locs = make([]Location, 0, count[4])
+	}
+	d.funcs = make([]rawFunc, 0, count[5])
+	d.strs = make([]string, 0, count[6])
+	d.text.Grow(size[6])
+	d.ids.left, d.values.left, d.lines.left = size[2], size[2], size[4]/2
+}
+
+func (d *decoder) decode(data []byte) error {
+	for f := (fields{b: data}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return err
+		}
+		var err error
+		switch f.num {
+		case 1:
+			var t rawType
+			t, err = decodeType(f.data)
+			d.types = append(d.types, t)
+		case 2:
+			err = d.sample(f.data)
+		case 4:
+			err = d.location(f.data)
+		case 5:
+			err = d.function(f.data)
+		case 6:
+			at := d.text.Len()
+			d.text.Write(f.data)
+			d.strs = append(d.strs, d.text.String()[at:])
+		case 9:
+			d.p.TimeNanos = int64(f.v)
+		case 10:
+			d.p.DurationNanos = int64(f.v)
+		case 11:
+			d.period, err = decodeType(f.data)
+		case 12:
+			d.p.Period = int64(f.v)
+		case 14:
+			d.defaultT = int64(f.v)
+		}
+		if err != nil {
+			return err
+		}
 	}
 	return nil
 }
 
-type rawLabel struct{ key, str int64 }
-
 func (d *decoder) sample(b []byte) error {
-	var s Sample
-	var labels []rawLabel
-	err := eachField(b, func(f field) error {
-		switch f.num {
-		case 1:
-			vs, err := f.varints()
-			s.LocationIDs = append(s.LocationIDs, vs...)
-			return err
-		case 2:
-			vs, err := f.varints()
-			for _, v := range vs {
-				s.Values = append(s.Values, int64(v))
-			}
-			return err
-		case 3:
-			var l rawLabel
-			err := eachField(f.data, func(lf field) error {
-				switch lf.num {
-				case 1:
-					l.key = int64(lf.v)
-				case 2:
-					l.str = int64(lf.v)
-				}
-				return nil
-			})
-			labels = append(labels, l)
+	d.p.Samples = append(d.p.Samples, Sample{})
+	s := &d.p.Samples[len(d.p.Samples)-1]
+	before := len(d.labels)
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
 			return err
 		}
-		return nil
-	})
-	d.p.Samples = append(d.p.Samples, s)
-	if len(labels) > 0 {
-		d.deferLabels(len(d.p.Samples)-1, labels)
+		var err error
+		switch f.num {
+		case 1:
+			s.LocationIDs, err = appendVarints(s.LocationIDs, &f, &d.ids)
+		case 2:
+			s.Values, err = appendVarints(s.Values, &f, &d.values)
+		case 3:
+			var l rawLabel
+			l, err = decodeLabel(f.data)
+			d.labels = append(d.labels, l)
+		}
+		if err != nil {
+			return err
+		}
 	}
-	return err
+	if n := len(d.labels) - before; n > 0 {
+		d.labelled = append(d.labelled, labelled{len(d.p.Samples) - 1, n})
+	}
+	d.ids.left -= len(b)
+	d.values.left -= len(b)
+	return nil
 }
 
-func (d *decoder) deferLabels(idx int, labels []rawLabel) {
-	d.labelIdx = append(d.labelIdx, idx)
-	d.labels = append(d.labels, labels)
+func appendVarints[T int64 | uint64](dst []T, f *fields, a *arena[T]) ([]T, error) {
+	if f.wire == wireVarint {
+		if dst == nil {
+			dst = a.take(1)[:0]
+		}
+		return append(dst, T(f.v)), nil
+	}
+	n := countVarints(f.data)
+	if n == 0 {
+		if len(f.data) > 0 {
+			return dst, errTruncated
+		}
+		return dst, nil
+	}
+	if dst == nil {
+		dst = a.take(n)
+		return dst, unpack(dst, f.data)
+	}
+	at := len(dst)
+	dst = slices.Grow(dst, n)[:at+n]
+	return dst, unpack(dst[at:], f.data)
+}
+
+func decodeLabel(b []byte) (l rawLabel, err error) {
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return l, err
+		}
+		switch f.num {
+		case 1:
+			l.key = int64(f.v)
+		case 2:
+			l.str = int64(f.v)
+		}
+	}
+	return l, nil
 }
 
 func (d *decoder) location(b []byte) error {
-	var l Location
-	err := eachField(b, func(f field) error {
+	d.locs = append(d.locs, Location{})
+	l := &d.locs[len(d.locs)-1]
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return err
+		}
 		switch f.num {
 		case 1:
 			l.ID = f.v
 		case 3:
 			l.Address = f.v
 		case 4:
-			var ln Line
-			err := eachField(f.data, func(lf field) error {
-				switch lf.num {
-				case 1:
-					ln.FuncID = lf.v
-				case 2:
-					ln.Line = int64(lf.v)
-				}
-				return nil
-			})
+			ln, err := decodeLine(f.data)
+			if err != nil {
+				return err
+			}
+			if l.Lines == nil {
+				l.Lines = d.lines.take(1)[:0]
+			}
 			l.Lines = append(l.Lines, ln)
-			return err
 		}
-		return nil
-	})
-	d.p.Locations = append(d.p.Locations, &l)
-	return err
+	}
+	d.p.Locations = append(d.p.Locations, l)
+	return nil
+}
+
+func decodeLine(b []byte) (ln Line, err error) {
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return ln, err
+		}
+		switch f.num {
+		case 1:
+			ln.FuncID = f.v
+		case 2:
+			ln.Line = int64(f.v)
+		}
+	}
+	return ln, nil
 }
 
 func (d *decoder) function(b []byte) error {
 	var r rawFunc
-	err := eachField(b, func(f field) error {
+	for f := (fields{b: b}); len(f.b) > 0; {
+		if err := f.next(); err != nil {
+			return err
+		}
 		switch f.num {
 		case 1:
 			r.id = int64(f.v)
@@ -222,10 +337,9 @@ func (d *decoder) function(b []byte) error {
 		case 5:
 			r.start = int64(f.v)
 		}
-		return nil
-	})
+	}
 	d.funcs = append(d.funcs, r)
-	return err
+	return nil
 }
 
 func (d *decoder) str(i int64) string {
@@ -235,21 +349,30 @@ func (d *decoder) str(i int64) string {
 	return d.strs[i]
 }
 
-func (d *decoder) finish() (*Profile, error) {
+func (d *decoder) finish() *Profile {
 	for _, t := range d.types {
 		d.p.SampleTypes = append(d.p.SampleTypes, ValueType{d.str(t.typ), d.str(t.unit)})
 	}
 	d.p.PeriodType = ValueType{d.str(d.period.typ), d.str(d.period.unit)}
 	d.p.DefaultSampleType = d.str(d.defaultT)
-	for _, r := range d.funcs {
-		d.p.Functions = append(d.p.Functions, &Function{ID: uint64(r.id), Name: d.str(r.name), File: d.str(r.file), StartLine: r.start})
-	}
-	for i, idx := range d.labelIdx {
-		for _, l := range d.labels[i] {
-			d.p.Samples[idx].Labels = append(d.p.Samples[idx].Labels, Label{d.str(l.key), d.str(l.str)})
+	if len(d.funcs) > 0 {
+		funcs := make([]Function, len(d.funcs))
+		d.p.Functions = make([]*Function, len(d.funcs))
+		for i, r := range d.funcs {
+			funcs[i] = Function{ID: uint64(r.id), Name: d.str(r.name), File: d.str(r.file), StartLine: r.start}
+			d.p.Functions[i] = &funcs[i]
 		}
 	}
-	return &d.p, nil
+	labels := make([]Label, len(d.labels))
+	for i, l := range d.labels {
+		labels[i] = Label{d.str(l.key), d.str(l.str)}
+	}
+	for _, l := range d.labelled {
+		d.p.Samples[l.sample].Labels = labels[:l.labels:l.labels]
+		labels = labels[l.labels:]
+	}
+	p := d.p
+	return &p
 }
 
 // TypeIndex returns the column of the sample type named name, or -1.
@@ -281,56 +404,158 @@ func (p *Profile) tables() tables {
 	return t
 }
 
+type index struct {
+	locs      []*Location
+	funcs     []*Function
+	locAt     map[uint64]int32
+	funcAt    map[uint64]int32
+	strangers map[uint64]int32
+}
+
+func (p *Profile) index() index {
+	x := index{locs: p.Locations, funcs: p.Functions}
+	for i, l := range p.Locations {
+		if l.ID != uint64(i+1) {
+			x.locAt = make(map[uint64]int32, len(p.Locations))
+			break
+		}
+	}
+	for i, f := range p.Functions {
+		if f.ID != uint64(i+1) {
+			x.funcAt = make(map[uint64]int32, len(p.Functions))
+			break
+		}
+	}
+	if x.locAt != nil {
+		for i, l := range p.Locations {
+			x.locAt[l.ID] = int32(i)
+		}
+	}
+	if x.funcAt != nil {
+		for i, f := range p.Functions {
+			x.funcAt[f.ID] = int32(i)
+		}
+	}
+	return x
+}
+
+func (x *index) loc(id uint64) int {
+	if x.locAt == nil {
+		if id-1 < uint64(len(x.locs)) {
+			return int(id - 1)
+		}
+		return -1
+	}
+	if i, ok := x.locAt[id]; ok {
+		return int(i)
+	}
+	return -1
+}
+
+func (x *index) fn(id uint64) int {
+	if x.funcAt == nil {
+		if id-1 < uint64(len(x.funcs)) {
+			return int(id - 1)
+		}
+	} else if i, ok := x.funcAt[id]; ok {
+		return int(i)
+	}
+	i, ok := x.strangers[id]
+	if !ok {
+		if x.strangers == nil {
+			x.strangers = map[uint64]int32{}
+		}
+		i = int32(len(x.funcs) + len(x.strangers))
+		x.strangers[id] = i
+	}
+	return int(i)
+}
+
+type cost struct {
+	flat, cum int64
+	sample    int32
+	state     uint8
+}
+
+const (
+	costKnown = 1 << iota
+	costOwner
+	costShown
+)
+
 // Top sums column col per function, sorted by flat then cum; a frame counts once per stack in Cum.
 func (p *Profile) Top(col int) []FuncStat {
 	if col < 0 || col >= len(p.SampleTypes) {
 		return nil
 	}
-	t := p.tables()
-	acc := map[uint64]*FuncStat{}
-	stat := func(id uint64) *FuncStat {
-		s := acc[id]
-		if s == nil {
-			f := t.funcs[id]
-			if f == nil {
-				f = &Function{Name: fmt.Sprintf("func#%d", id)}
-			}
-			s = &FuncStat{Name: f.Name, File: f.File}
-			acc[id] = s
-		}
-		return s
-	}
-	for _, s := range p.Samples {
+	x := p.index()
+	costs := make([]cost, len(p.Functions))
+	shown := 0
+	for n := range p.Samples {
+		s := &p.Samples[n]
 		if col >= len(s.Values) || s.Values[col] == 0 {
 			continue
 		}
-		v := s.Values[col]
-		seen := map[uint64]bool{}
+		v, stack := s.Values[col], int32(n+1)
 		for i, lid := range s.LocationIDs {
-			loc := t.locs[lid]
-			if loc == nil {
+			at := x.loc(lid)
+			if at < 0 {
 				continue
 			}
-			for j, ln := range loc.Lines {
-				if i == 0 && j == 0 {
-					stat(ln.FuncID).Flat += v
+			for j, ln := range p.Locations[at].Lines {
+				fn := x.fn(ln.FuncID)
+				if fn >= len(costs) {
+					costs = append(costs, cost{})
 				}
-				if !seen[ln.FuncID] {
-					seen[ln.FuncID] = true
-					if f := t.funcs[ln.FuncID]; f != nil && strings.Contains(f.Name, "."+ownerPrefix) {
-						continue
+				c := &costs[fn]
+				if c.state&costKnown == 0 {
+					c.state |= costKnown
+					if fn < len(p.Functions) && strings.Contains(p.Functions[fn].Name, "."+ownerPrefix) {
+						c.state |= costOwner
 					}
-					stat(ln.FuncID).Cum += v
+				}
+				counted := false
+				if i == 0 && j == 0 {
+					c.flat += v
+					counted = true
+				}
+				if c.sample != stack {
+					c.sample = stack
+					if c.state&costOwner == 0 {
+						c.cum += v
+						counted = true
+					}
+				}
+				if counted && c.state&costShown == 0 {
+					c.state |= costShown
+					shown++
 				}
 			}
 		}
 	}
-	out := make([]FuncStat, 0, len(acc))
-	for _, s := range acc {
-		out = append(out, *s)
+	return x.stats(costs, shown)
+}
+
+func (x *index) stats(costs []cost, shown int) []FuncStat {
+	out := make([]FuncStat, 0, shown)
+	for i, f := range x.funcs {
+		if c := &costs[i]; c.state&costShown != 0 {
+			out = append(out, FuncStat{Name: f.Name, File: f.File, Flat: c.flat, Cum: c.cum})
+		}
+	}
+	for id, i := range x.strangers {
+		if c := &costs[i]; c.state&costShown != 0 {
+			out = append(out, FuncStat{Name: fmt.Sprintf("func#%d", id), Flat: c.flat, Cum: c.cum})
+		}
 	}
 	slices.SortFunc(out, func(a, b FuncStat) int {
-		return cmp.Or(cmp.Compare(b.Flat, a.Flat), cmp.Compare(b.Cum, a.Cum), strings.Compare(a.Name, b.Name))
+		if a.Flat != b.Flat {
+			return cmp.Compare(b.Flat, a.Flat)
+		}
+		if a.Cum != b.Cum {
+			return cmp.Compare(b.Cum, a.Cum)
+		}
+		return strings.Compare(a.Name, b.Name)
 	})
 	return out
 }

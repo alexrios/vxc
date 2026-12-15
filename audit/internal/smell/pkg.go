@@ -14,6 +14,8 @@ type fnInfo struct {
 	ctx     *fileCtx
 	asserts bool
 	eff     effect
+	seen    int
+	shared  bool
 }
 
 type pkgInfo struct {
@@ -24,6 +26,9 @@ type pkgInfo struct {
 	goFiles []string
 	once    sync.Once
 	results map[string][]bool
+	flows   map[*ast.FuncDecl]*flow
+	version int
+	read    bool
 }
 
 var basicNonFloat = setOf(
@@ -38,6 +43,8 @@ func newPkgInfo(set *fileSet) *pkgInfo {
 		fieldT:  map[string]struct{}{},
 		dir:     set.dir,
 		goFiles: set.goFiles,
+		flows:   map[*ast.FuncDecl]*flow{},
+		version: 1,
 	}
 	var all []*fnInfo
 	for _, u := range set.units {
@@ -92,13 +99,29 @@ func (p *pkgInfo) settle(all []*fnInfo) {
 	for changed := true; changed; {
 		changed = false
 		for _, fi := range all {
+			if fi.seen > 0 && (!fi.shared || fi.seen == p.version) {
+				continue
+			}
+			p.read = false
+			fi.seen = p.version
 			fails, eff := fi.ctx.probe(fi.decl)
+			fi.shared = p.read
 			if fails && (!fi.asserts || fi.eff != eff) {
 				fi.asserts, fi.eff = true, eff
 				changed = true
+				p.version++
 			}
 		}
 	}
+}
+
+func (p *pkgInfo) flowOf(fd *ast.FuncDecl) *flow {
+	fl := p.flows[fd]
+	if fl == nil {
+		fl = &flow{fd: fd}
+		p.flows[fd] = fl
+	}
+	return fl
 }
 
 func (p *pkgInfo) external(call *ast.CallExpr) bool {
@@ -132,6 +155,7 @@ func (p *pkgInfo) internalEffect(call *ast.CallExpr) (effect, bool) {
 	switch fn := funExpr(call).(type) {
 	case *ast.Ident:
 		fi := p.funcs[fn.Name]
+		p.read = true
 		return fi.eff, fi.asserts
 	case *ast.SelectorExpr:
 		return p.methodEffect(fn.Sel.Name)
@@ -143,6 +167,7 @@ func (p *pkgInfo) methodEffect(name string) (effect, bool) {
 	var eff effect
 	asserts := false
 	for _, fi := range p.methods[name] {
+		p.read = true
 		if fi.asserts {
 			asserts = true
 			eff.merge(fi.eff)
@@ -167,18 +192,15 @@ func funExpr(call *ast.CallExpr) ast.Expr {
 	return fun
 }
 
-func (p *pkgInfo) nonFloat(e ast.Expr, fd *ast.FuncDecl) bool {
+func (p *pkgInfo) nonFloat(e ast.Expr, fl *flow) bool {
 	e = ast.Unparen(e)
 	if id, ok := e.(*ast.Ident); ok {
-		return p.nonFloatIdent(id.Name, fd)
+		return fl != nil && p.nonFloatIdent(id.Name, fl.fd)
 	}
 	return p.exprNonFloat(e)
 }
 
 func (p *pkgInfo) nonFloatIdent(name string, fd *ast.FuncDecl) bool {
-	if fd == nil {
-		return false
-	}
 	defs, ok := 0, true
 	ast.Inspect(fd, func(n ast.Node) bool {
 		var proven, defined bool

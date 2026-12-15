@@ -40,6 +40,14 @@ func (rs *resolver) kindOfType(t ast.Expr) kind {
 	return kindUnknown
 }
 
+func hasKind(e ast.Expr) bool {
+	switch unparen(e).(type) {
+	case *ast.BasicLit, *ast.Ident, *ast.CallExpr, *ast.BinaryExpr, *ast.CompositeLit, *ast.FuncLit:
+		return true
+	}
+	return false
+}
+
 func (rs *resolver) kindOfExpr(e ast.Expr) kind {
 	switch e := unparen(e).(type) {
 	case *ast.BasicLit:

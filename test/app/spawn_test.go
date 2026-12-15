@@ -10,7 +10,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/versatile-sh/vxc/kit/cache"
 	"github.com/versatile-sh/vxc/test/spawntrace"
 )
 
@@ -88,7 +90,7 @@ func TestSpawnerIsKeyedByTheFilesItsSubprocessesRead(t *testing.T) {
 		t.Skip("ptrace unavailable here")
 	}
 	dir := t.TempDir()
-	write(t, dir, traced)
+	writeSettled(t, dir, traced)
 	git(t, dir, "init", "-q", "-b", "main")
 	git(t, dir, "add", ".")
 	git(t, dir, "commit", "-q", "-m", "base")
@@ -123,7 +125,7 @@ func TestSpawnerIsKeyedByTheFilesItsSubprocessesRead(t *testing.T) {
 		{"the main package a spawner builds and runs", map[string]string{"cmd/tool/main.go": "package main\n\nfunc main() { _ = 1 }\n"}, []string{pkgs[2]}},
 	}
 	for _, s := range steps {
-		write(t, dir, s.files)
+		writeSettled(t, dir, s.files)
 		ran := rerun()
 		for _, p := range pkgs {
 			if ran[p] != slices.Contains(s.ran, p) {
@@ -131,12 +133,12 @@ func TestSpawnerIsKeyedByTheFilesItsSubprocessesRead(t *testing.T) {
 			}
 		}
 	}
-	write(t, dir, map[string]string{"s/s_test.go": "package s\n\nimport \"testing\"\n\nfunc TestScript(t *testing.T) { t.Fatal(\"injected\") }\n"})
+	writeSettled(t, dir, map[string]string{"s/s_test.go": "package s\n\nimport \"testing\"\n\nfunc TestScript(t *testing.T) { t.Fatal(\"injected\") }\n"})
 	code, out, _ := run(t, dir, args...)
 	if code != 1 || !strings.Contains(out, "FAIL\texample.com/s/s") {
 		t.Fatalf("an injected failure in a spawner must fail the run: code %d out %q", code, out)
 	}
-	write(t, dir, map[string]string{"s/s_test.go": traced["s/s_test.go"]})
+	writeSettled(t, dir, map[string]string{"s/s_test.go": traced["s/s_test.go"]})
 	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
 		t.Fatalf("the repaired spawner has the content of its stored pass: every result stays cached: %v", ran)
 	}
@@ -363,7 +365,7 @@ func TestSpawnerIsKeyedByItsTraceOutsideGit(t *testing.T) {
 		t.Skip("ptrace unavailable here")
 	}
 	dir := t.TempDir()
-	write(t, dir, traced)
+	writeSettled(t, dir, traced)
 	args := []string{"-all", "-cache", t.TempDir()}
 	pkgs := []string{"example.com/s/s", "example.com/s/t", "example.com/s/r"}
 	rerun := func() map[string]bool {
@@ -383,16 +385,16 @@ func TestSpawnerIsKeyedByItsTraceOutsideGit(t *testing.T) {
 	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
 		t.Fatalf("an unchanged tree without git must stay cached: %v", ran)
 	}
-	write(t, dir, map[string]string{"docs/note.txt": "changed\n"})
+	writeSettled(t, dir, map[string]string{"docs/note.txt": "changed\n"})
 	if ran := rerun(); ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
 		t.Fatalf("a file no subprocess reads must not rerun a spawner: %v", ran)
 	}
-	write(t, dir, map[string]string{"s/testdata/ok.sh": "echo changed\n"})
+	writeSettled(t, dir, map[string]string{"s/testdata/ok.sh": "echo changed\n"})
 	ran := rerun()
 	if !ran[pkgs[0]] || ran[pkgs[1]] || ran[pkgs[2]] {
 		t.Fatalf("a script one spawner runs must rerun only it: %v", ran)
 	}
-	write(t, dir, map[string]string{"cmd/tool/main.go": "package main\n\nfunc main() { _ = 1 }\n"})
+	writeSettled(t, dir, map[string]string{"cmd/tool/main.go": "package main\n\nfunc main() { _ = 1 }\n"})
 	ran = rerun()
 	if ran[pkgs[0]] || ran[pkgs[1]] || !ran[pkgs[2]] {
 		t.Fatalf("the main package a spawner runs must rerun only it: %v", ran)
@@ -460,5 +462,18 @@ func TestTestBinaryDoingASyscallTheTracerCannotFollowIsNeverCachedByContent(t *t
 	}
 	if qran {
 		t.Fatal("a test binary with a complete trace must stay cached after the same change")
+	}
+}
+
+func writeSettled(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	write(t, dir, files)
+	deadline := time.Now().Add(5 * time.Second)
+	for name := range files {
+		for p := filepath.Join(dir, filepath.FromSlash(name)); cache.ChangedSince(p, time.Now()); time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("%s keeps a fresh stamp", name)
+			}
+		}
 	}
 }

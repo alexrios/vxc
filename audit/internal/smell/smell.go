@@ -13,12 +13,14 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/versatile-sh/vxc/audit/internal/golist"
 	"github.com/versatile-sh/vxc/audit/report"
 )
 
 type fileUnit struct {
+	set  *fileSet
 	path string
 	rel  string
 	ctx  *fileCtx
@@ -29,6 +31,8 @@ type fileSet struct {
 	dir     string
 	goFiles []string
 	units   []*fileUnit
+	left    atomic.Int32
+	found   []report.Finding
 }
 
 // Check parses the test files of pkgs and returns the test smells found, sorted by file, line, column and rule.
@@ -39,19 +43,23 @@ func Check(root string, pkgs []golist.Package) ([]report.Finding, error) {
 	for _, s := range sets {
 		units = append(units, s.units...)
 	}
-	if err := parallel(len(units), func(i int) error { return parseUnit(units[i]) }); err != nil {
-		return nil, err
-	}
-	results := make([][]report.Finding, len(sets))
-	if err := parallel(len(sets), func(i int) error {
-		results[i] = analyzeSet(sets[i])
+	if err := parallel(len(units), func(i int) error {
+		u := units[i]
+		units[i] = nil
+		if err := parseUnit(u); err != nil {
+			return err
+		}
+		if s := u.set; s.left.Add(-1) == 0 {
+			s.found = analyzeSet(s)
+			s.units = nil
+		}
 		return nil
 	}); err != nil {
 		return nil, err
 	}
 	all := []report.Finding{}
-	for _, r := range results {
-		all = append(all, r...)
+	for _, s := range sets {
+		all = append(all, s.found...)
 	}
 	slices.SortFunc(all, compareFindings)
 	return all, nil
@@ -94,8 +102,9 @@ func collectSets(root string, pkgs []golist.Package) []*fileSet {
 				if err != nil {
 					rel = path
 				}
-				set.units = append(set.units, &fileUnit{path: path, rel: filepath.ToSlash(rel)})
+				set.units = append(set.units, &fileUnit{set: set, path: path, rel: filepath.ToSlash(rel)})
 			}
+			set.left.Store(int32(len(set.units)))
 			sets = append(sets, set)
 		}
 	}

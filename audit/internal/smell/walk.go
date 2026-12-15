@@ -18,6 +18,7 @@ type fileCtx struct {
 	testing string
 	time    string
 	pkg     *pkgInfo
+	probing bool
 	out     []report.Finding
 }
 
@@ -29,7 +30,7 @@ type scope struct {
 	inGo       int
 	assertion  bool
 	fails      bool
-	fd         *ast.FuncDecl
+	flow       *flow
 	bound      map[string]bool
 	failOnDecl bool
 	helperCall bool
@@ -73,6 +74,9 @@ func importName(imp *ast.ImportSpec, def string) string {
 }
 
 func (c *fileCtx) add(r rule, pos token.Pos, test string, evidence []byte) {
+	if c.probing {
+		return
+	}
 	p := c.fset.Position(pos)
 	c.out = append(c.out, report.Finding{
 		Rule:     r.id,
@@ -171,7 +175,7 @@ func (c *fileCtx) funcDecl(fd *ast.FuncDecl) {
 }
 
 func (c *fileCtx) declScope(fd *ast.FuncDecl, isTest bool) *scope {
-	s := &scope{names: c.testParamNames(fd.Type.Params), fd: fd, bound: map[string]bool{}}
+	s := &scope{names: c.testParamNames(fd.Type.Params), flow: c.pkg.flowOf(fd), bound: map[string]bool{}}
 	s.declNames = slices.Clone(s.names)
 	if isTest {
 		s.test = fd.Name.Name
@@ -184,9 +188,9 @@ func (c *fileCtx) probe(fd *ast.FuncDecl) (bool, effect) {
 	if len(s.names) == 0 && (fd.Recv == nil || len(c.pkg.fieldT) == 0) {
 		return false, effect{}
 	}
-	before := len(c.out)
+	c.probing = true
 	c.walk(fd.Body, s)
-	c.out = c.out[:before]
+	c.probing = false
 	return s.fails, s.eff
 }
 
@@ -261,7 +265,7 @@ func (c *fileCtx) walk(root ast.Node, s *scope) {
 			c.bind(identExprs(x.Names), x.Values, s)
 		case *ast.IfStmt:
 			c.ifStmt(x, s)
-			s.ifs = append(s.ifs, weakCond(x.Cond, s.fd))
+			s.ifs = append(s.ifs, weakCond(x.Cond, s.flow))
 			f.pushed = true
 		}
 		stack = append(stack, f)
@@ -316,7 +320,7 @@ func (c *fileCtx) call(x *ast.CallExpr, s *scope) {
 	if eff, ok := c.assertEffect(x, recv, qualifier, name, s); ok {
 		s.record(eff)
 	}
-	if recv != nil && c.time != "" && recv.Name == c.time && name == "Sleep" && !c.deadlinePoll(s) {
+	if !c.probing && recv != nil && c.time != "" && recv.Name == c.time && name == "Sleep" && !c.deadlinePoll(s) {
 		c.add(ruleSleep, x.Pos(), s.test, c.text(x))
 	}
 	if has(equalFuncs, name) && len(x.Args) >= 2 {
@@ -479,10 +483,10 @@ func (c *fileCtx) ifStmt(x *ast.IfStmt, s *scope) {
 }
 
 func (c *fileCtx) checkSame(at ast.Node, a, b ast.Expr, s *scope, operator bool) {
-	if !bytes.Equal(c.text(a), c.text(b)) || !pure(a) || !pure(b) {
+	if c.probing || !bytes.Equal(c.text(a), c.text(b)) || !pure(a) || !pure(b) {
 		return
 	}
-	if operator && !c.pkg.nonFloat(a, s.fd) {
+	if operator && !c.pkg.nonFloat(a, s.flow) {
 		return
 	}
 	c.add(ruleTautology, at.Pos(), s.test, c.text(at))

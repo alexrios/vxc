@@ -2,6 +2,7 @@
 package perf
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
 	"go/ast"
@@ -17,19 +18,24 @@ import (
 )
 
 type unit struct {
-	path   string
-	rel    string
-	test   bool
-	src    []byte
-	fset   *token.FileSet
-	file   *ast.File
-	idents map[string]bool
-	res    *resolver
+	path     string
+	rel      string
+	test     bool
+	src      []byte
+	fset     *token.FileSet
+	file     *ast.File
+	res      *resolver
+	bindings map[string][]binding
+	quals    map[string]bool
+}
+
+type binding struct {
+	typ    ast.Expr
+	values []ast.Expr
 }
 
 type fileSet struct {
 	units    []*unit
-	names    map[string]bool
 	assigned map[string]bool
 }
 
@@ -71,14 +77,13 @@ func checkSet(root, dir string, es []entry) ([]report.Finding, error) {
 	if len(es) == 0 {
 		return nil, nil
 	}
-	s := &fileSet{names: map[string]bool{}, assigned: map[string]bool{}}
+	s := &fileSet{assigned: map[string]bool{}}
 	for _, e := range es {
 		u, err := parseUnit(root, filepath.Join(dir, e.name), e.test)
 		if err != nil {
 			return nil, err
 		}
 		s.units = append(s.units, u)
-		collectNames(s, u)
 	}
 	var out []report.Finding
 	for _, u := range s.units {
@@ -95,7 +100,7 @@ func parseUnit(root, path string, test bool) (*unit, error) {
 		return nil, fmt.Errorf("perf: read %s: %w", path, err)
 	}
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, path, src, 0)
+	f, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
 	if err != nil {
 		return nil, fmt.Errorf("perf: parse %s: %w", path, err)
 	}
@@ -103,80 +108,161 @@ func parseUnit(root, path string, test bool) (*unit, error) {
 	if err != nil {
 		rel = path
 	}
-	u := &unit{path: path, rel: filepath.ToSlash(rel), test: test, src: src, fset: fset, file: f, idents: map[string]bool{}, res: newResolver(fset, f)}
-	ast.Inspect(f, func(n ast.Node) bool {
-		if id, ok := n.(*ast.Ident); ok {
-			u.idents[id.Name] = true
-		}
-		return true
-	})
-	return u, nil
+	return &unit{path: path, rel: filepath.ToSlash(rel), test: test, src: src, fset: fset, file: f}, nil
 }
 
-func collectNames(s *fileSet, u *unit) {
+func (u *unit) resolver() *resolver {
+	if u.res == nil {
+		u.res = newResolver(u.fset, u.file)
+	}
+	return u.res
+}
+
+func (u *unit) boundTo(name string, ok func(binding) bool) bool {
+	if u.bindings == nil {
+		u.bindings = map[string][]binding{}
+		ast.Inspect(u.file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.ValueSpec:
+				u.bind(n.Names, binding{n.Type, n.Values})
+			case *ast.AssignStmt:
+				if n.Tok == token.DEFINE {
+					u.bind(identsOf(n.Lhs), binding{nil, n.Rhs})
+				}
+			}
+			return true
+		})
+	}
+	return slices.ContainsFunc(u.bindings[name], ok)
+}
+
+func (u *unit) bind(ids []*ast.Ident, b binding) {
+	for _, id := range ids {
+		u.bindings[id.Name] = append(u.bindings[id.Name], b)
+	}
+}
+
+func (u *unit) mayBeString(name string) bool {
+	return u.boundTo(name, func(b binding) bool {
+		t, ok := b.typ.(*ast.Ident)
+		return ok && t.Name == "string" || b.typ == nil && slices.ContainsFunc(b.values, isStringConst)
+	})
+}
+
+func isStringConst(e ast.Expr) bool {
+	_, ok := stringConst(e)
+	return ok
+}
+
+func (u *unit) onlyQualifies(name string) bool {
+	only, known := u.quals[name]
+	if !known {
+		only = true
+		ast.Inspect(u.file, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.ImportSpec:
+				return false
+			case *ast.SelectorExpr:
+				_, leaf := n.X.(*ast.Ident)
+				return only && !leaf
+			case *ast.Ident:
+				only = only && n.Name != name
+			}
+			return only
+		})
+		if u.quals == nil {
+			u.quals = map[string]bool{}
+		}
+		u.quals[name] = only
+	}
+	return only
+}
+
+func (u *unit) mentions(name string) bool {
+	found := false
+	ast.Inspect(u.file, func(n ast.Node) bool {
+		id, ok := n.(*ast.Ident)
+		found = found || ok && id.Name == name
+		return !found
+	})
+	return found
+}
+
+func (s *fileSet) declares(name string) bool {
+	return slices.ContainsFunc(s.units, func(u *unit) bool { return u.declares(name) })
+}
+
+func (u *unit) declares(name string) bool {
+	named := func(id *ast.Ident) bool { return id.Name == name }
 	for _, imp := range u.file.Imports {
-		if imp.Name != nil {
-			s.names[imp.Name.Name] = true
-		} else {
-			s.names[pathBase(importPath(imp))] = true
+		if imp.Name != nil && named(imp.Name) || imp.Name == nil && pathBase(importPath(imp)) == name {
+			return true
 		}
 	}
 	for _, d := range u.file.Decls {
 		switch d := d.(type) {
 		case *ast.FuncDecl:
-			if d.Recv == nil {
-				s.names[d.Name.Name] = true
+			if d.Recv == nil && named(d.Name) {
+				return true
 			}
 		case *ast.GenDecl:
 			for _, sp := range d.Specs {
 				switch sp := sp.(type) {
 				case *ast.ValueSpec:
-					for _, n := range sp.Names {
-						s.names[n.Name] = true
+					if slices.ContainsFunc(sp.Names, named) {
+						return true
 					}
 				case *ast.TypeSpec:
-					s.names[sp.Name.Name] = true
+					if named(sp.Name) {
+						return true
+					}
 				}
 			}
 		}
 	}
-	ast.Inspect(u.file, func(n ast.Node) bool {
-		markAssigned(s, u.res, n)
-		return true
-	})
+	return false
 }
 
-func markAssigned(s *fileSet, rs *resolver, n ast.Node) {
-	mark := func(e ast.Expr) {
-		if id, ok := e.(*ast.Ident); ok {
-			s.assigned[id.Name] = true
-		}
+func (s *fileSet) reassigned(name string) bool {
+	hit, known := s.assigned[name]
+	if !known {
+		hit = slices.ContainsFunc(s.units, func(u *unit) bool { return u.reassigns(name) })
+		s.assigned[name] = hit
+	}
+	return hit
+}
+
+func (u *unit) reassigns(name string) bool {
+	found := false
+	ast.Inspect(u.file, func(n ast.Node) bool {
+		found = found || u.marks(n, name)
+		return !found
+	})
+	return found
+}
+
+func (u *unit) marks(n ast.Node, name string) bool {
+	named := func(e ast.Expr) bool {
+		id, ok := e.(*ast.Ident)
+		return ok && id.Name == name
 	}
 	switch n := n.(type) {
 	case *ast.AssignStmt:
-		for _, l := range n.Lhs {
-			id, ok := l.(*ast.Ident)
-			if !ok {
-				continue
+		return slices.ContainsFunc(n.Lhs, func(l ast.Expr) bool {
+			if !named(l) || n.Tok != token.DEFINE {
+				return named(l)
 			}
-			if n.Tok != token.DEFINE || (rs.object(id) != nil && rs.decl(id) != ast.Node(n)) {
-				mark(id)
-			}
-		}
+			id := l.(*ast.Ident)
+			return u.resolver().object(id) != nil && u.resolver().decl(id) != ast.Node(n)
+		})
 	case *ast.IncDecStmt:
-		mark(n.X)
+		return named(n.X)
 	case *ast.UnaryExpr:
-		if n.Op == token.AND {
-			mark(n.X)
-		}
+		return n.Op == token.AND && named(n.X)
 	case *ast.RangeStmt:
-		if n.Tok == token.ASSIGN {
-			mark(n.Key)
-			if n.Value != nil {
-				mark(n.Value)
-			}
-		}
+		return n.Tok == token.ASSIGN && (named(n.Key) || named(n.Value))
 	}
+	return false
 }
 
 func importPath(imp *ast.ImportSpec) string {
@@ -216,9 +302,17 @@ func (u *unit) text(from, to token.Pos) string {
 
 func (u *unit) lineOf(p token.Pos) string {
 	line := u.fset.Position(p).Line
-	lines := strings.Split(string(u.src), "\n")
-	if line < 1 || line > len(lines) {
+	if line < 1 {
 		return ""
 	}
-	return strings.TrimSpace(lines[line-1])
+	rest := u.src
+	for range line - 1 {
+		i := bytes.IndexByte(rest, '\n')
+		if i < 0 {
+			return ""
+		}
+		rest = rest[i+1:]
+	}
+	text, _, _ := bytes.Cut(rest, []byte{'\n'})
+	return string(bytes.TrimSpace(text))
 }

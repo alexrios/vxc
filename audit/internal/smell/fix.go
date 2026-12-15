@@ -58,6 +58,7 @@ var explanations = map[string]explanation{
 // Attach fills the Fix of every finding with an explanation and an agent-ready prompt, and a patch when the repair is mechanical.
 // Files are read relative to root; an unreadable file only means no patch.
 func Attach(root string, findings []report.Finding) {
+	src := source{root: root}
 	for i := range findings {
 		f := &findings[i]
 		e, ok := explanations[f.Rule]
@@ -69,21 +70,40 @@ func Attach(root string, findings []report.Finding) {
 			Prompt:      fmt.Sprintf("In %s:%d: %s. %s Keep the test's runtime the same or lower.", f.File, f.Line, f.Message, e.prompt),
 		}
 		if f.Rule == ruleMissingHelper.id {
-			f.Fix.Patch = helperPatch(root, f.File, f.Line)
+			f.Fix.Patch = src.helperPatch(f.File, f.Line)
 		}
 	}
 }
 
-func helperPatch(root, rel string, line int) string {
-	src, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
+type source struct {
+	root  string
+	rel   string
+	fset  *token.FileSet
+	file  *ast.File
+	lines []string
+}
+
+func (s *source) load(rel string) {
+	if s.fset != nil && s.rel == rel {
+		return
+	}
+	s.rel, s.fset, s.file, s.lines = rel, token.NewFileSet(), nil, nil
+	src, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(rel)))
 	if err != nil {
+		return
+	}
+	file, err := parser.ParseFile(s.fset, rel, src, parser.SkipObjectResolution)
+	if err == nil {
+		s.file, s.lines = file, strings.Split(string(src), "\n")
+	}
+}
+
+func (s *source) helperPatch(rel string, line int) string {
+	s.load(rel)
+	if s.file == nil {
 		return ""
 	}
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, rel, src, parser.SkipObjectResolution)
-	if err != nil {
-		return ""
-	}
+	fset, file := s.fset, s.file
 	fd := funcAtLine(fset, file, line)
 	if fd == nil {
 		return ""
@@ -93,7 +113,7 @@ func helperPatch(root, rel string, line int) string {
 	if param == "" || (len(fd.Body.List) > 0 && fset.Position(fd.Body.List[0].Pos()).Line == open) {
 		return ""
 	}
-	return insertAfter(rel, strings.Split(string(src), "\n"), open, "\t"+param+".Helper()")
+	return insertAfter(rel, s.lines, open, "\t"+param+".Helper()")
 }
 
 func funcAtLine(fset *token.FileSet, file *ast.File, line int) *ast.FuncDecl {

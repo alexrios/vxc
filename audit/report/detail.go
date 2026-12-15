@@ -94,9 +94,10 @@ func killedMutants(r *Report) []Mutant {
 		return nil
 	}
 	var out []Mutant
-	for _, m := range r.Mutation.Mutants {
+	for i := range r.Mutation.Mutants {
+		m := &r.Mutation.Mutants[i]
 		if m.Status == Killed {
-			out = append(out, m)
+			out = append(out, *m)
 		}
 	}
 	return out

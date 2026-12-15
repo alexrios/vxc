@@ -14,6 +14,7 @@ import (
 	"path"
 	"sort"
 	"strconv"
+	"sync"
 )
 
 // Typed is a parsed package with type information; imports resolve to empty packages unless an importer was given.
@@ -24,7 +25,9 @@ type Typed struct {
 	Pkg    *types.Package
 	Errs   []string
 	Issues []Issue
-	names  map[string]map[string]string
+
+	mu    sync.Mutex
+	names map[string]map[string]string
 }
 
 // Issue is one type error with the file and byte offset it was reported at.
@@ -217,6 +220,8 @@ func (t *Typed) spellableNamed(v *types.Named) bool {
 }
 
 func (t *Typed) importNames(file string) map[string]string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	if names, ok := t.names[file]; ok {
 		return names
 	}

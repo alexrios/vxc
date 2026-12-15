@@ -21,8 +21,11 @@ func (r *Result) PGOProfile(filter *regexp.Regexp, weight int) (*Profile, error)
 	add := func(t *TestProfile, n int) {
 		dest := columnMap(t.cpu, map[string]int{"cpu": 0})
 		labels := []Label{{"test", t.ID()}}
-		for range n {
-			b.Add(t.cpu, dest, labels)
+		first := len(b.p.Samples)
+		b.Add(t.cpu, dest, labels)
+		added := b.p.Samples[first:]
+		for range n - 1 {
+			b.p.Samples = append(b.p.Samples, added...)
 		}
 	}
 	for _, t := range r.Tests {
@@ -88,7 +91,7 @@ func buildSize(ctx context.Context, dir, pgo, out string) (int64, error) {
 
 // CheckMain returns an error unless dir holds a main package.
 func CheckMain(ctx context.Context, dir string) error {
-	pkgs, err := golist.Load(ctx, dir, []string{"."})
+	pkgs, err := golist.LoadFiles(ctx, dir, "", []string{"."})
 	if err != nil {
 		return err
 	}

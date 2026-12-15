@@ -244,7 +244,7 @@ func hodgesLehmann(d []float64, conf float64) (est, lo, hi float64) {
 	slices.Sort(w)
 	z := math.Sqrt2 * math.Erfinv(conf)
 	k := max(0, int(math.Round(n*(n+1)/4-z*math.Sqrt(n*(n+1)*(2*n+1)/24))))
-	return stats.Median(w), w[k], w[len(w)-1-k]
+	return stats.MedianSorted(w), w[k], w[len(w)-1-k]
 }
 
 func wilcoxonP(d []float64) (upper, lower float64) {
@@ -283,8 +283,10 @@ func wilcoxonP(d []float64) (upper, lower float64) {
 	}
 	cnt := make([]float64, total+1)
 	cnt[0] = 1
+	reach := 0
 	for _, r := range rank2 {
-		for s := total; s >= r; s-- {
+		reach += r
+		for s := reach; s >= r; s-- {
 			cnt[s] += cnt[s-r]
 		}
 	}
