@@ -185,11 +185,8 @@ func markDivergence(tool, kind string, g *gen) {
 		g.diverge = "golangci-lint=unreadable-file"
 		g.class = "vxlint=clean golangci-lint=findings"
 	case tool == "vxfmt" && kind == "generated-walk":
-		g.class = "vxfmt=clean"
-		for _, peer := range strings.Fields(fmtPeers) {
-			g.diverge = strings.TrimSpace(g.diverge + " " + peer + "=" + generatedLax)
-			g.class += " " + peer + "=findings"
-		}
+		g.diverge = "goimports-embedded=" + generatedLax
+		g.class = "vxfmt=findings goimports-embedded=clean"
 	}
 }
 

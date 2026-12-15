@@ -55,7 +55,7 @@ func put(t *testing.T, name, data string) {
 func claims() []claim {
 	const doc = "docs/vxfmt.md"
 	return []claim{
-		{doc, "A file named on the command line is formatted whatever its name or place, and `exclusions.paths` does not apply to it. `exclusions.generated` does not either: a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do; the exclusion only drops generated files found by walking a directory.", func(t *testing.T) {
+		{doc, "A file named on the command line is formatted whatever its name or place, unless `exclusions.paths` drops it, as in golangci-lint fmt: such a file is left alone by `-l`, `-w` and `-d`, and printed unchanged without them. `exclusions.generated` applies to a named file only under a configuration file: there a named generated file is treated as `exclusions.paths` treats an excluded one, as in golangci-lint fmt; with no configuration file a named generated file is formatted, as the standalone gofmt, gofumpt, goimports and gci do.", func(t *testing.T) {
 			t.Helper()
 			tr := newTree(t, map[string]string{"vendor/v.go": messy, "testdata/t.go": messy, ".hidden/h.go": messy, "third_party/x.go": messy, "gen.go": generated + messy})
 			put(t, ".vxfmt.yml", "enable: [gofmt]\nexclusions:\n  paths: ['^third_party/']\n")
@@ -63,13 +63,27 @@ func claims() []claim {
 			if err != nil || out != "" {
 				t.Fatalf("a walk formatted %q %v", out, err)
 			}
-			named := []string{"vendor/v.go", "testdata/t.go", ".hidden/h.go", "third_party/x.go"}
-			out, _, err = tr.run("", append([]string{"-l"}, named...)...)
+			named := []string{"vendor/v.go", "testdata/t.go", ".hidden/h.go"}
+			out, _, err = tr.run("", append([]string{"-l"}, append(named, "third_party/x.go")...)...)
 			if err != nil || out != strings.Join(named, "\n")+"\n" {
 				t.Fatalf("named files: %q %v", out, err)
 			}
-			if out, _, err = tr.run("", "-l", "gen.go"); err != nil || out != "gen.go\n" {
-				t.Fatalf("a named generated file: %q %v", out, err)
+			for _, flag := range []string{"-w", "-d"} {
+				if out, _, err = tr.run("", flag, "third_party/x.go", "./third_party/x.go"); err != nil || out != "" || tr.read("third_party/x.go") != messy {
+					t.Fatalf("%s on a named excluded file: %q %v", flag, out, err)
+				}
+			}
+			if out, _, err = tr.run("", "third_party/x.go"); err != nil || out != messy {
+				t.Fatalf("printing a named excluded file: %q %v", out, err)
+			}
+			if out, _, err = tr.run("", "-l", "gen.go"); err != nil || out != "" {
+				t.Fatalf("a named generated file under a configuration: %q %v", out, err)
+			}
+			if out, _, err = tr.run("", "gen.go"); err != nil || out != generated+messy {
+				t.Fatalf("printing a named generated file under a configuration: %q %v", out, err)
+			}
+			if out, _, err = tr.run("", "-no-config", "-l", "gen.go"); err != nil || out != "gen.go\n" {
+				t.Fatalf("a named generated file with no configuration: %q %v", out, err)
 			}
 		}},
 		{doc, "A directory is walked with golangci-lint fmt's rule: Go files, skipping `vendor`, `testdata`, `node_modules` and names that start with a dot.", func(t *testing.T) {

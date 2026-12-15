@@ -1,0 +1,21 @@
+tool: vxfmt
+peers: golangci-fmt
+category: edge
+tags: vxfmt golangci
+summary: a file named on the command line under formatters.exclusions.paths is left alone, as golangci-lint fmt does
+-- go.mod --
+module example.com/m
+
+go 1.24
+-- .golangci.yml --
+version: "2"
+formatters:
+  enable: [gofumpt]
+  exclusions:
+    paths: [internal/skip]
+-- internal/skip/a.go --
+package skip
+
+
+
+func F( ) {   }

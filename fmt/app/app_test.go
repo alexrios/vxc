@@ -207,8 +207,11 @@ func TestGeneratedFilesFollowTheExclusionMode(t *testing.T) {
 		if err != nil || out != tc.want {
 			t.Errorf("%s: %q %v", tc.mode, out, err)
 		}
-		if out, _, err := tr.run("", "-config", cfg, "-l", "gen.go", "lax.go"); err != nil || out != "gen.go\nlax.go\n" {
-			t.Errorf("%s: named generated files %q %v, want both formatted", tc.mode, out, err)
+		if out, _, err := tr.run("", "-config", cfg, "-l", "gen.go", "lax.go"); err != nil || out != tc.want {
+			t.Errorf("%s: named generated files %q %v, want the walk's %q", tc.mode, out, err, tc.want)
+		}
+		if out, _, err := tr.run("", "-no-config", "-l", "gen.go", "lax.go"); err != nil || out != "gen.go\nlax.go\n" {
+			t.Errorf("%s: named generated files with no configuration %q %v, want both formatted", tc.mode, out, err)
 		}
 	}
 }
@@ -491,5 +494,18 @@ func TestGofumptExtraRulesWarnsOncePerGolangciRun(t *testing.T) {
 	const want = "level=warning msg=\"[formatter] gofumpt: `extra-rules` is deprecated, please use `extra.group-params` and `extra.clothe-returns` instead.\"\n"
 	if err != nil || stderr != want {
 		t.Fatalf("err %v, stderr %q, want %q", err, stderr, want)
+	}
+}
+
+func TestGolangciPathExclusionsAreRelativeToTheConfigFromASubdirectory(t *testing.T) {
+	tr := newTree(t, map[string]string{
+		"skip/a.go":     messy,
+		"keep/b.go":     messy,
+		".golangci.yml": "version: \"2\"\nformatters:\n  enable: [gofmt]\n  exclusions:\n    paths: [skip]\n",
+	})
+	t.Chdir(filepath.Join(tr.dir, "keep"))
+	out, _, err := tr.run("", "-l", "../skip/a.go", "b.go")
+	if err != nil || out != "b.go\n" {
+		t.Fatalf("got %q %v", out, err)
 	}
 }

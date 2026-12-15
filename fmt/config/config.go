@@ -127,6 +127,7 @@ type Config struct {
 	Exclusions Exclusions    `yaml:"exclusions,omitempty"`
 	Memory     memory.Config `yaml:"memory,omitempty"`
 	Path       string        `yaml:"-,omitempty"`
+	Origin     string        `yaml:"-"`
 	paths      []*regexp.Regexp
 	used       []atomic.Bool
 }
@@ -261,7 +262,7 @@ func (c *Config) UnusedPaths() []string {
 // Hash identifies the configuration's effect on output, for the cache key.
 func (c *Config) Hash() string {
 	norm := *c
-	norm.Path = ""
+	norm.Path, norm.Origin = "", ""
 	norm.Enable = slices.Clone(c.Enable)
 	slices.Sort(norm.Enable)
 	data, err := json.Marshal(&norm)
