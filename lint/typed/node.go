@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-14"
+const schema = "vxlint-typed-15"
 
 type node struct {
 	g          *graph
@@ -416,7 +416,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 					return
 				}
 				src = b
-				if n.g.opts.CollectFixes && n.mode == modeFull {
+				if n.collectFixes() {
 					srcs[i] = b
 				}
 			}
@@ -672,7 +672,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	found := make([][]finding, len(n.run))
 	var foundFixes [][]port.FindingFix
 	var fixCtx *fixCollector
-	if n.g.opts.CollectFixes && n.mode == modeFull && n.fixable() {
+	if n.collectFixes() {
 		foundFixes = make([][]port.FindingFix, len(n.run))
 		fixCtx = newFixCollector(n, fset, syntax)
 	}

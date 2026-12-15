@@ -35,6 +35,10 @@ func (n *node) fixable() bool {
 	return true
 }
 
+func (n *node) collectFixes() bool {
+	return (n.g.opts.CollectFixes || n.store() != nil) && n.mode == modeFull && n.fixable()
+}
+
 type fixCollector struct {
 	n         *node
 	fset      *token.FileSet

@@ -44,6 +44,7 @@ type Tool struct {
 	Clock          port.Clock
 	Format         Formatter
 	FormatFix      FormatFixer
+	FormatFixFiles FormatFilesFixer
 	Reproduced     Reproduced
 	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }

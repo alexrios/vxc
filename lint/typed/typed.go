@@ -141,35 +141,40 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)
 		if memoOK {
-			if r, ok := loadMemo(opts.Store, memo); ok {
+			if r, ok := loadMemo(opts.Store, memo, opts.CollectFixes); ok {
 				return r, nil
 			}
 		}
 	}
-	res, err := runGraph(ctx, env, pkgs, opts)
+	res, hasFixes, err := runGraph(ctx, env, pkgs, opts, memoOK)
 	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled && !res.Cut {
-		if err := saveMemo(opts.Store, memo, res); err != nil {
+		if err := saveMemo(opts.Store, memo, res, hasFixes); err != nil {
 			res.CacheErr = err
 		}
+	}
+	if !opts.CollectFixes {
+		res.Fixes = nil
+		res.PkgNames = nil
+		res.FileHashes = nil
 	}
 	return res, err
 }
 
-func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Result, error) {
+func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options, wantMemoFixes bool) (Result, bool, error) {
 	g, errs := newGraph(env, pkgs, opts)
 	if len(errs) > 0 {
-		return Result{Errors: errs}, nil
+		return Result{Errors: errs}, false, nil
 	}
 	if g.roots == 0 {
-		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
+		return Result{}, false, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	defer g.stopBackgroundExport()
 	errs, fatal := g.compileCgo(ctx)
 	if fatal != nil {
-		return Result{}, fatal
+		return Result{}, false, fatal
 	}
 	if len(errs) > 0 {
-		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, false, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
@@ -185,7 +190,8 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		defer u.keep(g.nodes)
 	}
 	g.schedule(ctx, workers)
-	return g.result(), ctx.Err()
+	res, hasFixes := g.result(wantMemoFixes)
+	return res, hasFixes, ctx.Err()
 }
 
 type mode uint8
@@ -596,17 +602,33 @@ func (g *graph) fail(id string, err error) {
 	g.mu.Unlock()
 }
 
-func (g *graph) result() Result {
+func (g *graph) hasAllFixes() bool {
+	if g.opts.CollectFixes {
+		return true
+	}
+	if g.opts.Store == nil {
+		return false
+	}
+	for _, n := range g.nodes {
+		if n.mode == modeFull && n.fixable() && n.hit {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *graph) result(wantMemoFixes bool) (Result, bool) {
 	seen := map[port.Finding]bool{}
 	var out []port.Finding
 	var fixes []port.FindingFix
 	var pkgNames map[string]map[string]string
 	var fileHashes map[string][32]byte
+	collectFixes := g.opts.CollectFixes || (wantMemoFixes && g.hasAllFixes())
 	for _, n := range g.nodes {
 		if n.mode != modeFull {
 			continue
 		}
-		if !g.opts.CollectFixes || len(n.fixes) == 0 {
+		if !collectFixes || len(n.fixes) == 0 {
 			out = appendUnique(out, seen, n.findings)
 			continue
 		}
@@ -656,7 +678,7 @@ func (g *graph) result() Result {
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
-	return r
+	return r, collectFixes
 }
 
 func (g *graph) brokenDirs() []string {

@@ -453,17 +453,21 @@ func Clean() {}
 	if len(ro.Fixes) != 0 || len(ro.PkgNames) != 0 || len(ro.FileHashes) != 0 {
 		t.Fatalf("read-only run returned fixes metadata: fixes=%v pkgNames=%v hashes=%v", ro.Fixes, ro.PkgNames, ro.FileHashes)
 	}
-	if store.hasFixesPart(store.puts) {
-		t.Fatal("read-only run wrote a fixes sidecar")
+	if !store.hasFixesPart(store.puts) {
+		t.Fatal("read-only run with Store != nil did not write fixes sidecar")
 	}
+
+	roKeys := make(map[cache.Key]bool)
+	store.mu.Lock()
+	for _, k := range store.puts {
+		roKeys[part(k, "fixes")] = true
+	}
+	store.mu.Unlock()
 
 	store.reset()
 	fix1 := runWith(true, "./a", "./clean")
-	if slices.Contains(fix1.Checked, "example.com/fixmod/dep") {
-		t.Fatalf("dependency dep was rechecked on -fix run: checked=%v", fix1.Checked)
-	}
-	if !slices.Contains(fix1.Checked, "example.com/fixmod/a") || !slices.Contains(fix1.Checked, "example.com/fixmod/clean") {
-		t.Fatalf("expected root packages a and clean to recheck for fixes: checked=%v", fix1.Checked)
+	if fix1.Stats.Checked != 0 || fix1.Stats.Hits != fix1.Stats.Packages {
+		t.Fatalf("-fix after plain lint did not reuse 100%% of cached packages: checked=%v stats=%+v", fix1.Checked, fix1.Stats)
 	}
 	if len(fix1.Fixes) != 2 {
 		t.Fatalf("got %d FindingFixes, want 2: %+v", len(fix1.Fixes), fix1.Fixes)
@@ -507,16 +511,10 @@ func Clean() {}
 		t.Fatalf("cached -fix run differed:\ngot  %+v\nwant %+v", fix2, fix1)
 	}
 
-	roKeys := make(map[cache.Key]bool)
-	store.mu.Lock()
-	for _, k := range store.puts {
-		roKeys[part(k, "fixes")] = true
-	}
-	store.mu.Unlock()
 	store.reset()
 	ro2 := runWith(false, "./a", "./clean")
-	if ro2.Stats.Checked != 0 || len(ro2.Fixes) != 0 {
-		t.Fatalf("read-only after -fix: checked=%d fixes=%v", ro2.Stats.Checked, ro2.Fixes)
+	if ro2.Stats.Checked != 0 || len(ro2.Fixes) != 0 || len(ro2.PkgNames) != 0 || len(ro2.FileHashes) != 0 {
+		t.Fatalf("read-only after -fix: checked=%d fixes=%v pkgNames=%v hashes=%v", ro2.Stats.Checked, ro2.Fixes, ro2.PkgNames, ro2.FileHashes)
 	}
 	store.mu.Lock()
 	for _, k := range store.gets {
@@ -526,6 +524,115 @@ func Clean() {}
 		}
 	}
 	store.mu.Unlock()
+}
+
+func TestNodeComputeKeyUnchangedByCollectFixes(t *testing.T) {
+	dir := t.TempDir()
+	src := []byte("package p\n\nfunc F() {}\n")
+	if err := os.WriteFile(filepath.Join(dir, "p.go"), src, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	makeNode := func(collect bool) *node {
+		g := &graph{
+			env:   Env{GoVersion: "go1.22", GOOS: "linux", GOARCH: "amd64"},
+			opts:  Options{Version: "v1", Settings: "s", Levers: AllLevers(), CollectFixes: collect},
+			confs: newConfDigests(true),
+		}
+		return &node{
+			g:      g,
+			mode:   modeFull,
+			runKey: "rk",
+			pkg: &Package{
+				ID:      "example.com/p",
+				Name:    "p",
+				Dir:     dir,
+				GoFiles: []string{"p.go"},
+				Module:  &Module{Path: "example.com/p", Dir: dir, GoVersion: "1.22", Main: true},
+			},
+		}
+	}
+	kFalse := makeNode(false).computeKey([][]byte{src})
+	kTrue := makeNode(true).computeKey([][]byte{src})
+	if kFalse != kTrue {
+		t.Fatalf("computeKey differed by CollectFixes: false=%x true=%x", kFalse, kTrue)
+	}
+}
+
+func TestUnifiedCacheWithRunMemoAndIncrementalEdit(t *testing.T) {
+	dir := t.TempDir()
+	writeFile := func(rel, body string) {
+		t.Helper()
+		full := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile("go.mod", "module example.com/memomod\n\ngo 1.22\n")
+	writeFile("a/a.go", "package a\n\nfunc Old() {}\nfunc UseA() { Old() }\n")
+	writeFile("b/b.go", "package b\n\nfunc Old() {}\nfunc UseB() { Old() }\n")
+
+	store := &fixSpyStore{Memory: cache.NewMemory()}
+	listStore := cache.NewMemory()
+	as := []Analyzer{{Analyzer: testFixAnalyzer}}
+	run := func(collect bool) Result {
+		t.Helper()
+		res, err := Run(t.Context(), Options{
+			Dir:          dir,
+			Patterns:     []string{"./a", "./b"},
+			Analyzers:    as,
+			Loader:       CachedList{List: GoList{}, Store: listStore},
+			Store:        store,
+			Workers:      2,
+			Version:      "v1",
+			Levers:       AllLevers(),
+			CollectFixes: collect,
+		})
+		if err != nil || len(res.Errors) > 0 {
+			t.Fatalf("Run(collect=%v) err=%v errors=%v", collect, err, res.Errors)
+		}
+		return res
+	}
+
+	ro1 := run(false)
+	if len(ro1.Fixes) != 0 || len(ro1.PkgNames) != 0 || len(ro1.FileHashes) != 0 {
+		t.Fatalf("plain run returned fixes: %+v", ro1.Fixes)
+	}
+
+	fix1 := run(true)
+	if fix1.Stats.Checked != 0 || fix1.Stats.Hits != fix1.Stats.Packages {
+		t.Fatalf("-fix after cold plain lint rechecked packages: checked=%v stats=%+v", fix1.Checked, fix1.Stats)
+	}
+	if len(fix1.Fixes) != 4 {
+		t.Fatalf("got %d fixes, want 4: %+v", len(fix1.Fixes), fix1.Fixes)
+	}
+
+	writeFile("b/b.go", "package b\n\nfunc Old() {}\nfunc UseB2() { Old() }\n")
+	ro2 := run(false)
+	if len(ro2.Fixes) != 0 {
+		t.Fatalf("plain run after edit returned fixes: %+v", ro2.Fixes)
+	}
+	if !slices.Equal(ro2.Checked, []string{"example.com/memomod/b"}) {
+		t.Fatalf("expected only pkg b to recheck after edit, got %v", ro2.Checked)
+	}
+
+	fix2 := run(true)
+	if fix2.Stats.Checked != 0 || fix2.Stats.Hits != fix2.Stats.Packages {
+		t.Fatalf("-fix after incremental plain lint rechecked packages: checked=%v stats=%+v", fix2.Checked, fix2.Stats)
+	}
+	if len(fix2.Fixes) != 4 {
+		t.Fatalf("got %d fixes after incremental plain lint, want 4: %+v", len(fix2.Fixes), fix2.Fixes)
+	}
+	aFile := filepath.Join(dir, "a", "a.go")
+	bFile := filepath.Join(dir, "b", "b.go")
+	if _, ok := fix2.FileHashes[aFile]; !ok {
+		t.Fatalf("missing FileHash for unchanged pkg a (%s): %v", aFile, fix2.FileHashes)
+	}
+	if _, ok := fix2.FileHashes[bFile]; !ok {
+		t.Fatalf("missing FileHash for edited pkg b (%s): %v", bFile, fix2.FileHashes)
+	}
 }
 
 func TestCollectFixesWithModernize(t *testing.T) {

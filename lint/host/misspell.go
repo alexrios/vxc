@@ -66,17 +66,31 @@ func misspellLinter(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 				} else {
 					_, diffs = r.Replace(string(src))
 				}
+				fileEnd := token.Pos(tf.Base() + tf.Size())
 				for _, d := range diffs {
 					if d.Line < 1 || d.Line > tf.LineCount() {
 						continue
 					}
 					start := tf.LineStart(d.Line) + token.Pos(d.Column)
 					end := start + token.Pos(len(d.Original))
-					pass.Report(analysis.Diagnostic{
+					diag := analysis.Diagnostic{
 						Pos:     start,
 						End:     end,
 						Message: fmt.Sprintf("%#q is a misspelling of %#q", d.Original, d.Corrected),
-					})
+					}
+					if d.Column >= 0 && end <= fileEnd {
+						if off := tf.Offset(start); off >= 0 && off+len(d.Original) <= len(src) && string(src[off:off+len(d.Original)]) == d.Original {
+							diag.SuggestedFixes = []analysis.SuggestedFix{{
+								Message: fmt.Sprintf("replace %#q with %#q", d.Original, d.Corrected),
+								TextEdits: []analysis.TextEdit{{
+									Pos:     start,
+									End:     end,
+									NewText: []byte(d.Corrected),
+								}},
+							}}
+						}
+					}
+					pass.Report(diag)
 				}
 			}
 			return nil, nil

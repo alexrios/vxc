@@ -103,7 +103,7 @@ func (n *node) save() {
 			err = s.Put(part(n.key, "facts"), raw)
 		}
 	}
-	hasFixes := n.g.opts.CollectFixes && n.mode == modeFull && n.fixable()
+	hasFixes := n.collectFixes()
 	if err == nil && hasFixes {
 		var raw []byte
 		if raw, err = encodeFixes(fixSidecar{Fixes: n.fixes, PkgNames: n.pkgNames, FileHashes: n.fileHashes}); err == nil {

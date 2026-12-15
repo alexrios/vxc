@@ -8,7 +8,9 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -26,6 +28,10 @@ func fixTool() app.Tool {
 		Reproduced: fmtapp.Reproduced,
 		FormatFix: func(root, config string, names []string, generated string, diffOnly bool) ([]string, []byte, error) {
 			res, err := fmtapp.FormatFix(root, config, names, generated, diffOnly)
+			return res.Changed, res.Diff, err
+		},
+		FormatFixFiles: func(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+			res, err := fmtapp.FormatFixFiles(root, config, names, files, generated, diffOnly)
 			return res.Changed, res.Diff, err
 		},
 	}
@@ -349,5 +355,192 @@ func TestFixStopsOnOscillationCycle(t *testing.T) {
 	}
 	if calls > 4 {
 		t.Fatalf("cycle detector should stop early instead of running all 10 passes; calls=%d", calls)
+	}
+}
+
+func TestFixWarmCleanWithFormattersRunsSinglePassAndFormatsZeroFiles(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a.go":          "package m\n\nfunc F(x any) any { return x }\n",
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\nformatters:\n  enable: [gofmt, gofumpt]\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	hostCalls := 0
+	fmtCheckCalls := 0
+	fmtFixCalls := 0
+
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			hostCalls++
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+		Format: func(root, config, name, generated string) ([]port.Finding, error) {
+			mu.Lock()
+			fmtCheckCalls++
+			mu.Unlock()
+			return fmtapp.Check(root, config, name, generated)
+		},
+		Reproduced: fmtapp.Reproduced,
+		FormatFixFiles: func(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+			mu.Lock()
+			fmtFixCalls++
+			mu.Unlock()
+			res, err := fmtapp.FormatFixFiles(root, config, names, files, generated, diffOnly)
+			return res.Changed, res.Diff, err
+		},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if fmtFixCalls != 0 {
+		t.Fatalf("FormatFixFiles called %d times on warm-clean repo, want 0", fmtFixCalls)
+	}
+	if hostCalls != 1 {
+		t.Fatalf("Host.Run called %d times on warm-clean repo, want 1 (no redundant final pass)", hostCalls)
+	}
+	if fmtCheckCalls != 2 {
+		t.Fatalf("Format called %d times on warm-clean repo, want 2 (1 pass x 2 formatters)", fmtCheckCalls)
+	}
+}
+
+func TestFixFormatsOnlyFlaggedAndChangedFiles(t *testing.T) {
+	dir := t.TempDir()
+	cleanSrc := "package m\n\nfunc Clean() int { return 1 }\n"
+	lintedSrc := "package m\n\nconst mode = 0755\n\nfunc Linted(x interface{}) any { return x }\n"
+	fmtOnlySrc := "package m\n\nfunc FmtOnly()  {}\n"
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"clean.go":      cleanSrc,
+		"linted.go":     lintedSrc,
+		"fmtonly.go":    fmtOnlySrc,
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\nformatters:\n  enable: [gofmt, gofumpt]\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	hostCalls := 0
+	var recorded [][]string
+
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			hostCalls++
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+		Format:     fmtapp.Check,
+		Reproduced: fmtapp.Reproduced,
+		FormatFixFiles: func(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+			mu.Lock()
+			recorded = append(recorded, slices.Clone(files))
+			mu.Unlock()
+			res, err := fmtapp.FormatFixFiles(root, config, names, files, generated, diffOnly)
+			return res.Changed, res.Diff, err
+		},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if len(recorded) != 1 {
+		t.Fatalf("FormatFixFiles called %d times, want 1; recorded=%v", len(recorded), recorded)
+	}
+	var gotBases []string
+	for _, p := range recorded[0] {
+		gotBases = append(gotBases, filepath.Base(p))
+	}
+	slices.Sort(gotBases)
+	if !slices.Equal(gotBases, []string{"fmtonly.go", "linted.go"}) {
+		t.Fatalf("targeted files = %v, want [fmtonly.go linted.go] (clean.go must not be formatted)", gotBases)
+	}
+	if hostCalls != 2 {
+		t.Fatalf("Host.Run called %d times, want 2 (fix pass + clean convergence pass, no redundant 3rd pass)", hostCalls)
+	}
+	gotLinted, _ := os.ReadFile(filepath.Join(dir, "linted.go"))
+	if !strings.Contains(string(gotLinted), "0o755") || !strings.Contains(string(gotLinted), "func Linted(x any) any") {
+		t.Fatalf("linted.go not fully fixed+formatted:\n%s", gotLinted)
+	}
+	gotFmtOnly, _ := os.ReadFile(filepath.Join(dir, "fmtonly.go"))
+	if string(gotFmtOnly) != "package m\n\nfunc FmtOnly() {}\n" {
+		t.Fatalf("fmtonly.go not formatted:\n%s", gotFmtOnly)
+	}
+}
+
+func TestFixDiffWithFormattersFormatsOnlyFlaggedFilesInMemory(t *testing.T) {
+	dir := t.TempDir()
+	cleanSrc := "package m\n\nfunc Clean() int { return 1 }\n"
+	lintedSrc := "package m\n\nfunc Linted(x interface{}) any { return x }\n"
+	fmtOnlySrc := "package m\n\nfunc FmtOnly()  {}\n"
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"clean.go":      cleanSrc,
+		"linted.go":     lintedSrc,
+		"fmtonly.go":    fmtOnlySrc,
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\nformatters:\n  enable: [gofmt]\n",
+	})
+	t.Chdir(dir)
+
+	var recorded [][]string
+	tool := fixTool()
+	orig := tool.FormatFixFiles
+	tool.FormatFixFiles = func(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+		recorded = append(recorded, slices.Clone(files))
+		return orig(root, config, names, files, generated, diffOnly)
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "-diff", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if len(recorded) != 1 || len(recorded[0]) != 1 || filepath.Base(recorded[0][0]) != "fmtonly.go" {
+		t.Fatalf("FormatFixFiles targets = %v, want only [fmtonly.go]", recorded)
+	}
+	diffText := out.String()
+	if !strings.Contains(diffText, "+func Linted(x any) any") || !strings.Contains(diffText, "+func FmtOnly() {}") {
+		t.Fatalf("diff missing expected changes:\n%s", diffText)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "linted.go")); string(got) != lintedSrc {
+		t.Fatalf("-diff modified linted.go")
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "fmtonly.go")); string(got) != fmtOnlySrc {
+		t.Fatalf("-diff modified fmtonly.go")
+	}
+}
+
+func TestFixRespectsVxcYmlFmtOnLinterChangedFiles(t *testing.T) {
+	dir := t.TempDir()
+	changedSrc := "package m\n\nconst mode = 0755\n\nfunc changed(x interface{}) any { return x }\n"
+	untouchedSrc := "package m\n\nconst other = 0755\n"
+	write(t, dir, map[string]string{
+		"go.mod":       "module example.com/m\n\ngo 1.24\n",
+		"vxc.yml":      "lint:\n  rules: {}\n  typed: [modernize]\nfmt:\n  enable: [gofumpt]\n",
+		"changed.go":   changedSrc,
+		"untouched.go": untouchedSrc,
+	})
+	t.Chdir(dir)
+
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	gotChanged, _ := os.ReadFile(filepath.Join(dir, "changed.go"))
+	if !strings.Contains(string(gotChanged), "0o755") || !strings.Contains(string(gotChanged), "func changed(x any) any") {
+		t.Fatalf("changed.go should have both modernize and vxc.yml gofumpt applied:\n%s", gotChanged)
+	}
+	gotUntouched, _ := os.ReadFile(filepath.Join(dir, "untouched.go"))
+	if string(gotUntouched) != untouchedSrc {
+		t.Fatalf("untouched.go should not have been formatted:\n%s", gotUntouched)
 	}
 }

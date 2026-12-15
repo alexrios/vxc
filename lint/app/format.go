@@ -19,6 +19,10 @@ type Formatter func(root, config, name, generated string) ([]port.Finding, error
 // FormatFixer applies configured golangci-lint formatters under root, returning changed files and any unified diff.
 type FormatFixer func(root, config string, names []string, generated string, diffOnly bool) (changed []string, diff []byte, err error)
 
+// FormatFilesFixer applies configured formatters only to the specified files under root, returning changed files
+// and any unified diff when diffOnly is true.
+type FormatFilesFixer func(root, config string, names, files []string, generated string, diffOnly bool) (changed []string, diff []byte, err error)
+
 // Reproduced returns the formatters of the golangci-lint config at config that a Formatter reports exactly as golangci-lint
 // does when run from root; the others stay delegated.
 type Reproduced func(root, config string) []string

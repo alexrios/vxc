@@ -169,28 +169,39 @@ type cycleTracker struct {
 }
 
 func (c *cycleTracker) seed(hashes map[string][32]byte, fixes []port.SuggestedFix) {
+	var files []string
+	for _, fix := range fixes {
+		for _, edit := range fix.Edits {
+			files = append(files, edit.File)
+		}
+	}
+	c.seedFiles(hashes, files)
+}
+
+func (c *cycleTracker) seedFiles(hashes map[string][32]byte, files []string) {
+	if len(files) == 0 {
+		return
+	}
 	if c.seen == nil {
 		c.seen = map[string]map[[32]byte]bool{}
 	}
-	for _, fix := range fixes {
-		for _, edit := range fix.Edits {
-			path := filepath.Clean(edit.File)
-			if _, ok := c.seen[path]; ok {
-				continue
+	for _, raw := range files {
+		path := filepath.Clean(raw)
+		if _, ok := c.seen[path]; ok {
+			continue
+		}
+		h, ok := hashes[path]
+		if !ok {
+			h, ok = hashes[raw]
+		}
+		if !ok {
+			if data, err := os.ReadFile(path); err == nil {
+				h = sha256.Sum256(data)
+				ok = true
 			}
-			h, ok := hashes[path]
-			if !ok {
-				h, ok = hashes[edit.File]
-			}
-			if !ok {
-				if data, err := os.ReadFile(path); err == nil {
-					h = sha256.Sum256(data)
-					ok = true
-				}
-			}
-			if ok {
-				c.seen[path] = map[[32]byte]bool{h: true}
-			}
+		}
+		if ok {
+			c.seen[path] = map[[32]byte]bool{h: true}
 		}
 	}
 }
@@ -269,27 +280,74 @@ func diffSectionKey(part []byte) string {
 	return line
 }
 
+func cleanAbs(p string) string {
+	if p == "" {
+		return ""
+	}
+	if abs, err := filepath.Abs(p); err == nil {
+		return abs
+	}
+	return filepath.Clean(p)
+}
+
 func mergeUniqueSorted(a, b []string) []string {
 	if len(a) == 0 && len(b) == 0 {
 		return nil
 	}
 	out := make([]string, 0, len(a)+len(b))
 	for _, p := range a {
-		out = append(out, filepath.Clean(p))
+		if c := cleanAbs(p); c != "" {
+			out = append(out, c)
+		}
 	}
 	for _, p := range b {
-		out = append(out, filepath.Clean(p))
+		if c := cleanAbs(p); c != "" {
+			out = append(out, c)
+		}
 	}
 	slices.Sort(out)
 	return slices.Compact(out)
 }
 
-func (t Tool) runFormatFix(rc *lintRunCtx, diffOnly bool) ([]string, []byte, error) {
+func formatterFlaggedFiles(findings []port.Finding, fmtNames []string) []string {
+	if len(findings) == 0 || len(fmtNames) == 0 {
+		return nil
+	}
+	var out []string
+	for _, f := range findings {
+		if slices.Contains(fmtNames, f.Rule) && f.Pos.Filename != "" {
+			out = append(out, filepath.Clean(f.Pos.Filename))
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func (t Tool) runFormatFix(rc *lintRunCtx, files []string, diffOnly bool) ([]string, []byte, error) {
 	names := formatterNames(rc.deleg)
-	if len(names) == 0 || t.FormatFix == nil || rc.deleg == nil {
+	var cfgPath string
+	if rc.deleg != nil {
+		cfgPath = rc.deleg.config
+	}
+	var (
+		changed   []string
+		diffBytes []byte
+		err       error
+	)
+	switch {
+	case t.FormatFixFiles != nil:
+		if len(files) == 0 {
+			return nil, nil, nil
+		}
+		changed, diffBytes, err = t.FormatFixFiles(rc.root, cfgPath, names, files, rc.generated, diffOnly)
+	case t.FormatFix != nil && rc.deleg != nil && len(names) > 0:
+		if t.Format != nil && len(files) == 0 {
+			return nil, nil, nil
+		}
+		changed, diffBytes, err = t.FormatFix(rc.root, rc.deleg.config, names, rc.generated, diffOnly)
+	default:
 		return nil, nil, nil
 	}
-	changed, diffBytes, err := t.FormatFix(rc.root, rc.deleg.config, names, rc.generated, diffOnly)
 	if se, ok := errors.AsType[interface {
 		error
 		ExitStatus() int
@@ -307,7 +365,7 @@ func (t Tool) runFixMode(rc *lintRunCtx, opts fixOptions, out, errOut io.Writer)
 }
 
 func (t Tool) runFixDiff(rc *lintRunCtx, out, errOut io.Writer) error {
-	po, err := t.runPass(rc, true, false, false, false, errOut)
+	po, err := t.runPass(rc, true, false, true, false, errOut)
 	if err != nil {
 		return err
 	}
@@ -333,7 +391,8 @@ func (t Tool) runFixDiff(rc *lintRunCtx, out, errOut io.Writer) error {
 	if err != nil {
 		return err
 	}
-	_, fmtDiff, err := t.runFormatFix(rc, true)
+	fmtFlagged := formatterFlaggedFiles(po.res.Findings, formatterNames(rc.deleg))
+	_, fmtDiff, err := t.runFormatFix(rc, fmtFlagged, true)
 	if err != nil {
 		return err
 	}
@@ -355,11 +414,11 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 	var lastPass passOutcome
 	var haveCleanFinal bool
 	hasDeleg := rc.deleg != nil && len(rc.deleg.linters) > 0
-	hasFmt := len(formatterNames(rc.deleg)) > 0 && t.FormatFix != nil
+	fmtNames := formatterNames(rc.deleg)
 
 	for pass := 1; pass <= maxPasses; pass++ {
 		var passErr syncBuffer
-		po, err := t.runPass(rc, true, false, false, false, &passErr)
+		po, err := t.runPass(rc, true, false, true, false, &passErr)
 		if err != nil {
 			_, _ = passErr.WriteTo(errOut)
 			return err
@@ -369,7 +428,9 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 			return t.finishLint(rc, po, out, errOut)
 		}
 		fixes := collectFixes(po.trackedFixes)
+		fmtFlagged := formatterFlaggedFiles(po.res.Findings, fmtNames)
 		tracker.seed(po.typedOut.FileHashes, fixes)
+		tracker.seedFiles(po.typedOut.FileHashes, fmtFlagged)
 		rep, err := fixapply.Apply(fixapply.Input{
 			Fixes:         fixes,
 			PkgNames:      po.typedOut.PkgNames,
@@ -382,14 +443,15 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 			_, _ = passErr.WriteTo(errOut)
 			return err
 		}
-		fmtChanged, _, err := t.runFormatFix(rc, false)
+		fmtTargets := mergeUniqueSorted(rep.Changed, fmtFlagged)
+		fmtChanged, _, err := t.runFormatFix(rc, fmtTargets, false)
 		if err != nil {
 			_, _ = passErr.WriteTo(errOut)
 			return err
 		}
 		changed := mergeUniqueSorted(rep.Changed, fmtChanged)
 		if len(changed) == 0 {
-			if !hasDeleg && !hasFmt {
+			if !hasDeleg && (len(fmtNames) == 0 || t.Format != nil) {
 				_, _ = passErr.WriteTo(errOut)
 				lastPass = po
 				haveCleanFinal = true

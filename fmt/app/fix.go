@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,6 +20,7 @@ import (
 	"github.com/versatile-sh/vxc/fmt/migrate"
 	"github.com/versatile-sh/vxc/fmt/walk"
 	"github.com/versatile-sh/vxc/kit/atomicfile"
+	kitconfig "github.com/versatile-sh/vxc/kit/config"
 	kitdiff "github.com/versatile-sh/vxc/kit/diff"
 	"github.com/versatile-sh/vxc/kit/engine"
 )
@@ -48,21 +50,31 @@ type formatFixFailure struct {
 	err  error
 }
 
-// FormatFix applies enabled golangci-lint formatters in order under root, writing files atomically or returning a diff.
-func FormatFix(root, golangci string, names []string, generated string, diffOnly bool) (FormatFixResult, error) {
+type formatFixPlan struct {
+	absRoot      string
+	base         string
+	baseCfg      *config.Config
+	proj         *gomod.Project
+	steps        []formatFixStep
+	firstRuleErr *formatFixFailure
+	buildTags    []string
+	noTests      bool
+}
+
+func buildGolangciFixPlan(root, golangci string, names []string) (formatFixPlan, bool, error) {
 	if golangci == "" || len(names) == 0 {
-		return FormatFixResult{}, nil
+		return formatFixPlan{}, false, nil
 	}
 	res, err := migrate.Migrate(golangci)
 	if err != nil {
-		return FormatFixResult{}, err
+		return formatFixPlan{}, false, err
 	}
 	if res.Config == "" {
-		return FormatFixResult{}, nil
+		return formatFixPlan{}, false, nil
 	}
 	baseCfg, err := config.Parse([]byte(res.Config))
 	if err != nil {
-		return FormatFixResult{}, err
+		return formatFixPlan{}, false, err
 	}
 	var enabled []string
 	for _, name := range names {
@@ -71,19 +83,19 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 		}
 	}
 	if len(enabled) == 0 {
-		return FormatFixResult{}, nil
+		return formatFixPlan{}, false, nil
 	}
 	absRoot, err := filepath.Abs(root)
 	if err != nil {
-		return FormatFixResult{}, err
+		return formatFixPlan{}, false, err
 	}
 	base, err := filepath.Abs(filepath.Dir(golangci))
 	if err != nil {
-		return FormatFixResult{}, err
+		return formatFixPlan{}, false, err
 	}
 	proj, err := gomod.Load(goEnv(os.Getenv), absRoot)
 	if err != nil {
-		return FormatFixResult{}, err
+		return formatFixPlan{}, false, err
 	}
 	cacheDir := os.Getenv("VXFMT_CACHE")
 	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
@@ -98,11 +110,11 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 	for _, name := range enabled {
 		cfg, err := config.Parse([]byte(res.Config))
 		if err != nil {
-			return FormatFixResult{}, err
+			return formatFixPlan{}, false, err
 		}
 		cfg.Enable = []string{name}
 		if err := golangciLocalModule(cfg, absRoot); err != nil {
-			return FormatFixResult{}, err
+			return formatFixPlan{}, false, err
 		}
 		if name == config.GoFumpt {
 			if cfg.Settings.GoFumpt.LangVersion, _ = langVersion(absRoot, res.RunGo); cfg.Settings.GoFumpt.LangVersion != "" {
@@ -111,10 +123,10 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 		}
 		pipe, err := pipeline(cfg, proj, src, false)
 		if gse := (*gciSectionsError)(nil); errors.As(err, &gse) {
-			return FormatFixResult{}, &AnalyzerError{Text: `level=error msg="[linter] ` + name + `: create analyzer: ` + gse.err.Error() + `"`}
+			return formatFixPlan{}, false, &AnalyzerError{Text: `level=error msg="[linter] ` + name + `: create analyzer: ` + gse.err.Error() + `"`}
 		}
 		if err != nil {
-			return FormatFixResult{}, err
+			return formatFixPlan{}, false, err
 		}
 		ruleErr := rewriteError(pipe)
 		if ruleErr != nil && firstRuleErr == nil {
@@ -138,40 +150,115 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 		}
 		steps = append(steps, formatFixStep{name: name, pipe: pipe, fumpt: fumpt, ruleErr: ruleErr})
 	}
+	return formatFixPlan{
+		absRoot:      absRoot,
+		base:         base,
+		baseCfg:      baseCfg,
+		proj:         proj,
+		steps:        steps,
+		firstRuleErr: firstRuleErr,
+		buildTags:    res.BuildTags,
+		noTests:      res.NoTests,
+	}, true, nil
+}
 
+func buildNativeFixPlan(root string) (*formatFixPlan, error) {
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	top := string(filepath.Separator)
+	resolved, err := kitconfig.Resolve(absRoot, top, "fmt", func() (string, error) {
+		return kitconfig.Nearest(absRoot, top, config.FileNames)
+	}, io.Discard)
+	if err != nil {
+		return nil, err
+	}
+	var cfg *config.Config
+	base := absRoot
+	if resolved.Found {
+		cfg, err = config.ParseSection(resolved.Section)
+		if err != nil {
+			return nil, err
+		}
+		if resolved.Section.Path != "" {
+			if absCfgDir, aerr := filepath.Abs(filepath.Dir(resolved.Section.Path)); aerr == nil {
+				base = absCfgDir
+			}
+		}
+	} else {
+		cfg = config.Default()
+	}
+	proj, err := gomod.Load(goEnv(os.Getenv), absRoot)
+	if err != nil {
+		return nil, err
+	}
+	if gf := &cfg.Settings.GoFumpt; cfg.Enabled(config.GoFumpt) && gf.IgnoreGoMod && gf.LangVersion == "" {
+		lang, ok := langVersion(absRoot, "")
+		if !ok {
+			lang = "1.17"
+		}
+		gf.LangVersion = "go" + strings.TrimPrefix(lang, "go")
+	}
+	cacheDir := os.Getenv("VXFMT_CACHE")
+	if dir, err := os.UserCacheDir(); cacheDir == "" && err == nil {
+		cacheDir = filepath.Join(dir, "vxc", "fmt")
+	}
+	idx := &gomod.Index{Dir: cacheDir}
+	src := &gomod.Source{Project: proj, Index: idx}
+	pipe, err := pipeline(cfg, proj, src, false)
+	if gse := (*gciSectionsError)(nil); errors.As(err, &gse) {
+		return nil, &AnalyzerError{Text: `level=error msg="[linter] gci: create analyzer: ` + gse.err.Error() + `"`}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if pipe.Swaggo != nil {
+		pipe.Swaggo.InPlace = true
+	}
+	ruleErr := rewriteError(pipe)
+	var firstRuleErr *formatFixFailure
+	if ruleErr != nil {
+		firstRuleErr = &formatFixFailure{name: config.GoFmt, err: ruleErr}
+	}
+	return &formatFixPlan{
+		absRoot:      absRoot,
+		base:         base,
+		baseCfg:      cfg,
+		proj:         proj,
+		steps:        []formatFixStep{{name: "fmt", pipe: pipe, ruleErr: ruleErr}},
+		firstRuleErr: firstRuleErr,
+	}, nil
+}
+
+func runFormatFixPlan(plan *formatFixPlan, generated string, diffOnly bool, workers int, feed func(emit func(string)) (anyFile bool, err error)) (FormatFixResult, error) {
 	var mu sync.Mutex
 	var changes []formatFixChange
 	failures := map[string]formatFixFailure{}
 	broken := map[string]bool{}
-	var walkErr error
+	var feedErr error
 	var anyFile bool
+	if workers < 1 {
+		workers = 1
+	}
 	engine.RunFeed(func(emit func(string)) {
-		packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: buildContext(res.BuildTags)}
-		walkErr = walk.EachLinked([]string{absRoot}, func(p string) bool {
-			if res.NoTests && strings.HasSuffix(p, "_test.go") || !packages.contains(p) {
-				return true
-			}
-			anyFile = true
-			return firstRuleErr != nil
-		}, func(f walk.File) {
-			emit(f.Path)
-		})
-	}, runtime.GOMAXPROCS(0), func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
-		rel, err := filepath.Rel(base, path)
-		if err == nil && baseCfg.Excluded(filepath.ToSlash(rel)) {
+		anyFile, feedErr = feed(emit)
+	}, workers, func() *format.Checker { return &format.Checker{} }, func(c *format.Checker, path string) {
+		rel, err := filepath.Rel(plan.base, path)
+		if err == nil && plan.baseCfg.Excluded(filepath.ToSlash(rel)) {
 			return
 		}
 		info, err := os.Stat(path)
 		if err != nil {
 			mu.Lock()
-			failures[path] = formatFixFailure{name: steps[0].name, err: err}
+			failures[path] = formatFixFailure{name: plan.steps[0].name, err: err}
 			mu.Unlock()
 			return
 		}
 		orig, err := c.ReadFile(path, info.Size())
 		if err != nil {
 			mu.Lock()
-			failures[path] = formatFixFailure{name: steps[0].name, err: err}
+			failures[path] = formatFixFailure{name: plan.steps[0].name, err: err}
 			mu.Unlock()
 			return
 		}
@@ -179,9 +266,9 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 			return
 		}
 		cur := orig
-		for _, step := range steps {
+		for _, step := range plan.steps {
 			checker := c
-			if step.name == config.Swaggo {
+			if step.name == config.Swaggo || step.pipe.Swaggo != nil {
 				checker = nil
 			}
 			next, _, err := formatFile(step.pipe, step.fumpt, checker, path, cur)
@@ -209,11 +296,11 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 		})
 		mu.Unlock()
 	})
-	if walkErr != nil {
-		return FormatFixResult{}, walkErr
+	if feedErr != nil {
+		return FormatFixResult{}, feedErr
 	}
-	if firstRuleErr != nil && anyFile {
-		return FormatFixResult{}, runnerError(firstRuleErr.name, firstRuleErr.err)
+	if plan.firstRuleErr != nil && anyFile {
+		return FormatFixResult{}, runnerError(plan.firstRuleErr.name, plan.firstRuleErr.err)
 	}
 	var firstFail string
 	for path := range failures {
@@ -248,4 +335,82 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 		out.Diff = diffBuf.Bytes()
 	}
 	return out, nil
+}
+
+// FormatFix applies enabled golangci-lint formatters in order under root, writing files atomically or returning a diff.
+func FormatFix(root, golangci string, names []string, generated string, diffOnly bool) (FormatFixResult, error) {
+	plan, ok, err := buildGolangciFixPlan(root, golangci, names)
+	if err != nil || !ok {
+		return FormatFixResult{}, err
+	}
+	return runFormatFixPlan(&plan, generated, diffOnly, runtime.GOMAXPROCS(0), func(emit func(string)) (bool, error) {
+		var anyFile bool
+		packages := &packageFiles{root: plan.absRoot, modules: map[string]bool{}, cgo: plan.proj.Env.CgoEnabled, ctxt: buildContext(plan.buildTags)}
+		walkErr := walk.EachLinked([]string{plan.absRoot}, func(p string) bool {
+			if plan.noTests && strings.HasSuffix(p, "_test.go") || !packages.contains(p) {
+				return true
+			}
+			anyFile = true
+			return plan.firstRuleErr != nil
+		}, func(f walk.File) {
+			emit(f.Path)
+		})
+		return anyFile, walkErr
+	})
+}
+
+// FormatFixFiles applies configured formatters only to files under root, writing atomically or returning a diff.
+// It uses golangci-lint formatters when golangci and names are set, else vxc.yml fmt:, .vxfmt.yml, or gofmt.
+func FormatFixFiles(root, golangci string, names, files []string, generated string, diffOnly bool) (FormatFixResult, error) {
+	targets, err := normalizeTargetFiles(files)
+	if err != nil || len(targets) == 0 {
+		return FormatFixResult{}, err
+	}
+	var plan *formatFixPlan
+	if golangci != "" && len(names) > 0 {
+		gp, ok, gerr := buildGolangciFixPlan(root, golangci, names)
+		if gerr != nil || !ok {
+			return FormatFixResult{}, gerr
+		}
+		plan = &gp
+	} else {
+		plan, err = buildNativeFixPlan(root)
+		if err != nil || plan == nil {
+			return FormatFixResult{}, err
+		}
+	}
+	workers := min(len(targets), runtime.GOMAXPROCS(0))
+	return runFormatFixPlan(plan, generated, diffOnly, workers, func(emit func(string)) (bool, error) {
+		var anyFile bool
+		for _, p := range targets {
+			if plan.noTests && strings.HasSuffix(p, "_test.go") {
+				continue
+			}
+			anyFile = true
+			if plan.firstRuleErr != nil {
+				break
+			}
+			emit(p)
+		}
+		return anyFile, nil
+	})
+}
+
+func normalizeTargetFiles(files []string) ([]string, error) {
+	if len(files) == 0 {
+		return nil, nil
+	}
+	out := make([]string, 0, len(files))
+	for _, raw := range files {
+		if raw == "" {
+			continue
+		}
+		abs, err := filepath.Abs(raw)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, abs)
+	}
+	slices.Sort(out)
+	return slices.Compact(out), nil
 }

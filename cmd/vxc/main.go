@@ -92,11 +92,16 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func lint(args []string, stdout, stderr io.Writer) int {
-	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest", Format: fmtapp.Check, FormatFix: formatFix, Reproduced: fmtapp.Reproduced}.Main("vxc lint", args, stdout, stderr)
+	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest", Format: fmtapp.Check, FormatFix: formatFix, FormatFixFiles: formatFixFiles, Reproduced: fmtapp.Reproduced}.Main("vxc lint", args, stdout, stderr)
 }
 
 func formatFix(root, config string, names []string, generated string, diffOnly bool) ([]string, []byte, error) {
 	res, err := fmtapp.FormatFix(root, config, names, generated, diffOnly)
+	return res.Changed, res.Diff, err
+}
+
+func formatFixFiles(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+	res, err := fmtapp.FormatFixFiles(root, config, names, files, generated, diffOnly)
 	return res.Changed, res.Diff, err
 }
 

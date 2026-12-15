@@ -18,7 +18,7 @@ import (
 func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	var b bytes.Buffer
 	write(&b, schema, "run", opts.Version, opts.Settings, env.GoVersion, env.GOOS, env.GOARCH, env.CgoEnabled, env.GoFlags, env.Experiment,
-		env.GOROOT, env.ModCache, env.GoMod, env.GoWork, strings.Join(env.Tags, ","), opts.Dir, fmt.Sprintf("%+v", opts.Levers), fmt.Sprint(opts.CollectFixes))
+		env.GOROOT, env.ModCache, env.GoMod, env.GoWork, strings.Join(env.Tags, ","), opts.Dir, fmt.Sprintf("%+v", opts.Levers))
 	if opts.rootSalt != "" {
 		write(&b, opts.rootSalt)
 	}
@@ -54,20 +54,30 @@ func runMemoKey(env Env, pkgs []*Package, opts Options) (cache.Key, bool) {
 	return sha256.Sum256(b.Bytes()), true
 }
 
-func saveMemo(s cache.Store, k cache.Key, r Result) error {
+func saveMemo(s cache.Store, k cache.Key, r Result, withFixes bool) error {
+	if withFixes {
+		fe := &encoder{}
+		encodeFindingFixes(fe, r.Fixes)
+		fe.num(len(r.PkgNames))
+		for _, dir := range slices.Sorted(maps.Keys(r.PkgNames)) {
+			fe.str(dir)
+			encodeStringMap(fe, r.PkgNames[dir])
+		}
+		encodeFileHashes(fe, r.FileHashes)
+		raw, err := fe.bytes()
+		if err != nil {
+			return err
+		}
+		if err := s.Put(part(k, "run-fixes"), raw); err != nil {
+			return err
+		}
+	}
 	e := &encoder{}
 	st := r.Stats
 	e.num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
 	for _, f := range r.Findings {
 		e.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message).str(f.Main.Filename).num(f.Main.Line).num(f.Main.Column).num(f.Nth).num(f.Seq).num(f.Lines.From).num(f.Lines.To)
 	}
-	encodeFindingFixes(e, r.Fixes)
-	e.num(len(r.PkgNames))
-	for _, dir := range slices.Sorted(maps.Keys(r.PkgNames)) {
-		e.str(dir)
-		encodeStringMap(e, r.PkgNames[dir])
-	}
-	encodeFileHashes(e, r.FileHashes)
 	raw, err := e.bytes()
 	if err != nil {
 		return err
@@ -75,7 +85,7 @@ func saveMemo(s cache.Store, k cache.Key, r Result) error {
 	return s.Put(part(k, "run"), raw)
 }
 
-func loadMemo(s cache.Store, k cache.Key) (Result, bool) {
+func loadMemo(s cache.Store, k cache.Key, wantFixes bool) (Result, bool) {
 	raw, ok, err := s.Get(part(k, "run"))
 	if err != nil || !ok {
 		return Result{}, false
@@ -97,22 +107,33 @@ func loadMemo(s cache.Store, k cache.Key) (Result, bool) {
 		f.Nth, f.Seq = d.num(), d.num()
 		f.Lines = port.LineRange{From: d.num(), To: d.num()}
 	}
-	r.Fixes = decodeFindingFixes(d)
-	np := d.num()
-	if d.bad || np > len(d.b)/2 {
+	if d.bad || len(d.b) != 0 {
+		return Result{}, false
+	}
+	if !wantFixes {
+		return r, true
+	}
+	fraw, ok, err := s.Get(part(k, "run-fixes"))
+	if err != nil || !ok {
+		return Result{}, false
+	}
+	fd := &decoder{b: fraw}
+	r.Fixes = decodeFindingFixes(fd)
+	np := fd.num()
+	if fd.bad || np > len(fd.b)/2 {
 		return Result{}, false
 	}
 	if np > 0 {
 		r.PkgNames = make(map[string]map[string]string, np)
 		for range np {
-			dir := d.str()
-			inner := decodeStringMap(d)
-			if d.bad {
+			dir := fd.str()
+			inner := decodeStringMap(fd)
+			if fd.bad {
 				return Result{}, false
 			}
 			r.PkgNames[dir] = inner
 		}
 	}
-	r.FileHashes = decodeFileHashes(d)
-	return r, !d.bad && len(d.b) == 0
+	r.FileHashes = decodeFileHashes(fd)
+	return r, !fd.bad && len(fd.b) == 0
 }

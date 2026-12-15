@@ -85,3 +85,134 @@ func TestFormatFixSkipsGeneratedAndBrokenSyntax(t *testing.T) {
 		t.Fatalf("broken file was modified: %q", got)
 	}
 }
+
+func TestFormatFixFilesFormatsOnlySpecifiedFiles(t *testing.T) {
+	cfg := "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt, gofumpt]\n"
+	origA := "package fx\n\nconst o = 0755\n\nfunc a()  {\n\n\t_ = o\n}\n"
+	origB := "package fx\n\nconst p = 0755\n\nfunc b()  {\n\n\t_ = p\n}\n"
+	dir := checkModule(t, cfg, map[string]string{
+		"a.go": origA,
+		"b.go": origB,
+	})
+	pathA := filepath.Join(dir, "a.go")
+	pathB := filepath.Join(dir, "b.go")
+
+	res, err := FormatFixFiles(dir, filepath.Join(dir, ".golangci.yml"), []string{"gofmt", "gofumpt"}, []string{pathA}, "strict", false)
+	if err != nil {
+		t.Fatalf("FormatFixFiles: %v", err)
+	}
+	if len(res.Changed) != 1 || res.Changed[0] != pathA {
+		t.Fatalf("Changed = %v, want [%s]", res.Changed, pathA)
+	}
+	gotA, _ := os.ReadFile(pathA)
+	wantA := "package fx\n\nconst o = 0o755\n\nfunc a() {\n\t_ = o\n}\n"
+	if string(gotA) != wantA {
+		t.Fatalf("a.go:\ngot:\n%s\nwant:\n%s", gotA, wantA)
+	}
+	gotB, _ := os.ReadFile(pathB)
+	if string(gotB) != origB {
+		t.Fatalf("untargeted b.go was modified:\ngot:\n%s\nwant:\n%s", gotB, origB)
+	}
+}
+
+func TestFormatFixFilesEmptyIsNoOp(t *testing.T) {
+	cfg := "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n"
+	orig := "package fx\n\nvar a  = 1\n"
+	dir := checkModule(t, cfg, map[string]string{"a.go": orig})
+	res, err := FormatFixFiles(dir, filepath.Join(dir, ".golangci.yml"), []string{"gofmt"}, nil, "strict", false)
+	if err != nil {
+		t.Fatalf("FormatFixFiles(nil): %v", err)
+	}
+	if len(res.Changed) != 0 || len(res.Diff) != 0 {
+		t.Fatalf("expected empty result, got %+v", res)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "a.go")); string(got) != orig {
+		t.Fatalf("empty target list modified disk file")
+	}
+}
+
+func TestFormatFixFilesNativeConfigsAndGofmtFallback(t *testing.T) {
+	t.Run("vxc.yml fmt section", func(t *testing.T) {
+		dir := t.TempDir()
+		origA := "package fx\n\nconst o = 0755\n"
+		origB := "package fx\n\nconst p = 0755\n"
+		writeFiles(t, dir, map[string]string{
+			"go.mod":  "module example.com/fx\n\ngo 1.24\n",
+			"vxc.yml": "fmt:\n  enable: [gofumpt]\n",
+			"a.go":    origA,
+			"b.go":    origB,
+		})
+		pathA := filepath.Join(dir, "a.go")
+		pathB := filepath.Join(dir, "b.go")
+		res, err := FormatFixFiles(dir, "", nil, []string{pathA}, "strict", false)
+		if err != nil {
+			t.Fatalf("FormatFixFiles: %v", err)
+		}
+		if len(res.Changed) != 1 || res.Changed[0] != pathA {
+			t.Fatalf("Changed = %v, want [%s]", res.Changed, pathA)
+		}
+		if got, _ := os.ReadFile(pathA); string(got) != "package fx\n\nconst o = 0o755\n" {
+			t.Fatalf("a.go = %q, want gofumpt output", got)
+		}
+		if got, _ := os.ReadFile(pathB); string(got) != origB {
+			t.Fatalf("b.go was modified")
+		}
+	})
+
+	t.Run(".vxfmt.yml", func(t *testing.T) {
+		dir := t.TempDir()
+		origA := "package fx\n\nconst o = 0755\n"
+		writeFiles(t, dir, map[string]string{
+			"go.mod":     "module example.com/fx\n\ngo 1.24\n",
+			".vxfmt.yml": "enable: [gofumpt]\n",
+			"a.go":       origA,
+		})
+		pathA := filepath.Join(dir, "a.go")
+		res, err := FormatFixFiles(dir, "", nil, []string{pathA}, "strict", false)
+		if err != nil {
+			t.Fatalf("FormatFixFiles: %v", err)
+		}
+		if len(res.Changed) != 1 || res.Changed[0] != pathA {
+			t.Fatalf("Changed = %v, want [%s]", res.Changed, pathA)
+		}
+		if got, _ := os.ReadFile(pathA); string(got) != "package fx\n\nconst o = 0o755\n" {
+			t.Fatalf("a.go = %q, want gofumpt output", got)
+		}
+	})
+
+	t.Run("gofmt fallback", func(t *testing.T) {
+		dir := t.TempDir()
+		origA := "package fx\n\nconst o = 0755\n\nvar x  = 1\n"
+		writeFiles(t, dir, map[string]string{
+			"go.mod": "module example.com/fx\n\ngo 1.24\n",
+			"a.go":   origA,
+		})
+		pathA := filepath.Join(dir, "a.go")
+		res, err := FormatFixFiles(dir, "", nil, []string{pathA}, "strict", true)
+		if err != nil {
+			t.Fatalf("FormatFixFiles: %v", err)
+		}
+		if len(res.Changed) != 1 || res.Changed[0] != pathA {
+			t.Fatalf("Changed = %v, want [%s]", res.Changed, pathA)
+		}
+		if !strings.Contains(string(res.Diff), "+var x = 1") || strings.Contains(string(res.Diff), "0o755") {
+			t.Fatalf("unexpected gofmt fallback diff:\n%s", res.Diff)
+		}
+		if got, _ := os.ReadFile(pathA); string(got) != origA {
+			t.Fatalf("diffOnly modified disk file")
+		}
+	})
+}
+
+func writeFiles(t *testing.T, dir string, files map[string]string) {
+	t.Helper()
+	for name, content := range files {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

@@ -207,7 +207,15 @@ func TestMisspellUsesPassReaderWithPhysicalFilename(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := fset.File(f.FileStart).LineStart(3) + 3
-	if len(diagnostics) != 1 || diagnostics[0].Pos != start || diagnostics[0].End != start+token.Pos(len(typo)) {
-		t.Fatalf("got diagnostics %+v, want one at [%d, %d)", diagnostics, start, start+token.Pos(len(typo)))
+	end := start + token.Pos(len(typo))
+	if len(diagnostics) != 1 || diagnostics[0].Pos != start || diagnostics[0].End != end {
+		t.Fatalf("got diagnostics %+v, want one at [%d, %d)", diagnostics, start, end)
+	}
+	if len(diagnostics[0].SuggestedFixes) != 1 || len(diagnostics[0].SuggestedFixes[0].TextEdits) != 1 {
+		t.Fatalf("got SuggestedFixes %+v, want one fix with one edit", diagnostics[0].SuggestedFixes)
+	}
+	ed := diagnostics[0].SuggestedFixes[0].TextEdits[0]
+	if ed.Pos != start || ed.End != end || string(ed.NewText) != "the" {
+		t.Fatalf("got TextEdit %+v, want [%d, %d) -> %q", ed, start, end, "the")
 	}
 }
