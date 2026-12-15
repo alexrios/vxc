@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -96,8 +97,33 @@ func requireSameFindings(t *testing.T, native, hosted *analysis.Analyzer, dir, p
 	}
 }
 
-func TestUpstreamFixturesMatchHosted(t *testing.T) {
+const fixtureChunk = 6
+
+func TestFixtureComparisonStaysBounded(t *testing.T) {
 	t.Parallel()
+	if fixtureChunk < 1 || fixtureChunk > 6 {
+		t.Fatalf("fixtureChunk = %d, want 1..6 so the -race comparison stays under the 16 GB runner limit", fixtureChunk)
+	}
+	src, err := os.ReadFile("ginkgolinter_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(src)
+	start := strings.Index(body, "\nfunc TestUpstreamFixturesMatchHosted(")
+	end := strings.Index(body, "\ntype capture struct")
+	if start < 0 || end < start {
+		t.Fatal("cannot locate TestUpstreamFixturesMatchHosted")
+	}
+	fixtures := body[start:end]
+	if strings.Contains(fixtures, "t.Parallel()") {
+		t.Error("TestUpstreamFixturesMatchHosted must stay serial: parallel fixtures hold every type-checked package at once")
+	}
+	if !strings.Contains(fixtures, "slices.Chunk(pkgs, fixtureChunk)") {
+		t.Error("the comparison must iterate slices.Chunk(pkgs, fixtureChunk) so only one chunk of results is alive")
+	}
+}
+
+func TestUpstreamFixturesMatchHosted(t *testing.T) {
 	dir, err := filepath.Abs("testdata/a")
 	if err != nil {
 		t.Fatal(err)
@@ -131,16 +157,17 @@ func TestUpstreamFixturesMatchHosted(t *testing.T) {
 			t.Fatal(err)
 		}
 		hostedAnalyzer := hosted(t, m)
-		got := canonicalFindings(analysistest.Run(&capture{T: t}, dir, nativeAnalyzer, pkgs...))
-		var hostedResults []*analysistest.Result
-		for _, pkg := range pkgs {
-			hostedResults = append(hostedResults, analysistest.Run(&capture{T: t}, dir, hostedAnalyzer, pkg)...)
+		total := 0
+		for chunk := range slices.Chunk(pkgs, fixtureChunk) {
+			got := canonicalFindings(analysistest.Run(&capture{T: t}, dir, nativeAnalyzer, chunk...))
+			want := canonicalFindings(analysistest.Run(&capture{T: t}, dir, hostedAnalyzer, chunk...))
+			if !slices.Equal(got, want) {
+				t.Fatalf("native findings or fixes differ from hosted\nnative:\n%v\nhosted:\n%v", got, want)
+			}
+			total += len(want)
+			debug.FreeOSMemory()
 		}
-		want := canonicalFindings(hostedResults)
-		if !slices.Equal(got, want) {
-			t.Fatalf("native findings or fixes differ from hosted\nnative:\n%v\nhosted:\n%v", got, want)
-		}
-		return len(want)
+		return total
 	}
 	var compared atomic.Int64
 	t.Run("default", func(t *testing.T) {
@@ -178,7 +205,6 @@ func TestUpstreamFixturesMatchHosted(t *testing.T) {
 		{"a/to_and_not", map[string]any{"force-tonot": true}},
 	} {
 		t.Run(c.pkg+"/flags", func(t *testing.T) {
-			t.Parallel()
 			compared.Add(int64(compare(t, c.m, c.pkg)))
 		})
 	}
