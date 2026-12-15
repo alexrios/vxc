@@ -16,7 +16,7 @@ func cpu() time.Duration {
 
 func TestSpreadsOverEveryCPU(t *testing.T) {
 	var wg sync.WaitGroup
-	for range runtime.NumCPU() {
+	for range runtime.GOMAXPROCS(0) {
 		wg.Go(func() {
 			runtime.LockOSThread()
 			for base := cpu(); cpu()-base < 300*time.Millisecond; {

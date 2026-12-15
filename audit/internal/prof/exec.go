@@ -11,8 +11,11 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
+
+const textBusyRetries = 8
 
 // ListTests returns the top-level Test functions of a test binary.
 func ListTests(ctx context.Context, bin, dir string) ([]string, error) {
@@ -116,7 +119,7 @@ func clock() time.Time {
 	return Clock()
 }
 
-// Exec runs the binary once and times it.
+// Exec runs the binary once and times it, retrying while a concurrent fork still holds the freshly copied binary open for writing.
 func Exec(ctx context.Context, s RunSpec) (RunResult, error) {
 	bin := s.Binary
 	profiledDir := ""
@@ -131,14 +134,24 @@ func Exec(ctx context.Context, s RunSpec) (RunResult, error) {
 	if ts, err := exec.LookPath("taskset"); err == nil && s.CPUs != "" {
 		name, args = ts, append([]string{"-c", s.CPUs, bin}, args...)
 	}
-	cmd := exec.CommandContext(ctx, name, args...)
-	cmd.Dir = s.Dir
-	cmd.Env = goTestEnv(append(cmd.Environ(), s.Env...), s.Dir)
-	procgroup.Isolate(cmd)
+	var cmd *exec.Cmd
 	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
-	start := clock()
-	err := cmd.Run()
+	var err error
+	var start time.Time
+	for attempt := 0; ; attempt++ {
+		cmd = exec.CommandContext(ctx, name, args...)
+		cmd.Dir = s.Dir
+		cmd.Env = goTestEnv(append(cmd.Environ(), s.Env...), s.Dir)
+		procgroup.Isolate(cmd)
+		out.Reset()
+		cmd.Stdout, cmd.Stderr = &out, &out
+		start = clock()
+		err = cmd.Run()
+		if !errors.Is(err, syscall.ETXTBSY) || attempt == textBusyRetries {
+			break
+		}
+		time.Sleep(time.Duration(attempt+1) * 10 * time.Millisecond)
+	}
 	res := RunResult{Wall: clock().Sub(start), Passed: err == nil, Output: out.String()}
 	if st := cmd.ProcessState; st != nil {
 		res.CPU = st.UserTime() + st.SystemTime()
