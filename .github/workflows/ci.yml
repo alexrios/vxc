@@ -177,6 +177,19 @@ jobs:
           echo "matrix=$(jq -cn --argjson n "$n" '[range(0; $n) | {step: "test", shard: ., name: "test-\(.)"}]')" >> "$GITHUB_OUTPUT"
           echo "gate=$gate" >> "$GITHUB_OUTPUT"
           cp "$RUNNER_TEMP/bin/vtc" .vtc/vtc
+      - name: Every nocut entry of vtc.yml names a test of the plan
+        run: |
+          jq -r '.listing.tests[][]' .vtc/plans/test.json | sort -u > "$RUNNER_TEMP/plan-tests"
+          tools/vtc-nocut.sh vtc.yml "$RUNNER_TEMP/plan-tests"
+      - name: The option-parity recordings are cut once vtc has learned their times
+        run: |
+          p="github.com/versatile-sh/vxc/bench/conformance/optionparity TestRecordingsMatchVxlint/"
+          learned=$(jq --arg p "$p" '.plans as $n | [.units | to_entries[] | select((.key | startswith($p)) and (.key | ltrimstr($p)) != "" and ((.key | ltrimstr($p)) | contains("/") | not) and (.value.seen // 0) >= $n - 1)] | length' .vtc/times.json)
+          cut=$(jq '.subtests["github.com/versatile-sh/vxc/bench/conformance/optionparity"].TestRecordingsMatchVxlint // [] | length' .vtc/plans/test.json)
+          echo "option-parity recordings: $learned recent linter times, $cut cut points" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$learned" -ge 2 ] && [ "$cut" -eq 0 ]; then
+            echo "::warning::vtc has recent times of $learned linter subtests of TestRecordingsMatchVxlint and kept it whole: below the cut floor or over the pattern budget"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-plan
@@ -255,19 +268,23 @@ jobs:
           SHARDS: ${{ needs.test-shard.result }}
         run: |
           [ "$PLAN" = success ] && [ "$SHARDS" = success ] || { echo "::error::test-plan is $PLAN and test-shard is $SHARDS, both must be success"; exit 1; }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .vtc/times.json
           key: vtc-times-vxc-${{ needs.plan.outputs.race }}-${{ github.run_id }}
           restore-keys: vtc-times-vxc-${{ needs.plan.outputs.race }}-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: test-plan
           path: ${{ runner.temp }}/test-plan
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: test-shard-*
           path: ${{ runner.temp }}/shards
@@ -291,11 +308,13 @@ jobs:
             echo "| total | $(wc -l < "$RUNNER_TEMP/run.txt") | $(wc -l < "$RUNNER_TEMP/skip.txt") |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Merge the timings for the next plan
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
         run: |
           mkdir -p .vtc
+          [ -s .vtc/times.json ] || cp .github/vtc-times-seed.json .vtc/times.json
+          install -D -m 0755 "$RUNNER_TEMP/test-plan/vtc" "$RUNNER_TEMP/bin/vtc"
           "$RUNNER_TEMP/bin/vtc" times merge .vtc/times.json "$RUNNER_TEMP"/shards/* --out .vtc/times.json
-      - if: ${{ !cancelled() }}
+      - if: ${{ !cancelled() && needs.test-plan.result == 'success' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .vtc/times.json

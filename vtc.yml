@@ -9,7 +9,7 @@ gates:
           shards: 16
           tests: true
           subtests: true
-          nocut: [TestPortedChecksMatchTheHostedOnesOnTestData, TestSharedCallDispatchMatchesOneWalkPerCheck, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData]
+          nocut: [TestPortedChecksMatchTheHostedOnesOnTestDataPart*, TestSharedCallDispatchMatchesOneWalkPerCheckPart*, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestDataPart*, TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus, TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream, TestNativeAndHostedRunsAgree, TestEveryConfigKeyIsReadOrFailsLoudly, TestUpstreamFixturesMatchHosted]
           flags: "-count=1 -timeout=0"
           command: ".bin/vxtest --all {packages} -- {flags}"
           modules: [cmd/vxc, fmt, kit, lint, parser, test, bench]
@@ -24,7 +24,7 @@ gates:
           shards: 16
           tests: true
           subtests: true
-          nocut: [TestPortedChecksMatchTheHostedOnesOnTestData, TestSharedCallDispatchMatchesOneWalkPerCheck, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestData]
+          nocut: [TestPortedChecksMatchTheHostedOnesOnTestDataPart*, TestSharedCallDispatchMatchesOneWalkPerCheckPart*, TestTheIRCopyBuildsWhatUpstreamBuildsOnTestDataPart*, TestTestGranularityHasNoFalseNegativeOverTheFaultCorpus, TestFixesOfPortedChecksAreTheGoldenFilesOfUpstream, TestNativeAndHostedRunsAgree, TestEveryConfigKeyIsReadOrFailsLoudly, TestUpstreamFixturesMatchHosted]
           flags: "-race -count=1 -timeout=0"
           command: ".bin/vxtest --all {packages} -- {flags}"
           modules: [cmd/vxc, fmt, kit, lint, parser, test, bench]
