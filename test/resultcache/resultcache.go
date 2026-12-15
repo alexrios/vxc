@@ -363,6 +363,10 @@ func infoText(info fs.FileInfo) string {
 }
 
 func linkText(p string) (string, error) {
+	info, err := os.Lstat(p)
+	if err != nil || info.Mode()&(fs.ModeSymlink|fs.ModeIrregular) == 0 {
+		return "", nil
+	}
 	to, err := os.Readlink(p)
 	if absent(err) {
 		return "", nil

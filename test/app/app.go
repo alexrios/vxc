@@ -602,7 +602,9 @@ func resolveLinks(p string) string {
 	return p
 }
 
-var envKeys = append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOTOOLDIR", "GOENV"}, saltEnv...)
+func envKeys() []string {
+	return append([]string{"GOROOT", "GOMODCACHE", "GOWORK", "GOCACHE", "GOTOOLDIR", "GOENV"}, saltEnv...)
+}
 
 func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, error) {
 	key, cacheable := goEnvKey(envFrom(ctx), dir)
@@ -615,7 +617,7 @@ func goEnv(ctx context.Context, dir string) (load.Config, map[string]string, err
 		hit = json.Unmarshal(raw, &env) == nil && goRootPresent(env["GOROOT"])
 	}
 	if !hit {
-		cmd := command(ctx, dir, "go", append([]string{"env", "-json"}, envKeys...)...)
+		cmd := command(ctx, dir, "go", append([]string{"env", "-json"}, envKeys()...)...)
 		out, err := cmd.Output()
 		if err != nil {
 			return load.Config{}, nil, fmt.Errorf("go env: %w", err)
