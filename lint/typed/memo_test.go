@@ -2,6 +2,7 @@ package typed
 
 import (
 	"go/token"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -29,18 +30,19 @@ func TestRunMemoKeyCoversEveryInput(t *testing.T) {
 		"analyzer": func(_ *Env, _ []*Package, o *Options) {
 			o.Analyzers = []Analyzer{{Analyzer: Registry["lostcancel"].Analyzer}}
 		},
-		"settings": func(_ *Env, _ []*Package, o *Options) { o.Settings = "t" },
-		"version":  func(_ *Env, _ []*Package, o *Options) { o.Version = "w" },
-		"file sum": func(_ *Env, p []*Package, _ *Options) { p[0].Sums = []cache.Key{{2}} },
-		"go":       func(e *Env, _ []*Package, _ *Options) { e.GoVersion = "go1.28" },
-		"goos":     func(e *Env, _ []*Package, _ *Options) { e.GOOS = "plan9" },
-		"goarch":   func(e *Env, _ []*Package, _ *Options) { e.GOARCH = "arm64" },
-		"cgo":      func(e *Env, _ []*Package, _ *Options) { e.CgoEnabled = "1" },
-		"goflags":  func(e *Env, _ []*Package, _ *Options) { e.GoFlags = "-tags=x" },
-		"goexp":    func(e *Env, _ []*Package, _ *Options) { e.Experiment = "x" },
-		"goroot":   func(e *Env, _ []*Package, _ *Options) { e.GOROOT = "/other" },
-		"tags":     func(e *Env, _ []*Package, _ *Options) { e.Tags = []string{"x"} },
-		"go files": func(_ *Env, p []*Package, _ *Options) { p[0].GoFiles = []string{"/src/m/n.go"} },
+		"settings":      func(_ *Env, _ []*Package, o *Options) { o.Settings = "t" },
+		"version":       func(_ *Env, _ []*Package, o *Options) { o.Version = "w" },
+		"file sum":      func(_ *Env, p []*Package, _ *Options) { p[0].Sums = []cache.Key{{2}} },
+		"go":            func(e *Env, _ []*Package, _ *Options) { e.GoVersion = "go1.28" },
+		"goos":          func(e *Env, _ []*Package, _ *Options) { e.GOOS = "plan9" },
+		"goarch":        func(e *Env, _ []*Package, _ *Options) { e.GOARCH = "arm64" },
+		"cgo":           func(e *Env, _ []*Package, _ *Options) { e.CgoEnabled = "1" },
+		"goflags":       func(e *Env, _ []*Package, _ *Options) { e.GoFlags = "-tags=x" },
+		"goexp":         func(e *Env, _ []*Package, _ *Options) { e.Experiment = "x" },
+		"goroot":        func(e *Env, _ []*Package, _ *Options) { e.GOROOT = "/other" },
+		"tags":          func(e *Env, _ []*Package, _ *Options) { e.Tags = []string{"x"} },
+		"go files":      func(_ *Env, p []*Package, _ *Options) { p[0].GoFiles = []string{"/src/m/n.go"} },
+		"collect fixes": func(_ *Env, _ []*Package, o *Options) { o.CollectFixes = true },
 	}
 	for name, change := range changes {
 		e, p, o := memoInputs()
@@ -86,6 +88,31 @@ func TestRunMemoRoundTrips(t *testing.T) {
 	}
 	if _, ok := loadMemo(s, cache.Key{8}); ok {
 		t.Fatal("a missing memo loads")
+	}
+}
+
+func TestRunMemoRoundTripsFixes(t *testing.T) {
+	s := cache.NewMemory()
+	want := Result{
+		Findings: []port.Finding{{Pos: token.Position{Filename: "/src/m/m.go", Line: 3, Column: 2, Offset: 20}, Rule: "modernize", Message: "replace", Seq: 1}},
+		Fixes: []port.FindingFix{{
+			Finding: 0,
+			Fixes: []port.SuggestedFix{{
+				Message: "use any",
+				Edits:   []port.TextEdit{{File: "/src/m/m.go", Start: 20, End: 31, NewText: []byte("any")}},
+			}},
+		}},
+		PkgNames:   map[string]map[string]string{"/src/m": {"fmt": "fmt"}},
+		FileHashes: map[string][32]byte{"/src/m/m.go": {1, 2, 3}},
+		Stats:      Stats{Packages: 2, Roots: 1},
+	}
+	k := cache.Key{11}
+	if err := saveMemo(s, k, want); err != nil {
+		t.Fatal(err)
+	}
+	got, ok := loadMemo(s, k)
+	if !ok || !slices.Equal(got.Findings, want.Findings) || !reflect.DeepEqual(got.Fixes, want.Fixes) || !reflect.DeepEqual(got.PkgNames, want.PkgNames) || !reflect.DeepEqual(got.FileHashes, want.FileHashes) {
+		t.Fatalf("loadMemo = %+v, %v", got, ok)
 	}
 }
 

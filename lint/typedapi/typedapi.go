@@ -46,6 +46,7 @@ type Request struct {
 	Timed          bool              `json:",omitempty"`
 	Exports        map[string]string `json:",omitempty"`
 	ExportsLate    bool              `json:",omitempty"`
+	CollectFixes   bool              `json:",omitempty"`
 
 	LateExports func() map[string]string `json:"-"`
 }
@@ -79,6 +80,9 @@ func (p *AnalyzerPanicError) Error() string { return "panic: " + p.Message + "\n
 // cache warnings, stats, Uncompiled for a cgo fallback, Broken for packages that failed to check and BrokenDirs for their directories, Cut for a stop after an ill-typed root.
 type Outcome struct {
 	Findings       []port.Finding
+	Fixes          []port.FindingFix            `json:",omitempty"`
+	PkgNames       map[string]map[string]string `json:",omitempty"`
+	FileHashes     map[string][32]byte          `json:",omitempty"`
 	Errors         []string
 	Broken         []string            `json:",omitempty"`
 	BrokenDirs     []string            `json:",omitempty"`

@@ -43,6 +43,7 @@ type Tool struct {
 	Install        string
 	Clock          port.Clock
 	Format         Formatter
+	FormatFix      FormatFixer
 	Reproduced     Reproduced
 	ReviveSettings func(path string) (typedapi.ReviveSettings, error)
 }
@@ -145,6 +146,9 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	fs.StringVar(&tf.cacheDir, "cache-dir", "", "directory of the vxc cache, results in lint/ and typed packages in typed/ (default: vxc under the user cache directory)")
 	fs.StringVar(&tf.loader, "loader", "kit", "how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list")
 	fs.StringVar(&tf.off, "typed-off", "", "comma-separated engine levers to switch off, for measurement: "+strings.Join(typedapi.Levers, ", "))
+	fixFlag := fs.Bool("fix", false, "apply suggested fixes and configured formatters")
+	diffFlag := fs.Bool("diff", false, "print unified diff of fixes to stdout without modifying files; requires -fix")
+	maxPassesFlag := fs.Int("max-passes", 0, "maximum fix convergence passes (default 5 with -fix, 1 with -diff, max 10)")
 	golangciAliases(fs)
 	fs.Usage = func() {
 		fmt.Fprintln(fs.Output(), "usage: vxlint [run] [flags] [dir]")
@@ -155,6 +159,10 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
+		return err
+	}
+	fixOpts, err := parseFixOptions(fs, *fixFlag, *diffFlag, *maxPassesFlag)
+	if err != nil {
 		return err
 	}
 	if !slices.Contains(output.Formats, *format) {
@@ -222,50 +230,171 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if err != nil {
 		return asConfigError(err)
 	}
-	var typedRun func() (typedapi.Outcome, error)
 	buildTags := selectedTags(*tags, cfg)
-	if len(analyzers) > 0 {
-		abs, err := filepath.Abs(root)
-		if err != nil {
-			return err
-		}
-		var warn bytes.Buffer
-		run, err := t.runner(place, &warn)
-		if err != nil {
-			return err
-		}
-		warnTokenInClear(*remote, os.Environ(), errOut)
-		typedRun = startTyped(run, &warn, errOut, typedapi.Request{Root: abs, Cwd: workdir(), Environ: goEnviron(os.Environ(), modFlag(deleg)), Names: analyzerNames(analyzers), Golangci: deleg != nil, Settings: typedSettings(typedOptions(cfg), analyzers, chosen, configured), Off: splitList(tf.off), Loader: tf.loader, CacheDir: tf.cacheDir, NoCache: *noCache, Tags: buildTags, Workers: *workers, Remote: *remote, RemoteReadOnly: *remoteReadOnly, NoTests: cfg.ExcludesTests(), SkipOnIllTyped: skipDropped, Timed: timed})
-		defer func() { _, _ = typedRun() }()
-	}
-	walk := startWalk(root, protoWanted(chosen))
-	defer walk.stop()
 	scope, err := nf.scope(cfg, errOut)
 	if err != nil {
 		return err
 	}
+	rc := &lintRunCtx{
+		fs:             fs,
+		root:           root,
+		modRoot:        modRoot,
+		mod:            mod,
+		within:         within,
+		scope:          scope,
+		cfg:            cfg,
+		deleg:          deleg,
+		generated:      generated,
+		unseen:         unseen,
+		configured:     configured,
+		chosen:         chosen,
+		analyzers:      analyzers,
+		setupErrors:    setupErrors,
+		place:          place,
+		buildTags:      buildTags,
+		workers:        *workers,
+		count:          *count,
+		format:         *format,
+		fullParse:      *fullParse,
+		uniq:           *uniq,
+		maxSame:        *maxSame,
+		maxPer:         *maxPer,
+		maxWarnings:    *maxWarnings,
+		physical:       *physical,
+		failUnreadable: *failUnreadable,
+		timings:        *timings,
+		ignoreNolint:   *ignoreNolint,
+		noCache:        *noCache,
+		remote:         *remote,
+		remoteReadOnly: *remoteReadOnly,
+		cacheDir:       tf.cacheDir,
+		loader:         tf.loader,
+		typedOff:       tf.off,
+		timed:          timed,
+	}
+	if fixOpts.enabled {
+		return t.runFixMode(rc, fixOpts, out, errOut)
+	}
+	po, err := t.runPass(rc, false, true, true, skipDropped, errOut)
+	if err != nil {
+		return err
+	}
+	return t.finishLint(rc, po, out, errOut)
+}
+
+type lintRunCtx struct {
+	fs             *flag.FlagSet
+	root           string
+	modRoot        string
+	mod            string
+	within         pathScope
+	scope          newCode
+	cfg            *rules.Config
+	deleg          *delegation
+	generated      string
+	unseen         bool
+	configured     []string
+	chosen         []port.SyntaxRule
+	analyzers      []typedapi.Entry
+	setupErrors    int
+	place          placement
+	buildTags      []string
+	workers        int
+	count          bool
+	format         string
+	fullParse      bool
+	uniq           bool
+	maxSame        int
+	maxPer         int
+	maxWarnings    int
+	physical       bool
+	failUnreadable bool
+	timings        bool
+	ignoreNolint   bool
+	noCache        bool
+	remote         string
+	remoteReadOnly bool
+	cacheDir       string
+	loader         string
+	typedOff       string
+	timed          bool
+}
+
+type passOutcome struct {
+	res            service.Result
+	typedErrs      []string
+	typedOut       typedapi.Outcome
+	analyzerErrors int
+	logged         []string
+	trackedFixes   []trackedFinding
+}
+
+func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDropped bool, errOut io.Writer) (passOutcome, error) {
+	var po passOutcome
+	var typedRun func() (typedapi.Outcome, error)
+	if len(rc.analyzers) > 0 {
+		abs, err := filepath.Abs(rc.root)
+		if err != nil {
+			return po, err
+		}
+		var warn bytes.Buffer
+		run, err := t.runner(rc.place, &warn)
+		if err != nil {
+			return po, err
+		}
+		warnTokenInClear(rc.remote, os.Environ(), errOut)
+		typedRun = startTyped(run, &warn, errOut, typedapi.Request{
+			Root:           abs,
+			Cwd:            workdir(),
+			Environ:        goEnviron(os.Environ(), modFlag(rc.deleg)),
+			Names:          analyzerNames(rc.analyzers),
+			Golangci:       rc.deleg != nil,
+			Settings:       typedSettings(typedOptions(rc.cfg), rc.analyzers, rc.chosen, rc.configured),
+			Off:            splitList(rc.typedOff),
+			Loader:         rc.loader,
+			CacheDir:       rc.cacheDir,
+			NoCache:        rc.noCache,
+			Tags:           rc.buildTags,
+			Workers:        rc.workers,
+			Remote:         rc.remote,
+			RemoteReadOnly: rc.remoteReadOnly,
+			NoTests:        rc.cfg.ExcludesTests(),
+			SkipOnIllTyped: skipDropped,
+			Timed:          rc.timed,
+			CollectFixes:   collectFixes,
+		})
+		defer func() { _, _ = typedRun() }()
+	}
+	walk := startWalk(rc.root, protoWanted(rc.chosen))
+	defer walk.stop()
 	found := 0
-	excluded, kept := excludedBy(cfg), within.keeper(scope.keeper())
+	excluded, kept := excludedBy(rc.cfg), rc.within.keeper(rc.scope.keeper())
 	feed := walk.feed(excluded, kept, &found)
-	build := golang.NewBuild(buildTags, os.Environ())
-	shallow := !*fullParse && (cfg == nil || !cfg.FullParse)
-	led := newLedger(nolintNames(deleg))
-	filter, filterBodies := newFilter(cfg, chosen, *ignoreNolint, led)
-	delegated := startDelegate(context.Background(), deleg, root, errOut)
-	formatted := startFormat(t.Format, deleg, root)
+	build := golang.NewBuild(rc.buildTags, os.Environ())
+	shallow := !rc.fullParse && (rc.cfg == nil || !rc.cfg.FullParse)
+	led := newLedger(nolintNames(rc.deleg))
+	filter, filterBodies := newFilter(rc.cfg, rc.chosen, rc.ignoreNolint, led)
+	delegated := func() ([]port.Finding, error) { return nil, nil }
+	if runDeleg {
+		delegated = startDelegate(context.Background(), rc.deleg, rc.root, errOut)
+	}
+	formatted := func() ([]port.Finding, error) { return nil, nil }
+	if runFmt {
+		formatted = startFormat(t.Format, rc.deleg, rc.root)
+	}
 	var res service.Result
 	var fed []string
-	judged := judging(cfg) && !*ignoreNolint
-	if len(chosen) > 0 || len(analyzers) == 0 || judging(cfg) {
+	judged := judging(rc.cfg) && !rc.ignoreNolint
+	if len(rc.chosen) > 0 || len(rc.analyzers) == 0 || judging(rc.cfg) {
 		var results *cache.Run
-		if resultCache(*noCache, cfg) {
-			results = openCache(cacheRun{dir: tf.cacheDir, root: root, modRoot: modRoot, modPath: mod, build: build, shallow: shallow, ignoreNolint: *ignoreNolint, judged: judged, golangciNolint: deleg != nil, physical: *physical, reportGenerated: generated == "disable", cfg: cfg, chosen: chosen}, errOut)
+		if resultCache(rc.noCache, rc.cfg) {
+			results = openCache(cacheRun{dir: rc.cacheDir, root: rc.root, modRoot: rc.modRoot, modPath: rc.mod, build: build, shallow: shallow, ignoreNolint: rc.ignoreNolint, judged: judged, golangciNolint: rc.deleg != nil, physical: rc.physical, reportGenerated: rc.generated == "disable", cfg: rc.cfg, chosen: rc.chosen}, errOut)
 		}
 		var clock port.Clock
-		if *timings {
+		if rc.timings {
 			clock = time.Now
 		}
-		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: *workers, Module: golang.Module{Root: modRoot, Path: mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: *physical, FailUnreadable: *failUnreadable, ReportGenerated: generated == "disable", Cache: results, Judged: judged})
+		res = service.LintFeed(feed, service.Options{Clock: clock, Rules: rc.chosen, Load: build.Load, LoadInto: build.LoadInto, Workers: rc.workers, Module: golang.Module{Root: rc.modRoot, Path: rc.mod}, Filter: filter, FilterBodies: filterBodies, Shallow: true, ParseAllBodies: !shallow, Physical: rc.physical, FailUnreadable: rc.failUnreadable, ReportGenerated: rc.generated == "disable", Cache: results, Judged: judged})
 		closeCache(results, errOut)
 	} else {
 		feed(func(path string) {
@@ -274,60 +403,68 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		})
 	}
 	if err := walk.err(); err != nil {
-		return err
+		return po, err
 	}
-	if found == 0 && !scope.on() {
+	if found == 0 && !rc.scope.on() {
 		_, _ = delegated()
 		_, _ = formatted()
-		return noGoFiles(deleg, fmt.Errorf("no Go files found under %s", root))
+		return po, noGoFiles(rc.deleg, fmt.Errorf("no Go files found under %s", rc.root))
 	}
-	var typedErrs []string
 	var checks []port.Finding
-	var typedOut typedapi.Outcome
-	analyzerErrors := 0
 	if typedRun != nil {
 		tr, err := typedRun()
 		if se, ok := errors.AsType[*typedapi.ExitError](err); ok {
-			return configError{err: se, code: se.Code}
+			return po, configError{err: se, code: se.Code}
 		}
 		if err != nil {
-			if allExcluded(res, scope) || !scope.on() && everyFileExcluded(build, fed) {
-				return noGoFiles(deleg, err)
+			if allExcluded(res, rc.scope) || !rc.scope.on() && everyFileExcluded(build, fed) {
+				return po, noGoFiles(rc.deleg, err)
 			}
-			return err
+			return po, err
 		}
-		typedErrs = tr.Errors
-		typedOut = tr
-		analyzerErrors = len(tr.AnalyzerErrors)
+		po.typedErrs = tr.Errors
+		po.typedOut = tr
+		po.analyzerErrors = len(tr.AnalyzerErrors)
 		if tr.RemoteErr != "" {
 			fmt.Fprintf(errOut, "warning: the remote cache is off for this run: %v\n", tr.RemoteErr)
 		}
 		if tr.CacheErr != "" {
 			fmt.Fprintf(errOut, "warning: the typed cache is not written: %v\n", tr.CacheErr)
 		}
-		asGolangci(tr.Findings, analyzers)
+		asGolangci(tr.Findings, rc.analyzers)
 		checks = slices.DeleteFunc(slices.Clone(tr.Findings), func(f port.Finding) bool { return f.Rule != typecheckRule })
-		res.Findings = append(res.Findings, filterTyped(cfg, root, tr.Findings, typedRunning(analyzers), *ignoreNolint, led, errOut)...)
+		if collectFixes {
+			tracked := filterTypedTracked(rc.cfg, rc.root, tr.Findings, tr.Fixes, typedRunning(rc.analyzers), rc.ignoreNolint, led, errOut)
+			po.trackedFixes = tracked
+			for _, item := range tracked {
+				res.Findings = append(res.Findings, item.finding)
+			}
+		} else {
+			res.Findings = append(res.Findings, filterTyped(rc.cfg, rc.root, tr.Findings, typedRunning(rc.analyzers), rc.ignoreNolint, led, errOut)...)
+		}
 		port.SortFindings(res.Findings)
 		s := tr.Stats
-		if deleg == nil {
+		if rc.deleg == nil {
 			fmt.Fprintf(errOut, "typed: packages=%d roots=%d checked=%d cached=%d prefiltered=%d facts=%d skipped=%d\n", s.Packages, s.Roots, s.Checked, s.Hits, s.Prefilter, s.Facts, s.Skipped)
 		}
 	}
-	formatFound, formatErr := filterFormatted(formatted, cfg, root, formatterNames(deleg), *ignoreNolint, led, errOut)
-	if !*ignoreNolint && judging(cfg) {
-		if mine := judgeNolint(led, cfg, analyzers, chosen, formatterNames(deleg), !unseen, typedOut.BrokenDirs); len(mine) > 0 {
+	formatFound, formatErr := filterFormatted(formatted, rc.cfg, rc.root, formatterNames(rc.deleg), rc.ignoreNolint, led, errOut)
+	if !rc.ignoreNolint && judging(rc.cfg) {
+		if mine := judgeNolint(led, rc.cfg, rc.analyzers, rc.chosen, formatterNames(rc.deleg), !rc.unseen, po.typedOut.BrokenDirs); len(mine) > 0 {
 			res.Findings = append(res.Findings, mine...)
 			port.SortFindings(res.Findings)
 		}
 	}
-	res.Findings = dropGenerated(generated, res.Findings, errOut)
+	res.Findings = dropGenerated(rc.generated, res.Findings, errOut)
+	if collectFixes {
+		po.trackedFixes = dropGeneratedTracked(rc.generated, po.trackedFixes, errOut)
+	}
 	more, err := delegated()
 	if err = errors.Join(formatErr, err); err != nil {
-		return err
+		return po, err
 	}
-	if deleg != nil && typedOut.Panic != nil {
-		return golangciAnalyzerPanic(typedOut.Panic, errOut)
+	if rc.deleg != nil && po.typedOut.Panic != nil {
+		return po, golangciAnalyzerPanic(po.typedOut.Panic, errOut)
 	}
 	more = append(formatFound, more...)
 	if len(more) > 0 {
@@ -335,38 +472,46 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 		port.SortFindings(res.Findings)
 	}
 	res.Findings = takeUnknown(res.Findings, errOut)
-	var logged []string
 	var dropped bool
-	res.Findings, res.Errors, typedErrs, logged, dropped = settleTypecheck(typecheckInput{root: root, modRoot: modRoot, build: buildFlags{tags: buildTags, mod: modFlag(deleg)}, parseErrs: res.Errors, loadErrs: typedErrs, analyzerErrs: typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: typedOut.Degraded(), typed: func() bool { return peerTypedRun(deleg, analyzers) }, untyped: typedRun == nil || len(analyzers) == 0, noTests: cfg.ExcludesTests(), broken: typedOut.Broken, cacheDir: tf.cacheDir, noCache: *noCache}, errOut)
-	if typedOut.Cut && !dropped {
-		return errRerunFull
+	res.Findings, res.Errors, po.typedErrs, po.logged, dropped = settleTypecheck(typecheckInput{root: rc.root, modRoot: rc.modRoot, build: buildFlags{tags: rc.buildTags, mod: modFlag(rc.deleg)}, parseErrs: res.Errors, loadErrs: po.typedErrs, analyzerErrs: po.typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: po.typedOut.Degraded(), typed: func() bool { return peerTypedRun(rc.deleg, rc.analyzers) }, untyped: typedRun == nil || len(rc.analyzers) == 0, noTests: rc.cfg.ExcludesTests(), broken: po.typedOut.Broken, cacheDir: rc.cacheDir, noCache: rc.noCache}, errOut)
+	if po.typedOut.Cut && !dropped {
+		return po, errRerunFull
 	}
-	if protos := protoFindings(cfg, walk.protos, errOut); len(protos) > 0 {
+	if protos := protoFindings(rc.cfg, walk.protos, errOut); len(protos) > 0 {
 		res.Findings = append(res.Findings, protos...)
 		port.SortFindings(res.Findings)
 	}
-	res.Findings = within.findings(scope.findings(res.Findings))
-	if *uniq && (cfg == nil || !cfg.NoUniq) {
-		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(deleg))
+	res.Findings = rc.within.findings(rc.scope.findings(res.Findings))
+	if collectFixes {
+		po.trackedFixes = scopeTracked(rc.within, rc.scope, po.trackedFixes)
 	}
-	res.Findings = port.FirstPerFile(res.Findings, formatterNames(deleg))
-	res.Findings = capPerLinter(capSameText(res.Findings, cfg, *maxSame), cfg, *maxPer)
-	res.Findings = golangciOrder(res.Findings, deleg, fs)
-	if allExcluded(res, scope) {
-		return noGoFiles(deleg, fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", root, res.Files))
+	po.res = res
+	return po, nil
+}
+
+func (t Tool) finishLint(rc *lintRunCtx, po passOutcome, out, errOut io.Writer) error {
+	res := po.res
+	if rc.uniq && (rc.cfg == nil || !rc.cfg.NoUniq) {
+		res.Findings = port.UniqByLineAs(res.Findings, ruleLinter(rc.deleg))
 	}
-	if !*count {
-		if err := writeFindings(out, errOut, *format, res.Findings, deleg, fs); err != nil {
+	res.Findings = port.FirstPerFile(res.Findings, formatterNames(rc.deleg))
+	res.Findings = capPerLinter(capSameText(res.Findings, rc.cfg, rc.maxSame), rc.cfg, rc.maxPer)
+	res.Findings = golangciOrder(res.Findings, rc.deleg, rc.fs)
+	if allExcluded(res, rc.scope) {
+		return noGoFiles(rc.deleg, fmt.Errorf("no Go files to lint under %s: all %d are excluded by build constraints (see -tags)", rc.root, res.Files))
+	}
+	if !rc.count {
+		if err := writeFindings(out, errOut, rc.format, res.Findings, rc.deleg, rc.fs); err != nil {
 			return err
 		}
 	}
-	failing := countErrors(res.Findings, deleg)
-	if deleg == nil {
+	failing := countErrors(res.Findings, rc.deleg)
+	if rc.deleg == nil {
 		fmt.Fprintf(errOut, "files=%d excluded=%d bytes=%d findings=%d errors=%d warnings=%d cached=%d\n", res.Files, res.Excluded, res.Bytes, len(res.Findings), len(res.Errors), len(res.Findings)-failing, res.Cached)
 	}
-	warnUnused(errOut, cfg)
-	reportTimings(errOut, res, *timings)
-	return lintVerdict(res, verdictInput{logged: len(logged) + setupErrors, failing: failing, analyzerErrors: analyzerErrors, typedErrors: len(typedErrs), maxWarnings: *maxWarnings, deleg: deleg}, errOut)
+	warnUnused(errOut, rc.cfg)
+	reportTimings(errOut, res, rc.timings)
+	return lintVerdict(res, verdictInput{logged: len(po.logged) + rc.setupErrors, failing: failing, analyzerErrors: po.analyzerErrors, typedErrors: len(po.typedErrs), maxWarnings: rc.maxWarnings, deleg: rc.deleg}, errOut)
 }
 
 type verdictInput struct {

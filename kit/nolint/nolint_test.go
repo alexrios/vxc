@@ -113,3 +113,48 @@ func TestDirectiveNamingTheReportedLinterIsCredited(t *testing.T) {
 		t.Fatalf("directive judged unused: %v", got)
 	}
 }
+
+func TestSuppressMaskMatchesSuppressAndCreditsDirectives(t *testing.T) {
+	fset, f, src := parse(t, "unused")
+	found := calls(fset, f)
+	x1 := nolint.ParseSource(fset, f, src)
+	kept := x1.Suppress(found)
+
+	x2 := nolint.ParseSource(fset, f, src)
+	mask := x2.SuppressMask(found)
+	if len(mask) != len(found) {
+		t.Fatalf("mask len = %d, want %d", len(mask), len(found))
+	}
+	var fromMask []port.Finding
+	for i, suppressed := range mask {
+		if !suppressed {
+			fromMask = append(fromMask, found[i])
+		}
+	}
+	if !slices.Equal(fromMask, kept) {
+		t.Fatalf("kept from mask = %v, want %v", fromMask, kept)
+	}
+	active := func(linter string) bool {
+		return slices.Contains([]string{"forbid-call", "forbidigo", "deny-import", "no-init"}, linter)
+	}
+	u1 := x1.Judge(nolint.Options{}, active, false)
+	u2 := x2.Judge(nolint.Options{}, active, false)
+	if !slices.Equal(u1, u2) {
+		t.Fatalf("unused after SuppressMask = %v, want %v", u2, u1)
+	}
+}
+
+func TestSuppressMaskEmptyIndexReturnsFalseMask(t *testing.T) {
+	src := []byte("package p\nfunc f() {}\n")
+	fset := token.NewFileSet()
+	f, err := parser.ParseFile(fset, "p.go", src, parser.ParseComments|parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	x := nolint.ParseSource(fset, f, src)
+	found := []port.Finding{{Pos: token.Position{Filename: "p.go", Line: 2, Column: 1}, Rule: "forbidigo"}}
+	mask := x.SuppressMask(found)
+	if len(mask) != 1 || mask[0] {
+		t.Fatalf("mask = %v, want [false]", mask)
+	}
+}

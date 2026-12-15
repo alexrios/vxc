@@ -22,5 +22,16 @@ func main() {
 }
 
 func tool() app.Tool {
-	return app.Tool{Host: typedhost.Host{}, ReviveSettings: revive.SettingsFromFile, Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}
+	return app.Tool{
+		Host:           typedhost.Host{},
+		ReviveSettings: revive.SettingsFromFile,
+		Format:         fmtapp.Check,
+		FormatFix:      formatFix,
+		Reproduced:     fmtapp.Reproduced,
+	}
+}
+
+func formatFix(root, config string, names []string, generated string, diffOnly bool) ([]string, []byte, error) {
+	res, err := fmtapp.FormatFix(root, config, names, generated, diffOnly)
+	return res.Changed, res.Diff, err
 }

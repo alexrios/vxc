@@ -196,3 +196,31 @@ func TestReadOnlyRemoteCacheIsNeverWritten(t *testing.T) {
 		t.Fatalf("read-only client: %d PUT, %d GET; want no PUT and some GET", put, get)
 	}
 }
+
+func TestHostCollectFixes(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a.go":   "package m\n\nfunc F(x interface{}) interface{} { return x }\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := typedapi.Request{Root: root, Names: []string{"modernize"}, Loader: "go-list", NoCache: true}
+	ro, err := Host{}.Run(t.Context(), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ro.Findings) == 0 || len(ro.Fixes) != 0 || len(ro.PkgNames) != 0 || len(ro.FileHashes) != 0 {
+		t.Fatalf("read-only run: findings=%d fixes=%d pkgs=%v hashes=%v", len(ro.Findings), len(ro.Fixes), ro.PkgNames, ro.FileHashes)
+	}
+	base.CollectFixes = true
+	withFixes, err := Host{}.Run(t.Context(), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(withFixes.Fixes) == 0 || len(withFixes.FileHashes) != 1 {
+		t.Fatalf("fix run: fixes=%+v hashes=%v", withFixes.Fixes, withFixes.FileHashes)
+	}
+}

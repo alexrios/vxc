@@ -179,12 +179,12 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 		loader = typed.CachedList{List: lister, Store: store, Index: index}
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
-	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed})
+	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed, CollectFixes: r.CollectFixes})
 	if err != nil {
 		return typedapi.Outcome{}, err
 	}
 	s := res.Stats
-	out := typedapi.Outcome{Findings: res.Findings, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped, Exported: s.Exported}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
+	out := typedapi.Outcome{Findings: res.Findings, Fixes: res.Fixes, PkgNames: res.PkgNames, FileHashes: res.FileHashes, Stats: typedapi.Stats{Packages: s.Packages, Roots: s.Roots, Checked: s.Checked, Hits: s.Hits, Prefilter: s.Prefilter, DepErrors: s.DepErrors, Facts: s.Facts, Skipped: s.Skipped, Exported: s.Exported}, Uncompiled: res.Uncompiled, Broken: res.Broken, BrokenDirs: res.BrokenDirs, Cut: res.Cut}
 	for _, e := range res.Errors {
 		out.Errors = append(out.Errors, e.Error())
 		if ce, ok := errors.AsType[*gocritic.CheckerError](e); ok && r.Golangci {

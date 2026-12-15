@@ -1,9 +1,55 @@
 ---
 title: "Automatic fixes"
-description: "vxlint has no fixer in this release."
-status: planned
+description: "Apply suggested fixes and configured formatters with vxc lint -fix, vxc fix, and go fix -fixtool."
 ---
 
-vxlint reports findings; it does not change files. There is no `-fix` flag.
+`vxc lint` and `vxlint` are read-only by default. Without `-fix`, they never modify files on disk — even when a `.golangci.yml` sets `issues.fix: true`.
 
-A fixer is not on the current [roadmap](/docs/guide/roadmap) with a date. When one exists, this page will list which rules can fix what, and how a fix is checked before it is written.
+## `vxc lint -fix`
+
+Pass `-fix` to apply `SuggestedFixes` emitted by native typed analyzers and any formatters enabled in `.golangci.yml`:
+
+```sh
+vxc lint -fix ./...              # apply fixes in place (up to 5 convergence passes)
+vxc lint -fix -diff ./...        # print a unified diff to stdout without writing files (exit 1 if non-empty)
+vxc lint -fix -max-passes 3 ./... # cap convergence passes (1..10; forced to 1 with -diff)
+```
+
+### Policy before fixes
+
+Fixes are collected after policy filtering and before deduplication caps:
+
+1. `exclude`, rule levels (`off`), `//nolint`, generated-file exclusions, and `-new` filters run first. Suppressed or out-of-scope findings never apply a fix.
+2. `uniq-by-line`, `max-same-issues`, and `max-issues-per-linter` run only on remaining findings after fixing, so an unfixable finding on the same line does not discard a fixable one.
+3. Modified Go files have newly unused imports removed and are formatted with `gofmt`. When `.golangci.yml` enables `formatters:`, `vxfmt` runs those formatters in order after native fixes.
+4. In write mode (`-fix` without `-diff`), fixes converge across up to `-max-passes` passes (default `5`, max `10`) so conflicting edits on pass 1 can apply cleanly on pass 2. Per-file SHA-256 history stops the loop immediately if an oscillation cycle occurs.
+5. If delegated linters remain enabled (`-delegate=true`), `-fix -diff` warns that delegated linters do not support dry-run diffs; `-fix` runs delegated `golangci-lint run --fix` after native fixes and formatters complete.
+
+### Safety guards
+
+- **Scope:** Edits outside main modules (`GOROOT`, `GOMODCACHE`, `vendor/`), generated files, and cgo preprocessed files are skipped.
+- **Atomic writes:** Each file's SHA-256 is verified against its analyzed baseline before merging and again before writing. Writes create a backup beside the file first, restore the original on partial failure, and remove the backup on success.
+- **Dry-run:** `-diff` never writes to disk and exits `1` when a diff is produced, `0` when clean.
+
+## `vxc fix`
+
+`vxc fix` mirrors `go fix` using vxc's cached typed engine and the Go 1.27 26-analyzer suite (`buildtag`, `hostport`, `inline`, and the 23 default `modernize` analyzers):
+
+```sh
+vxc fix ./...                    # apply fixes in place
+vxc fix -diff ./...              # unified diff on stdout, exit 1 if non-empty, no disk writes
+vxc fix -json ./...              # JSON diagnostics and SuggestedFixes, no disk writes
+vxc fix -any -minmax ./...       # run only the named analyzers
+vxc fix -omitzero=false ./...    # run the default suite except the disabled analyzer
+```
+
+By default `vxc fix` uses `-max-passes 1` and `-ignore-nolint=true` to match `go fix`. Pass `-ignore-nolint=false` to honor `//nolint` directives.
+
+## `go fix -fixtool` and `go vet -vettool`
+
+`vxc-typed` implements the `go/analysis/unitchecker` protocol for the 26-analyzer `fixsuite` and can be invoked directly by `cmd/go`:
+
+```sh
+go fix -fixtool="$(which vxc-typed)" -diff ./...
+go vet -vettool="$(which vxc-typed)" -fix -diff ./...
+```

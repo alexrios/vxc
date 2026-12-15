@@ -33,7 +33,7 @@ func (p *plan) keyNotes(d *doc, m map[string]any, source string) {
 		p.add(source, "run.modules-download-mode", "", Partial, "vxc.yml has no modules setting: vxlint applies it when it reads this golangci-lint config, else export GOFLAGS=-mod=<mode>")
 	}
 	if issues["fix"] != nil && d.strictBool(issues, "issues.fix", "fix") {
-		p.add(source, "issues.fix", "", Unsupported, "vxlint never rewrites files from a config; golangci-lint would apply the fixes")
+		p.add(source, "issues.fix", "", Unsupported, "vxlint stays read-only from config; pass -fix to apply fixes")
 	}
 	if run["timeout"] != nil {
 		p.add(source, "run.timeout", "", Migrated, "the run stops with exit status 4 when it takes longer, as golangci-lint does; -timeout beats it")

@@ -16,6 +16,9 @@ var nativeFormatters = migrate.Formatters
 // config at config and the linters.exclusions.generated mode.
 type Formatter func(root, config, name, generated string) ([]port.Finding, error)
 
+// FormatFixer applies configured golangci-lint formatters under root, returning changed files and any unified diff.
+type FormatFixer func(root, config string, names []string, generated string, diffOnly bool) (changed []string, diff []byte, err error)
+
 // Reproduced returns the formatters of the golangci-lint config at config that a Formatter reports exactly as golangci-lint
 // does when run from root; the others stay delegated.
 type Reproduced func(root, config string) []string

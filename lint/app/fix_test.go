@@ -1,0 +1,353 @@
+package app_test
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"errors"
+	"go/token"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	fmtapp "github.com/versatile-sh/vxc/fmt/app"
+	"github.com/versatile-sh/vxc/kit/port"
+	"github.com/versatile-sh/vxc/lint/app"
+	"github.com/versatile-sh/vxc/lint/app/typedhost"
+	"github.com/versatile-sh/vxc/lint/typedapi"
+)
+
+func fixTool() app.Tool {
+	return app.Tool{
+		Host:       typedhost.Host{},
+		Format:     fmtapp.Check,
+		Reproduced: fmtapp.Reproduced,
+		FormatFix: func(root, config string, names []string, generated string, diffOnly bool) ([]string, []byte, error) {
+			res, err := fmtapp.FormatFix(root, config, names, generated, diffOnly)
+			return res.Changed, res.Diff, err
+		},
+	}
+}
+
+func TestFixFlagsValidation(t *testing.T) {
+	dir := module(t)
+	cases := []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"diff without fix", []string{"-diff", dir}, "-diff requires -fix"},
+		{"max-passes zero", []string{"-fix", "-max-passes", "0", dir}, "-max-passes must be between 1 and 10"},
+		{"max-passes too high", []string{"-fix", "-max-passes", "11", dir}, "-max-passes must be between 1 and 10"},
+		{"max-passes negative", []string{"-fix", "-max-passes", "-1", dir}, "-max-passes must be between 1 and 10"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var out, errOut bytes.Buffer
+			err := app.Tool{}.Lint(tc.args, &out, &errOut)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("Lint(%v) = %v, want substring %q", tc.args, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestFixReadOnlyWithoutFlagEvenWithIssuesFixConfig(t *testing.T) {
+	dir := t.TempDir()
+	src := "package m\n\nfunc F(x interface{}) interface{} { return x }\n"
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a.go":          src,
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\nissues:\n  fix: true\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	err := fixTool().Lint([]string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "./..."}, &out, &errOut)
+	if !errors.Is(err, app.ErrFindings) {
+		t.Fatalf("err = %v, want ErrFindings; stderr: %s", err, errOut.String())
+	}
+	got, rerr := os.ReadFile(filepath.Join(dir, "a.go"))
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	if string(got) != src {
+		t.Fatalf("file modified without -fix:\ngot:\n%s", got)
+	}
+	if !strings.Contains(errOut.String(), "issues.fix is not applied") {
+		t.Fatalf("stderr missing issues.fix note: %s", errOut.String())
+	}
+}
+
+func TestFixDiffPrintsUnifiedDiffAndLeavesDiskUntouched(t *testing.T) {
+	dir := t.TempDir()
+	src := "package m\n\nfunc F(x interface{}) interface{} { return x }\n"
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        src,
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "modernize", "-fix", "-diff", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if !strings.Contains(out.String(), "-func F(x interface{}) interface{}") || !strings.Contains(out.String(), "+func F(x any) any") {
+		t.Fatalf("unexpected diff:\n%s", out.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != src {
+		t.Fatalf("-fix -diff modified file:\n%s", got)
+	}
+}
+
+func TestFixAppliesModernizeAndCleansUnusedImports(t *testing.T) {
+	dir := t.TempDir()
+	src := "package m\n\nimport \"fmt\"\n\nfunc Addr(host, port string) string {\n\treturn fmt.Sprintf(\"%s:%s\", host, port)\n}\n\nfunc Identity(x interface{}) interface{} { return x }\n"
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        src,
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "func Identity(x any) any") {
+		t.Fatalf("modernize fix not applied:\n%s", got)
+	}
+}
+
+func TestFixAppliesHostportAndRemovesUnusedFmtImport(t *testing.T) {
+	dir := t.TempDir()
+	src := "package m\n\nimport (\n\t\"fmt\"\n\t\"net\"\n)\n\nfunc Dial(host, port string) (net.Conn, error) {\n\treturn net.Dial(\"tcp\", fmt.Sprintf(\"%s:%s\", host, port))\n}\n"
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        src,
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "hostport", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "net.JoinHostPort(host, port)") {
+		t.Fatalf("hostport fix not applied:\n%s", got)
+	}
+	if strings.Contains(string(got), "\"fmt\"") {
+		t.Fatalf("unused fmt import not removed:\n%s", got)
+	}
+}
+
+func TestFixRespectsNolintAndGeneratedFiles(t *testing.T) {
+	dir := t.TempDir()
+	nolintSrc := "package m\n\nfunc Suppressed(x interface{}) interface{} { return x } //nolint:modernize\n"
+	genSrc := "// Code generated by gen; DO NOT EDIT.\n\npackage m\n\nfunc Gen(x interface{}) interface{} { return x }\n"
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"suppressed.go": nolintSrc,
+		"gen.go":        genSrc,
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [modernize]\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "suppressed.go")); string(got) != nolintSrc {
+		t.Fatalf("nolint file was modified:\n%s", got)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "gen.go")); string(got) != genSrc {
+		t.Fatalf("generated file was modified:\n%s", got)
+	}
+}
+
+func TestFixNotDroppedByUniqByLineWithUnfixableSyntaxFinding(t *testing.T) {
+	dir := t.TempDir()
+	src := "// Package m is a fixture.\npackage m\n\nfunc Exported(x interface{}) interface{} { return x }\n"
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        src,
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-rules", "doc-comment", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1 (unfixable doc-comment remains); out=%q err=%q", code, out.String(), errOut.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "func Exported(x any) any") {
+		t.Fatalf("fixable typed finding was dropped by UniqByLine:\n%s", got)
+	}
+	if !strings.Contains(out.String(), "exported Exported has no doc comment") {
+		t.Fatalf("expected remaining doc-comment finding, got:\n%s", out.String())
+	}
+}
+
+func TestFixRunsConfiguredFormatters(t *testing.T) {
+	dir := t.TempDir()
+	src := "package m\n\nfunc F()  {}\n"
+	write(t, dir, map[string]string{
+		"go.mod":        "module example.com/m\n\ngo 1.24\n",
+		"a.go":          src,
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n",
+	})
+	t.Chdir(dir)
+	var out, errOut bytes.Buffer
+	code := fixTool().Main("vxlint", []string{"-no-cache", "-delegate=false", "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "package m\n\nfunc F() {}\n"
+	if string(got) != want {
+		t.Fatalf("formatted file:\ngot:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+type stubFixHost struct {
+	run func(req typedapi.Request) (typedapi.Outcome, error)
+}
+
+func (s stubFixHost) Run(_ context.Context, req typedapi.Request) (typedapi.Outcome, error) {
+	return s.run(req)
+}
+
+func (s stubFixHost) Serve(string, time.Duration) error { return nil }
+
+func TestFixMultiPassResolvesConflictingFixes(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.go")
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        "package m\n\nvar x = 1\n",
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	calls := 0
+	host := stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+		calls++
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		h := sha256.Sum256(data)
+		hashes := map[string][32]byte{path: h}
+		switch {
+		case bytes.Contains(data, []byte("var x = 1")):
+			idx := bytes.Index(data, []byte("1"))
+			return typedapi.Outcome{
+				Findings: []port.Finding{
+					{Pos: token.Position{Filename: path, Line: 3, Column: 9}, Rule: "modernize", Message: "a-first"},
+					{Pos: token.Position{Filename: path, Line: 3, Column: 9}, Rule: "modernize", Message: "b-conflict"},
+				},
+				Fixes: []port.FindingFix{
+					{Finding: 0, Fixes: []port.SuggestedFix{{Message: "1->2", Edits: []port.TextEdit{{File: path, Start: idx, End: idx + 1, NewText: []byte("2")}}}}},
+					{Finding: 1, Fixes: []port.SuggestedFix{{Message: "1->3", Edits: []port.TextEdit{{File: path, Start: idx, End: idx + 1, NewText: []byte("3")}}}}},
+				},
+				FileHashes: hashes,
+			}, nil
+		case bytes.Contains(data, []byte("var x = 2")):
+			idx := bytes.Index(data, []byte("2"))
+			return typedapi.Outcome{
+				Findings: []port.Finding{
+					{Pos: token.Position{Filename: path, Line: 3, Column: 9}, Rule: "modernize", Message: "second"},
+				},
+				Fixes: []port.FindingFix{
+					{Finding: 0, Fixes: []port.SuggestedFix{{Message: "2->3", Edits: []port.TextEdit{{File: path, Start: idx, End: idx + 1, NewText: []byte("3")}}}}},
+				},
+				FileHashes: hashes,
+			}, nil
+		default:
+			return typedapi.Outcome{FileHashes: hashes}, nil
+		}
+	}}
+
+	var out, errOut bytes.Buffer
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	got, _ := os.ReadFile(path)
+	if !strings.Contains(string(got), "var x = 3") {
+		t.Fatalf("expected multi-pass convergence to var x = 3, got:\n%s", got)
+	}
+	if calls < 3 {
+		t.Fatalf("expected at least 3 passes to converge, got %d", calls)
+	}
+}
+
+func TestFixStopsOnOscillationCycle(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.go")
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        "package m\n\nvar x = 1\n",
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	calls := 0
+	host := stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+		calls++
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		h := sha256.Sum256(data)
+		hashes := map[string][32]byte{path: h}
+		if idx := bytes.Index(data, []byte("1")); idx >= 0 {
+			return typedapi.Outcome{
+				Findings: []port.Finding{{Pos: token.Position{Filename: path, Line: 3, Column: 9}, Rule: "modernize", Message: "flip"}},
+				Fixes: []port.FindingFix{{
+					Finding: 0,
+					Fixes:   []port.SuggestedFix{{Message: "1->2", Edits: []port.TextEdit{{File: path, Start: idx, End: idx + 1, NewText: []byte("2")}}}},
+				}},
+				FileHashes: hashes,
+			}, nil
+		}
+		idx := bytes.Index(data, []byte("2"))
+		return typedapi.Outcome{
+			Findings: []port.Finding{{Pos: token.Position{Filename: path, Line: 3, Column: 9}, Rule: "modernize", Message: "flop"}},
+			Fixes: []port.FindingFix{{
+				Finding: 0,
+				Fixes:   []port.SuggestedFix{{Message: "2->1", Edits: []port.TextEdit{{File: path, Start: idx, End: idx + 1, NewText: []byte("1")}}}},
+			}},
+			FileHashes: hashes,
+		}, nil
+	}}
+
+	var out, errOut bytes.Buffer
+	_ = app.Tool{Host: host}.Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "modernize", "-fix", "-max-passes", "10", "./..."}, &out, &errOut)
+	if !strings.Contains(errOut.String(), "fix cycle detected") {
+		t.Fatalf("expected cycle warning in stderr, got:\n%s", errOut.String())
+	}
+	if calls > 4 {
+		t.Fatalf("cycle detector should stop early instead of running all 10 passes; calls=%d", calls)
+	}
+}

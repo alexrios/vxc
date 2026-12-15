@@ -70,6 +70,104 @@ func asGolangci(found []port.Finding, as []typedapi.Entry) {
 	}
 }
 
+type trackedFinding struct {
+	finding port.Finding
+	fixes   []port.SuggestedFix
+}
+
+func filterTypedTracked(cfg *rules.Config, root string, found []port.Finding, fixes []port.FindingFix, running []string, ignoreNolint bool, led *ledger, errOut io.Writer) []trackedFinding {
+	fixByIdx := make(map[int][]port.SuggestedFix, len(fixes))
+	for _, ff := range fixes {
+		if ff.Finding >= 0 && ff.Finding < len(found) && len(ff.Fixes) > 0 {
+			fixByIdx[ff.Finding] = append(fixByIdx[ff.Finding], ff.Fixes...)
+		}
+	}
+	byFile := map[string][]trackedFinding{}
+	var order []string
+	for i, f := range found {
+		if _, ok := byFile[f.Pos.Filename]; !ok {
+			order = append(order, f.Pos.Filename)
+		}
+		byFile[f.Pos.Filename] = append(byFile[f.Pos.Filename], trackedFinding{finding: f, fixes: fixByIdx[i]})
+	}
+	cwd, _ := os.Getwd()
+	lists := make([][]trackedFinding, len(order))
+	errs := make([]error, len(order))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(order)) {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(order) {
+					return
+				}
+				lists[i], errs[i] = filterFileTracked(cfg, root, cwd, order[i], byFile[order[i]], running, ignoreNolint, led)
+			}
+		})
+	}
+	wg.Wait()
+	var out []trackedFinding
+	for i, list := range lists {
+		if errs[i] != nil {
+			fmt.Fprintln(errOut, errs[i])
+		}
+		out = append(out, list...)
+	}
+	return out
+}
+
+func filterFileTracked(cfg *rules.Config, root, cwd, file string, list []trackedFinding, running []string, ignoreNolint bool, led *ledger) ([]trackedFinding, error) {
+	if cfg != nil && cfg.Excluded(cfg.Rel(file)) {
+		return nil, nil
+	}
+	rel := ""
+	if cfg != nil {
+		rel = cfg.Rel(file)
+	}
+	var perr error
+	list = severitiesTracked(cfg, rel, file, levelledTracked(cfg, rel, dropExcludedTracked(cfg, rel, file, list)))
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && filepath.Base(file) != "go.mod" && ((judging(cfg) || led.known != nil) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
+		idx := led.index(file)
+		if idx == nil {
+			fset := token.NewFileSet()
+			af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution)
+			if err == nil {
+				idx = nolint.ParseSource(fset, af, src)
+				led.restrict(idx)
+				led.put(file, display(root, cwd, file), src, idx)
+			} else {
+				perr = err
+			}
+		}
+		if idx != nil {
+			issued := len(list) > 0
+			fs := make([]port.Finding, len(list))
+			for i := range list {
+				fs[i] = list[i].finding
+			}
+			mask := idx.SuppressMask(fs)
+			kept := list[:0:0]
+			for i, item := range list {
+				if !mask[i] {
+					kept = append(kept, item)
+				}
+			}
+			for _, f := range withUnknown(nil, idx, file, issued) {
+				kept = append(kept, trackedFinding{finding: f})
+			}
+			list = kept
+		}
+	}
+	for i := range list {
+		list[i].finding.Pos.Filename = display(root, cwd, list[i].finding.Pos.Filename)
+		if list[i].finding.Main.Filename != "" {
+			list[i].finding.Main.Filename = display(root, cwd, list[i].finding.Main.Filename)
+		}
+	}
+	return list, perr
+}
+
 func filterTyped(cfg *rules.Config, root string, found []port.Finding, running []string, ignoreNolint bool, led *ledger, errOut io.Writer) []port.Finding {
 	byFile := map[string][]port.Finding{}
 	var order []string

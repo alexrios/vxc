@@ -4,16 +4,19 @@ package typed
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"go/token"
 	"go/types"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -74,6 +77,7 @@ type Options struct {
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
+	CollectFixes   bool
 
 	rootSalt string
 	overlay  map[string]string
@@ -97,6 +101,9 @@ type Stats struct {
 // Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check and BrokenDirs their directories, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
+	Fixes      []port.FindingFix
+	PkgNames   map[string]map[string]string
+	FileHashes map[string][32]byte
 	Checked    []string
 	Broken     []string
 	BrokenDirs []string
@@ -592,13 +599,45 @@ func (g *graph) fail(id string, err error) {
 func (g *graph) result() Result {
 	seen := map[port.Finding]bool{}
 	var out []port.Finding
+	var fixes []port.FindingFix
+	var pkgNames map[string]map[string]string
+	var fileHashes map[string][32]byte
 	for _, n := range g.nodes {
 		if n.mode != modeFull {
 			continue
 		}
-		out = appendUnique(out, seen, n.findings)
+		if !g.opts.CollectFixes || len(n.fixes) == 0 {
+			out = appendUnique(out, seen, n.findings)
+			continue
+		}
+		before := len(fixes)
+		out, fixes = appendUniqueWithFixes(out, fixes, seen, n.findings, n.fixes)
+		if len(fixes) > before {
+			if len(n.pkgNames) > 0 {
+				if pkgNames == nil {
+					pkgNames = make(map[string]map[string]string)
+				}
+				dir := filepath.Clean(n.pkg.Dir)
+				dst := pkgNames[dir]
+				if dst == nil {
+					dst = make(map[string]string, len(n.pkgNames))
+					pkgNames[dir] = dst
+				}
+				maps.Copy(dst, n.pkgNames)
+			}
+			if len(n.fileHashes) > 0 {
+				if fileHashes == nil {
+					fileHashes = make(map[string][32]byte)
+				}
+				maps.Copy(fileHashes, n.fileHashes)
+			}
+		}
 	}
-	port.SortFindings(out)
+	if len(fixes) == 0 {
+		port.SortFindings(out)
+	} else {
+		out, fixes = sortFindingsWithFixes(out, fixes)
+	}
 	var checked []string
 	for _, n := range g.nodes {
 		if n.hit {
@@ -613,7 +652,7 @@ func (g *graph) result() Result {
 	}
 	slices.Sort(checked)
 	g.stats.Exported = int(g.loaded.Load())
-	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
+	r := Result{Findings: out, Fixes: fixes, PkgNames: pkgNames, FileHashes: fileHashes, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
@@ -668,6 +707,58 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 		}
 	}
 	return out
+}
+
+func appendUniqueWithFixes(out []port.Finding, fixes []port.FindingFix, seen map[port.Finding]bool, fs []finding, nodeFixes []port.FindingFix) ([]port.Finding, []port.FindingFix) {
+	byIdx := make(map[int][]port.SuggestedFix, len(nodeFixes))
+	for _, ff := range nodeFixes {
+		byIdx[ff.Finding] = ff.Fixes
+	}
+	keep := false
+	for i, f := range fs {
+		k := f.finding()
+		if k.IsRelated() {
+			if keep {
+				out = append(out, k)
+			}
+			continue
+		}
+		id := k
+		id.Seq = 0
+		keep = !seen[id]
+		if keep {
+			seen[id] = true
+			idx := len(out)
+			out = append(out, k)
+			if sfs := byIdx[i]; len(sfs) > 0 {
+				fixes = append(fixes, port.FindingFix{Finding: idx, Fixes: sfs})
+			}
+		}
+	}
+	return out, fixes
+}
+
+func sortFindingsWithFixes(out []port.Finding, fixes []port.FindingFix) ([]port.Finding, []port.FindingFix) {
+	order := make([]int, len(out))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		return port.CompareFindings(&out[order[i]], &out[order[j]]) < 0
+	})
+	sortedOut := make([]port.Finding, len(out))
+	remap := make([]int, len(out))
+	for newIdx, oldIdx := range order {
+		sortedOut[newIdx] = out[oldIdx]
+		remap[oldIdx] = newIdx
+	}
+	for i := range fixes {
+		fixes[i].Finding = remap[fixes[i].Finding]
+	}
+	slices.SortFunc(fixes, func(a, b port.FindingFix) int {
+		return cmp.Compare(a.Finding, b.Finding)
+	})
+	return sortedOut, fixes
 }
 
 func withoutTests(pkgs []*Package) []*Package {

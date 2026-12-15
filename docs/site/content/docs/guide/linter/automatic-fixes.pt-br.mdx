@@ -1,13 +1,59 @@
 ---
 title: "Correções automáticas"
-description: "O vxlint não tem corretor automático nesta versão."
-status: planned
+description: "Aplique correções sugeridas e formatadores configurados com vxc lint -fix, vxc fix e go fix -fixtool."
 ---
 
 {/* i18n-meta:17b8d791b742 */}
 
 {/* i18n-section:7ba9b55265c1 */}
 
-O vxlint reporta achados; ele não altera arquivos. Não há flag `-fix`.
+`vxc lint` e `vxlint` são somente leitura por padrão. Sem `-fix`, nenhum arquivo em disco é alterado — mesmo quando `.golangci.yml` define `issues.fix: true`.
 
-Um corretor automático não está no [roadmap](/docs/guide/roadmap) atual com data. Quando existir, esta página vai listar quais regras podem corrigir o quê, e como uma correção é verificada antes de ser gravada.
+## `vxc lint -fix`
+
+Passe `-fix` para aplicar os `SuggestedFixes` emitidos pelos analisadores tipados nativos e os formatadores habilitados em `.golangci.yml`:
+
+```sh
+vxc lint -fix ./...               # aplica correções no disco (até 5 passadas convergentes)
+vxc lint -fix -diff ./...         # imprime diff unificado no stdout sem gravar (exit 1 se houver diff)
+vxc lint -fix -max-passes 3 ./... # limita passadas de convergência (1..10; fixo em 1 com -diff)
+```
+
+### Política antes das correções
+
+As correções são coletadas após os filtros de política e antes dos limites de deduplicação:
+
+1. `exclude`, níveis (`off`), `//nolint`, exclusões de arquivos gerados e filtros `-new` rodam primeiro. Achados suprimidos ou fora de escopo nunca aplicam correções.
+2. `uniq-by-line`, `max-same-issues` e `max-issues-per-linter` rodam apenas sobre os achados remanescentes após as correções, evitando que um achado não corrigível na mesma linha descarte uma correção.
+3. Arquivos Go alterados têm imports órfãos removidos e são formatados com `gofmt`. Quando `.golangci.yml` habilita `formatters:`, o `vxfmt` executa esses formatadores em ordem após as correções nativas.
+4. No modo de escrita (`-fix` sem `-diff`), as correções convergem em até `-max-passes` passadas (padrão `5`, máximo `10`), permitindo que edições conflitantes na passada 1 sejam aplicadas na passada 2. O histórico de SHA-256 por arquivo interrompe o laço imediatamente se houver ciclo de oscilação.
+5. Se restarem linters delegados (`-delegate=true`), `-fix -diff` avisa que linters delegados não suportam dry-run; `-fix` executa `golangci-lint run --fix` em sequência após as correções nativas e formatadores.
+
+### Guardas de segurança
+
+- **Escopo:** Edições fora dos módulos principais (`GOROOT`, `GOMODCACHE`, `vendor/`), em arquivos gerados e em arquivos cgo pré-processados são ignoradas.
+- **Escrita atômica:** O SHA-256 de cada arquivo é verificado contra o baseline analisado antes do merge e novamente antes da gravação. A escrita cria um backup ao lado do arquivo, restaura o original em caso de falha parcial e remove o backup ao concluir.
+- **Dry-run:** `-diff` nunca grava em disco e sai com código `1` quando há diff ou `0` quando o código está limpo.
+
+## `vxc fix`
+
+`vxc fix` espelha o `go fix` usando o motor tipado com cache do vxc e a suíte de 26 analisadores do Go 1.27 (`buildtag`, `hostport`, `inline` e os 23 analisadores padrão do `modernize`):
+
+```sh
+vxc fix ./...                    # aplica correções no disco
+vxc fix -diff ./...              # diff unificado no stdout, exit 1 se não vazio, zero escritas
+vxc fix -json ./...              # diagnósticos e SuggestedFixes em JSON, zero escritas
+vxc fix -any -minmax ./...       # executa apenas os analisadores nomeados
+vxc fix -omitzero=false ./...    # executa a suíte padrão exceto o analisador desabilitado
+```
+
+Por padrão `vxc fix` usa `-max-passes 1` e `-ignore-nolint=true` para paridade com `go fix`. Passe `-ignore-nolint=false` para respeitar diretivas `//nolint`.
+
+## `go fix -fixtool` e `go vet -vettool`
+
+O `vxc-typed` implementa o protocolo `go/analysis/unitchecker` para os 26 analisadores do `fixsuite` e pode ser invocado diretamente pelo `cmd/go`:
+
+```sh
+go fix -fixtool="$(which vxc-typed)" -diff ./...
+go vet -vettool="$(which vxc-typed)" -fix -diff ./...
+```

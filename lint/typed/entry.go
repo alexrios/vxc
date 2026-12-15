@@ -15,6 +15,7 @@ type entry struct {
 	Findings  []finding
 	DepErrors bool
 	Facts     bool
+	HasFixes  bool
 }
 
 func part(k cache.Key, name string) cache.Key {
@@ -41,6 +42,10 @@ func (n *node) load() bool {
 	if !ok {
 		return false
 	}
+	needFixes := n.g.opts.CollectFixes && n.mode == modeFull && n.fixable()
+	if needFixes && !e.HasFixes {
+		return false
+	}
 	if e.Facts && n.factsMap == nil {
 		raw, ok, err := s.Get(part(n.key, "facts"))
 		if err != nil || !ok {
@@ -51,6 +56,17 @@ func (n *node) load() bool {
 			return false
 		}
 		n.loaded = set
+	}
+	if needFixes {
+		raw, ok, err := s.Get(part(n.key, "fixes"))
+		if err != nil || !ok {
+			return false
+		}
+		fc, ok := decodeFixes(raw)
+		if !ok {
+			return false
+		}
+		n.fixes, n.pkgNames, n.fileHashes = fc.Fixes, fc.PkgNames, fc.FileHashes
 	}
 	n.out, n.findings, n.depErrors, n.hasFacts = e.Out, e.Findings, e.DepErrors, e.Facts
 	n.hit = true
@@ -87,9 +103,16 @@ func (n *node) save() {
 			err = s.Put(part(n.key, "facts"), raw)
 		}
 	}
+	hasFixes := n.g.opts.CollectFixes && n.mode == modeFull && n.fixable()
+	if err == nil && hasFixes {
+		var raw []byte
+		if raw, err = encodeFixes(fixSidecar{Fixes: n.fixes, PkgNames: n.pkgNames, FileHashes: n.fileHashes}); err == nil {
+			err = s.Put(part(n.key, "fixes"), raw)
+		}
+	}
 	if err == nil {
 		var raw []byte
-		if raw, err = (entry{Out: n.out, Findings: n.findings, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0}).encode(); err == nil {
+		if raw, err = (entry{Out: n.out, Findings: n.findings, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0, HasFixes: hasFixes}).encode(); err == nil {
 			err = s.Put(n.key, raw)
 		}
 	}

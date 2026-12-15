@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-13"
+const schema = "vxlint-typed-14"
 
 type node struct {
 	g          *graph
@@ -54,6 +54,9 @@ type node struct {
 	records    factSet
 	loaded     factSet
 	findings   []finding
+	fixes      []port.FindingFix
+	pkgNames   map[string]string
+	fileHashes map[string][32]byte
 	hit        bool
 	checked    bool
 	depErrors  bool
@@ -413,6 +416,9 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 					return
 				}
 				src = b
+				if n.g.opts.CollectFixes && n.mode == modeFull {
+					srcs[i] = b
+				}
 			}
 			src = cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles)
 			f, err := parser.ParseFile(fset, name, src, pmode)
@@ -479,6 +485,9 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 		if n.mode != modeFull && len(n.pkg.CgoFiles) > 0 && len(n.analyzerErrs) > 0 {
 			n.analyzerErrs = nil
 			n.depErrors = true
+		}
+		if len(n.fixes) > 0 {
+			n.fileHashes = collectFileHashes(files, srcs, n.fixes)
 		}
 	}
 	var data []byte
@@ -661,6 +670,12 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	}
 	results := make([]any, len(n.run))
 	found := make([][]finding, len(n.run))
+	var foundFixes [][]port.FindingFix
+	var fixCtx *fixCollector
+	if n.g.opts.CollectFixes && n.mode == modeFull && n.fixable() {
+		foundFixes = make([][]port.FindingFix, len(n.run))
+		fixCtx = newFixCollector(n, fset, syntax)
+	}
 	errs := make([]error, len(n.run))
 	done := make([]chan struct{}, len(n.run))
 	for i := range done {
@@ -717,7 +732,13 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 					if ranged {
 						from = p.Line
 					}
+					idx := len(found[i])
 					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
+					if fixCtx != nil && len(d.SuggestedFixes) > 0 {
+						if sfs := fixCtx.collect(d.SuggestedFixes); len(sfs) > 0 {
+							foundFixes[i] = append(foundFixes[i], port.FindingFix{Finding: idx, Fixes: sfs})
+						}
+					}
 					for k, r := range d.Related {
 						rp := p
 						if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
@@ -754,6 +775,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			}
 			continue
 		}
+		base := len(n.findings)
 		for _, f := range found[i] {
 			if f.Nth == 0 {
 				seq++
@@ -761,6 +783,15 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			}
 			n.findings = append(n.findings, f)
 		}
+		if fixCtx != nil {
+			for _, ff := range foundFixes[i] {
+				ff.Finding += base
+				n.fixes = append(n.fixes, ff)
+			}
+		}
+	}
+	if fixCtx != nil && len(n.fixes) > 0 {
+		n.pkgNames = collectPkgNames(pkg, n)
 	}
 	var recs factSet
 	var err error

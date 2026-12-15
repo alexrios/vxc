@@ -15,7 +15,7 @@ const golangciCLIDoc = "https://vxc.versatile.sh/docs/guide/linter/cli#coming-fr
 
 var golangciOnlyFlags = []string{
 	"D", "E", "allow-parallel-runners", "allow-serial-runners", "color", "cpu-profile-path", "default", "disable",
-	"disable-all", "enable", "enable-all", "enable-only", "fast", "fast-only", "fix", "issues-exit-code",
+	"disable-all", "enable", "enable-all", "enable-only", "fast", "fast-only", "issues-exit-code",
 	"mem-profile-path", "modules-download-mode", "out-format", "path-mode", "path-prefix", "presets",
 	"print-issued-lines", "print-linter-name", "print-resources-usage", "show-stats", "skip-dirs", "skip-files",
 	"sort-results", "tests", "trace-path",

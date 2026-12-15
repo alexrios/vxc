@@ -319,6 +319,18 @@ func (x *Index) Suppress(found []port.Finding) []port.Finding {
 	return kept
 }
 
+// SuppressMask reports which findings a directive covers and records matched directives; findings must be of this file.
+func (x *Index) SuppressMask(found []port.Finding) []bool {
+	mask := make([]bool, len(found))
+	if len(x.spans) == 0 {
+		return mask
+	}
+	for i, f := range found {
+		mask[i] = x.credit(f)
+	}
+	return mask
+}
+
 type match struct {
 	entry *entry
 	all   bool

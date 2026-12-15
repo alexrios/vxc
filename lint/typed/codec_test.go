@@ -7,7 +7,7 @@ import (
 )
 
 func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
-	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, Findings: []finding{
+	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, HasFixes: true, Findings: []finding{
 		{File: "/m/a.go", Line: 3, Col: 7, Offset: 41, Rule: "printf", Message: "bad %d", Pkg: "m", Seq: 7},
 		{File: "/m/b.go", Line: 6, Col: 9, Rule: "revive", Message: "indent-error-flow: x", From: 6, To: 8},
 		{File: "/m/é.go", Line: 1 << 20, Rule: "SA1000"},
