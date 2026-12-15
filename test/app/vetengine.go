@@ -1,7 +1,6 @@
 package app
 
 import (
-	"cmp"
 	"context"
 	"encoding/hex"
 	"fmt"
@@ -59,10 +58,16 @@ func (o options) vetIdentity() string {
 	if o.vxlintExe != "" {
 		engine = "vxlint " + o.vxlintID
 	}
-	return strings.Join([]string{vetFormat, cmp.Or(vetBuilds[o.build], o.build), engine}, " ")
+	return strings.Join([]string{vetFormat, vetBuild(o.build), engine}, " ")
 }
 
-var vetBuilds = map[string]string{"scheduled": "deps", "native:deps": "deps"}
+func vetBuild(build string) string {
+	switch build {
+	case "scheduled", "native:deps":
+		return "deps"
+	}
+	return build
+}
 
 func (o options) checkVxlintProtocol(ctx context.Context, exe string) (id string, err error) {
 	remember := func([]byte, time.Time) error { return nil }

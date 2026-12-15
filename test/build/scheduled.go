@@ -22,7 +22,11 @@ import (
 
 const maxBackendConcurrency = 4
 
-var errClosed = errors.New("the batch is closed")
+type closedError struct{}
+
+func (closedError) Error() string { return "the batch is closed" }
+
+var errClosed error = closedError{}
 
 var incomplete = []string{"bytes", "internal/poll", "net", "os", "runtime/metrics", "runtime/pprof", "runtime/trace", "sync", "syscall", "time"}
 

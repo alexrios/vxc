@@ -351,7 +351,7 @@ func (n *Node) addUnloadedFiles(sources *otherSources) error {
 
 var (
 	loadedExts = []string{".go", ".s", ".S", ".sx", ".syso"}
-	sourceExts = slices.Concat(loadedExts, []string{".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".swig", ".swigcxx"})
+	sourceExts = []string{".go", ".s", ".S", ".sx", ".syso", ".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".swig", ".swigcxx"}
 )
 
 type godebugs struct {
