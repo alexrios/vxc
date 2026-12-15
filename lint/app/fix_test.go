@@ -593,3 +593,178 @@ func TestFixSkipsFormatCheckOnSecondPass(t *testing.T) {
 		t.Fatalf("Format check called %d times across 2-pass fix, want 1", fmtCheckCalls)
 	}
 }
+
+func TestFixScopedPass2MainPackagePreservesUntouchedFindings(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":          "module example.com/m\n\ngo 1.24\n",
+		"cmd/app/main.go": "package main\n\nimport \"example.com/m/lib\"\n\nfunc run(x interface{}) any { return lib.Use(x) }\n\nfunc main() { _ = run(1) }\n",
+		"lib/lib.go":      "// Package lib has untouched findings.\npackage lib\n\nimport \"fmt\"\n\nfunc Use(x any) any {\n\t_ = fmt.Sprintf(\"%d\", \"not-an-int\")\n\treturn x\n}\n",
+		".vxlint.yml":     "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	var patterns [][]string
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			patterns = append(patterns, slices.Clone(req.Patterns))
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-rules", "doc-comment", "-typed", "modernize,printf", "-fix", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1 (untouched lib findings remain); out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if len(patterns) != 2 {
+		t.Fatalf("Host.Run called %d times, want 2; patterns=%v", len(patterns), patterns)
+	}
+	if len(patterns[0]) != 0 {
+		t.Fatalf("pass 1 patterns = %v, want empty (full repo)", patterns[0])
+	}
+	if !slices.Equal(patterns[1], []string{"./cmd/app"}) {
+		t.Fatalf("pass 2 patterns = %v, want [./cmd/app]", patterns[1])
+	}
+	gotMain, err := os.ReadFile(filepath.Join(dir, "cmd/app/main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gotMain), "func run(x any) any") {
+		t.Fatalf("cmd/app/main.go not fixed:\n%s", gotMain)
+	}
+	outStr := out.String()
+	if !strings.Contains(outStr, "exported Use has no doc comment") {
+		t.Fatalf("missing carried-over syntax finding from untouched lib:\n%s", outStr)
+	}
+	if !strings.Contains(outStr, "fmt.Sprintf format %d") {
+		t.Fatalf("missing carried-over typed finding from untouched lib:\n%s", outStr)
+	}
+	if strings.Contains(outStr, "cmd/app/main.go") {
+		t.Fatalf("fixed finding on cmd/app/main.go should not remain:\n%s", outStr)
+	}
+}
+
+func TestFixNonMainPackageFallsBackToFullPass2(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod":          "module example.com/m\n\ngo 1.24\n",
+		"lib/lib.go":      "package lib\n\nfunc Identity(x interface{}) any { return x }\n",
+		"cmd/app/main.go": "package main\n\nimport \"example.com/m/lib\"\n\nfunc main() { _ = lib.Identity(1) }\n",
+		".vxlint.yml":     "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	var patterns [][]string
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			patterns = append(patterns, slices.Clone(req.Patterns))
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if len(patterns) != 2 {
+		t.Fatalf("Host.Run called %d times, want 2; patterns=%v", len(patterns), patterns)
+	}
+	if len(patterns[0]) != 0 || len(patterns[1]) != 0 {
+		t.Fatalf("non-main package edit must fall back to full pass 2; patterns=%v", patterns)
+	}
+	gotLib, err := os.ReadFile(filepath.Join(dir, "lib/lib.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gotLib), "func Identity(x any) any") {
+		t.Fatalf("lib/lib.go not fixed:\n%s", gotLib)
+	}
+}
+
+func TestFixScopedMultiPassMainPackageConverges(t *testing.T) {
+	dir := t.TempDir()
+	mainPath := filepath.Join(dir, "cmd/app/main.go")
+	libPath := filepath.Join(dir, "lib/lib.go")
+	write(t, dir, map[string]string{
+		"go.mod":          "module example.com/m\n\ngo 1.24\n",
+		"cmd/app/main.go": "package main\n\nvar x = 1\n\nfunc main() { _ = x }\n",
+		"lib/lib.go":      "// Package lib is untouched.\npackage lib\n\nfunc Exported() {}\n\nfunc helper() {}\n",
+		".vxlint.yml":     "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	var patterns [][]string
+	host := stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+		mu.Lock()
+		patterns = append(patterns, slices.Clone(req.Patterns))
+		mu.Unlock()
+
+		data, err := os.ReadFile(mainPath)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		h := sha256.Sum256(data)
+		hashes := map[string][32]byte{mainPath: h}
+		var findings []port.Finding
+		var fixes []port.FindingFix
+		if len(req.Patterns) == 0 {
+			findings = append(findings, port.Finding{
+				Pos:     token.Position{Filename: libPath, Line: 6, Column: 1},
+				Rule:    "modernize",
+				Message: "untouched typed issue",
+			})
+		}
+		switch {
+		case bytes.Contains(data, []byte("var x = 1")):
+			idx := bytes.Index(data, []byte("1"))
+			findings = append(findings, port.Finding{Pos: token.Position{Filename: mainPath, Line: 3, Column: 9}, Rule: "modernize", Message: "pass1"})
+			fixes = append(fixes, port.FindingFix{
+				Finding: len(findings) - 1,
+				Fixes:   []port.SuggestedFix{{Message: "1->2", Edits: []port.TextEdit{{File: mainPath, Start: idx, End: idx + 1, NewText: []byte("2")}}}},
+			})
+		case bytes.Contains(data, []byte("var x = 2")):
+			idx := bytes.Index(data, []byte("2"))
+			findings = append(findings, port.Finding{Pos: token.Position{Filename: mainPath, Line: 3, Column: 9}, Rule: "modernize", Message: "pass2"})
+			fixes = append(fixes, port.FindingFix{
+				Finding: len(findings) - 1,
+				Fixes:   []port.SuggestedFix{{Message: "2->3", Edits: []port.TextEdit{{File: mainPath, Start: idx, End: idx + 1, NewText: []byte("3")}}}},
+			})
+		}
+		return typedapi.Outcome{Findings: findings, Fixes: fixes, FileHashes: hashes}, nil
+	}}
+
+	var out, errOut bytes.Buffer
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-no-cache", "-rules", "doc-comment", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1 (untouched lib findings remain); out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if len(patterns) != 3 {
+		t.Fatalf("Host.Run called %d times, want 3; patterns=%v", len(patterns), patterns)
+	}
+	if len(patterns[0]) != 0 || !slices.Equal(patterns[1], []string{"./cmd/app"}) || !slices.Equal(patterns[2], []string{"./cmd/app"}) {
+		t.Fatalf("patterns across 3 passes = %v, want [[] [./cmd/app] [./cmd/app]]", patterns)
+	}
+	gotMain, _ := os.ReadFile(mainPath)
+	if !strings.Contains(string(gotMain), "var x = 3") {
+		t.Fatalf("expected convergence to var x = 3, got:\n%s", gotMain)
+	}
+	outStr := out.String()
+	if !strings.Contains(outStr, "exported Exported has no doc comment") {
+		t.Fatalf("missing carried-over syntax finding on lib/lib.go:\n%s", outStr)
+	}
+	if !strings.Contains(outStr, "untouched typed issue") {
+		t.Fatalf("missing carried-over typed finding on lib/lib.go:\n%s", outStr)
+	}
+	if strings.Contains(outStr, "cmd/app/main.go") {
+		t.Fatalf("fixed findings on cmd/app/main.go should not remain:\n%s", outStr)
+	}
+}

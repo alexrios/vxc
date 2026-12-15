@@ -7,7 +7,10 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -365,7 +368,7 @@ func (t Tool) runFixMode(rc *lintRunCtx, opts fixOptions, out, errOut io.Writer)
 }
 
 func (t Tool) runFixDiff(rc *lintRunCtx, out, errOut io.Writer) error {
-	po, err := t.runPass(rc, true, false, true, false, errOut)
+	po, err := t.runPass(rc, true, false, true, false, passScope{}, errOut)
 	if err != nil {
 		return err
 	}
@@ -424,6 +427,9 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 
 	var tracker cycleTracker
 	var lastPass passOutcome
+	var prevPass passOutcome
+	var havePrev bool
+	var nextScope passScope
 	var haveCleanFinal bool
 	hasDeleg := rc.deleg != nil && len(rc.deleg.linters) > 0
 	fmtNames := formatterNames(rc.deleg)
@@ -431,7 +437,7 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 
 	for pass := 1; pass <= maxPasses; pass++ {
 		var passErr syncBuffer
-		po, err := t.runPass(rc, true, false, pass == 1, false, &passErr)
+		po, err := t.runPass(rc, true, false, pass == 1, false, nextScope, &passErr)
 		if err != nil {
 			_, _ = passErr.WriteTo(errOut)
 			return err
@@ -440,8 +446,16 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 			_, _ = passErr.WriteTo(errOut)
 			return t.finishLint(rc, po, out, errOut)
 		}
+		if havePrev && nextScope.scoped() {
+			po = mergePassOutcome(prevPass, po, nextScope, len(rc.analyzers) > 0)
+		}
+		prevPass = po
+		havePrev = true
 		fixes := collectFixes(po.trackedFixes)
-		fmtFlagged := formatterFlaggedFiles(po.res.Findings, fmtNames)
+		var fmtFlagged []string
+		if pass == 1 {
+			fmtFlagged = formatterFlaggedFiles(po.res.Findings, fmtNames)
+		}
 		tracker.seed(po.typedOut.FileHashes, fixes)
 		tracker.seedFiles(po.typedOut.FileHashes, fmtFlagged)
 		rep, err := fixapply.Apply(fixapply.Input{
@@ -475,6 +489,7 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 			fmt.Fprintf(errOut, "vxlint: fix cycle detected on %s; stopping after pass %d\n", cycleFile, pass)
 			break
 		}
+		nextScope = scopedPassFor(rc, changed)
 	}
 
 	if hasDeleg {
@@ -484,11 +499,243 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 		}
 	}
 	if !haveCleanFinal {
-		po, err := t.runPass(rc, false, true, true, false, errOut)
+		po, err := t.runPass(rc, false, true, true, false, passScope{}, errOut)
 		if err != nil {
 			return err
 		}
 		lastPass = po
 	}
 	return t.finishLint(rc, lastPass, out, errOut)
+}
+
+type passScope struct {
+	syntaxFiles   []string
+	syntaxFileSet map[string]bool
+	typedPatterns []string
+	typedDirs     []string
+	typedDirSet   map[string]bool
+}
+
+func (ps passScope) scoped() bool {
+	return len(ps.syntaxFileSet) > 0 || len(ps.typedDirSet) > 0
+}
+
+func canonicalPath(p string) string {
+	c := cleanAbs(p)
+	if c == "" {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(c); err == nil {
+		return resolved
+	}
+	return c
+}
+
+func stringSet(items []string) map[string]bool {
+	set := make(map[string]bool, len(items))
+	for _, s := range items {
+		set[s] = true
+	}
+	return set
+}
+
+func scopedPassFor(rc *lintRunCtx, changed []string) passScope {
+	if len(changed) == 0 {
+		return passScope{}
+	}
+	absRoot := canonicalPath(rc.root)
+	if absRoot == "" {
+		return passScope{}
+	}
+	info, err := os.Stat(absRoot)
+	if err != nil || !info.IsDir() {
+		return passScope{}
+	}
+	changedFiles := make([]string, 0, len(changed))
+	for _, f := range changed {
+		if c := canonicalPath(f); c != "" {
+			changedFiles = append(changedFiles, c)
+		}
+	}
+	slices.Sort(changedFiles)
+	changedFiles = slices.Compact(changedFiles)
+	if len(changedFiles) == 0 {
+		return passScope{}
+	}
+	if len(rc.analyzers) == 0 {
+		return passScope{
+			syntaxFiles:   changedFiles,
+			syntaxFileSet: stringSet(changedFiles),
+		}
+	}
+	if patterns, dirs, ok := scopedMainPatterns(absRoot, changedFiles); ok {
+		syntaxFiles := dirGoFiles(dirs)
+		if len(syntaxFiles) == 0 {
+			return passScope{}
+		}
+		return passScope{
+			syntaxFiles:   syntaxFiles,
+			syntaxFileSet: stringSet(syntaxFiles),
+			typedPatterns: patterns,
+			typedDirs:     dirs,
+			typedDirSet:   stringSet(dirs),
+		}
+	}
+	if judging(rc.cfg) && !rc.ignoreNolint {
+		return passScope{}
+	}
+	return passScope{
+		syntaxFiles:   changedFiles,
+		syntaxFileSet: stringSet(changedFiles),
+	}
+}
+
+func scopedMainPatterns(absRoot string, changedFiles []string) (patterns, dirs []string, ok bool) {
+	seenDir := make(map[string]bool, len(changedFiles))
+	seenPat := make(map[string]bool, len(changedFiles))
+	fset := token.NewFileSet()
+	for _, f := range changedFiles {
+		if !strings.HasSuffix(f, ".go") {
+			return nil, nil, false
+		}
+		dir := filepath.Dir(f)
+		relDir, err := filepath.Rel(absRoot, dir)
+		if err != nil || relDir == ".." || strings.HasPrefix(relDir, ".."+string(filepath.Separator)) {
+			return nil, nil, false
+		}
+		af, err := parser.ParseFile(fset, f, nil, parser.PackageClauseOnly)
+		if err != nil || af == nil || af.Name == nil {
+			return nil, nil, false
+		}
+		if af.Name.Name != "main" && af.Name.Name != "main_test" {
+			return nil, nil, false
+		}
+		if !seenDir[dir] {
+			seenDir[dir] = true
+			dirs = append(dirs, dir)
+		}
+		pat := "."
+		if relDir != "." {
+			pat = "./" + filepath.ToSlash(relDir)
+		}
+		if !seenPat[pat] {
+			seenPat[pat] = true
+			patterns = append(patterns, pat)
+		}
+	}
+	if len(patterns) == 0 {
+		return nil, nil, false
+	}
+	slices.Sort(patterns)
+	slices.Sort(dirs)
+	return patterns, dirs, true
+}
+
+func dirGoFiles(dirs []string) []string {
+	var out []string
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return nil
+		}
+		for _, d := range entries {
+			if d.IsDir() {
+				continue
+			}
+			name := d.Name()
+			if !strings.HasSuffix(name, ".go") || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				continue
+			}
+			p := filepath.Join(dir, name)
+			if d.Type()&fs.ModeSymlink != 0 {
+				if info, err := os.Stat(p); err == nil && info.IsDir() {
+					continue
+				}
+			}
+			out = append(out, p)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+func scopedFeed(root, cwd string, files []string, excluded, kept func(string) bool, found *int) func(emit func(string)) {
+	baseCwd := canonicalPath(cwd)
+	return func(emit func(string)) {
+		for _, f := range files {
+			p := display(root, baseCwd, f)
+			*found++
+			if !excluded(p) && kept(p) {
+				emit(p)
+			}
+		}
+	}
+}
+
+func mergePassOutcome(prev, cur passOutcome, ps passScope, hasTyped bool) passOutcome {
+	merged := cur
+	merged.res.Files = prev.res.Files
+	merged.res.Excluded = prev.res.Excluded
+	merged.res.Bytes = prev.res.Bytes
+	if len(ps.typedDirSet) > 0 {
+		merged.res.Findings = mergeDirFindings(prev.res.Findings, cur.res.Findings, ps.typedDirSet)
+		merged.syntaxFindings = mergeDirFindings(prev.syntaxFindings, cur.syntaxFindings, ps.typedDirSet)
+		return merged
+	}
+	if len(ps.syntaxFileSet) > 0 {
+		if !hasTyped {
+			merged.res.Findings = mergeFileFindings(prev.res.Findings, cur.res.Findings, ps.syntaxFileSet)
+		} else {
+			merged.res.Findings = mergeFileFindings(prev.syntaxFindings, cur.res.Findings, ps.syntaxFileSet)
+		}
+		merged.syntaxFindings = mergeFileFindings(prev.syntaxFindings, cur.syntaxFindings, ps.syntaxFileSet)
+		return merged
+	}
+	return cur
+}
+
+func mergeDirFindings(prev, cur []port.Finding, replacedDirs map[string]bool) []port.Finding {
+	out := make([]port.Finding, 0, len(prev)+len(cur))
+	cache := make(map[string]bool)
+	for _, f := range prev {
+		name := f.Pos.Filename
+		replaced := false
+		if name != "" {
+			var ok bool
+			replaced, ok = cache[name]
+			if !ok {
+				replaced = replacedDirs[filepath.Dir(canonicalPath(name))]
+				cache[name] = replaced
+			}
+		}
+		if !replaced {
+			out = append(out, f)
+		}
+	}
+	out = append(out, cur...)
+	port.SortFindings(out)
+	return out
+}
+
+func mergeFileFindings(prev, cur []port.Finding, replacedFiles map[string]bool) []port.Finding {
+	out := make([]port.Finding, 0, len(prev)+len(cur))
+	cache := make(map[string]bool)
+	for _, f := range prev {
+		name := f.Pos.Filename
+		replaced := false
+		if name != "" {
+			var ok bool
+			replaced, ok = cache[name]
+			if !ok {
+				replaced = replacedFiles[canonicalPath(name)]
+				cache[name] = replaced
+			}
+		}
+		if !replaced {
+			out = append(out, f)
+		}
+	}
+	out = append(out, cur...)
+	port.SortFindings(out)
+	return out
 }

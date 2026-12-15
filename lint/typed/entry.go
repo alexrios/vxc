@@ -13,6 +13,7 @@ import (
 type entry struct {
 	Out        cache.Key
 	Findings   []finding
+	Export     []byte
 	DepErrors  bool
 	Facts      bool
 	FixesSaved bool
@@ -20,6 +21,12 @@ type entry struct {
 }
 
 func part(k cache.Key, name string) cache.Key {
+	var buf [len(cache.Key{}) + 16]byte
+	if len(name) <= 16 {
+		n := copy(buf[:], k[:])
+		n += copy(buf[n:], name)
+		return sha256.Sum256(buf[:n])
+	}
 	return sha256.Sum256(append(k[:], name...))
 }
 
@@ -69,6 +76,9 @@ func (n *node) load() bool {
 		}
 		n.fixes, n.pkgNames, n.fileHashes = fc.Fixes, fc.PkgNames, fc.FileHashes
 	}
+	if len(e.Export) > 0 {
+		n.export = e.Export
+	}
 	n.out, n.findings, n.depErrors, n.hasFacts, n.fixesSaved, n.hasFixes = e.Out, e.Findings, e.DepErrors, e.Facts, e.FixesSaved, e.HasFixes
 	n.hit = true
 	return true
@@ -77,8 +87,10 @@ func (n *node) load() bool {
 func (n *node) exportData() []byte {
 	if n.hit {
 		n.exportOnce.Do(func() {
-			if raw, ok, err := n.store().Get(part(n.key, "export")); err == nil && ok {
-				n.export = raw
+			if n.export == nil {
+				if raw, ok, err := n.store().Get(part(n.key, "export")); err == nil && ok {
+					n.export = raw
+				}
 			}
 		})
 	}
@@ -97,12 +109,18 @@ func (n *node) save() {
 	if s == nil || n.g.noSave.Load() || n.uncompiled || n.cut {
 		return
 	}
-	err := s.Put(part(n.key, "export"), n.export)
+	enc := acquireEncoder()
+	defer releaseEncoder(enc)
+	var err error
+	if len(n.export) == 0 {
+		err = s.Put(part(n.key, "export"), n.export)
+	}
 	if err == nil && len(n.records.Heads) > 0 {
 		var raw []byte
-		if raw, err = n.records.encode(); err == nil {
+		if raw, err = n.records.encodeTo(enc); err == nil {
 			err = s.Put(part(n.key, "facts"), raw)
 		}
+		enc.reset()
 	}
 	fixesSaved := n.collectFixes()
 	hasFixes := fixesSaved && len(n.fixes) > 0
@@ -114,7 +132,7 @@ func (n *node) save() {
 	}
 	if err == nil {
 		var raw []byte
-		if raw, err = (entry{Out: n.out, Findings: n.findings, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0, FixesSaved: fixesSaved, HasFixes: hasFixes}).encode(); err == nil {
+		if raw, err = (entry{Out: n.out, Findings: n.findings, Export: n.export, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0, FixesSaved: fixesSaved, HasFixes: hasFixes}).encodeTo(enc); err == nil {
 			err = s.Put(n.key, raw)
 		}
 	}

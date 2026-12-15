@@ -34,6 +34,32 @@ func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
 	if !ok || !gotClean.FixesSaved || gotClean.HasFixes {
 		t.Fatalf("decoded clean entry = %+v, %v; want FixesSaved=true HasFixes=false", gotClean, ok)
 	}
+	withExport := e
+	withExport.Export = []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08}
+	rawExport, err := withExport.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotExport, ok := decodeEntry(rawExport)
+	if !ok || !reflect.DeepEqual(gotExport, withExport) {
+		t.Fatalf("decoded with export %+v, %v; want %+v", gotExport, ok, withExport)
+	}
+	for i := range rawExport {
+		if _, ok := decodeEntry(rawExport[:i]); ok {
+			t.Fatalf("a %d-byte prefix of a %d-byte entry with export decoded", i, len(rawExport))
+		}
+	}
+}
+
+func TestEncoderPoolDropsOversizedBuffers(t *testing.T) {
+	e := acquireEncoder()
+	e.b = make([]byte, 0, maxPooledEncoderCap+1)
+	releaseEncoder(e)
+	next := acquireEncoder()
+	defer releaseEncoder(next)
+	if cap(next.b) > maxPooledEncoderCap {
+		t.Fatalf("pooled encoder cap = %d, want <= %d", cap(next.b), maxPooledEncoderCap)
+	}
 }
 
 func TestFactSetCodecRoundTrips(t *testing.T) {

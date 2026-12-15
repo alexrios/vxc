@@ -290,6 +290,7 @@ type typecheckInput struct {
 	broken       []string
 	cacheDir     string
 	noCache      bool
+	scopeDirs    []string
 }
 
 func (in typecheckInput) needsExport(typed bool, checked int) bool {
@@ -343,7 +344,7 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if typed && len(dirs) == 0 && len(in.loadErrs) == 0 && len(in.parseErrs) == 0 && len(in.broken) == 0 && len(in.analyzerErrs) == 0 && !in.untyped && !in.degraded {
 		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
 		defer memo.close()
-		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests) {
+		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
 			return in.found, false, nil
 		}
 	}
@@ -373,7 +374,10 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	return issues, true, logged
 }
 
-func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool) bool {
+func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
+	if len(scopeDirs) > 0 {
+		return dirsHaveGCRisk(memo, scopeDirs, noTests)
+	}
 	base := modRoot
 	if base == "" {
 		base = root
@@ -447,6 +451,35 @@ func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool) bool {
 	}
 	wg.Wait()
 	return risky.Load()
+}
+
+func dirsHaveGCRisk(memo *parseMemo, dirs []string, noTests bool) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return true
+		}
+		for _, d := range entries {
+			if d.IsDir() {
+				continue
+			}
+			name := d.Name()
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				continue
+			}
+			if strings.HasSuffix(name, ".s") || strings.HasSuffix(name, ".syso") {
+				return true
+			}
+			if !strings.HasSuffix(name, ".go") || (noTests && strings.HasSuffix(name, "_test.go")) {
+				continue
+			}
+			facts, _ := memo.facts(filepath.Join(dir, name))
+			if facts.risk {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func localRiskRoots(base, modRoot string) []string {

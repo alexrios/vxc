@@ -63,23 +63,25 @@ const (
 )
 
 func saveMemo(s cache.Store, k cache.Key, r Result, withFixes bool) error {
+	enc := acquireEncoder()
+	defer releaseEncoder(enc)
 	hasFixes := withFixes && len(r.Fixes) > 0
 	if hasFixes {
-		fe := &encoder{}
-		encodeFindingFixes(fe, r.Fixes)
-		fe.num(len(r.PkgNames))
+		encodeFindingFixes(enc, r.Fixes)
+		enc.num(len(r.PkgNames))
 		for _, dir := range slices.Sorted(maps.Keys(r.PkgNames)) {
-			fe.str(dir)
-			encodeStringMap(fe, r.PkgNames[dir])
+			enc.str(dir)
+			encodeStringMap(enc, r.PkgNames[dir])
 		}
-		encodeFileHashes(fe, r.FileHashes)
-		raw, err := fe.bytes()
+		encodeFileHashes(enc, r.FileHashes)
+		raw, err := enc.bytes()
 		if err != nil {
 			return err
 		}
 		if err := s.Put(part(k, "run-fixes"), raw); err != nil {
 			return err
 		}
+		enc.reset()
 	}
 	flags := 0
 	if withFixes {
@@ -88,13 +90,12 @@ func saveMemo(s cache.Store, k cache.Key, r Result, withFixes bool) error {
 	if hasFixes {
 		flags |= memoFlagHasFixes
 	}
-	e := &encoder{}
 	st := r.Stats
-	e.num(flags).num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
+	enc.num(flags).num(st.Packages).num(st.Roots).num(st.Prefilter).num(st.DepErrors).num(len(r.Findings))
 	for _, f := range r.Findings {
-		e.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message).str(f.Main.Filename).num(f.Main.Line).num(f.Main.Column).num(f.Nth).num(f.Seq).num(f.Lines.From).num(f.Lines.To)
+		enc.str(f.Pos.Filename).num(f.Pos.Line).num(f.Pos.Column).num(f.Pos.Offset).str(f.Rule).str(f.Message).str(f.Main.Filename).num(f.Main.Line).num(f.Main.Column).num(f.Nth).num(f.Seq).num(f.Lines.From).num(f.Lines.To)
 	}
-	raw, err := e.bytes()
+	raw, err := enc.bytes()
 	if err != nil {
 		return err
 	}

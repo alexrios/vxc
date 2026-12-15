@@ -181,6 +181,7 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options, wantM
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	g.anSem = make(chan struct{}, workers)
 	g.planExports()
 	g.scanPrintf(workers)
 	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
@@ -223,6 +224,7 @@ type graph struct {
 	stats      Stats
 	report     map[*analysis.Analyzer]string
 	budget     *budget
+	anSem      chan struct{}
 	fset       *token.FileSet
 
 	factTypes map[string]reflect.Type
@@ -348,8 +350,24 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 	if !acyclic(g.nodes) {
 		return nil, []error{errors.New("import cycle in the package graph")}
 	}
+	slices.SortFunc(g.nodes, lptCompare)
+	for _, n := range g.nodes {
+		if len(n.dependents) > 1 {
+			slices.SortFunc(n.dependents, lptCompare)
+		}
+	}
 	g.stats.Packages, g.stats.Roots = len(g.nodes), g.roots
 	return g, nil
+}
+
+func lptCompare(a, b *node) int {
+	if c := cmp.Compare(b.mode, a.mode); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(b.fileCount(), a.fileCount()); c != 0 {
+		return c
+	}
+	return strings.Compare(a.pkg.ID, b.pkg.ID)
 }
 
 func cgoImplicit(p *Package) []string {

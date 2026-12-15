@@ -9,6 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/port"
@@ -97,15 +101,54 @@ func (s *Files) Get(k Hash) ([]byte, bool) {
 
 // Put writes v under k.
 func (s *Files) Put(k Hash, v []byte) error {
-	b := append(binary.LittleEndian.AppendUint64(slices.Clone(entryMagic), xxh3.Hash(v)), v...)
+	b := make([]byte, 0, len(entryMagic)+8+len(v))
+	b = append(b, entryMagic...)
+	b = binary.LittleEndian.AppendUint64(b, xxh3.Hash(v))
+	b = append(b, v...)
 	return writeFile(s.entry(k), b)
 }
 
-func writeFile(p string, b []byte) error {
-	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+var (
+	knownDirs     sync.Map
+	tmpSeq        atomic.Uint64
+	tmpPrefixOnce = sync.OnceValue(func() string {
+		return ".tmp-" + strconv.Itoa(os.Getpid()) + "-"
+	})
+)
+
+func ensureDir(dir string) error {
+	if _, ok := knownDirs.Load(dir); ok {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(p), ".tmp-*")
+	knownDirs.Store(dir, struct{}{})
+	return nil
+}
+
+func createTemp(dir string) (*os.File, error) {
+	name := filepath.Join(dir, tmpPrefixOnce()+strconv.FormatUint(tmpSeq.Add(1), 36))
+	f, err := os.OpenFile(filepath.Clean(name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, fs.ErrExist) {
+		return os.CreateTemp(dir, ".tmp-*")
+	}
+	return f, err
+}
+
+func writeFile(p string, b []byte) error {
+	dir := filepath.Dir(p)
+	if err := ensureDir(dir); err != nil {
+		return err
+	}
+	tmp, err := createTemp(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		knownDirs.Delete(dir)
+		if err = ensureDir(dir); err != nil {
+			return err
+		}
+		tmp, err = createTemp(dir)
+	}
 	if err != nil {
 		return err
 	}
@@ -194,4 +237,14 @@ func usage(dir string, kind func(path string) (entry, index bool)) (Usage, error
 }
 
 // Clean removes the store in dir.
-func Clean(dir string) error { return os.RemoveAll(dir) }
+func Clean(dir string) error {
+	clean := filepath.Clean(dir)
+	prefix := clean + string(filepath.Separator)
+	knownDirs.Range(func(k, _ any) bool {
+		if s, ok := k.(string); ok && (s == clean || strings.HasPrefix(s, prefix)) {
+			knownDirs.Delete(k)
+		}
+		return true
+	})
+	return os.RemoveAll(dir)
+}

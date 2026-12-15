@@ -113,6 +113,13 @@ func write(b *bytes.Buffer, parts ...string) {
 	}
 }
 
+func (n *node) fileCount() int {
+	if len(n.pkg.Compiled) > 0 {
+		return len(n.pkg.Compiled)
+	}
+	return len(n.pkg.GoFiles) + len(n.pkg.CgoFiles)
+}
+
 func (n *node) files() []string {
 	if len(n.pkg.Compiled) > 0 {
 		return n.pkg.Compiled
@@ -555,6 +562,9 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 	if rerr != nil {
 		return rerr
 	}
+	if !n.collectFixes() {
+		srcs = nil
+	}
 	before := 0
 	if n.g.want != nil && n.strippable() {
 		before = declBytes(syntax)
@@ -612,6 +622,7 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 			n.fileHashes = collectFileHashes(files, srcs, n.fixes)
 		}
 	}
+	syntax, info, srcs = nil, nil, nil
 	var data []byte
 	var werr error
 	n.phase(ctx, "exportencode", func() { data, werr = gcshallow.IExportShallow(fset, pkg, nil) })
@@ -776,6 +787,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		n.g.cut.Store(true)
 		return nil
 	}
+	if len(n.run) == 0 {
+		return nil
+	}
 	defer n.installResultNames(pkg, fset)()
 	facts := newFactStore(n, imports)
 	if n.skipsIR() {
@@ -786,10 +800,6 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	if m := n.pkg.Module; m != nil {
 		module = &analysis.Module{Path: m.Path, Version: m.Version, GoVersion: m.GoVersion}
 	}
-	index := make(map[*analysis.Analyzer]int, len(n.run))
-	for i, a := range n.run {
-		index[a] = i
-	}
 	results := make([]any, len(n.run))
 	found := make([][]finding, len(n.run))
 	var foundFixes [][]port.FindingFix
@@ -799,96 +809,112 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		fixCtx = newFixCollector(n, fset, syntax)
 	}
 	errs := make([]error, len(n.run))
-	done := make([]chan struct{}, len(n.run))
-	for i := range done {
-		done[i] = make(chan struct{})
-	}
-	var wg sync.WaitGroup
 	ignored, other := n.ignoredFiles(), n.otherFiles()
 	if n.otherErr != nil {
 		return fmt.Errorf("%s: listing the non-Go files: %w", n.pkg.ID, n.otherErr)
 	}
-	for i, a := range n.run {
-		wg.Go(func() {
-			defer close(done[i])
-			if illTyped && !syntaxOnly()[a.Name] {
+	typesSizes := types.SizesFor("gc", n.g.env.GOARCH)
+	var index map[*analysis.Analyzer]int
+	var done []chan struct{}
+	runOne := func(i int, a *analysis.Analyzer) {
+		if illTyped && !syntaxOnly()[a.Name] {
+			errs[i] = errSkipped
+			return
+		}
+		of := make(map[*analysis.Analyzer]any, len(a.Requires))
+		for _, r := range a.Requires {
+			j := index[r]
+			<-done[j]
+			if errs[j] != nil {
 				errs[i] = errSkipped
 				return
 			}
-			of := make(map[*analysis.Analyzer]any, len(a.Requires))
-			for _, r := range a.Requires {
-				j := index[r]
-				<-done[j]
-				if errs[j] != nil {
-					errs[i] = errSkipped
+			of[r] = results[j]
+		}
+		if sem := n.g.anSem; sem != nil {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+		}
+		pass := &analysis.Pass{
+			Analyzer:     a,
+			Fset:         fset,
+			Files:        syntax,
+			OtherFiles:   other,
+			IgnoredFiles: ignored,
+			Pkg:          pkg,
+			TypesInfo:    info,
+			TypesSizes:   typesSizes,
+			ResultOf:     of,
+			ReadFile:     os.ReadFile,
+			Module:       module,
+			Report: func(d analysis.Diagnostic) {
+				if !n.reports[a] {
 					return
 				}
-				of[r] = results[j]
-			}
-			pass := &analysis.Pass{
-				Analyzer:     a,
-				Fset:         fset,
-				Files:        syntax,
-				OtherFiles:   other,
-				IgnoredFiles: ignored,
-				Pkg:          pkg,
-				TypesInfo:    info,
-				TypesSizes:   types.SizesFor("gc", n.g.env.GOARCH),
-				ResultOf:     of,
-				ReadFile:     os.ReadFile,
-				Module:       module,
-				Report: func(d analysis.Diagnostic) {
-					if !n.reports[a] {
-						return
-					}
-					p := goPosition(fset, d.Pos)
-					if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
-						return
-					}
-					col := p.Column
-					lineOnly, to, ranged := typedapi.ParseCategory(d.Category)
-					if lineOnly {
-						col = 0
-					}
-					from := 0
-					if ranged {
-						from = p.Line
-					}
-					idx := len(found[i])
-					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
-					if fixCtx != nil && len(d.SuggestedFixes) > 0 {
-						if sfs := fixCtx.collect(d.SuggestedFixes); len(sfs) > 0 {
-							foundFixes[i] = append(foundFixes[i], port.FindingFix{Finding: idx, Fixes: sfs})
-						}
-					}
-					for k, r := range d.Related {
-						rp := p
-						if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
-							rp = q
-						}
-						found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})
-					}
-				},
-			}
-			var res any
-			var err error
-			n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
-				facts.bind(ctx, pass, a)
-				end := n.irSpan(a)
-				res, err = n.g.runAnalyzer(a, pass)
-				end()
-			})
-			if err != nil {
-				if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
-					p.Package, p.Initial = pkg.Name(), n.root
+				p := goPosition(fset, d.Pos)
+				if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
+					return
 				}
-				errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
-				return
-			}
-			results[i] = res
+				col := p.Column
+				lineOnly, to, ranged := typedapi.ParseCategory(d.Category)
+				if lineOnly {
+					col = 0
+				}
+				from := 0
+				if ranged {
+					from = p.Line
+				}
+				idx := len(found[i])
+				found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
+				if fixCtx != nil && len(d.SuggestedFixes) > 0 {
+					if sfs := fixCtx.collect(d.SuggestedFixes); len(sfs) > 0 {
+						foundFixes[i] = append(foundFixes[i], port.FindingFix{Finding: idx, Fixes: sfs})
+					}
+				}
+				for k, r := range d.Related {
+					rp := p
+					if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
+						rp = q
+					}
+					found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})
+				}
+			},
+		}
+		var res any
+		var err error
+		n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
+			facts.bind(ctx, pass, a)
+			end := n.irSpan(a)
+			res, err = n.g.runAnalyzer(a, pass)
+			end()
 		})
+		if err != nil {
+			if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
+				p.Package, p.Initial = pkg.Name(), n.root
+			}
+			errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
+			return
+		}
+		results[i] = res
 	}
-	wg.Wait()
+	if len(n.run) == 1 {
+		runOne(0, n.run[0])
+	} else {
+		index = make(map[*analysis.Analyzer]int, len(n.run))
+		done = make([]chan struct{}, len(n.run))
+		for i, a := range n.run {
+			index[a] = i
+			done[i] = make(chan struct{})
+		}
+		var wg sync.WaitGroup
+		for i, a := range n.run {
+			wg.Go(func() {
+				defer close(done[i])
+				runOne(i, a)
+			})
+		}
+		wg.Wait()
+	}
 	seq := 0
 	for i := range n.run {
 		if errs[i] != nil {

@@ -1,16 +1,48 @@
 package typed
 
 import (
+	"bytes"
 	"encoding/binary"
 	"errors"
 	"math"
+	"slices"
+	"sync"
 
 	"github.com/versatile-sh/vxc/kit/cache"
 )
 
+const (
+	defaultEncoderCap   = 4096
+	maxPooledEncoderCap = 256 << 10
+)
+
+var encoderPool = sync.Pool{
+	New: func() any {
+		return &encoder{b: make([]byte, 0, defaultEncoderCap)}
+	},
+}
+
+func acquireEncoder() *encoder {
+	e := encoderPool.Get().(*encoder)
+	e.reset()
+	return e
+}
+
+func releaseEncoder(e *encoder) {
+	if cap(e.b) <= maxPooledEncoderCap {
+		e.reset()
+		encoderPool.Put(e)
+	}
+}
+
 type encoder struct {
 	b   []byte
 	bad bool
+}
+
+func (e *encoder) reset() {
+	e.b = e.b[:0]
+	e.bad = false
 }
 
 var errOutOfRange = errors.New("a value does not fit the cache entry format")
@@ -75,9 +107,20 @@ const (
 	flagFacts
 	flagFixesSaved
 	flagHasFixes
+	flagInlineExport
 )
 
 func (e entry) encode() ([]byte, error) {
+	b := acquireEncoder()
+	defer releaseEncoder(b)
+	raw, err := e.encodeTo(b)
+	if err != nil {
+		return nil, err
+	}
+	return bytes.Clone(raw), nil
+}
+
+func (e entry) encodeTo(b *encoder) ([]byte, error) {
 	flags := 0
 	if e.DepErrors {
 		flags |= flagDepErrors
@@ -91,10 +134,18 @@ func (e entry) encode() ([]byte, error) {
 	if e.HasFixes {
 		flags |= flagHasFixes
 	}
-	b := &encoder{b: append([]byte(nil), e.Out[:]...)}
+	if len(e.Export) > 0 {
+		flags |= flagInlineExport
+	}
+	b.b = slices.Grow(b.b, len(e.Out)+16+len(e.Export))
+	b.b = append(b.b, e.Out[:]...)
 	b.num(flags).num(len(e.Findings))
 	for _, f := range e.Findings {
 		b.str(f.File).num(f.Line).num(f.Col).num(f.Offset).str(f.Rule).str(f.Message).str(f.Pkg).str(f.MainFile).num(f.MainLine).num(f.MainCol).num(f.Nth).num(f.Seq).num(f.From).num(f.To)
+	}
+	if len(e.Export) > 0 {
+		b.num(len(e.Export))
+		b.b = append(b.b, e.Export...)
 	}
 	return b.bytes()
 }
@@ -119,11 +170,25 @@ func decodeEntry(raw []byte) (entry, bool) {
 		f.MainFile, f.MainLine, f.MainCol, f.Nth, f.Seq = d.str(), d.num(), d.num(), d.num(), d.num()
 		f.From, f.To = d.num(), d.num()
 	}
+	if flags&flagInlineExport != 0 {
+		e.Export = d.bytes(d.num())
+	}
 	return e, !d.bad && len(d.b) == 0
 }
 
 func (s factSet) encode() ([]byte, error) {
-	b := (&encoder{}).num(len(s.Heads))
+	b := acquireEncoder()
+	defer releaseEncoder(b)
+	raw, err := s.encodeTo(b)
+	if err != nil {
+		return nil, err
+	}
+	return bytes.Clone(raw), nil
+}
+
+func (s factSet) encodeTo(b *encoder) ([]byte, error) {
+	b.b = slices.Grow(b.b, len(s.Stream)+len(s.Heads)*32+16)
+	b.num(len(s.Heads))
 	for _, h := range s.Heads {
 		b.str(h.Analyzer).str(h.Obj).str(h.Type)
 	}

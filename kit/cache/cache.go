@@ -3,6 +3,7 @@
 package cache
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -19,7 +20,7 @@ type Key [sha256.Size]byte
 // String returns the key in hexadecimal.
 func (k Key) String() string { return hex.EncodeToString(k[:]) }
 
-// Store holds immutable entries by key; implementations must be safe for concurrent use.
+// Store holds immutable entries by key; implementations must be safe for concurrent use and must not retain v after Put returns.
 type Store interface {
 	Get(k Key) ([]byte, bool, error)
 	Put(k Key, v []byte) error
@@ -71,11 +72,11 @@ func (s *Memory) Get(k Key) ([]byte, bool, error) {
 	return v, ok, nil
 }
 
-// Put stores v under k.
+// Put stores a copy of v under k.
 func (s *Memory) Put(k Key, v []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.m[k] = v
+	s.m[k] = bytes.Clone(v)
 	return nil
 }
 

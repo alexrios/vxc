@@ -276,7 +276,7 @@ func (t Tool) lintOnce(args []string, out, errOut io.Writer, timed, skipDropped 
 	if fixOpts.enabled {
 		return t.runFixMode(rc, fixOpts, out, errOut)
 	}
-	po, err := t.runPass(rc, false, true, true, skipDropped, errOut)
+	po, err := t.runPass(rc, false, true, true, skipDropped, passScope{}, errOut)
 	if err != nil {
 		return err
 	}
@@ -329,9 +329,10 @@ type passOutcome struct {
 	analyzerErrors int
 	logged         []string
 	trackedFixes   []trackedFinding
+	syntaxFindings []port.Finding
 }
 
-func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDropped bool, errOut io.Writer) (passOutcome, error) {
+func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDropped bool, ps passScope, errOut io.Writer) (passOutcome, error) {
 	var po passOutcome
 	var typedRun func() (typedapi.Outcome, error)
 	if len(rc.analyzers) > 0 {
@@ -351,6 +352,7 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 		warnTokenInClear(rc.remote, os.Environ(), errOut)
 		typedRun = startTyped(run, &warn, errOut, typedapi.Request{
 			Root:           abs,
+			Patterns:       ps.typedPatterns,
 			Cwd:            workdir(),
 			Environ:        goEnviron(os.Environ(), modFlag(rc.deleg)),
 			Names:          analyzerNames(rc.analyzers),
@@ -371,11 +373,17 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 		})
 		defer func() { _, _ = typedRun() }()
 	}
-	walk := startWalk(rc.root, protoWanted(rc.chosen))
-	defer walk.stop()
+	var walk *walking
+	var feed func(emit func(string))
 	found := 0
 	excluded, kept := excludedBy(rc.cfg), rc.within.keeper(rc.scope.keeper())
-	feed := walk.feed(excluded, kept, &found)
+	if len(ps.syntaxFiles) > 0 {
+		feed = scopedFeed(rc.root, workdir(), ps.syntaxFiles, excluded, kept, &found)
+	} else {
+		walk = startWalk(rc.root, protoWanted(rc.chosen))
+		defer walk.stop()
+		feed = walk.feed(excluded, kept, &found)
+	}
 	build := golang.NewBuild(rc.buildTags, os.Environ())
 	shallow := !rc.fullParse && (rc.cfg == nil || !rc.cfg.FullParse)
 	led := newLedger(nolintNames(rc.deleg))
@@ -408,8 +416,14 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 			fed = append(fed, path)
 		})
 	}
-	if err := walk.err(); err != nil {
-		return po, err
+	if walk != nil {
+		if err := walk.err(); err != nil {
+			return po, err
+		}
+	}
+	var syntaxFindings []port.Finding
+	if collectFixes {
+		syntaxFindings = slices.Clone(res.Findings)
 	}
 	if found == 0 && !rc.scope.on() {
 		_, _ = delegated()
@@ -464,6 +478,7 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 	res.Findings = dropGenerated(rc.generated, res.Findings, errOut)
 	if collectFixes {
 		po.trackedFixes = dropGeneratedTracked(rc.generated, po.trackedFixes, errOut)
+		syntaxFindings = dropGenerated(rc.generated, syntaxFindings, errOut)
 	}
 	more, err := delegated()
 	if err = errors.Join(formatErr, err); err != nil {
@@ -478,18 +493,27 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 		port.SortFindings(res.Findings)
 	}
 	res.Findings = takeUnknown(res.Findings, errOut)
+	if collectFixes {
+		syntaxFindings = slices.DeleteFunc(syntaxFindings, func(f port.Finding) bool { return f.Rule == unknownRule })
+	}
 	var dropped bool
-	res.Findings, res.Errors, po.typedErrs, po.logged, dropped = settleTypecheck(typecheckInput{root: rc.root, modRoot: rc.modRoot, build: buildFlags{tags: rc.buildTags, mod: modFlag(rc.deleg)}, parseErrs: res.Errors, loadErrs: po.typedErrs, analyzerErrs: po.typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: po.typedOut.Degraded(), typed: func() bool { return peerTypedRun(rc.deleg, rc.analyzers) }, untyped: typedRun == nil || len(rc.analyzers) == 0, noTests: rc.cfg.ExcludesTests(), broken: po.typedOut.Broken, cacheDir: rc.cacheDir, noCache: rc.noCache}, errOut)
+	res.Findings, res.Errors, po.typedErrs, po.logged, dropped = settleTypecheck(typecheckInput{root: rc.root, modRoot: rc.modRoot, build: buildFlags{tags: rc.buildTags, mod: modFlag(rc.deleg)}, parseErrs: res.Errors, loadErrs: po.typedErrs, analyzerErrs: po.typedOut.AnalyzerErrors, found: res.Findings, checks: checks, degraded: po.typedOut.Degraded(), typed: func() bool { return peerTypedRun(rc.deleg, rc.analyzers) }, untyped: typedRun == nil || len(rc.analyzers) == 0, noTests: rc.cfg.ExcludesTests(), broken: po.typedOut.Broken, cacheDir: rc.cacheDir, noCache: rc.noCache, scopeDirs: ps.typedDirs}, errOut)
 	if po.typedOut.Cut && !dropped {
 		return po, errRerunFull
 	}
-	if protos := protoFindings(rc.cfg, walk.protos, errOut); len(protos) > 0 {
-		res.Findings = append(res.Findings, protos...)
-		port.SortFindings(res.Findings)
+	if walk != nil {
+		if protos := protoFindings(rc.cfg, walk.protos, errOut); len(protos) > 0 {
+			res.Findings = append(res.Findings, protos...)
+			port.SortFindings(res.Findings)
+			if collectFixes {
+				syntaxFindings = append(syntaxFindings, protos...)
+			}
+		}
 	}
 	res.Findings = rc.within.findings(rc.scope.findings(res.Findings))
 	if collectFixes {
 		po.trackedFixes = scopeTracked(rc.within, rc.scope, po.trackedFixes)
+		po.syntaxFindings = rc.within.findings(rc.scope.findings(syntaxFindings))
 	}
 	po.res = res
 	return po, nil
