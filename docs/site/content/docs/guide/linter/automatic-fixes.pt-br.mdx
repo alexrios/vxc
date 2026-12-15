@@ -3,55 +3,65 @@ title: "Correções automáticas"
 description: "Aplique correções sugeridas e formatadores configurados com vxc lint -fix, vxc fix e go fix -fixtool."
 ---
 
-{/* i18n-meta:17b8d791b742 */}
+{/* i18n-meta:bbb3a197fc63 */}
 
-{/* i18n-section:7ba9b55265c1 */}
+{/* i18n-section:124ba99290ea */}
 
-`vxc lint` e `vxlint` são somente leitura por padrão. Sem `-fix`, nenhum arquivo em disco é alterado — mesmo quando `.golangci.yml` define `issues.fix: true`.
+`vxc lint` e `vxlint` são somente leitura por padrão. Sem `-fix`, eles nunca modificam arquivos em disco, mesmo quando um `.golangci.yml` define `issues.fix: true`.
+
+{/* i18n-section:a36b347d4506 */}
 
 ## `vxc lint -fix`
 
-Passe `-fix` para aplicar os `SuggestedFixes` emitidos pelos analisadores tipados nativos e os formatadores habilitados em `.golangci.yml`:
+Passe `-fix` para aplicar as `SuggestedFixes` emitidas pelos analisadores tipados nativos e quaisquer formatadores habilitados no `.golangci.yml`:
 
 ```sh
-vxc lint -fix ./...               # aplica correções no disco (até 5 passadas convergentes)
-vxc lint -fix -diff ./...         # imprime diff unificado no stdout sem gravar (exit 1 se houver diff)
-vxc lint -fix -max-passes 3 ./... # limita passadas de convergência (1..10; fixo em 1 com -diff)
+vxc lint -fix ./...              # apply fixes in place (up to 5 convergence passes)
+vxc lint -fix -diff ./...        # print a unified diff to stdout without writing files (exit 1 if non-empty)
+vxc lint -fix -max-passes 3 ./... # cap convergence passes (1..10; forced to 1 with -diff)
 ```
+
+{/* i18n-section:16d336c6faf7 */}
 
 ### Política antes das correções
 
-As correções são coletadas após os filtros de política e antes dos limites de deduplicação:
+As correções são coletadas depois da filtragem de política e antes dos limites de deduplicação:
 
-1. `exclude`, níveis (`off`), `//nolint`, exclusões de arquivos gerados e filtros `-new` rodam primeiro. Achados suprimidos ou fora de escopo nunca aplicam correções.
-2. `uniq-by-line`, `max-same-issues` e `max-issues-per-linter` rodam apenas sobre os achados remanescentes após as correções, evitando que um achado não corrigível na mesma linha descarte uma correção.
-3. Arquivos Go alterados têm imports órfãos removidos e são formatados com `gofmt`. Quando `.golangci.yml` habilita `formatters:`, o `vxfmt` executa esses formatadores em ordem após as correções nativas.
-4. No modo de escrita (`-fix` sem `-diff`), as correções convergem em até `-max-passes` passadas (padrão `5`, máximo `10`), permitindo que edições conflitantes na passada 1 sejam aplicadas na passada 2. O histórico de SHA-256 por arquivo interrompe o laço imediatamente se houver ciclo de oscilação.
-5. Se restarem linters delegados (`-delegate=true`), `-fix -diff` avisa que linters delegados não suportam dry-run; `-fix` executa `golangci-lint run --fix` em sequência após as correções nativas e formatadores.
+1. `exclude`, níveis de regra (`off`), `//nolint`, exclusões de arquivos gerados e filtros `-new` rodam primeiro. Achados suprimidos ou fora do escopo nunca aplicam uma correção.
+2. `uniq-by-line`, `max-same-issues` e `max-issues-per-linter` rodam só sobre os achados restantes depois da correção, então um achado sem correção na mesma linha não descarta um que tem correção.
+3. Arquivos Go modificados têm os imports que ficaram sem uso removidos e são formatados com `gofmt`. Quando o `.golangci.yml` habilita `formatters:`, o `vxfmt` executa esses formatadores em ordem depois das correções nativas.
+4. No modo de escrita (`-fix` sem `-diff`), as correções convergem em até `-max-passes` passagens (padrão `5`, máximo `10`), para que edições conflitantes na passagem 1 possam ser aplicadas sem conflito na passagem 2. O histórico de SHA-256 por arquivo interrompe o laço imediatamente se ocorrer um ciclo de oscilação.
+5. Se linters delegados continuam habilitados (`-delegate=true`), `-fix -diff` avisa que os linters delegados não suportam diffs de dry-run; `-fix` executa o `golangci-lint run --fix` delegado depois que as correções nativas e os formatadores terminam.
 
-### Guardas de segurança
+{/* i18n-section:ec0bb163a3fe */}
 
-- **Escopo:** Edições fora dos módulos principais (`GOROOT`, `GOMODCACHE`, `vendor/`), em arquivos gerados e em arquivos cgo pré-processados são ignoradas.
-- **Escrita atômica:** O SHA-256 de cada arquivo é verificado contra o baseline analisado antes do merge e novamente antes da gravação. A escrita cria um backup ao lado do arquivo, restaura o original em caso de falha parcial e remove o backup ao concluir.
-- **Dry-run:** `-diff` nunca grava em disco e sai com código `1` quando há diff ou `0` quando o código está limpo.
+### Proteções de segurança
+
+- **Escopo:** edições fora dos módulos principais (`GOROOT`, `GOMODCACHE`, `vendor/`), em arquivos gerados e em arquivos pré-processados pelo cgo são ignoradas.
+- **Gravações atômicas:** o SHA-256 de cada arquivo é verificado contra a sua base analisada antes de mesclar e de novo antes de gravar. A gravação cria primeiro um backup ao lado do arquivo, restaura o original em caso de falha parcial e remove o backup em caso de sucesso.
+- **Dry-run:** `-diff` nunca grava em disco e sai com `1` quando produz um diff, `0` quando está limpo.
+
+{/* i18n-section:e5124464b98a */}
 
 ## `vxc fix`
 
-`vxc fix` espelha o `go fix` usando o motor tipado com cache do vxc e a suíte de 26 analisadores do Go 1.27 (`buildtag`, `hostport`, `inline` e os 23 analisadores padrão do `modernize`):
+`vxc fix` espelha o `go fix` usando o motor tipado em cache do vxc e a suíte de 26 analisadores do Go 1.27 (`buildtag`, `hostport`, `inline` e os 23 analisadores `modernize` padrão):
 
 ```sh
-vxc fix ./...                    # aplica correções no disco
-vxc fix -diff ./...              # diff unificado no stdout, exit 1 se não vazio, zero escritas
-vxc fix -json ./...              # diagnósticos e SuggestedFixes em JSON, zero escritas
-vxc fix -any -minmax ./...       # executa apenas os analisadores nomeados
-vxc fix -omitzero=false ./...    # executa a suíte padrão exceto o analisador desabilitado
+vxc fix ./...                    # apply fixes in place
+vxc fix -diff ./...              # unified diff on stdout, exit 1 if non-empty, no disk writes
+vxc fix -json ./...              # JSON diagnostics and SuggestedFixes, no disk writes
+vxc fix -any -minmax ./...       # run only the named analyzers
+vxc fix -omitzero=false ./...    # run the default suite except the disabled analyzer
 ```
 
-Por padrão `vxc fix` usa `-max-passes 1` e `-ignore-nolint=true` para paridade com `go fix`. Passe `-ignore-nolint=false` para respeitar diretivas `//nolint`.
+Por padrão, `vxc fix` usa `-max-passes 1` e `-ignore-nolint=true` para equivaler ao `go fix`. Passe `-ignore-nolint=false` para respeitar as diretivas `//nolint`.
+
+{/* i18n-section:0bec4576dd7e */}
 
 ## `go fix -fixtool` e `go vet -vettool`
 
-O `vxc-typed` implementa o protocolo `go/analysis/unitchecker` para os 26 analisadores do `fixsuite` e pode ser invocado diretamente pelo `cmd/go`:
+`vxc-typed` implementa o protocolo `go/analysis/unitchecker` para o `fixsuite` de 26 analisadores e pode ser invocado diretamente pelo `cmd/go`:
 
 ```sh
 go fix -fixtool="$(which vxc-typed)" -diff ./...

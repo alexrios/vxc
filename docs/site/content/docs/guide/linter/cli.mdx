@@ -22,7 +22,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-count` |  | print only the totals |
 | `-daemon` |  | the same as -typed-engine daemon |
 | `-delegate` |  | when vxlint runs a .golangci.yml, run golangci-lint for the linters it enables that vxlint has nothing for (default true) |
-| `-diff` |  | print unified diff of fixes to stdout without modifying files; requires -fix |
+| `-diff` |  | print unified diff of fixes to stdout without modifying files |
 | `-explain-config` |  | print which configuration file the run uses |
 | `-fail-unreadable` |  | exit 2 on a Go file without read permission (default: skip silently) |
 | `-fix` |  | apply suggested fixes and configured formatters |
@@ -32,7 +32,7 @@ Descriptions are cut at the first clause; `vxlint -h` prints the full text.
 | `-j` | `value` | golangci-lint's name for -workers |
 | `-loader` | `string` | how the typed tier lists packages: kit (vxc's own loader, falling back to go list for what it does not support) or go-list (default "kit") |
 | `-max-issues-per-linter` | `int` | keep at most this many findings per linter (default -1) |
-| `-max-passes` | `int` | maximum fix convergence passes (default 5 with -fix, 1 with -diff, max 10) |
+| `-max-passes` | `int` | maximum fix convergence passes |
 | `-max-same-issues` | `int` | keep at most this many findings with the same text (default -1) |
 | `-max-warnings` | `int` | fail the run, exit 1, when there are more warnings than this (default -1) |
 | `-new` |  | report only findings on lines of the unstaged and untracked changes |
@@ -64,7 +64,6 @@ A leading `run` is accepted and does nothing; the golangci-lint flags with a vxl
 | golangci-lint command line | vxlint | Status |
 |---|---|---|
 | `run ./pkg` | `vxlint ./pkg` | Works, but lints the sub-folders of `pkg` too: vxlint is always recursive, golangci-lint lints only that package |
-| `--fix` | `-fix` (with optional `-diff` and `-max-passes`) | Works as-is: applies suggested fixes and configured formatters; read-only without `-fix` |
 | `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` of the `.golangci.yml`, or `-rules` and `-typed` | Not supported |
 | `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` or `github` | Not supported |
 | `--issues-exit-code`, `--tests`, `--path-prefix`, `--path-mode`, `--modules-download-mode` | the `run.` and `output.` keys of the same names in the `.golangci.yml`, which vxlint reads | Not supported as flags |
