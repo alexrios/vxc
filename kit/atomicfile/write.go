@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -132,7 +133,7 @@ func backupFile(filename string, data []byte, perm fs.FileMode) (*os.Root, strin
 		}
 		if !os.IsExist(err) {
 			_ = root.Close()
-			return nil, "", "", err
+			return nil, "", "", &fs.PathError{Op: "open", Path: filepath.Join(dir, bakBase), Err: errors.Unwrap(err)}
 		}
 	}
 	_, err = f.Write(data)

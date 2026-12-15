@@ -4,6 +4,7 @@ package dirwatch
 
 import (
 	"errors"
+	"math"
 	"syscall"
 )
 
@@ -30,8 +31,8 @@ func newWatcher(targets watchTargets, opts Options) (*Watcher, error) {
 	var rl syscall.Rlimit
 	if err := syscall.Getrlimit(syscall.RLIMIT_NOFILE, &rl); err == nil && rl.Cur > 0 && maxFDs > 0 {
 		half := rl.Cur / 2
-		if half < uint64(maxFDs) {
-			maxFDs = int(half) //nolint:gosec // half < uint64(maxFDs) fits in int
+		if half <= math.MaxInt32 && int(half) < maxFDs {
+			maxFDs = int(half)
 		}
 	}
 	total := len(targets.dirs) + len(targets.files)
@@ -91,8 +92,11 @@ func newWatcher(targets watchTargets, opts Options) (*Watcher, error) {
 
 	batch := make([]syscall.Kevent_t, 0, min(len(fds), keventBatchSize))
 	for _, fd := range fds {
+		if fd < 0 {
+			continue
+		}
 		batch = append(batch, syscall.Kevent_t{
-			Ident:  uint64(fd), //nolint:gosec // fd is a non-negative OS file descriptor
+			Ident:  uint64(fd),
 			Filter: syscall.EVFILT_VNODE,
 			Flags:  syscall.EV_ADD | syscall.EV_ENABLE | syscall.EV_CLEAR,
 			Fflags: vnodeFlags,

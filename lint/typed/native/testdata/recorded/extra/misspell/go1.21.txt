@@ -1,20 +1,20 @@
-misspell a/a.go:10:48..387: "`recieve` is a misspelling of `receive`" category="" url=""
-misspell a/a.go:12:22..428: "`recieve` is a misspelling of `receive`" category="" url=""
-misspell a/a.go:12:58..465: "`seperate` is a misspelling of `separate`" category="" url=""
-misspell a/a.go:13:33..507: "`seperate` is a misspelling of `separate`" category="" url=""
-misspell a/a.go:15:11..542: "`RECIEVE` is a misspelling of `RECEIVE`" category="" url=""
-misspell a/a.go:15:19..550: "`Recieve` is a misspelling of `Receive`" category="" url=""
-misspell a/a.go:15:27..558: "`recieve` is a misspelling of `receive`" category="" url=""
-misspell a/a.go:15:67..597: "`p0enis` is a misspelling of `penis`" category="" url=""
-misspell a/a.go:16:23..635: "`Teh` is a misspelling of `The`" category="" url=""
-misspell a/a.go:16:30..642: "`TEH` is a misspelling of `THE`" category="" url=""
-misspell a/a.go:16:37..649: "`teh` is a misspelling of `the`" category="" url=""
-misspell a/a.go:4:34..153: "`occured` is a misspelling of `occurred`" category="" url=""
-misspell a/a.go:4:49..169: "`seperate` is a misspelling of `separate`" category="" url=""
-misspell a/a.go:4:9..131: "`definately` is a misspelling of `definitely`" category="" url=""
-misspell a/a.go:6:10..208: "`recieve` is a misspelling of `receive`" category="" url=""
-misspell a/a.go:6:22..223: "`acommodate` is a misspelling of `accommodate`" category="" url=""
-misspell a/b_test.go:5:21..56: "`occured` is a misspelling of `occurred`" category="" url=""
-misspell a/b_test.go:7:17..125: "`teh` is a misspelling of `the`" category="" url=""
-misspell a/b_test.go:7:23..136: "`seperate` is a misspelling of `separate`" category="" url=""
-misspell a/b_test.go:7:7..119: "`recieve` is a misspelling of `receive`" category="" url=""
+misspell a/a.go:10:48..387: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/a.go:10:48..387 -> "receive"]
+misspell a/a.go:12:22..428: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/a.go:12:22..428 -> "receive"]
+misspell a/a.go:12:58..465: "`seperate` is a misspelling of `separate`" category="" url="" fix "replace `seperate` with `separate`" [a/a.go:12:58..465 -> "separate"]
+misspell a/a.go:13:33..507: "`seperate` is a misspelling of `separate`" category="" url="" fix "replace `seperate` with `separate`" [a/a.go:13:33..507 -> "separate"]
+misspell a/a.go:15:11..542: "`RECIEVE` is a misspelling of `RECEIVE`" category="" url="" fix "replace `RECIEVE` with `RECEIVE`" [a/a.go:15:11..542 -> "RECEIVE"]
+misspell a/a.go:15:19..550: "`Recieve` is a misspelling of `Receive`" category="" url="" fix "replace `Recieve` with `Receive`" [a/a.go:15:19..550 -> "Receive"]
+misspell a/a.go:15:27..558: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/a.go:15:27..558 -> "receive"]
+misspell a/a.go:15:67..597: "`p0enis` is a misspelling of `penis`" category="" url="" fix "replace `p0enis` with `penis`" [a/a.go:15:67..597 -> "penis"]
+misspell a/a.go:16:23..635: "`Teh` is a misspelling of `The`" category="" url="" fix "replace `Teh` with `The`" [a/a.go:16:23..635 -> "The"]
+misspell a/a.go:16:30..642: "`TEH` is a misspelling of `THE`" category="" url="" fix "replace `TEH` with `THE`" [a/a.go:16:30..642 -> "THE"]
+misspell a/a.go:16:37..649: "`teh` is a misspelling of `the`" category="" url="" fix "replace `teh` with `the`" [a/a.go:16:37..649 -> "the"]
+misspell a/a.go:4:34..153: "`occured` is a misspelling of `occurred`" category="" url="" fix "replace `occured` with `occurred`" [a/a.go:4:34..153 -> "occurred"]
+misspell a/a.go:4:49..169: "`seperate` is a misspelling of `separate`" category="" url="" fix "replace `seperate` with `separate`" [a/a.go:4:49..169 -> "separate"]
+misspell a/a.go:4:9..131: "`definately` is a misspelling of `definitely`" category="" url="" fix "replace `definately` with `definitely`" [a/a.go:4:9..131 -> "definitely"]
+misspell a/a.go:6:10..208: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/a.go:6:10..208 -> "receive"]
+misspell a/a.go:6:22..223: "`acommodate` is a misspelling of `accommodate`" category="" url="" fix "replace `acommodate` with `accommodate`" [a/a.go:6:22..223 -> "accommodate"]
+misspell a/b_test.go:5:21..56: "`occured` is a misspelling of `occurred`" category="" url="" fix "replace `occured` with `occurred`" [a/b_test.go:5:21..56 -> "occurred"]
+misspell a/b_test.go:7:17..125: "`teh` is a misspelling of `the`" category="" url="" fix "replace `teh` with `the`" [a/b_test.go:7:17..125 -> "the"]
+misspell a/b_test.go:7:23..136: "`seperate` is a misspelling of `separate`" category="" url="" fix "replace `seperate` with `separate`" [a/b_test.go:7:23..136 -> "separate"]
+misspell a/b_test.go:7:7..119: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/b_test.go:7:7..119 -> "receive"]
