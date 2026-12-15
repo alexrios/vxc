@@ -30,7 +30,7 @@ go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0
 
 Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
 
-{/* i18n-section:3c7a4cb7028c */}
+{/* i18n-section:cd986b409d98 */}
 
 ## GitHub Actions
 
@@ -65,7 +65,7 @@ jobs:
 | `args` | `-full-parse` | Flags para o `vxc lint` |
 | `only-new-issues` | `false` | Só achados em linhas adicionadas |
 | `cache` | `true` | Mantém o cache do vxc |
-| `golangci-lint-version` | `2.15.0` | Para linters delegados; vazio não instala nenhum |
+| `golangci-lint-version` | `2.15.0` | Para o que o vxc lint delega: um plugin próprio ou um nome de linter que o vxc não conhece; vazio não instala nenhum |
 | `github-token` | `github.token` | Lê o patch; precisa de `pull-requests: read` |
 
 Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/guide/linter/output-formats).

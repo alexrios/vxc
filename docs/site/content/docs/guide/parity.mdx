@@ -1,24 +1,26 @@
 ---
 title: "Parity on 100 repositories"
-description: "golangci-lint and vxc on the same pinned commits of 100 public Go repositories: 90 give the same findings, 10 differ only for documented causes, none differs or fails."
+description: "golangci-lint and vxc on the same pinned commits of 100 public Go repositories, with every golangci-lint linter native in vxc: 91 give the same findings, 8 differ only on a package that does not load, 1 fails the same way under both tools, and no linter finding differs."
 ---
 
-On 100 public Go repositories, vxc gives the same findings as golangci-lint 2.15.0 on 90 and differs on 10 only for documented causes. None differs undocumented and none fails.
+On 100 public Go repositories, with every golangci-lint linter native in vxc, vxc gives the same findings as golangci-lint 2.15.0 on 91. Of the other 9, 8 differ only on a package that does not load at the pinned commit, and on 1 both tools fail the same way. No linter finding differs. 62 of the repositories have a `.golangci.yml` and 38 run golangci-lint's default linters; 57 of the 62 are identical.
 
 The harness (`accept/`) compares findings, formatter results and exit codes of both tools on one pinned commit per repository, with `vxc-readthrough` (vxlint reads the existing `.golangci.yml`) and `vxc-migrate` (`vxc migrate` first).
 
-Run [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524), 2026-12-08, GitHub-hosted runners: vxc `9ccb1ec9`, golangci-lint 2.15.0 built with go1.27.3. Five more repositories were excluded with a reason. Results are in `accept/results/2026-12-08-gha/`.
+Run [49431022517](https://github.com/versatile-labs/acceptance/actions/runs/49431022517), 2026-12-15, GitHub-hosted runners: vxc `f8b51309`, golangci-lint 2.15.0 built with go1.27.3. Five more repositories were excluded with a reason. Results are in `accept/results/2026-12-15-gha/`.
 
 ## Verdict per path
 
-A repository is identical when every finding and exit code matches. It is known when each difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`).
+A repository is identical when every finding and exit code matches. It is known when each difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Failed counts a repository where one tool did not finish; the same failure on both tools is a known cause.
 
 | vxc path | Identical | Known | Different | Failed |
 | --- | ---: | ---: | ---: | ---: |
-| vxc-readthrough | 90 | 10 | 0 | 0 |
-| vxc-migrate | 89 | 11 | 0 | 0 |
+| vxc-readthrough | 91 | 9 | 0 | 0 |
+| vxc-migrate | 90 | 10 | 0 | 0 |
 
-The extra known repository on the migrate path is photoprism/photoprism: golangci-lint fails to load one import.
+Every known repository but one has the same cause: a package that does not load at the pinned commit, through a cgo header the runner lacks or a generated file the repository does not hold. golangci-lint reports a typecheck finding for it and vxlint none or another one. The other one is mudler/LocalAI, where both tools fail the same way (see Robustness below). The extra known repository on the migrate path is sipeed/picoclaw.
+
+Against the 2026-12-08 run, when about half of the linters still ran their upstream analyzers inside vxc, Tencent/WeKnora became identical on both paths and sipeed/picoclaw on the read-through path; photoprism/photoprism became known on the read-through path through a package that needs a cgo header the runner lacks.
 
 ## Robustness
 

@@ -1,30 +1,32 @@
 ---
 title: "Paridade em 100 repositórios"
-description: "golangci-lint e vxc nos mesmos commits fixados de 100 repositórios Go públicos: 90 dão os mesmos achados, 10 diferem só por causas documentadas, nenhum difere nem falha."
+description: "golangci-lint e vxc nos mesmos commits fixados de 100 repositórios Go públicos, com todos os linters do golangci-lint nativos no vxc: 91 dão os mesmos achados, 8 diferem só em um pacote que não carrega, 1 falha do mesmo jeito nas duas ferramentas, e nenhum achado de linter difere."
 ---
 
-{/* i18n-meta:c634fe40798e */}
+{/* i18n-meta:47ddfc64a445 */}
 
-{/* i18n-section:946ce6940f15 */}
+{/* i18n-section:807ecbf7ffa2 */}
 
-Em 100 repositórios Go públicos, o vxc dá os mesmos achados do golangci-lint 2.15.0 em 90 e difere em 10 só por causas documentadas. Nenhum difere sem documentação e nenhum falha.
+Em 100 repositórios Go públicos, com todos os linters do golangci-lint nativos no vxc, o vxc dá os mesmos achados do golangci-lint 2.15.0 em 91. Dos outros 9, 8 diferem só em um pacote que não carrega no commit fixado, e em 1 as duas ferramentas falham do mesmo jeito. Nenhum achado de linter difere. 62 dos repositórios têm um `.golangci.yml` e 38 rodam os linters padrão do golangci-lint; 57 dos 62 são idênticos.
 
 O harness (`accept/`) compara achados, resultados do formatador e códigos de saída das duas ferramentas em um commit fixado por repositório, com `vxc-readthrough` (o vxlint lê o `.golangci.yml` existente) e `vxc-migrate` (antes, `vxc migrate`).
 
-Execução [48100708524](https://github.com/versatile-labs/acceptance/actions/runs/48100708524), 2026-12-08, runners hospedados no GitHub: vxc `9ccb1ec9`, golangci-lint 2.15.0 compilado com go1.27.3. Outros cinco repositórios foram excluídos, cada um com o motivo. Os resultados estão em `accept/results/2026-12-08-gha/`.
+Execução [49431022517](https://github.com/versatile-labs/acceptance/actions/runs/49431022517), 2026-12-15, runners hospedados do GitHub: vxc `f8b51309`, golangci-lint 2.15.0 compilado com go1.27.3. Outros cinco repositórios foram excluídos com um motivo. Os resultados estão em `accept/results/2026-12-15-gha/`.
 
-{/* i18n-section:0aaf7e6c3e7b */}
+{/* i18n-section:d670340c3ab4 */}
 
 ## Veredito por caminho
 
-Um repositório é idêntico quando todo achado e todo código de saída coincidem. É conhecido quando cada diferença bate com uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`).
+Um repositório é idêntico quando todo achado e todo código de saída batem. É conhecido quando cada diferença corresponde a uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Falhou conta um repositório em que uma das ferramentas não terminou; a mesma falha nas duas ferramentas é uma causa conhecida.
 
 | Caminho do vxc | Idêntico | Conhecido | Diferente | Falhou |
 | --- | ---: | ---: | ---: | ---: |
-| vxc-readthrough | 90 | 10 | 0 | 0 |
-| vxc-migrate | 89 | 11 | 0 | 0 |
+| vxc-readthrough | 91 | 9 | 0 | 0 |
+| vxc-migrate | 90 | 10 | 0 | 0 |
 
-O repositório conhecido a mais no caminho migrate é photoprism/photoprism: o golangci-lint não consegue carregar um import.
+Todo repositório conhecido menos um tem a mesma causa: um pacote que não carrega no commit fixado, por um cabeçalho cgo que o runner não tem ou um arquivo gerado que o repositório não guarda. O golangci-lint aponta um achado de typecheck para ele e o vxlint nenhum ou outro. O outro é o mudler/LocalAI, em que as duas ferramentas falham do mesmo jeito (veja Robustez abaixo). O repositório conhecido a mais no caminho do migrate é o sipeed/picoclaw.
+
+Em relação à execução de 2026-12-08, quando cerca de metade dos linters ainda rodava os analisadores originais dentro do vxc, o Tencent/WeKnora passou a idêntico nos dois caminhos e o sipeed/picoclaw no caminho de leitura direta; o photoprism/photoprism passou a conhecido no caminho de leitura direta por um pacote que precisa de um cabeçalho cgo que o runner não tem.
 
 {/* i18n-section:77f014175832 */}
 

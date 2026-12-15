@@ -188,7 +188,7 @@ const en: Strings = {
       },
       {
         q: 'Is it safe to switch?',
-        a: 'Every speed claim is made only where both tools gave the same result, and each tool runs a conformance matrix against its peers: vxlint against golangci-lint, 189 of 204 scenarios equal and 15 documented divergences; the loader against go list, 135 of 135; the parser against go/parser, 154 of 162 with 8 documented divergences. No scenario fails.',
+        a: 'Every speed claim is made only where both tools gave the same result. On the pinned commits of 100 public Go repositories, vxlint gives the same findings as golangci-lint 2.15.0 on 91; 8 differ only on a package that does not load at that commit, and on 1 both tools fail the same way. No linter finding differs. Each run is published with its data, and the command runs it again.',
       },
       {
         q: 'How do I install it?',
@@ -196,7 +196,7 @@ const en: Strings = {
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'Not yet in full. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer and editor integration are not in this release, so golangci-lint still runs those.',
+        a: 'For checking, yes. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; vxlint reads your .golangci.yml as it is: among 62 public repositories that have one, 57 give the same findings, 4 differ only on a package that does not load and 1 fails the same way under both tools. Not in this release: a fixer (--fix), the severity gosec gives each finding and a language server for vxc lint, so keep golangci-lint for those.',
       },
       {
         q: 'Why is it so much faster?',
@@ -466,7 +466,7 @@ const ptBr: Strings = {
       },
       {
         q: 'É seguro trocar?',
-        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado, e cada ferramenta roda uma matriz de conformidade contra os pares: vxlint contra golangci-lint, 189 de 204 cenários iguais e 15 divergências documentadas; o carregador contra go list, 135 de 135; o parser contra go/parser, 154 de 162 com 8 divergências documentadas. Nenhum cenário falha.',
+        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado. Nos commits fixos de 100 repositórios Go públicos, o vxlint dá os mesmos achados do golangci-lint 2.15.0 em 91; 8 diferem só em um pacote que não carrega naquele commit, e em 1 as duas ferramentas falham do mesmo jeito. Nenhum achado de linter difere. Cada rodada é publicada com os dados, e o comando a roda de novo.',
       },
       {
         q: 'Como instalo?',
@@ -474,7 +474,7 @@ const ptBr: Strings = {
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Ainda não por completo. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
+        a: 'Para checar, sim. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; o vxlint lê o seu .golangci.yml como está: entre 62 repositórios públicos que têm um, 57 dão os mesmos achados, 4 diferem só em um pacote que não carrega e 1 falha do mesmo jeito nas duas ferramentas. Fora desta versão: correção automática (--fix), a severidade própria do gosec na saída e um servidor de linguagem para o vxc lint, então mantenha o golangci-lint para isso.',
       },
       {
         q: 'Por que é tão mais rápido?',

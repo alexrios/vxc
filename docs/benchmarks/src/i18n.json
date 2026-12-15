@@ -1085,9 +1085,9 @@
       "text": "Um arquivo de configuração, diretivas nolint e saída SARIF, além de JSON e anotações do GitHub. Veja `docs/configuration.md`."
      },
      {
-      "title": "Portar linters de sintaxe do golangci",
-      "status": "Planejado",
-      "text": "Um de cada vez, cada um com um teste de paridade que compara os achados com o original em módulos reais."
+      "title": "Portar os linters do golangci-lint",
+      "status": "Entregue",
+      "text": "Todo linter do golangci-lint 2.15.0 roda nativamente no vxlint com o próprio nome, comparado com o original nos dados de teste dele por um oráculo diferencial, e com o golangci-lint em 100 repositórios públicos pela rodada de paridade."
      },
      {
       "title": "vxfmt",

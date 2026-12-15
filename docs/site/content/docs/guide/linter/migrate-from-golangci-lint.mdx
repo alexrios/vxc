@@ -15,7 +15,7 @@ Keep golangci-lint installed until the end.
 
 ## Step 1. Run vxlint on your config
 
-vxlint reads `.golangci.yml` as it is and prints in golangci-lint's text layout. A linter vxc lacks is delegated to golangci-lint (`-delegate`).
+vxlint reads `.golangci.yml` as it is and prints in golangci-lint's text layout. Every golangci-lint 2.15.0 linter runs natively; golangci-lint still runs (`-delegate`) only for a custom plugin, a linter name vxlint does not know and a few `wsl_v5` and `exhaustruct_v5` settings.
 
 ```sh
 vxlint -explain-config .
@@ -31,7 +31,7 @@ diff old.txt new.txt && echo identical
 
 | Diff | Do |
 |---|---|
-| Only in `old.txt` | Check [coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md): `partial` or `missing` stays on golangci-lint; `native` or `hosted` is a bug, open an issue |
+| Only in `old.txt` | Check [coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md): every linter is `native`, so a finding only golangci-lint reports is a bug: open an issue, unless the line is a typecheck finding of a package that does not load |
 | Only in `new.txt` | See [Known divergences](#known-divergences) |
 | Same position, other text | Open an issue |
 
@@ -64,7 +64,7 @@ Replace the `golangci-lint run` hook with `vxlint -full-parse` and `pass_filenam
 
 ## Step 6. Remove golangci-lint
 
-Delete the old job, hook and `.golangci.yml`. Keep golangci-lint for linters in the Partial or Unsupported lists.
+Delete the old job, hook and `.golangci.yml`, unless you still run `golangci-lint run --fix`, which vxlint does not have yet, or a custom plugin: keep golangci-lint and its config for those.
 
 ## Rollback
 
@@ -76,7 +76,7 @@ Against golangci-lint 2.15.0, none on ordinary compiling code: [`lint/DIVERGENCE
 
 | Area | Difference |
 |---|---|
-| Hosted analyzers | Need a package that type-checks; `revive` and `whitespace` do not in golangci-lint |
+| Typed analyzers | Need a package that type-checks; `revive` and `whitespace` do not in golangci-lint |
 | `modernize` | `x/tools` v0.53.0, not v0.52.0 |
 | `forbidigo`, `analyze-types` off | Matches aliased imports |
 | `misspell --fix` | No fix flag |

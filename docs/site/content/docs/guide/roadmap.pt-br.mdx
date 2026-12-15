@@ -7,7 +7,7 @@ source: "docs/benchmarks/src/data.json"
 
 {/* i18n-meta:31c5fdead84e */}
 
-{/* i18n-section:172a729c67bc */}
+{/* i18n-section:b02084c84680 */}
 
 | Item | Status | O quê |
 |---|---|---|
@@ -16,5 +16,5 @@ source: "docs/benchmarks/src/data.json"
 | Cache por hash de conteúdo | Entregue | Os achados de cada arquivo são indexados pelo hash dos seus bytes, pelo binário do vxlint e pela configuração efetiva do arquivo, então um arquivo inalterado é reaproveitado em vez de analisado; a linha de resumo conta esses arquivos como `cached=N`. Veja Result cache em `docs/configuration.md`. |
 | Daemon para editores | Em andamento | `-daemon` (o mesmo que `-typed-engine daemon`) mantém o motor tipado e o seu cache na memória entre execuções, e `vxlint daemon -stop` o encerra. Nenhum editor conversa com ele: o vxlint não tem language server, e os editores rodam a CLI. |
 | Config, nolint e SARIF | Entregue | Um arquivo de configuração, diretivas nolint e saída SARIF, além dos formatos JSON e de anotações do GitHub. Veja `docs/configuration.md`. |
-| Portar linters de sintaxe do golangci | Em andamento | Os linters do golangci-lint rodam no vxlint com os próprios nomes, hospedados ou como ports nativos que um oráculo diferencial compara com o original nos dados de teste dele. |
+| Portar os linters do golangci-lint | Entregue | Todo linter do golangci-lint 2.15.0 roda nativamente no vxlint com o próprio nome, comparado com o original nos dados de teste dele por um oráculo diferencial, e com o golangci-lint em 100 repositórios públicos pela rodada de paridade. |
 | vxfmt | Entregue | Um formatador no mesmo kit: perfis gofmt, gofumpt, goimports, gci e golines, idêntico byte a byte a cada par nos cinco corpora, com um cache de arquivos formatados. Medido em results.md. |
