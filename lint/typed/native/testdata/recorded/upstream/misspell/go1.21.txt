@@ -1,6 +1,6 @@
-misspell a/a.go:12:22..412: "`seperate` is a misspelling of `separate`" category="" url=""
-misspell a/a.go:15:11..506: "`RECIEVE` is a misspelling of `RECEIVE`" category="" url=""
-misspell a/a.go:15:19..514: "`Recieve` is a misspelling of `Receive`" category="" url=""
-misspell a/a.go:16:23..612: "`Teh` is a misspelling of `The`" category="" url=""
-misspell a/a.go:4:9..125: "`definately` is a misspelling of `definitely`" category="" url=""
-misspell a/a.go:6:10..207: "`recieve` is a misspelling of `receive`" category="" url=""
+misspell a/a.go:12:22..412: "`seperate` is a misspelling of `separate`" category="" url="" fix "replace `seperate` with `separate`" [a/a.go:12:22..412 -> "separate"]
+misspell a/a.go:15:11..506: "`RECIEVE` is a misspelling of `RECEIVE`" category="" url="" fix "replace `RECIEVE` with `RECEIVE`" [a/a.go:15:11..506 -> "RECEIVE"]
+misspell a/a.go:15:19..514: "`Recieve` is a misspelling of `Receive`" category="" url="" fix "replace `Recieve` with `Receive`" [a/a.go:15:19..514 -> "Receive"]
+misspell a/a.go:16:23..612: "`Teh` is a misspelling of `The`" category="" url="" fix "replace `Teh` with `The`" [a/a.go:16:23..612 -> "The"]
+misspell a/a.go:4:9..125: "`definately` is a misspelling of `definitely`" category="" url="" fix "replace `definately` with `definitely`" [a/a.go:4:9..125 -> "definitely"]
+misspell a/a.go:6:10..207: "`recieve` is a misspelling of `receive`" category="" url="" fix "replace `recieve` with `receive`" [a/a.go:6:10..207 -> "receive"]

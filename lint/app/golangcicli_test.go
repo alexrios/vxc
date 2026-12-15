@@ -85,7 +85,6 @@ func TestUnsupportedGolangciFlagsPrintOneLine(t *testing.T) {
 		args []string
 		flag string
 	}{
-		{[]string{"run", "--fix", "./..."}, "--fix"},
 		{[]string{"run", "-E", "gosec"}, "-E"},
 		{[]string{"run", "--enable=gosec,errcheck"}, "--enable"},
 		{[]string{"run", "-D", "unused"}, "-D"},

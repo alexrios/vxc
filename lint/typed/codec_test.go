@@ -7,7 +7,7 @@ import (
 )
 
 func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
-	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, Findings: []finding{
+	e := entry{Out: [32]byte{1, 2, 3}, DepErrors: true, Facts: true, FixesSaved: true, HasFixes: true, Findings: []finding{
 		{File: "/m/a.go", Line: 3, Col: 7, Offset: 41, Rule: "printf", Message: "bad %d", Pkg: "m", Seq: 7},
 		{File: "/m/b.go", Line: 6, Col: 9, Rule: "revive", Message: "indent-error-flow: x", From: 6, To: 8},
 		{File: "/m/é.go", Line: 1 << 20, Rule: "SA1000"},
@@ -24,6 +24,41 @@ func TestEntryCodecRoundTripsAndRejectsTruncation(t *testing.T) {
 		if _, ok := decodeEntry(raw[:i]); ok {
 			t.Fatalf("a %d-byte prefix of a %d-byte entry decoded", i, len(raw))
 		}
+	}
+	clean := entry{Out: [32]byte{4, 5, 6}, FixesSaved: true, HasFixes: false}
+	rawClean, err := clean.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotClean, ok := decodeEntry(rawClean)
+	if !ok || !gotClean.FixesSaved || gotClean.HasFixes {
+		t.Fatalf("decoded clean entry = %+v, %v; want FixesSaved=true HasFixes=false", gotClean, ok)
+	}
+	withExport := e
+	withExport.Export = []byte{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08}
+	rawExport, err := withExport.encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotExport, ok := decodeEntry(rawExport)
+	if !ok || !reflect.DeepEqual(gotExport, withExport) {
+		t.Fatalf("decoded with export %+v, %v; want %+v", gotExport, ok, withExport)
+	}
+	for i := range rawExport {
+		if _, ok := decodeEntry(rawExport[:i]); ok {
+			t.Fatalf("a %d-byte prefix of a %d-byte entry with export decoded", i, len(rawExport))
+		}
+	}
+}
+
+func TestEncoderPoolDropsOversizedBuffers(t *testing.T) {
+	e := acquireEncoder()
+	e.b = make([]byte, 0, maxPooledEncoderCap+1)
+	releaseEncoder(e)
+	next := acquireEncoder()
+	defer releaseEncoder(next)
+	if cap(next.b) > maxPooledEncoderCap {
+		t.Fatalf("pooled encoder cap = %d, want <= %d", cap(next.b), maxPooledEncoderCap)
 	}
 }
 

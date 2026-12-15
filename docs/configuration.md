@@ -314,7 +314,7 @@ golangci-lint presets (`linters.presets`) do not map to vxlint categories, which
 
 ## Coming from golangci-lint
 
-The command lines of a golangci-lint CI job run unchanged: a leading `run` is accepted and does nothing, flags may come before or after the paths, and the golangci-lint names of the flags vxlint has map to its own. `run` is always read as the subcommand, as golangci-lint reads it: `vxlint run` lints the current folder, and a folder named `run` is linted with `vxlint ./run` or `vxlint run run`. Any other golangci-lint flag stops the run with one line and exit 2: `vxlint: flag --fix of golangci-lint is not supported; see` this table.
+The command lines of a golangci-lint CI job run unchanged: a leading `run` is accepted and does nothing, flags may come before or after the paths, and the golangci-lint names of the flags vxlint has map to its own. `run` is always read as the subcommand, as golangci-lint reads it: `vxlint run` lints the current folder, and a folder named `run` is linted with `vxlint ./run` or `vxlint run run`. Any other golangci-lint flag stops the run with one line and exit 2: `vxlint: flag --enable of golangci-lint is not supported; see` this table.
 
 | golangci-lint command line | vxlint | Status |
 |---|---|---|
@@ -331,7 +331,7 @@ The command lines of a golangci-lint CI job run unchanged: a leading `run` is ac
 | `-n`, `--new`, `--new-from-rev REV`, `--new-from-merge-base REV`, `--new-from-patch PATH`, `--whole-files` | the same names | Works as-is (`-n` is an alias of `-new`) |
 | `--max-issues-per-linter`, `--max-same-issues`, `--uniq-by-line` | the same names | Works as-is |
 | `-v`, `--verbose` | nothing | Alias: accepted, prints nothing more |
-| `--fix` | `vxfmt -w` for the formatters | Not supported: vxlint never rewrites files |
+| `--fix` | `-fix` (with optional `-diff` and `-max-passes`) | Works as-is: applies suggested fixes and configured formatters; read-only without `-fix`, even when `issues.fix: true` is in config |
 | `-E`, `-D`, `--enable-only`, `--default`, `--fast-only` | `linters` of the `.golangci.yml`, or `-rules` and `-typed` | Not supported |
 | `--out-format` (v1), `--output.json.path stdout`, other `--output.*` | `-format text`, `json`, `sarif` or `github` | Not supported |
 | `--issues-exit-code`, `--tests`, `--path-prefix`, `--path-mode`, `--modules-download-mode` | the `run.` and `output.` keys of the same names in the `.golangci.yml`, which vxlint reads | Not supported as flags |

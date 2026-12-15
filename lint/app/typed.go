@@ -70,6 +70,104 @@ func asGolangci(found []port.Finding, as []typedapi.Entry) {
 	}
 }
 
+type trackedFinding struct {
+	finding port.Finding
+	fixes   []port.SuggestedFix
+}
+
+func filterTypedTracked(cfg *rules.Config, root string, found []port.Finding, fixes []port.FindingFix, running []string, ignoreNolint bool, led *ledger, errOut io.Writer) []trackedFinding {
+	fixByIdx := make(map[int][]port.SuggestedFix, len(fixes))
+	for _, ff := range fixes {
+		if ff.Finding >= 0 && ff.Finding < len(found) && len(ff.Fixes) > 0 {
+			fixByIdx[ff.Finding] = append(fixByIdx[ff.Finding], ff.Fixes...)
+		}
+	}
+	byFile := map[string][]trackedFinding{}
+	var order []string
+	for i, f := range found {
+		if _, ok := byFile[f.Pos.Filename]; !ok {
+			order = append(order, f.Pos.Filename)
+		}
+		byFile[f.Pos.Filename] = append(byFile[f.Pos.Filename], trackedFinding{finding: f, fixes: fixByIdx[i]})
+	}
+	cwd, _ := os.Getwd()
+	lists := make([][]trackedFinding, len(order))
+	errs := make([]error, len(order))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(order)) {
+		wg.Go(func() {
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(order) {
+					return
+				}
+				lists[i], errs[i] = filterFileTracked(cfg, root, cwd, order[i], byFile[order[i]], running, ignoreNolint, led)
+			}
+		})
+	}
+	wg.Wait()
+	var out []trackedFinding
+	for i, list := range lists {
+		if errs[i] != nil {
+			fmt.Fprintln(errOut, errs[i])
+		}
+		out = append(out, list...)
+	}
+	return out
+}
+
+func filterFileTracked(cfg *rules.Config, root, cwd, file string, list []trackedFinding, running []string, ignoreNolint bool, led *ledger) ([]trackedFinding, error) {
+	if cfg != nil && cfg.Excluded(cfg.Rel(file)) {
+		return nil, nil
+	}
+	rel := ""
+	if cfg != nil {
+		rel = cfg.Rel(file)
+	}
+	var perr error
+	list = severitiesTracked(cfg, rel, file, levelledTracked(cfg, rel, dropExcludedTracked(cfg, rel, file, list)))
+	if src, err := os.ReadFile(file); !ignoreNolint && err == nil && filepath.Base(file) != "go.mod" && ((judging(cfg) || led.known != nil) && bytes.Contains(src, []byte("nolint")) || nolint.Relevant(src, func(rule string) bool { return slices.Contains(running, rule) })) {
+		idx := led.index(file)
+		if idx == nil {
+			fset := token.NewFileSet()
+			af, err := parser.ParseFile(fset, file, src, parser.ParseComments|parser.SkipObjectResolution)
+			if err == nil {
+				idx = nolint.ParseSource(fset, af, src)
+				led.restrict(idx)
+				led.put(file, display(root, cwd, file), src, idx)
+			} else {
+				perr = err
+			}
+		}
+		if idx != nil {
+			issued := len(list) > 0
+			fs := make([]port.Finding, len(list))
+			for i := range list {
+				fs[i] = list[i].finding
+			}
+			mask := idx.SuppressMask(fs)
+			kept := list[:0:0]
+			for i, item := range list {
+				if !mask[i] {
+					kept = append(kept, item)
+				}
+			}
+			for _, f := range withUnknown(nil, idx, file, issued) {
+				kept = append(kept, trackedFinding{finding: f})
+			}
+			list = kept
+		}
+	}
+	for i := range list {
+		list[i].finding.Pos.Filename = display(root, cwd, list[i].finding.Pos.Filename)
+		if list[i].finding.Main.Filename != "" {
+			list[i].finding.Main.Filename = display(root, cwd, list[i].finding.Main.Filename)
+		}
+	}
+	return list, perr
+}
+
 func filterTyped(cfg *rules.Config, root string, found []port.Finding, running []string, ignoreNolint bool, led *ledger, errOut io.Writer) []port.Finding {
 	byFile := map[string][]port.Finding{}
 	var order []string
@@ -192,6 +290,7 @@ type typecheckInput struct {
 	broken       []string
 	cacheDir     string
 	noCache      bool
+	scopeDirs    []string
 }
 
 func (in typecheckInput) needsExport(typed bool, checked int) bool {
@@ -241,6 +340,14 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	if len(dirs) == 0 && len(in.loadErrs) == 0 && !typed {
 		return in.found, false, nil
 	}
+	var memo *parseMemo
+	if typed && len(dirs) == 0 && len(in.loadErrs) == 0 && len(in.parseErrs) == 0 && len(in.broken) == 0 && len(in.analyzerErrs) == 0 && !in.untyped && !in.degraded {
+		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
+		defer memo.close()
+		if !hasLocalGCRisk(memo, in.root, in.modRoot, in.noTests, in.scopeDirs) {
+			return in.found, false, nil
+		}
+	}
 	patterns := slices.Sorted(func(yield func(string) bool) {
 		for d := range dirs {
 			if !yield(d) {
@@ -252,8 +359,10 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 		patterns = []string{filepath.Join(absDir(filepath.Join(in.root, "x")), "...")}
 	}
 	hinted := checked > 0 || len(in.broken) > 0 || len(in.loadErrs) > 0 || len(in.parseErrs) > 0
-	memo := openParseMemo(in.cacheDir, in.root, in.noCache)
-	defer memo.close()
+	if memo == nil {
+		memo = openParseMemo(in.cacheDir, in.root, in.noCache)
+		defer memo.close()
+	}
 	issues, logged, err := peer{root: in.root, modRoot: in.modRoot, build: in.build, typed: typed, noTests: in.noTests, found: checks, hinted: hinted, memo: memo}.typecheck(patterns, in.needsExport(typed, checked), in.broken)
 	if err != nil || len(issues) == 0 && len(logged) == 0 {
 		if typed || checked == 0 {
@@ -263,6 +372,181 @@ func runWideTypecheck(in typecheckInput) (found []port.Finding, failed bool, log
 	}
 	port.SortFindings(issues)
 	return issues, true, logged
+}
+
+func hasLocalGCRisk(memo *parseMemo, root, modRoot string, noTests bool, scopeDirs []string) bool {
+	if len(scopeDirs) > 0 {
+		return dirsHaveGCRisk(memo, scopeDirs, noTests)
+	}
+	base := modRoot
+	if base == "" {
+		base = root
+	}
+	roots := localRiskRoots(base, modRoot)
+	var goFiles []string
+	var hasAsm bool
+	for _, dir := range roots {
+		absRoot, err := logicalAbs(dir)
+		if err != nil {
+			return true
+		}
+		err = filepath.WalkDir(absRoot, func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			name := d.Name()
+			if d.IsDir() {
+				if path != absRoot {
+					if name == "vendor" || name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+						return filepath.SkipDir
+					}
+					if _, err := os.Stat(filepath.Join(path, "go.mod")); err == nil {
+						return filepath.SkipDir
+					}
+				}
+				return nil
+			}
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				return nil
+			}
+			if strings.HasSuffix(name, ".s") || strings.HasSuffix(name, ".syso") {
+				hasAsm = true
+				return filepath.SkipAll
+			}
+			if strings.HasSuffix(name, ".go") {
+				if noTests && strings.HasSuffix(name, "_test.go") {
+					return nil
+				}
+				goFiles = append(goFiles, path)
+			}
+			return nil
+		})
+		if err != nil || hasAsm {
+			return true
+		}
+	}
+	if len(goFiles) == 0 {
+		return false
+	}
+	var next atomic.Int64
+	var risky atomic.Bool
+	var wg sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(goFiles)) {
+		wg.Go(func() {
+			for {
+				if risky.Load() {
+					return
+				}
+				i := int(next.Add(1)) - 1
+				if i >= len(goFiles) {
+					return
+				}
+				facts, _ := memo.facts(goFiles[i])
+				if facts.risk {
+					risky.Store(true)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return risky.Load()
+}
+
+func dirsHaveGCRisk(memo *parseMemo, dirs []string, noTests bool) bool {
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			return true
+		}
+		for _, d := range entries {
+			if d.IsDir() {
+				continue
+			}
+			name := d.Name()
+			if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") {
+				continue
+			}
+			if strings.HasSuffix(name, ".s") || strings.HasSuffix(name, ".syso") {
+				return true
+			}
+			if !strings.HasSuffix(name, ".go") || (noTests && strings.HasSuffix(name, "_test.go")) {
+				continue
+			}
+			facts, _ := memo.facts(filepath.Join(dir, name))
+			if facts.risk {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func localRiskRoots(base, modRoot string) []string {
+	roots := []string{base}
+	if modRoot == "" {
+		return roots
+	}
+	data, err := os.ReadFile(filepath.Join(modRoot, "go.mod"))
+	if err != nil {
+		return roots
+	}
+	seen := map[string]bool{}
+	if abs, err := filepath.Abs(base); err == nil {
+		seen[abs] = true
+	}
+	for line := range strings.Lines(string(data)) {
+		line, _, _ = strings.Cut(line, "//")
+		_, rhs, ok := strings.Cut(line, "=>")
+		if !ok {
+			continue
+		}
+		fields := strings.Fields(rhs)
+		if len(fields) != 1 {
+			continue
+		}
+		target := strings.Trim(fields[0], `"`)
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(modRoot, target)
+		}
+		abs, err := filepath.Abs(target)
+		if err != nil || seen[abs] {
+			continue
+		}
+		seen[abs] = true
+		roots = append(roots, abs)
+	}
+	return roots
+}
+
+func logicalAbs(dir string) (string, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", err
+	}
+	return resolveLogicalPath(abs), nil
+}
+
+func resolveLogicalPath(abs string) string {
+	pwd := os.Getenv("PWD")
+	if pwd == "" || !filepath.IsAbs(pwd) {
+		return abs
+	}
+	evalPwd, err := filepath.EvalSymlinks(pwd)
+	if err != nil {
+		return abs
+	}
+	evalAbs, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return abs
+	}
+	if evalAbs == evalPwd {
+		return filepath.Clean(pwd)
+	}
+	if rel, err := filepath.Rel(evalPwd, evalAbs); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return filepath.Join(pwd, rel)
+	}
+	return abs
 }
 
 func insideModule(modRoot string) bool {

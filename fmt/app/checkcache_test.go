@@ -68,8 +68,18 @@ func TestCheckFormatsAgainOnlyTheFileThatChanged(t *testing.T) {
 	if !slices.Equal(first, want) || !slices.Equal(second, want) {
 		t.Fatalf("reported %v then %v, want %v both times", first, second, want)
 	}
-	if n1 != 1 || n2 != 1 {
-		t.Fatalf("formatted %d then %d files, want only the edited file each time", n1, n2)
+	if n1 != 1 || n2 != 0 {
+		t.Fatalf("formatted %d then %d files, want 1 then 0 (cached unformatted findings)", n1, n2)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte("package fx\n\nvar a = 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	third, fourth, n3, n4 := checkTwice(t, dir, "gofmt", formats)
+	if len(third) != 0 || len(fourth) != 0 {
+		t.Fatalf("after fix reported %v then %v, want nothing", third, fourth)
+	}
+	if n3 != 1 || n4 != 0 {
+		t.Fatalf("after fix formatted %d then %d files, want 1 then 0", n3, n4)
 	}
 }
 
@@ -92,5 +102,39 @@ func TestCheckSeesASiblingChangeThatChangesGoimports(t *testing.T) {
 	}
 	if got := reported(dir, found); !slices.Equal(got, []string{"a.go goimports:2"}) {
 		t.Fatalf("reported %v after removing b.go, want the missing import", got)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "b.go"), []byte("package fx\n\ntype lower struct{}\n\nfunc (lower) ToLower() {}\n\nvar strings lower\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	found, err = Check(dir, filepath.Join(dir, ".golangci.yml"), "goimports", "strict")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := reported(dir, found); len(got) != 0 {
+		t.Fatalf("reported %v after restoring b.go, want nothing", got)
+	}
+}
+
+func TestCheckCacheDirFallsBackToVXCCacheDir(t *testing.T) {
+	vxcDir := t.TempDir()
+	fmtDir := t.TempDir()
+	if got := checkCacheDir(func(k string) string {
+		if k == "VXC_CACHE_DIR" {
+			return vxcDir
+		}
+		return ""
+	}); got != filepath.Join(vxcDir, "fmt") {
+		t.Fatalf("with VXC_CACHE_DIR only: got %q, want %q", got, filepath.Join(vxcDir, "fmt"))
+	}
+	if got := checkCacheDir(func(k string) string {
+		switch k {
+		case "VXFMT_CACHE":
+			return fmtDir
+		case "VXC_CACHE_DIR":
+			return vxcDir
+		}
+		return ""
+	}); got != fmtDir {
+		t.Fatalf("with both set: got %q, want VXFMT_CACHE %q", got, fmtDir)
 	}
 }

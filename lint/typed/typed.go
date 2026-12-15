@@ -4,16 +4,19 @@ package typed
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"go/token"
 	"go/types"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,6 +26,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/load"
 	"github.com/versatile-sh/vxc/kit/port"
 	"github.com/versatile-sh/vxc/lint/rule"
 )
@@ -74,6 +78,7 @@ type Options struct {
 	NoTests        bool
 	SkipOnIllTyped bool
 	Timed          bool
+	CollectFixes   bool
 
 	rootSalt string
 	overlay  map[string]string
@@ -97,6 +102,9 @@ type Stats struct {
 // Uncompiled marks a dependency checked without its cgo files, Broken the packages that failed to check and BrokenDirs their directories, Cut a stop after an ill-typed root.
 type Result struct {
 	Findings   []port.Finding
+	Fixes      []port.FindingFix
+	PkgNames   map[string]map[string]string
+	FileHashes map[string][32]byte
 	Checked    []string
 	Broken     []string
 	BrokenDirs []string
@@ -134,40 +142,46 @@ func Run(ctx context.Context, opts Options) (Result, error) {
 	if opts.Store != nil {
 		memo, memoOK = runMemoKey(env, pkgs, opts)
 		if memoOK {
-			if r, ok := loadMemo(opts.Store, memo); ok {
+			if r, ok := loadMemo(opts.Store, memo, opts.CollectFixes); ok {
 				return r, nil
 			}
 		}
 	}
-	res, err := runGraph(ctx, env, pkgs, opts)
+	res, hasFixes, err := runGraph(ctx, env, pkgs, opts, memoOK)
 	if memoOK && err == nil && len(res.Errors) == 0 && res.CacheErr == nil && !res.Uncompiled && !res.Cut && len(res.Broken) == 0 {
-		if err := saveMemo(opts.Store, memo, res); err != nil {
+		if err := saveMemo(opts.Store, memo, res, hasFixes); err != nil {
 			res.CacheErr = err
 		}
+	}
+	if !opts.CollectFixes {
+		res.Fixes = nil
+		res.PkgNames = nil
+		res.FileHashes = nil
 	}
 	return res, err
 }
 
-func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Result, error) {
+func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options, wantMemoFixes bool) (Result, bool, error) {
 	g, errs := newGraph(env, pkgs, opts)
 	if len(errs) > 0 {
-		return Result{Errors: errs}, nil
+		return Result{Errors: errs}, false, nil
 	}
 	if g.roots == 0 {
-		return Result{}, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
+		return Result{}, false, fmt.Errorf("no Go package matches %s in %s", strings.Join(opts.Patterns, " "), opts.Dir)
 	}
 	defer g.stopBackgroundExport()
 	errs, fatal := g.compileCgo(ctx)
 	if fatal != nil {
-		return Result{}, fatal
+		return Result{}, false, fatal
 	}
 	if len(errs) > 0 {
-		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, nil
+		return Result{Errors: errs, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs()}, false, nil
 	}
 	workers := opts.Workers
 	if workers <= 0 {
 		workers = runtime.GOMAXPROCS(0)
 	}
+	g.anSem = make(chan struct{}, workers)
 	g.planExports()
 	g.scanPrintf(workers)
 	if u := opts.Universe; u != nil && opts.Levers.SharedImports {
@@ -177,8 +191,11 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options) (Resu
 		g.universe = u
 		defer u.keep(g.nodes)
 	}
+	g.startSaves()
 	g.schedule(ctx, workers)
-	return g.result(), ctx.Err()
+	g.waitSaves()
+	res, hasFixes := g.result(wantMemoFixes)
+	return res, hasFixes, ctx.Err()
 }
 
 type mode uint8
@@ -209,6 +226,9 @@ type graph struct {
 	stats      Stats
 	report     map[*analysis.Analyzer]string
 	budget     *budget
+	anSem      chan struct{}
+	saveCh     chan saveTask
+	saveWG     sync.WaitGroup
 	fset       *token.FileSet
 
 	factTypes map[string]reflect.Type
@@ -222,6 +242,12 @@ type graph struct {
 
 	exports exportSource
 	loaded  atomic.Int64
+
+	loadCfgOnce   sync.Once
+	loadCfg       load.Config
+	dirKnownGo    map[string]map[string]bool
+	dirExtras     sync.Map
+	extraFileSums sync.Map
 
 	cacheErr atomic.Pointer[error]
 	noSave   atomic.Bool
@@ -260,12 +286,32 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 	}
 	for _, p := range pkgs {
-		if p.Name == "main" && strings.HasSuffix(p.ID, ".test") || p.ID == "unsafe" {
+		if skipPackage(p) {
 			continue
 		}
 		if p.Error != nil {
 			errs = append(errs, failure{p.ID, fmt.Errorf("%s: %s", p.ID, strings.TrimSpace(p.Error.Err))})
 			continue
+		}
+		immutable := p.Standard || env.ModCache != "" && strings.HasPrefix(p.Dir, env.ModCache+string(filepath.Separator)) && p.Module != nil && p.Module.Version != ""
+		if p.Dir != "" && !immutable {
+			if g.dirKnownGo == nil {
+				g.dirKnownGo = make(map[string]map[string]bool)
+			}
+			known := g.dirKnownGo[p.Dir]
+			if known == nil {
+				known = make(map[string]bool, len(p.GoFiles)+len(p.CgoFiles)+len(p.TestGoFiles)+len(p.XTestGoFiles))
+				g.dirKnownGo[p.Dir] = known
+			}
+			for _, list := range [][]string{p.GoFiles, p.CgoFiles, p.TestGoFiles, p.XTestGoFiles} {
+				for _, f := range list {
+					if !strings.ContainsRune(f, filepath.Separator) {
+						known[f] = true
+					} else if filepath.Dir(f) == p.Dir {
+						known[filepath.Base(f)] = true
+					}
+				}
+			}
 		}
 		n := &node{pkg: p, g: g, mode: modeSig, types: types.NewPackage(p.Path(), p.Name)}
 		if len(g.facts) > 0 {
@@ -294,6 +340,9 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
 		n.pending.Store(int64(len(n.deps)))
 	}
+	for _, n := range g.nodes {
+		n.remUsers.Store(int64(len(n.dependents) + 1))
+	}
 	inScope := g.contextcheckScope(pkgs)
 	for _, n := range g.nodes {
 		switch {
@@ -308,8 +357,24 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 	if !acyclic(g.nodes) {
 		return nil, []error{errors.New("import cycle in the package graph")}
 	}
+	slices.SortFunc(g.nodes, lptCompare)
+	for _, n := range g.nodes {
+		if len(n.dependents) > 1 {
+			slices.SortFunc(n.dependents, lptCompare)
+		}
+	}
 	g.stats.Packages, g.stats.Roots = len(g.nodes), g.roots
 	return g, nil
+}
+
+func lptCompare(a, b *node) int {
+	if c := cmp.Compare(b.mode, a.mode); c != 0 {
+		return c
+	}
+	if c := cmp.Compare(b.fileCount(), a.fileCount()); c != 0 {
+		return c
+	}
+	return strings.Compare(a.pkg.ID, b.pkg.ID)
 }
 
 func cgoImplicit(p *Package) []string {
@@ -589,16 +654,68 @@ func (g *graph) fail(id string, err error) {
 	g.mu.Unlock()
 }
 
-func (g *graph) result() Result {
+func skipPackage(p *Package) bool {
+	return p.Name == "main" && strings.HasSuffix(p.ID, ".test") || p.ID == "unsafe"
+}
+
+func (g *graph) hasAllFixes() bool {
+	if g.opts.CollectFixes {
+		return true
+	}
+	if g.opts.Store == nil {
+		return false
+	}
+	for _, n := range g.nodes {
+		if n.mode == modeFull && n.fixable() && n.hit && (!n.fixesSaved || n.hasFixes) {
+			return false
+		}
+	}
+	return true
+}
+
+func (g *graph) result(wantMemoFixes bool) (Result, bool) {
 	seen := map[port.Finding]bool{}
 	var out []port.Finding
+	var fixes []port.FindingFix
+	var pkgNames map[string]map[string]string
+	var fileHashes map[string][32]byte
+	collectFixes := g.opts.CollectFixes || (wantMemoFixes && g.hasAllFixes())
 	for _, n := range g.nodes {
 		if n.mode != modeFull {
 			continue
 		}
-		out = appendUnique(out, seen, n.findings)
+		if !collectFixes || len(n.fixes) == 0 {
+			out = appendUnique(out, seen, n.findings)
+			continue
+		}
+		before := len(fixes)
+		out, fixes = appendUniqueWithFixes(out, fixes, seen, n.findings, n.fixes)
+		if len(fixes) > before {
+			if len(n.pkgNames) > 0 {
+				if pkgNames == nil {
+					pkgNames = make(map[string]map[string]string)
+				}
+				dir := filepath.Clean(n.pkg.Dir)
+				dst := pkgNames[dir]
+				if dst == nil {
+					dst = make(map[string]string, len(n.pkgNames))
+					pkgNames[dir] = dst
+				}
+				maps.Copy(dst, n.pkgNames)
+			}
+			if len(n.fileHashes) > 0 {
+				if fileHashes == nil {
+					fileHashes = make(map[string][32]byte)
+				}
+				maps.Copy(fileHashes, n.fileHashes)
+			}
+		}
 	}
-	port.SortFindings(out)
+	if len(fixes) == 0 {
+		port.SortFindings(out)
+	} else {
+		out, fixes = sortFindingsWithFixes(out, fixes)
+	}
 	var checked []string
 	for _, n := range g.nodes {
 		if n.hit {
@@ -613,11 +730,11 @@ func (g *graph) result() Result {
 	}
 	slices.Sort(checked)
 	g.stats.Exported = int(g.loaded.Load())
-	r := Result{Findings: out, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
+	r := Result{Findings: out, Fixes: fixes, PkgNames: pkgNames, FileHashes: fileHashes, Checked: checked, Broken: g.brokenIDs(), BrokenDirs: g.brokenDirs(), Errors: sorted(g.errs), Stats: g.stats, Uncompiled: g.uncompiled || g.stdCgo.missed.Load(), Cut: g.cut.Load()}
 	if e := g.cacheErr.Load(); e != nil {
 		r.CacheErr = *e
 	}
-	return r
+	return r, collectFixes
 }
 
 func (g *graph) brokenDirs() []string {
@@ -668,6 +785,58 @@ func appendUnique(out []port.Finding, seen map[port.Finding]bool, fs []finding) 
 		}
 	}
 	return out
+}
+
+func appendUniqueWithFixes(out []port.Finding, fixes []port.FindingFix, seen map[port.Finding]bool, fs []finding, nodeFixes []port.FindingFix) ([]port.Finding, []port.FindingFix) {
+	byIdx := make(map[int][]port.SuggestedFix, len(nodeFixes))
+	for _, ff := range nodeFixes {
+		byIdx[ff.Finding] = ff.Fixes
+	}
+	keep := false
+	for i, f := range fs {
+		k := f.finding()
+		if k.IsRelated() {
+			if keep {
+				out = append(out, k)
+			}
+			continue
+		}
+		id := k
+		id.Seq = 0
+		keep = !seen[id]
+		if keep {
+			seen[id] = true
+			idx := len(out)
+			out = append(out, k)
+			if sfs := byIdx[i]; len(sfs) > 0 {
+				fixes = append(fixes, port.FindingFix{Finding: idx, Fixes: sfs})
+			}
+		}
+	}
+	return out, fixes
+}
+
+func sortFindingsWithFixes(out []port.Finding, fixes []port.FindingFix) ([]port.Finding, []port.FindingFix) {
+	order := make([]int, len(out))
+	for i := range order {
+		order[i] = i
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		return port.CompareFindings(&out[order[i]], &out[order[j]]) < 0
+	})
+	sortedOut := make([]port.Finding, len(out))
+	remap := make([]int, len(out))
+	for newIdx, oldIdx := range order {
+		sortedOut[newIdx] = out[oldIdx]
+		remap[oldIdx] = newIdx
+	}
+	for i := range fixes {
+		fixes[i].Finding = remap[fixes[i].Finding]
+	}
+	slices.SortFunc(fixes, func(a, b port.FindingFix) int {
+		return cmp.Compare(a.Finding, b.Finding)
+	})
+	return sortedOut, fixes
 }
 
 func withoutTests(pkgs []*Package) []*Package {

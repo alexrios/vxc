@@ -5,6 +5,7 @@ package misspell
 import (
 	"fmt"
 	"go/token"
+	"os"
 	"reflect"
 	"strings"
 	"sync"
@@ -53,9 +54,16 @@ func New(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 		ResultType: reflect.TypeFor[struct{}](),
 		Run: func(pass *analysis.Pass) (any, error) {
 			r := compiled()
+			readFile := pass.ReadFile
+			if readFile == nil {
+				readFile = os.ReadFile
+			}
 			for _, f := range pass.Files {
-				tf := pass.Fset.File(f.Pos())
-				src, err := pass.ReadFile(pass.Fset.PositionFor(f.Pos(), false).Filename)
+				tf := pass.Fset.File(f.FileStart)
+				if tf == nil {
+					continue
+				}
+				src, err := readFile(tf.Name())
 				if err != nil {
 					return nil, err
 				}
@@ -65,9 +73,31 @@ func New(s typedapi.MisspellSettings) (*analysis.Analyzer, error) {
 				} else {
 					diffs = r.all(src)
 				}
+				fileEnd := token.Pos(tf.Base() + tf.Size())
 				for _, d := range diffs {
+					if d.line < 1 || d.line > tf.LineCount() {
+						continue
+					}
 					pos := tf.LineStart(d.line) + token.Pos(d.column)
-					pass.Report(analysis.Diagnostic{Pos: pos, End: pos + token.Pos(len(d.original)), Message: fmt.Sprintf("%#q is a misspelling of %#q", d.original, d.corrected)})
+					end := pos + token.Pos(len(d.original))
+					diag := analysis.Diagnostic{
+						Pos:     pos,
+						End:     end,
+						Message: fmt.Sprintf("%#q is a misspelling of %#q", d.original, d.corrected),
+					}
+					if d.column >= 0 && end <= fileEnd {
+						if off := tf.Offset(pos); off >= 0 && off+len(d.original) <= len(src) && string(src[off:off+len(d.original)]) == d.original {
+							diag.SuggestedFixes = []analysis.SuggestedFix{{
+								Message: fmt.Sprintf("replace %#q with %#q", d.original, d.corrected),
+								TextEdits: []analysis.TextEdit{{
+									Pos:     pos,
+									End:     end,
+									NewText: []byte(d.corrected),
+								}},
+							}}
+						}
+					}
+					pass.Report(diag)
 				}
 			}
 			return struct{}{}, nil

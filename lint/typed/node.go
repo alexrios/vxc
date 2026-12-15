@@ -33,7 +33,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
-const schema = "vxlint-typed-13"
+const schema = "vxlint-typed-16"
 
 type node struct {
 	g          *graph
@@ -46,6 +46,7 @@ type node struct {
 	deps       []*node
 	dependents []*node
 	pending    atomic.Int64
+	remUsers   atomic.Int64
 	prio, seq  int
 
 	key        cache.Key
@@ -54,6 +55,9 @@ type node struct {
 	records    factSet
 	loaded     factSet
 	findings   []finding
+	fixes      []port.FindingFix
+	pkgNames   map[string]string
+	fileHashes map[string][32]byte
 	hit        bool
 	checked    bool
 	depErrors  bool
@@ -72,6 +76,8 @@ type node struct {
 	rv         resultNameMemo
 	decodeErr  error
 	hasFacts   bool
+	fixesSaved bool
+	hasFixes   bool
 	types      *types.Package
 	deep       cache.Key
 	exportFile string
@@ -106,6 +112,13 @@ func write(b *bytes.Buffer, parts ...string) {
 		b.Write(n[:binary.PutUvarint(n[:], uint64(len(p)))])
 		b.WriteString(p)
 	}
+}
+
+func (n *node) fileCount() int {
+	if len(n.pkg.Compiled) > 0 {
+		return len(n.pkg.Compiled)
+	}
+	return len(n.pkg.GoFiles) + len(n.pkg.CgoFiles)
 }
 
 func (n *node) files() []string {
@@ -143,12 +156,7 @@ func (n *node) ignoredFiles() []string {
 	if !n.ignoredOK {
 		n.ignoredOK = true
 		if !n.immutable() {
-			e := n.g.env
-			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, n.pkg.Dir)
-			if len(e.Tags) > 0 {
-				cfg.Tags = e.Tags
-			}
-			n.ignored = load.IgnoredFiles(cfg, n.pkg.Dir)
+			n.ignored = n.g.dirIgnoredFiles(n.pkg.Dir)
 		}
 	}
 	return n.ignored
@@ -158,15 +166,139 @@ func (n *node) otherFiles() []string {
 	if !n.otherOK {
 		n.otherOK = true
 		if p := n.pkg; !n.immutable() && (p.ForTest == "" || p.Path() == p.ForTest) {
-			e := n.g.env
-			cfg := load.FromGoEnv(map[string]string{"GOROOT": e.GOROOT, "GOOS": e.GOOS, "GOARCH": e.GOARCH, "GOVERSION": e.GoVersion, "CGO_ENABLED": e.CgoEnabled, "GOFLAGS": e.GoFlags}, p.Dir)
-			if len(e.Tags) > 0 {
-				cfg.Tags = e.Tags
-			}
-			n.other, n.otherErr = load.OtherFiles(cfg, p.Dir)
+			n.other, n.otherErr = n.g.dirOtherFiles(p.Dir)
 		}
 	}
 	return n.other
+}
+
+type dirExtraEntry struct {
+	scanOnce    sync.Once
+	readDirErr  error
+	needIgnored bool
+	needOther   bool
+
+	ignoredOnce sync.Once
+	ignored     []string
+
+	otherOnce sync.Once
+	other     []string
+	otherErr  error
+}
+
+type fileSumEntry struct {
+	once sync.Once
+	sum  cache.Key
+	err  error
+}
+
+func isOtherExt(ext string) bool {
+	switch ext {
+	case ".c", ".cc", ".cpp", ".cxx", ".m", ".h", ".hh", ".hpp", ".hxx", ".f", ".F", ".for", ".f90", ".s", ".S", ".sx", ".swig", ".swigcxx", ".syso":
+		return true
+	default:
+		return false
+	}
+}
+
+func (g *graph) buildLoadConfig(dir string) load.Config {
+	g.loadCfgOnce.Do(func() {
+		e := g.env
+		cfg := load.FromGoEnv(map[string]string{
+			"GOROOT":      e.GOROOT,
+			"GOOS":        e.GOOS,
+			"GOARCH":      e.GOARCH,
+			"GOVERSION":   e.GoVersion,
+			"CGO_ENABLED": e.CgoEnabled,
+			"GOFLAGS":     e.GoFlags,
+		}, "")
+		if len(e.Tags) > 0 {
+			cfg.Tags = e.Tags
+		}
+		g.loadCfg = cfg
+	})
+	cfg := g.loadCfg
+	cfg.Dir = dir
+	return cfg
+}
+
+func (g *graph) dirExtra(dir string) *dirExtraEntry {
+	if v, ok := g.dirExtras.Load(dir); ok {
+		return v.(*dirExtraEntry)
+	}
+	v, _ := g.dirExtras.LoadOrStore(dir, &dirExtraEntry{})
+	return v.(*dirExtraEntry)
+}
+
+func (g *graph) scanDirExtra(dir string, de *dirExtraEntry) {
+	de.scanOnce.Do(func() {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			de.readDirErr = err
+			de.needIgnored = true
+			de.needOther = true
+			return
+		}
+		known := g.dirKnownGo[dir]
+		for _, e := range ents {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			ext := filepath.Ext(name)
+			if !de.needOther && isOtherExt(ext) {
+				de.needOther = true
+			}
+			if !de.needIgnored && len(name) > 0 && name[0] != '_' && name[0] != '.' && ext == ".go" {
+				if e.Type() != 0 || !known[name] {
+					de.needIgnored = true
+				}
+			}
+		}
+	})
+}
+
+func (g *graph) dirIgnoredFiles(dir string) []string {
+	de := g.dirExtra(dir)
+	g.scanDirExtra(dir, de)
+	if !de.needIgnored {
+		return nil
+	}
+	de.ignoredOnce.Do(func() {
+		de.ignored = load.IgnoredFiles(g.buildLoadConfig(dir), dir)
+	})
+	return de.ignored
+}
+
+func (g *graph) dirOtherFiles(dir string) ([]string, error) {
+	de := g.dirExtra(dir)
+	g.scanDirExtra(dir, de)
+	if !de.needOther {
+		return nil, nil
+	}
+	de.otherOnce.Do(func() {
+		de.other, de.otherErr = load.OtherFiles(g.buildLoadConfig(dir), dir)
+	})
+	return de.other, de.otherErr
+}
+
+func (g *graph) extraFileSum(path string) (cache.Key, error) {
+	var fe *fileSumEntry
+	if v, ok := g.extraFileSums.Load(path); ok {
+		fe = v.(*fileSumEntry)
+	} else {
+		v, _ := g.extraFileSums.LoadOrStore(path, &fileSumEntry{})
+		fe = v.(*fileSumEntry)
+	}
+	fe.once.Do(func() {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			fe.err = err
+			return
+		}
+		fe.sum = sha256.Sum256(src)
+	})
+	return fe.sum, fe.err
 }
 
 func (n *node) immutable() bool {
@@ -223,7 +355,9 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 			write(&b, f, string(sum[:]))
 		}
 	}
-	n.writeUnbuilt(&b)
+	if n.mode != modeSig {
+		n.writeUnbuilt(&b)
+	}
 	for _, d := range n.deps {
 		k := d.key
 		if g.opts.Levers.Cutoff {
@@ -236,12 +370,11 @@ func (n *node) computeKey(srcs [][]byte) cache.Key {
 
 func (n *node) writeUnbuilt(b *bytes.Buffer) {
 	for _, f := range slices.Concat(n.ignoredFiles(), n.otherFiles()) {
-		src, err := os.ReadFile(f)
+		sum, err := n.g.extraFileSum(f)
 		if err != nil {
 			write(b, f, "unreadable: "+err.Error())
 			continue
 		}
-		sum := sha256.Sum256(src)
 		write(b, f, string(sum[:]))
 	}
 	if n.otherErr != nil {
@@ -361,7 +494,42 @@ func (n *node) process(ctx context.Context) {
 		}
 		return
 	}
-	n.phase(ctx, "cachesave", n.save)
+	n.save()
+}
+
+func (n *node) releaseRef() {
+	if n.remUsers.Add(-1) != 0 {
+		return
+	}
+	stack := []*node{n}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		cur.release()
+		for _, dep := range cur.deps {
+			if dep.remUsers.Add(-1) == 0 {
+				stack = append(stack, dep)
+			}
+		}
+	}
+}
+
+func (n *node) release() {
+	n.export = nil
+	n.records = factSet{}
+	n.loaded = factSet{}
+	n.resolved.Clear()
+	n.indexed.Clear()
+	n.rv.fset = nil
+	n.rv.files = nil
+	n.rv.renamed = nil
+	if n.g.universe == nil {
+		n.factsMap = nil
+		if n.types != nil {
+			n.g.byTypes.Delete(n.types)
+			n.types = nil
+		}
+	}
 }
 
 func (n *node) weight(fset *token.FileSet, syntax []*ast.File, skipped int) int64 {
@@ -417,6 +585,9 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 					return
 				}
 				src = b
+				if n.collectFixes() {
+					srcs[i] = b
+				}
 			}
 			src = cgoLines(n.pkg.Dir, name, src, n.pkg.CgoFiles)
 			f, err := parser.ParseFile(fset, name, src, pmode)
@@ -430,6 +601,9 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 	})
 	if rerr != nil {
 		return rerr
+	}
+	if !n.collectFixes() {
+		srcs = nil
 	}
 	before := 0
 	if n.g.want != nil && n.strippable() {
@@ -484,7 +658,11 @@ func (n *node) check(ctx context.Context, srcs [][]byte) error {
 			n.analyzerErrs = nil
 			n.depErrors = true
 		}
+		if len(n.fixes) > 0 {
+			n.fileHashes = collectFileHashes(files, srcs, n.fixes)
+		}
 	}
+	syntax, info, srcs = nil, nil, nil
 	var data []byte
 	var werr error
 	n.phase(ctx, "exportencode", func() { data, werr = gcshallow.IExportShallow(fset, pkg, nil) })
@@ -649,6 +827,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		n.g.cut.Store(true)
 		return nil
 	}
+	if len(n.run) == 0 {
+		return nil
+	}
 	defer n.installResultNames(pkg, fset)()
 	facts := newFactStore(n, imports)
 	if n.skipsIR() {
@@ -659,97 +840,134 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	if m := n.pkg.Module; m != nil {
 		module = &analysis.Module{Path: m.Path, Version: m.Version, GoVersion: m.GoVersion}
 	}
-	index := make(map[*analysis.Analyzer]int, len(n.run))
-	for i, a := range n.run {
-		index[a] = i
-	}
 	results := make([]any, len(n.run))
 	found := make([][]finding, len(n.run))
-	errs := make([]error, len(n.run))
-	done := make([]chan struct{}, len(n.run))
-	for i := range done {
-		done[i] = make(chan struct{})
+	var foundFixes [][]port.FindingFix
+	var fixCtx *fixCollector
+	if n.collectFixes() {
+		foundFixes = make([][]port.FindingFix, len(n.run))
+		fixCtx = newFixCollector(n, fset, syntax)
 	}
-	var wg sync.WaitGroup
+	errs := make([]error, len(n.run))
 	ignored, other := n.ignoredFiles(), n.otherFiles()
 	if n.otherErr != nil {
 		return fmt.Errorf("%s: listing the non-Go files: %w", n.pkg.ID, n.otherErr)
 	}
-	for i, a := range n.run {
-		wg.Go(func() {
-			defer close(done[i])
-			if illTyped && !syntaxOnly()[a.Name] {
+	typesSizes := types.SizesFor("gc", n.g.env.GOARCH)
+	var index map[*analysis.Analyzer]int
+	var done []chan struct{}
+	var remConsumers []atomic.Int32
+	runOne := func(i int, a *analysis.Analyzer) {
+		if illTyped && !syntaxOnly()[a.Name] {
+			errs[i] = errSkipped
+			return
+		}
+		of := make(map[*analysis.Analyzer]any, len(a.Requires))
+		for _, r := range a.Requires {
+			j := index[r]
+			<-done[j]
+			if errs[j] != nil {
 				errs[i] = errSkipped
 				return
 			}
-			of := make(map[*analysis.Analyzer]any, len(a.Requires))
-			for _, r := range a.Requires {
-				j := index[r]
-				<-done[j]
-				if errs[j] != nil {
-					errs[i] = errSkipped
+			of[r] = results[j]
+			if remConsumers[j].Add(-1) == 0 {
+				results[j] = nil
+			}
+		}
+		if sem := n.g.anSem; sem != nil {
+			sem <- struct{}{}
+			defer func() { <-sem }()
+		}
+		pass := &analysis.Pass{
+			Analyzer:     a,
+			Fset:         fset,
+			Files:        syntax,
+			OtherFiles:   other,
+			IgnoredFiles: ignored,
+			Pkg:          pkg,
+			TypesInfo:    info,
+			TypesSizes:   typesSizes,
+			ResultOf:     of,
+			ReadFile:     os.ReadFile,
+			Module:       module,
+			Report: func(d analysis.Diagnostic) {
+				if !n.reports[a] {
 					return
 				}
-				of[r] = results[j]
-			}
-			pass := &analysis.Pass{
-				Analyzer:     a,
-				Fset:         fset,
-				Files:        syntax,
-				OtherFiles:   other,
-				IgnoredFiles: ignored,
-				Pkg:          pkg,
-				TypesInfo:    info,
-				TypesSizes:   types.SizesFor("gc", n.g.env.GOARCH),
-				ResultOf:     of,
-				ReadFile:     os.ReadFile,
-				Module:       module,
-				Report: func(d analysis.Diagnostic) {
-					if !n.reports[a] {
-						return
-					}
-					p := goPosition(fset, d.Pos)
-					if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
-						return
-					}
-					col := p.Column
-					lineOnly, to, ranged := typedapi.ParseCategory(d.Category)
-					if lineOnly {
-						col = 0
-					}
-					from := 0
-					if ranged {
-						from = p.Line
-					}
-					found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
-					for k, r := range d.Related {
-						rp := p
-						if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
-							rp = q
-						}
-						found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})
-					}
-				},
-			}
-			var res any
-			var err error
-			n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
-				facts.bind(ctx, pass, a)
-				end := n.irSpan(a)
-				res, err = n.g.runAnalyzer(a, pass)
-				end()
-			})
-			if err != nil {
-				if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
-					p.Package, p.Initial = pkg.Name(), n.root
+				p := goPosition(fset, d.Pos)
+				if p.Filename != "" && filepath.Ext(p.Filename) != ".go" && filepath.Base(p.Filename) != "go.mod" {
+					return
 				}
-				errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
-				return
-			}
-			results[i] = res
+				col := p.Column
+				lineOnly, to, ranged := typedapi.ParseCategory(d.Category)
+				if lineOnly {
+					col = 0
+				}
+				from := 0
+				if ranged {
+					from = p.Line
+				}
+				idx := len(found[i])
+				found[i] = append(found[i], finding{File: n.sourcePath(p.Filename), Line: p.Line, Col: col, Offset: p.Offset, Rule: n.g.report[a], Message: d.Message, From: from, To: to})
+				if fixCtx != nil && len(d.SuggestedFixes) > 0 {
+					if sfs := fixCtx.collect(d.SuggestedFixes); len(sfs) > 0 {
+						foundFixes[i] = append(foundFixes[i], port.FindingFix{Finding: idx, Fixes: sfs})
+					}
+				}
+				for k, r := range d.Related {
+					rp := p
+					if q := goPosition(fset, r.Pos); q.Filename == p.Filename {
+						rp = q
+					}
+					found[i] = append(found[i], finding{File: n.sourcePath(rp.Filename), Line: rp.Line, Col: rp.Column, Offset: rp.Offset, Rule: n.g.report[a], Message: a.Name + port.RelatedInfo + r.Message, MainFile: n.sourcePath(p.Filename), MainLine: p.Line, MainCol: p.Column, Nth: k + 1})
+				}
+			},
+		}
+		var res any
+		var err error
+		n.within(ctx, "an:"+a.Name, func(ctx context.Context) {
+			facts.bind(ctx, pass, a)
+			end := n.irSpan(a)
+			res, err = n.g.runAnalyzer(a, pass)
+			end()
 		})
+		if err != nil {
+			if p, ok := errors.AsType[*typedapi.AnalyzerPanicError](err); ok {
+				p.Package, p.Initial = pkg.Name(), n.root
+			}
+			errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
+			return
+		}
+		if len(remConsumers) > 0 && remConsumers[i].Load() > 0 {
+			results[i] = res
+		}
 	}
-	wg.Wait()
+	if len(n.run) == 1 {
+		runOne(0, n.run[0])
+	} else {
+		index = make(map[*analysis.Analyzer]int, len(n.run))
+		done = make([]chan struct{}, len(n.run))
+		remConsumers = make([]atomic.Int32, len(n.run))
+		for i, a := range n.run {
+			index[a] = i
+			done[i] = make(chan struct{})
+		}
+		for _, a := range n.run {
+			for _, r := range a.Requires {
+				remConsumers[index[r]].Add(1)
+			}
+		}
+		var wg sync.WaitGroup
+		for i, a := range n.run {
+			wg.Go(func() {
+				defer close(done[i])
+				runOne(i, a)
+			})
+		}
+		wg.Wait()
+	}
+	results = nil
 	seq := 0
 	for i := range n.run {
 		if errs[i] != nil {
@@ -758,6 +976,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			}
 			continue
 		}
+		base := len(n.findings)
 		for _, f := range found[i] {
 			if f.Nth == 0 {
 				seq++
@@ -765,6 +984,15 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			}
 			n.findings = append(n.findings, f)
 		}
+		if fixCtx != nil {
+			for _, ff := range foundFixes[i] {
+				ff.Finding += base
+				n.fixes = append(n.fixes, ff)
+			}
+		}
+	}
+	if fixCtx != nil && len(n.fixes) > 0 {
+		n.pkgNames = collectPkgNames(pkg, n)
 	}
 	var recs factSet
 	var err error
@@ -773,6 +1001,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		return fmt.Errorf("%s: facts: %w", n.pkg.ID, err)
 	}
 	n.records = recs
+	n.hasFacts = len(recs.Heads) > 0
 	return nil
 }
 

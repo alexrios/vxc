@@ -106,7 +106,23 @@ type delegated struct {
 	warning string
 }
 
+func runDelegateFix(ctx context.Context, d *delegation, root string, errOut io.Writer) error {
+	if d == nil || len(d.linters) == 0 {
+		return nil
+	}
+	plan := delegateEnv(availableMemory(), ownLimit(), os.Getenv)
+	r := runDelegateMode(ctx, d, root, plan, true)
+	if r.warning != "" {
+		fmt.Fprintln(errOut, r.warning)
+	}
+	return r.err
+}
+
 func runDelegate(ctx context.Context, d *delegation, root string, env []string) delegated {
+	return runDelegateMode(ctx, d, root, env, false)
+}
+
+func runDelegateMode(ctx context.Context, d *delegation, root string, env []string, applyFix bool) delegated {
 	fail := func(err error) delegated {
 		return delegated{err: fmt.Errorf("golangci-lint for %s: %w", strings.Join(d.linters, ", "), err)}
 	}
@@ -125,12 +141,12 @@ func runDelegate(ctx context.Context, d *delegation, root string, env []string) 
 	if m == nil {
 		return fail(fmt.Errorf("cannot read its version from %q", bytes.TrimSpace(out)))
 	}
-	r := runGolangci(ctx, d, root, env, bin, string(m[2]) != "1", fail)
+	r := runGolangci(ctx, d, root, env, bin, string(m[2]) != "1", applyFix, fail)
 	r.warning = versionWarning(string(m[1]), d.linters)
 	return r
 }
 
-func runGolangci(ctx context.Context, d *delegation, root string, env []string, bin string, v2 bool, fail func(error) delegated) delegated {
+func runGolangci(ctx context.Context, d *delegation, root string, env []string, bin string, v2, applyFix bool, fail func(error) delegated) delegated {
 	cfg, converted, err := d.source(ctx, bin, v2)
 	if err != nil {
 		return fail(err)
@@ -159,6 +175,9 @@ func runGolangci(ctx context.Context, d *delegation, root string, env []string, 
 	defer os.Remove(tmp)
 	defer proc.OnSignal(func() { _ = os.Remove(tmp) })()
 	args := []string{"run", "-c", tmp, "--max-issues-per-linter=0", "--max-same-issues=0", "--issues-exit-code=1"}
+	if applyFix {
+		args = append(args, "--fix")
+	}
 	if v2 {
 		args = append(args, "--allow-parallel-runners", "--output.json.path=stdout", "--show-stats=false", "--path-mode=abs")
 	} else {

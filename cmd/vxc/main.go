@@ -1,4 +1,4 @@
-// Command vxc runs every vxc tool from one binary: vxc lint|fmt|test [args]. Each tool also ships as its own binary.
+// Command vxc runs every vxc tool from one binary: vxc lint|fix|fmt|test [args]. Each tool also ships as its own binary.
 package main
 
 import (
@@ -28,6 +28,7 @@ const usage = `vxc runs the vxc tools from one binary.
 
 Usage:
   vxc lint [flags] [dir]           the linter (vxlint)
+  vxc fix [flags] [packages]       apply Go 1.27 cmd/fix analyzers
   vxc fmt [flags] [path ...]       the formatter (vxfmt)
   vxc test [flags] [packages]      go test on the packages a change can affect (vxtest)
   vxc test stats [flags]           vxtest's run statistics
@@ -37,13 +38,13 @@ Usage:
   vxc version                      the version of vxc
   vxc help                         this text
 
-Each command takes the flags of its tool: vxc lint -h, vxc fmt -h, vxc test -h.
+Each command takes the flags of its tool: vxc lint -h, vxc fix -h, vxc fmt -h, vxc test -h.
 `
 
 func main() {
 	spawntrace.Serve(os.Args)
 	args, trace := os.Args[1:], ""
-	if len(args) > 0 && (args[0] == "lint" || args[0] == "fmt") {
+	if len(args) > 0 && (args[0] == "lint" || args[0] == "fix" || args[0] == "fmt") {
 		rest, path := vxdebug.TakeTrace(args[1:])
 		args, trace = append([]string{args[0]}, rest...), path
 	}
@@ -64,6 +65,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "lint":
 		return lint(rest, stdout, stderr)
+	case "fix":
+		return fix(rest, stdout, stderr)
 	case "fmt":
 		return format(rest, stdin, stdout, stderr)
 	case "test":
@@ -89,7 +92,21 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 func lint(args []string, stdout, stderr io.Writer) int {
-	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest", Format: fmtapp.Check, Reproduced: fmtapp.Reproduced}.Main("vxc lint", args, stdout, stderr)
+	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest", Format: fmtapp.Check, FormatMany: fmtapp.CheckMany, FormatFix: formatFix, FormatFixFiles: formatFixFiles, Reproduced: fmtapp.Reproduced}.Main("vxc lint", args, stdout, stderr)
+}
+
+func formatFix(root, config string, names []string, generated string, diffOnly bool) ([]string, []byte, error) {
+	res, err := fmtapp.FormatFix(root, config, names, generated, diffOnly)
+	return res.Changed, res.Diff, err
+}
+
+func formatFixFiles(root, config string, names, files []string, generated string, diffOnly bool) ([]string, []byte, error) {
+	res, err := fmtapp.FormatFixFiles(root, config, names, files, generated, diffOnly)
+	return res.Changed, res.Diff, err
+}
+
+func fix(args []string, stdout, stderr io.Writer) int {
+	return lintapp.Tool{Engine: "vxc-typed", Install: "go install vxc.versatile.sh/cmd/vxc/vxc-typed@latest"}.MainFix("vxc fix", args, stdout, stderr)
 }
 
 func format(args []string, stdin io.Reader, stdout, stderr io.Writer) int {

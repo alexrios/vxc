@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typedapi"
 )
 
@@ -194,5 +195,103 @@ func TestReadOnlyRemoteCacheIsNeverWritten(t *testing.T) {
 	}
 	if put, get := puts(true); put != 0 || get == 0 {
 		t.Fatalf("read-only client: %d PUT, %d GET; want no PUT and some GET", put, get)
+	}
+}
+
+func TestHostCollectFixes(t *testing.T) {
+	root := t.TempDir()
+	for name, body := range map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.22\n",
+		"a.go":   "package m\n\nfunc F(x interface{}) interface{} { return x }\n",
+	} {
+		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	base := typedapi.Request{Root: root, Names: []string{"modernize"}, Loader: "go-list", NoCache: true}
+	ro, err := Host{}.Run(t.Context(), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ro.Findings) == 0 || len(ro.Fixes) != 0 || len(ro.PkgNames) != 0 || len(ro.FileHashes) != 0 {
+		t.Fatalf("read-only run: findings=%d fixes=%d pkgs=%v hashes=%v", len(ro.Findings), len(ro.Fixes), ro.PkgNames, ro.FileHashes)
+	}
+	base.CollectFixes = true
+	withFixes, err := Host{}.Run(t.Context(), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(withFixes.Fixes) == 0 || len(withFixes.FileHashes) != 1 {
+		t.Fatalf("fix run: fixes=%+v hashes=%v", withFixes.Fixes, withFixes.FileHashes)
+	}
+}
+
+func TestSessionReusesCachedPackageListOnScopedPass(t *testing.T) {
+	root := t.TempDir()
+	cacheDir := t.TempDir()
+	write := func(rel, body string) {
+		t.Helper()
+		full := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("go.mod", "module example.com/m\n\ngo 1.22\n")
+	write("lib/lib.go", "package lib\n\nfunc Helper() int { return 1 }\n")
+	write("cmd/app/main.go", "package main\n\nimport \"example.com/m/lib\"\n\nfunc f(x interface{}) int { _ = x; return lib.Helper() }\n\nfunc main() { _ = f(1) }\n")
+
+	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse(), list: &sessionListCache{}}
+	call := func(patterns []string) typedapi.Outcome {
+		t.Helper()
+		o, err := run(t.Context(), typedapi.Request{
+			Root:         root,
+			Patterns:     patterns,
+			Names:        []string{"modernize"},
+			Loader:       "kit",
+			CacheDir:     cacheDir,
+			CollectFixes: true,
+		}, st)
+		if err != nil {
+			t.Fatalf("run(%v): %v", patterns, err)
+		}
+		return o
+	}
+
+	o1 := call(nil)
+	if len(o1.Findings) == 0 {
+		t.Fatalf("pass 1: expected modernize finding on cmd/app/main.go")
+	}
+	if st.list.loads != 1 || st.list.reuses != 0 {
+		t.Fatalf("pass 1: loads=%d reuses=%d, want 1/0", st.list.loads, st.list.reuses)
+	}
+
+	write("cmd/app/main.go", "package main\n\nimport \"example.com/m/lib\"\n\nfunc f(x any) int { _ = x; return lib.Helper() }\n\nfunc main() { _ = f(1) }\n")
+	o2 := call([]string{"./cmd/app"})
+	if len(o2.Findings) != 0 {
+		t.Fatalf("pass 2: expected 0 findings after fix, got %+v", o2.Findings)
+	}
+	if o2.Stats.Roots != 1 {
+		t.Fatalf("pass 2: Roots=%d, want 1", o2.Stats.Roots)
+	}
+	if st.list.loads != 1 || st.list.reuses != 1 {
+		t.Fatalf("pass 2: loads=%d reuses=%d, want 1/1 (0 extra kit/load calls)", st.list.loads, st.list.reuses)
+	}
+
+	write("cmd/app/main.go", "package main\n\nfunc f(x interface{}) int { _ = x; return 1 }\n\nfunc main() { _ = f(1) }\n")
+	o3 := call([]string{"./cmd/app"})
+	if len(o3.Findings) == 0 {
+		t.Fatalf("pass 3: expected modernize finding after re-introducing interface{}")
+	}
+	if st.list.loads != 2 || st.list.reuses != 1 {
+		t.Fatalf("pass 3: loads=%d reuses=%d, want 2/1 (fallback on import change)", st.list.loads, st.list.reuses)
+	}
+
+	write("cmd/app/extra.go", "package main\n\nfunc extra() {}\n")
+	_ = call([]string{"./cmd/app"})
+	if st.list.loads != 3 || st.list.reuses != 1 {
+		t.Fatalf("pass 4: loads=%d reuses=%d, want 3/1 (fallback on file set change)", st.list.loads, st.list.reuses)
 	}
 }

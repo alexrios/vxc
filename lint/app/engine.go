@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/config"
@@ -63,6 +64,10 @@ func cmp(first, fallback string) string {
 
 type typedRunner func(typedapi.Request) (typedapi.Outcome, error)
 
+type sessionHost interface {
+	NewSession() func(context.Context, typedapi.Request) (typedapi.Outcome, error)
+}
+
 func (t Tool) runner(p placement, errOut io.Writer) (typedRunner, error) {
 	local := func(r typedapi.Request) (typedapi.Outcome, error) { return t.Host.Run(context.Background(), r) }
 	switch p.engine {
@@ -79,6 +84,109 @@ func (t Tool) runner(p placement, errOut io.Writer) (typedRunner, error) {
 		return t.inDaemon(p, errOut), nil
 	}
 	return t.inSubprocess(p), nil
+}
+
+func (t Tool) openTypedSession(p placement, errOut io.Writer) (typedRunner, func(), error) {
+	noop := func() {}
+	localSession := func() typedRunner {
+		if sh, ok := t.Host.(sessionHost); ok {
+			run := sh.NewSession()
+			return func(r typedapi.Request) (typedapi.Outcome, error) { return run(context.Background(), r) }
+		}
+		return func(r typedapi.Request) (typedapi.Outcome, error) { return t.Host.Run(context.Background(), r) }
+	}
+	switch p.engine {
+	case "inprocess":
+		if t.Host == nil {
+			return nil, noop, errors.New("this vxlint build does not link the typed engine; use -typed-engine subprocess or daemon, or install the full vxlint")
+		}
+		return localSession(), noop, nil
+	case "auto":
+		if t.Host != nil {
+			return localSession(), noop, nil
+		}
+	case "daemon":
+		return t.inDaemon(p, errOut), noop, nil
+	}
+	sess := &subprocessSession{tool: t, place: p}
+	return sess.run, sess.close, nil
+}
+
+type subprocessSession struct {
+	mu      sync.Mutex
+	tool    Tool
+	place   placement
+	cmd     *exec.Cmd
+	stdin   io.WriteCloser
+	stdout  io.ReadCloser
+	stderr  bytes.Buffer
+	release func()
+}
+
+func (s *subprocessSession) startLocked() error {
+	cmd, err := s.tool.engineCommand(s.place, workerCommand, "-session")
+	if err != nil {
+		return err
+	}
+	s.stderr.Reset()
+	cmd.Stderr = &s.stderr
+	stdin, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		_ = stdin.Close()
+		return err
+	}
+	release, err := proc.Start(cmd)
+	if err != nil {
+		return fmt.Errorf("typed engine %s: %w", cmd.Path, err)
+	}
+	s.cmd = cmd
+	s.stdin = stdin
+	s.stdout = stdout
+	s.release = release
+	return nil
+}
+
+func (s *subprocessSession) closeLocked() []byte {
+	if s.cmd == nil {
+		return nil
+	}
+	_ = s.stdin.Close()
+	_ = s.cmd.Wait()
+	s.release()
+	out := bytes.Clone(s.stderr.Bytes())
+	s.cmd = nil
+	s.stdin = nil
+	s.stdout = nil
+	s.release = nil
+	return out
+}
+
+func (s *subprocessSession) run(r typedapi.Request) (typedapi.Outcome, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cmd == nil {
+		if err := s.startLocked(); err != nil {
+			return typedapi.Outcome{}, err
+		}
+	}
+	r.Build = typedapi.Release()
+	o, askErr := typedapi.Ask(s.stdin, s.stdout, r)
+	if askErr != nil {
+		path := s.cmd.Path
+		stderr := s.closeLocked()
+		return typedapi.Outcome{}, fmt.Errorf("typed engine %s: %w%s", path, askErr, suffix(stderr))
+	}
+	return o, nil
+}
+
+func (s *subprocessSession) close() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closeLocked()
 }
 
 func (t Tool) engineCommand(p placement, args ...string) (*exec.Cmd, error) {
@@ -298,17 +406,41 @@ func stopDaemon(sock string) error {
 	return err
 }
 
-func (t Tool) worker(stdin io.Reader, stdout io.Writer) error {
+func (t Tool) worker(args []string, stdin io.Reader, stdout io.Writer) error {
 	if t.Host == nil {
 		return errors.New("this vxlint build does not link the typed engine")
 	}
-	_, err := typedapi.RespondContext(context.Background(), stdin, stdout, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
-		return t.runPreferringDaemon(ctx, r)
-	})
-	return err
+	if !slices.Contains(args, "-session") {
+		_, err := typedapi.RespondContext(context.Background(), stdin, stdout, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+			return t.runPreferringDaemon(ctx, r)
+		})
+		return err
+	}
+	local := t.Host.Run
+	if sh, ok := t.Host.(sessionHost); ok {
+		local = sh.NewSession()
+	}
+	for handled := 0; ; handled++ {
+		stop, err := typedapi.RespondContext(context.Background(), stdin, stdout, func(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+			return t.runPreferringDaemonWith(ctx, r, local)
+		})
+		if err != nil {
+			if handled > 0 && errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		if stop {
+			return nil
+		}
+	}
 }
 
 func (t Tool) runPreferringDaemon(ctx context.Context, r typedapi.Request) (typedapi.Outcome, error) {
+	return t.runPreferringDaemonWith(ctx, r, t.Host.Run)
+}
+
+func (t Tool) runPreferringDaemonWith(ctx context.Context, r typedapi.Request, local func(context.Context, typedapi.Request) (typedapi.Outcome, error)) (typedapi.Outcome, error) {
 	if sock, err := socketPath(); err == nil {
 		if conn, err := dial(ctx, sock); err == nil {
 			stop := context.AfterFunc(ctx, func() { _ = conn.Close() })
@@ -323,5 +455,5 @@ func (t Tool) runPreferringDaemon(ctx context.Context, r typedapi.Request) (type
 			}
 		}
 	}
-	return t.Host.Run(ctx, r)
+	return local(ctx, r)
 }

@@ -2,9 +2,11 @@ package app
 
 import (
 	"context"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -132,5 +134,58 @@ func TestWorkerFallsBackFromADaemonThatDiesOrNeverAnswers(t *testing.T) {
 		case <-time.After(10 * time.Second):
 			t.Fatalf("%s: the worker hung", name)
 		}
+	}
+}
+
+type sessionMarkHost struct {
+	typedapi.Host
+	sessions atomic.Int32
+	calls    atomic.Int32
+}
+
+func (h *sessionMarkHost) Run(context.Context, typedapi.Request) (typedapi.Outcome, error) {
+	return typedapi.Outcome{CacheErr: "single"}, nil
+}
+
+func (h *sessionMarkHost) NewSession() func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
+	h.sessions.Add(1)
+	var n atomic.Int32
+	return func(context.Context, typedapi.Request) (typedapi.Outcome, error) {
+		h.calls.Add(1)
+		return typedapi.Outcome{Stats: typedapi.Stats{Checked: int(n.Add(1))}}, nil
+	}
+}
+
+func TestWorkerSessionHandlesMultipleRequestsAndReusesSession(t *testing.T) {
+	daemonSocket(t)
+	host := &sessionMarkHost{}
+	tool := Tool{Host: host}
+
+	reqR, reqW := io.Pipe()
+	resR, resW := io.Pipe()
+	done := make(chan error, 1)
+	go func() {
+		done <- tool.worker([]string{"-session"}, reqR, resW)
+		_ = resW.Close()
+	}()
+
+	for want := 1; want <= 2; want++ {
+		o, err := typedapi.Ask(reqW, resR, typedapi.Request{})
+		if err != nil {
+			t.Fatalf("request %d: %v", want, err)
+		}
+		if o.Stats.Checked != want {
+			t.Fatalf("request %d: Checked = %d, want %d", want, o.Stats.Checked, want)
+		}
+	}
+	_ = reqW.Close()
+	if err := <-done; err != nil {
+		t.Fatalf("worker exit error: %v", err)
+	}
+	if got := host.sessions.Load(); got != 1 {
+		t.Fatalf("NewSession called %d times, want 1", got)
+	}
+	if got := host.calls.Load(); got != 2 {
+		t.Fatalf("session runner called %d times, want 2", got)
 	}
 }
