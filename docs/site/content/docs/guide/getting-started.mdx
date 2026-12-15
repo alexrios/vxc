@@ -13,14 +13,14 @@ Install vxc, then run it in a Go module. `vxc lint` runs the typed analyzers in 
 curl -fsSL vxc.versatile.sh/install | sh
 ```
 
-The script downloads the release archive for your platform, checks it against `SHA256SUMS`, and installs the release's binaries, including `vxc`, `vxc-typed`, `vxlint` and `vxfmt`, side by side into `~/.local/bin`. It never needs sudo. Pick the directory or the version: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.0`. `VXC_INSTALL_DIR` and `VXC_VERSION` do the same.
+The script downloads the release archive for your platform, checks it against `SHA256SUMS`, and installs the release's binaries, including `vxc`, `vxc-typed`, `vxlint` and `vxfmt`, side by side into `~/.local/bin`. It never needs sudo. Pick the directory or the version: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.1`. `VXC_INSTALL_DIR` and `VXC_VERSION` do the same.
 
 ### From a release archive
 
 Each release has an archive per platform (Linux and macOS, amd64 and arm64) and a `SHA256SUMS` file. Check the archive before you run it:
 
 ```sh
-v=0.5.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
+v=0.5.1 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
 base=https://github.com/versatile-sh/vxc/releases/download/v$v
 curl -fsSLO "$base/vxc_${v}_${os}_${arch}.tar.gz"
 curl -fsSLO "$base/SHA256SUMS"
@@ -39,7 +39,7 @@ This compiles from source: about 30 s on a fast 10-core machine and more on a la
 go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
 ```
 
-Binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin`. Pin a release with `@v0.5.0`. Each tool also installs alone, with the same flags. This `vxlint` links the typed engine, so it needs no `vxc-typed`:
+Binaries land in `$(go env GOBIN)`, or `$(go env GOPATH)/bin`. Pin a release with `@v0.5.1`. Each tool also installs alone, with the same flags. This `vxlint` links the typed engine, so it needs no `vxc-typed`:
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
@@ -53,7 +53,7 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 - uses: actions/setup-go@v7
   with:
     go-version-file: go.mod
-- uses: versatile-sh/vxc@v0.5.0
+- uses: versatile-sh/vxc@v0.5.1
   with:
     only-new-issues: true
 ```

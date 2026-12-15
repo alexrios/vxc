@@ -7,7 +7,7 @@ status: available
 vxc follows [Semantic Versioning](https://semver.org). Each release has an entry in the [release notes](/docs/guide/releases) and an annotated tag `vX.Y.Z` on `main`.
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.5.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.5.1
 ```
 
 ## Before 1.0.0
@@ -27,9 +27,9 @@ A new rule can add findings after an upgrade. A rule a config does not list take
 ## Pin a version
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
 ```
 
-In GitHub Actions, the action's tag is the pin: `uses: versatile-sh/vxc@v0.5.0` ([CI](/docs/guide/linter/ci#github-actions)). A release archive carries its version in its name, `vxc_0.5.0_linux_amd64.tar.gz`.
+In GitHub Actions, the action's tag is the pin: `uses: versatile-sh/vxc@v0.5.1` ([CI](/docs/guide/linter/ci#github-actions)). A release archive carries its version in its name, `vxc_0.5.1_linux_amd64.tar.gz`.
 
 The vxlint module is `github.com/versatile-sh/vxc/lint`, tagged `lint/vX.Y.Z` with the repository tag. `vxc` is the module `vxc.versatile.sh/cmd/vxc`. `v0.2.0` and `v0.3.0` are retracted: install `v0.4.0` or later.

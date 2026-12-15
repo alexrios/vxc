@@ -21,7 +21,7 @@ Instale o vxc e rode-o em um módulo Go. O `vxc lint` roda os analisadores tipad
 curl -fsSL vxc.versatile.sh/install | sh
 ```
 
-O script baixa o arquivo da versão para a sua plataforma, confere com o `SHA256SUMS` e instala os binários da versão, incluindo `vxc`, `vxc-typed`, `vxlint` e `vxfmt`, lado a lado em `~/.local/bin`. Nunca precisa de sudo. Escolha a pasta ou a versão: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.0`. `VXC_INSTALL_DIR` e `VXC_VERSION` fazem o mesmo.
+O script baixa o arquivo da versão para a sua plataforma, confere com o `SHA256SUMS` e instala os binários da versão, incluindo `vxc`, `vxc-typed`, `vxlint` e `vxfmt`, lado a lado em `~/.local/bin`. Nunca precisa de sudo. Escolha a pasta ou a versão: `curl -fsSL vxc.versatile.sh/install | sh -s -- -b /usr/local/bin v0.5.1`. `VXC_INSTALL_DIR` e `VXC_VERSION` fazem o mesmo.
 
 {/* i18n-section:bd69afc2f723 */}
 
@@ -30,7 +30,7 @@ O script baixa o arquivo da versão para a sua plataforma, confere com o `SHA256
 Cada versão tem um arquivo por plataforma (Linux e macOS, amd64 e arm64) e um arquivo `SHA256SUMS`. Confira o arquivo antes de rodá-lo:
 
 ```sh
-v=0.5.0 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
+v=0.5.1 os=linux arch=amd64   # os: linux or darwin; arch: amd64 or arm64
 base=https://github.com/versatile-sh/vxc/releases/download/v$v
 curl -fsSLO "$base/vxc_${v}_${os}_${arch}.tar.gz"
 curl -fsSLO "$base/SHA256SUMS"
@@ -51,7 +51,7 @@ Isso compila a partir do código-fonte: cerca de 30 s em uma máquina rápida de
 go install vxc.versatile.sh/cmd/vxc@latest vxc.versatile.sh/cmd/vxc/vxc-typed@latest
 ```
 
-Os binários vão para `$(go env GOBIN)`, ou `$(go env GOPATH)/bin`. Fixe uma versão com `@v0.5.0`. Cada ferramenta também se instala sozinha, com as mesmas flags. Este `vxlint` já liga o motor tipado, então não precisa do `vxc-typed`:
+Os binários vão para `$(go env GOBIN)`, ou `$(go env GOPATH)/bin`. Fixe uma versão com `@v0.5.1`. Cada ferramenta também se instala sozinha, com as mesmas flags. Este `vxlint` já liga o motor tipado, então não precisa do `vxc-typed`:
 
 ```sh
 go install github.com/versatile-sh/vxc/lint/cmd/vxlint@latest
@@ -67,7 +67,7 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@latest
 - uses: actions/setup-go@v7
   with:
     go-version-file: go.mod
-- uses: versatile-sh/vxc@v0.5.0
+- uses: versatile-sh/vxc@v0.5.1
   with:
     only-new-issues: true
 ```

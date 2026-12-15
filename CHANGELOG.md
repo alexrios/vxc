@@ -4,6 +4,12 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-15
+
+### Fixed
+
+- The GitHub Action loads again: in v0.5.0 the description of `install-only` was not valid YAML, so every job that used the action failed in "Set up job".
+
 ## [0.5.0] - 2026-12-15
 
 ### Added
@@ -58,7 +64,8 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 - First public tag of vxc. It has no download archives, and `go install …@latest` of some modules still picked older tags; 0.4.0 fixes both.
 
-[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/versatile-sh/vxc/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/versatile-sh/vxc/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/versatile-sh/vxc/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/versatile-sh/vxc/compare/v0.1.0...v0.4.0
 [0.1.0]: https://github.com/versatile-sh/vxc/releases/tag/v0.1.0

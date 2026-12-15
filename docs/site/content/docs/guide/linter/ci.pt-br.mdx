@@ -25,7 +25,7 @@ Falhe pelo código de saída. Não analise a linha de totais: `errors=` conta fa
 ## Instalar na CI
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
 ```
 
 Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v0.5.0
+      - uses: versatile-sh/vxc@v0.5.1
         with:
           only-new-issues: true
 ```
@@ -94,7 +94,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.5.1 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.1
     - vxc lint -full-parse .
 ```
 
