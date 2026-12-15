@@ -4,6 +4,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail() { echo "FAIL: $*" >&2; exit 1; }
+# A runner refuses an action.yml that is not valid YAML before any step runs (v0.5.0 shipped one, #669).
+root=$(cd "$here/.." && pwd)
+for f in "$root/action.yml" "$root"/.github/actions/*/action.yml "$root"/audit/action/action.yml "$root"/audit/action/merge/action.yml "$root"/test/action/action.yml; do
+  ruby -ryaml -e 'YAML.safe_load(File.read(ARGV[0]))' "$f" 2>/dev/null || fail "${f#"$root"/} is not valid YAML"
+done
 v=9.9.9
 g=9.9.8
 mkdir -p "$tmp/rel/v$v" "$tmp/grel/v$g" "$tmp/grel/v2.15.0" "$tmp/fake" "$tmp/ws"
