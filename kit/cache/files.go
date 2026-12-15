@@ -109,12 +109,16 @@ func (s *Files) Put(k Hash, v []byte) error {
 }
 
 var (
-	knownDirs     sync.Map
-	tmpSeq        atomic.Uint64
-	tmpPrefixOnce = sync.OnceValue(func() string {
-		return ".tmp-" + strconv.Itoa(os.Getpid()) + "-"
-	})
+	knownDirs      sync.Map
+	tmpSeq         atomic.Uint64
+	tmpPrefixGuard sync.Once
+	tmpPrefixName  string
 )
+
+func tmpPrefix() string {
+	tmpPrefixGuard.Do(func() { tmpPrefixName = ".tmp-" + strconv.Itoa(os.Getpid()) + "-" })
+	return tmpPrefixName
+}
 
 func ensureDir(dir string) error {
 	if _, ok := knownDirs.Load(dir); ok {
@@ -128,7 +132,7 @@ func ensureDir(dir string) error {
 }
 
 func createTemp(dir string) (*os.File, error) {
-	name := filepath.Join(dir, tmpPrefixOnce()+strconv.FormatUint(tmpSeq.Add(1), 36))
+	name := filepath.Join(dir, tmpPrefix()+strconv.FormatUint(tmpSeq.Add(1), 36))
 	f, err := os.OpenFile(filepath.Clean(name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
 		return os.CreateTemp(dir, ".tmp-*")
