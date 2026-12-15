@@ -458,6 +458,11 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 		}
 		tracker.seed(po.typedOut.FileHashes, fixes)
 		tracker.seedFiles(po.typedOut.FileHashes, fmtFlagged)
+		canCleanFinal := !hasDeleg && (len(fmtNames) == 0 || (t.Format != nil && (pass == 1 || canFmtFix)))
+		var beforeBytes map[string][]byte
+		if canCleanFinal && len(rc.analyzers) > 0 && len(fmtFlagged) == 0 && len(fixes) > 0 {
+			beforeBytes = captureFixBaselines(fixes)
+		}
 		rep, err := fixapply.Apply(fixapply.Input{
 			Fixes:         fixes,
 			PkgNames:      po.typedOut.PkgNames,
@@ -478,12 +483,20 @@ func (t Tool) runFixWrite(rc *lintRunCtx, maxPasses int, out, errOut io.Writer) 
 		}
 		changed := mergeUniqueSorted(rep.Changed, fmtChanged)
 		if len(changed) == 0 {
-			if !hasDeleg && (len(fmtNames) == 0 || (t.Format != nil && (pass == 1 || canFmtFix))) {
+			if canCleanFinal {
 				_, _ = passErr.WriteTo(errOut)
 				lastPass = po
 				haveCleanFinal = true
 			}
 			break
+		}
+		if beforeBytes != nil && rep.SkippedConflicts == 0 && rep.SkippedGenerated == 0 && len(fmtChanged) == 0 && allCommentOnlyEdits(changed, beforeBytes) {
+			if converged, ok := t.convergeCommentOnly(rc, po, changed); ok {
+				_, _ = passErr.WriteTo(errOut)
+				lastPass = converged
+				haveCleanFinal = true
+				break
+			}
 		}
 		if cycleFile, cycled := tracker.recordAndCheck(changed); cycled {
 			fmt.Fprintf(errOut, "vxlint: fix cycle detected on %s; stopping after pass %d\n", cycleFile, pass)

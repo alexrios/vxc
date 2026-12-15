@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/dirwatch"
 	"github.com/versatile-sh/vxc/kit/memory"
 	"github.com/versatile-sh/vxc/lint/typed"
 	"github.com/versatile-sh/vxc/lint/typed/native/gocritic"
@@ -87,6 +88,7 @@ type state struct {
 	mem      *cache.Memory
 	universe *typed.Universe
 	list     *sessionListCache
+	watch    *daemonWatchCache
 }
 
 // Run runs one typed request in this process.
@@ -159,11 +161,25 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	var remote cache.Tolerant
 	var index *cache.Files
 	loadDir := ""
+	cacheRoot := ""
 	if !r.NoCache {
-		root, err := typedapi.CacheRoot(r.CacheDir)
+		var err error
+		cacheRoot, err = typedapi.CacheRoot(r.CacheDir)
 		if err != nil {
 			return typedapi.Outcome{}, err
 		}
+	}
+	watchEligible := isWatchEligible(r, st)
+	var fp [32]byte
+	var armed *dirwatch.Watcher
+	if watchEligible {
+		fp = requestFingerprint(r, cacheRoot, salt)
+		if cached, ok := st.watch.lookup(r.Root, fp); ok {
+			return cached, nil
+		}
+		armed = st.watch.armBeforeRun(r.Root, requestExtraWatchDirs(r))
+	}
+	if !r.NoCache {
 		if r.Remote != "" {
 			rs, err := remoteStore(r.Remote, r.Environ)
 			if err != nil {
@@ -175,7 +191,7 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 			remote = cache.NewTolerant(rs)
 		}
 		tier := func(dir string) cache.Store {
-			var s cache.Store = cache.Dir(filepath.Join(root, dir))
+			var s cache.Store = cache.Dir(filepath.Join(cacheRoot, dir))
 			if remote.Store != nil {
 				s = cache.Layered{Fast: s, Slow: remote}
 			}
@@ -184,8 +200,8 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 			}
 			return s
 		}
-		store, deps, loadDir = tier(typedapi.ProjectTier), tier(typedapi.DepsTier), filepath.Join(root, "load")
-		index, _ = cache.Open(filepath.Join(root, "lint"), time.Now)
+		store, deps, loadDir = tier(typedapi.ProjectTier), tier(typedapi.DepsTier), filepath.Join(cacheRoot, "load")
+		index, _ = cache.Open(filepath.Join(cacheRoot, "lint"), time.Now)
 	}
 	lister := newLister(r, loadDir)
 	var loader typed.Loader = lister
@@ -201,6 +217,17 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 			tags:    r.Tags,
 			environ: environOr(r.Environ),
 		}
+	}
+	var observer *watchLoadObserver
+	if armed != nil {
+		observer = &watchLoadObserver{
+			inner:     loader,
+			lister:    lister,
+			watch:     st.watch,
+			armed:     armed,
+			canonRoot: canonicalDir(r.Root),
+		}
+		loader = observer
 	}
 	defer memory.Tune(typedMinPercent, typedMaxPercent)()
 	res, err := typed.Run(ctx, typed.Options{Dir: r.Root, Cwd: r.Cwd, Patterns: patternsOr(r.Patterns), Analyzers: as, Loader: loader, Store: store, DepStore: deps, Workers: r.Workers, Version: version(r.NoCache, index), Levers: t.levers, Budget: t.budget, Universe: st.universe, Settings: string(salt), Staticcheck: sc, Exports: exportsOf(r), NoTests: r.NoTests, SkipOnIllTyped: r.SkipOnIllTyped, Timed: r.Timed, CollectFixes: r.CollectFixes})
@@ -226,6 +253,13 @@ func run(ctx context.Context, r typedapi.Request, st state) (typedapi.Outcome, e
 	}
 	if remote.Store != nil && remote.Err() != nil {
 		out.RemoteErr = remote.Err().Error()
+	}
+	if watchEligible && armed != nil && isCacheableOutcome(out) {
+		if observer != nil && len(observer.missingDirs) > 0 {
+			st.watch.addExtraDirs(r.Root, observer.missingDirs)
+		} else {
+			st.watch.store(r.Root, armed, fp, out)
+		}
 	}
 	return out, nil
 }
@@ -274,7 +308,8 @@ func (Host) Serve(sock string, idle time.Duration) error {
 	}
 	mine, _ := os.Stat(sock)
 	defer removeIfOurs(sock, mine)
-	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse()}
+	st := state{mem: cache.NewMemory(), universe: typed.NewUniverse(), watch: newDaemonWatchCache()}
+	defer st.watch.close()
 	timer := time.AfterFunc(idle, func() { _ = ln.Close() })
 	for {
 		conn, err := ln.Accept()

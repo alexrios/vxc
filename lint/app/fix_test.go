@@ -831,3 +831,254 @@ func TestFixScopedPassRetainsSyntaxCacheForUntouchedFiles(t *testing.T) {
 		t.Fatalf("expected 5 of 6 files cached after 1-file edit, got stderr:\n%s", summary)
 	}
 }
+
+func TestFixCommentOnlyConvergesInSingleTypedPass(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		"a.go": strings.Join([]string{
+			"// Package m is a fixture.",
+			"package m",
+			"",
+			"import \"fmt\"",
+			"",
+			"// Run does work",
+			"func Run() string {",
+			"\treturn fmt.Sprintf(\"%d\", \"bad\")",
+			"}",
+			"",
+			"func Undocumented() {}",
+			"",
+		}, "\n"),
+		"b.go": strings.Join([]string{
+			"package m",
+			"",
+			"import \"fmt\"",
+			"",
+			"// Other formats a value.",
+			"func Other() string {",
+			"\treturn fmt.Sprintf(\"%d\", \"still-bad\")",
+			"}",
+			"",
+		}, "\n"),
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	hostCalls := 0
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			hostCalls++
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-rules", "doc-comment", "-typed", "godot,printf", "-fix", "./..."}, &out, &errOut)
+	if code != 1 {
+		t.Fatalf("code = %d, want 1 (untouched findings remain); out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if hostCalls != 1 {
+		t.Fatalf("Host.Run called %d times, want 1 (comment-only fix should skip typed pass 2)", hostCalls)
+	}
+	gotA, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gotA), "// Run does work.\n") {
+		t.Fatalf("godot fix not applied to a.go:\n%s", gotA)
+	}
+	outStr := out.String()
+	if strings.Contains(outStr, "godot") {
+		t.Fatalf("fixed godot finding should not remain in output:\n%s", outStr)
+	}
+	for _, want := range []string{
+		"a.go:8:",
+		"a.go:11:",
+		"exported Undocumented has no doc comment",
+		"b.go:7:",
+	} {
+		if !strings.Contains(outStr, want) {
+			t.Fatalf("output missing %q:\n%s", want, outStr)
+		}
+	}
+}
+
+func TestFixMixedCommentAndCodeStillRunsPass2(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		"a.go": strings.Join([]string{
+			"package m",
+			"",
+			"// Sum adds numbers",
+			"func Sum() int {",
+			"\ttotal := 0",
+			"\tfor i := 0; i < 10; i++ {",
+			"\t\ttotal += i",
+			"\t}",
+			"\treturn total",
+			"}",
+			"",
+		}, "\n"),
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	hostCalls := 0
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			hostCalls++
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "godot,intrange", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if hostCalls != 2 {
+		t.Fatalf("Host.Run called %d times, want 2 (mixed comment+code edit must run pass 2)", hostCalls)
+	}
+	gotA, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(gotA), "// Sum adds numbers.\n") || !strings.Contains(string(gotA), "for i := range 10") {
+		t.Fatalf("expected both godot and intrange fixes to be applied:\n%s", gotA)
+	}
+}
+
+func TestFixConflictingCommentFixesStillRunsPass2(t *testing.T) {
+	const typo = "te" + "h"
+	dir := t.TempDir()
+	path := filepath.Join(dir, "a.go")
+	write(t, dir, map[string]string{
+		"go.mod":      "module example.com/m\n\ngo 1.24\n",
+		"a.go":        "package m\n\n// " + typo + " " + typo + " comment\nfunc Foo() {}\n",
+		".vxlint.yml": "rules: {}\n",
+	})
+	t.Chdir(dir)
+
+	calls := 0
+	host := stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+		calls++
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		hashes := map[string][32]byte{path: sha256.Sum256(data)}
+		switch {
+		case bytes.Contains(data, []byte("// "+typo+" "+typo+" comment")):
+			start := bytes.Index(data, []byte(typo+" "+typo))
+			return typedapi.Outcome{
+				Findings: []port.Finding{
+					{Pos: token.Position{Filename: path, Line: 3, Column: 4}, Rule: "misspell", Message: "a-misspell"},
+					{Pos: token.Position{Filename: path, Line: 3, Column: 4}, Rule: "dupword", Message: "b-dupword"},
+				},
+				Fixes: []port.FindingFix{
+					{Finding: 0, Fixes: []port.SuggestedFix{{Message: typo + "->the", Edits: []port.TextEdit{{File: path, Start: start, End: start + 7, NewText: []byte("the the")}}}}},
+					{Finding: 1, Fixes: []port.SuggestedFix{{Message: "dedupe", Edits: []port.TextEdit{{File: path, Start: start, End: start + 7, NewText: []byte(typo)}}}}},
+				},
+				FileHashes: hashes,
+			}, nil
+		case bytes.Contains(data, []byte("// "+typo+" comment")):
+			start := bytes.Index(data, []byte(typo))
+			return typedapi.Outcome{
+				Findings: []port.Finding{
+					{Pos: token.Position{Filename: path, Line: 3, Column: 4}, Rule: "misspell", Message: "a-misspell"},
+				},
+				Fixes: []port.FindingFix{
+					{Finding: 0, Fixes: []port.SuggestedFix{{Message: typo + "->the", Edits: []port.TextEdit{{File: path, Start: start, End: start + len(typo), NewText: []byte("the")}}}}},
+				},
+				FileHashes: hashes,
+			}, nil
+		case bytes.Contains(data, []byte("// the the comment")):
+			start := bytes.Index(data, []byte("the the"))
+			return typedapi.Outcome{
+				Findings: []port.Finding{
+					{Pos: token.Position{Filename: path, Line: 3, Column: 4}, Rule: "dupword", Message: "b-dupword"},
+				},
+				Fixes: []port.FindingFix{
+					{Finding: 0, Fixes: []port.SuggestedFix{{Message: "dedupe", Edits: []port.TextEdit{{File: path, Start: start, End: start + 7, NewText: []byte("the")}}}}},
+				},
+				FileHashes: hashes,
+			}, nil
+		default:
+			return typedapi.Outcome{FileHashes: hashes}, nil
+		}
+	}}
+
+	var out, errOut bytes.Buffer
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-no-cache", "-rules", "none", "-typed", "misspell,dupword", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if calls != 2 {
+		t.Fatalf("Host.Run called %d times, want 2 (conflict on pass 1 must run pass 2, then converge on comment-only pass 2)", calls)
+	}
+	got, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "// the comment\n") {
+		t.Fatalf("expected both conflicting comment fixes to converge, got:\n%s", got)
+	}
+}
+
+func TestFixCommentOnlyWithGolangciConfigSkipsGoList(t *testing.T) {
+	t.Setenv("GOFLAGS", "")
+	calls := recordedCalls(t, "")
+	dir := t.TempDir()
+	write(t, dir, map[string]string{
+		"go.mod": "module example.com/m\n\ngo 1.24\n",
+		"a.go": strings.Join([]string{
+			"package m",
+			"",
+			"// Run does work",
+			"func Run() int { return 1 }",
+			"",
+		}, "\n"),
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\n  enable: [godot, gochecknoinits]\n",
+	})
+	t.Chdir(dir)
+
+	var mu sync.Mutex
+	hostCalls := 0
+	tool := app.Tool{
+		Host: stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+			mu.Lock()
+			hostCalls++
+			mu.Unlock()
+			return typedhost.Host{}.Run(context.Background(), req)
+		}},
+	}
+
+	var out, errOut bytes.Buffer
+	code := tool.Main("vxlint", []string{"-delegate=false", "-cache-dir", t.TempDir(), "-config", ".golangci.yml", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("code = %d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	if hostCalls != 1 {
+		t.Fatalf("Host.Run called %d times, want 1", hostCalls)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "a.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "// Run does work.\n") {
+		t.Fatalf("godot fix not applied:\n%s", got)
+	}
+	for _, l := range calls() {
+		if strings.HasPrefix(l, "list ") || strings.Contains(l, " list ") {
+			t.Errorf("comment-only fix with .golangci.yml + syntax rules must not shell out to go list, got: %s", l)
+		}
+	}
+}
