@@ -245,12 +245,17 @@ func (f *cliFixture) path() string {
 
 func (f *cliFixture) main(flags ...string) cliRun {
 	f.t.Helper()
+	return f.run("one", "", append(flags, "o/n")...)
+}
+
+func (f *cliFixture) run(command, side string, args ...string) cliRun {
+	f.t.Helper()
 	env := map[string]string{
 		"ACCEPT_CACHE": f.cache, "ACCEPT_VXC_BIN": f.bin, "ACCEPT_VXC_COMMIT": "abc123",
-		"ACCEPT_GOLANGCI": f.golangci, "PATH": f.path(),
+		"ACCEPT_GOLANGCI": f.golangci, "ACCEPT_SIDE": side, "PATH": f.path(),
 	}
 	var out, errb bytes.Buffer
-	args := append(append([]string{"one", "-root", f.root}, flags...), "o/n")
+	args = append([]string{command, "-root", f.root}, args...)
 	code := Main(context.Background(), args, Env{
 		Getenv: func(k string) string { return env[k] }, Now: time.Now, Out: &out, Err: &errb, Executable: f.self,
 	})

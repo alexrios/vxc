@@ -21,6 +21,7 @@ const usage = `usage:
   vxaccept side [-root dir] <owner/name>          one side, chosen by ACCEPT_SIDE=golangci|vxc-readthrough|vxc-migrate
                                                   (vxc is vxc-migrate); writes ACCEPT_OUT
                                                   (default $ACCEPT_CACHE/out/<owner>__<name>/<side>.json)
+  vxaccept inputs [-root dir] <owner/name>        print the inputs for ACCEPT_SIDE as JSON without running the side
   vxaccept one [-root dir] [-reuse] <owner/name>  the three sides and the two comparisons
                                                   ($ACCEPT_CACHE/out/<owner>__<name>/comparison-<side>.json)
   vxaccept all [-root dir] [-reuse|-replay] [-date d] [-only a,b]
@@ -82,6 +83,8 @@ func Main(ctx context.Context, args []string, e Env) int {
 	switch args[0] {
 	case "side":
 		code, err = h.cmdSide(ctx, fs.Args())
+	case "inputs":
+		err = h.cmdInputs(ctx, fs.Args(), e.Out)
 	case "one":
 		code, err = h.cmdOne(ctx, fs.Args(), *reuse, out)
 	case "all":
@@ -166,11 +169,19 @@ func (h *harness) writeJSON(path string, v any) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
-	b, err := json.MarshalIndent(v, "", "  ")
+	b, err := h.marshalJSON(v)
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, []byte(h.redact(string(b))+"\n"), 0o600)
+	return os.WriteFile(path, b, 0o600)
+}
+
+func (h *harness) marshalJSON(v any) ([]byte, error) {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return []byte(h.redact(string(b)) + "\n"), nil
 }
 
 func readSide(path string) (Side, error) {
@@ -188,15 +199,36 @@ func readSide(path string) (Side, error) {
 	return s, nil
 }
 
-func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
+func (h *harness) sideRepo(args []string) (Repo, error) {
 	if len(args) != 1 {
-		return 2, errUsage
+		return Repo{}, errUsage
 	}
 	repos, err := h.repos()
 	if err != nil {
-		return 2, err
+		return Repo{}, err
 	}
-	r, err := findRepo(repos, args[0])
+	return findRepo(repos, args[0])
+}
+
+func (h *harness) cmdInputs(ctx context.Context, args []string, out io.Writer) error {
+	r, err := h.sideRepo(args)
+	if err != nil {
+		return err
+	}
+	p, err := h.plan(ctx, h.getenv("ACCEPT_SIDE"), r)
+	if err != nil {
+		return err
+	}
+	b, err := h.marshalJSON(p.in)
+	if err != nil {
+		return err
+	}
+	_, err = out.Write(b)
+	return err
+}
+
+func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
+	r, err := h.sideRepo(args)
 	if err != nil {
 		return 2, err
 	}
@@ -222,7 +254,6 @@ func (h *harness) cmdSide(ctx context.Context, args []string) (int, error) {
 
 func (h *harness) cachedSide(ctx context.Context, name string, r Repo, reuse bool) (Side, error) {
 	path := h.outPath(r.Repo, name)
-	h.begin(name, r)
 	if h.replay {
 		return replaySide(path, name, r)
 	}
