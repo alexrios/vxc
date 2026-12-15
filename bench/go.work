@@ -11,12 +11,12 @@ use (
 )
 
 replace (
-	github.com/versatile-sh/vxc/fmt v0.4.0 => ../fmt
-	github.com/versatile-sh/vxc/kit v0.4.0 => ../kit
-	github.com/versatile-sh/vxc/lint v0.4.0 => ../lint
-	github.com/versatile-sh/vxc/parser v0.4.0 => ../parser
-	github.com/versatile-sh/vxc/test v0.4.0 => ../test
-	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0 => ../tools/staticcheck
+	github.com/versatile-sh/vxc/fmt v0.5.0 => ../fmt
+	github.com/versatile-sh/vxc/kit v0.5.0 => ../kit
+	github.com/versatile-sh/vxc/lint v0.5.0 => ../lint
+	github.com/versatile-sh/vxc/parser v0.5.0 => ../parser
+	github.com/versatile-sh/vxc/test v0.5.0 => ../test
+	github.com/versatile-sh/vxc/tools/staticcheck v0.5.0 => ../tools/staticcheck
 	golang.org/x/tools v0.53.0 => golang.org/x/tools v0.52.0
 	mvdan.cc/gofumpt v0.12.0 => ../tools/vendor/mvdan.cc/gofumpt
 )

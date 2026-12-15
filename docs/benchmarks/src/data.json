@@ -1262,9 +1262,9 @@
    "text": "A configuration file, nolint directives and SARIF output, with JSON and GitHub annotation formats too. See `docs/configuration.md`."
   },
   {
-   "title": "Port golangci syntax linters",
-   "status": "In progress",
-   "text": "golangci-lint's linters run in vxlint under their own names, hosted or as native ports that a differential oracle compares with the original on its test data."
+   "title": "Port golangci-lint linters",
+   "status": "Shipped",
+   "text": "Every golangci-lint 2.15.0 linter runs natively in vxlint under its own name, compared with the original on its test data by a differential oracle, and with golangci-lint on 100 public repositories by the parity run."
   },
   {
    "title": "vxfmt",

@@ -17,7 +17,7 @@ Fail on the exit status. Do not parse the totals line: `errors=` counts load fai
 ## Install in CI
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
 ```
 
 Or use a release archive: [Getting started](/docs/guide/getting-started#from-a-release-archive). `vxc lint` takes the flags of vxlint.
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v0.4.0
+      - uses: versatile-sh/vxc@v0.5.0
         with:
           only-new-issues: true
 ```
@@ -55,7 +55,7 @@ jobs:
 | `args` | `-full-parse` | Flags for `vxc lint` |
 | `only-new-issues` | `false` | Only findings on added lines |
 | `cache` | `true` | Keeps the vxc cache |
-| `golangci-lint-version` | `2.15.0` | For delegated linters; empty installs none |
+| `golangci-lint-version` | `2.15.0` | For what vxc lint delegates: a linter name vxc does not know or a formatter setting vxfmt does not read; empty installs none |
 | `github-token` | `github.token` | Reads the patch; needs `pull-requests: read` |
 
 Linux and macOS runners only. Annotation samples: [Output formats](/docs/guide/linter/output-formats).
@@ -80,7 +80,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
     - vxc lint -full-parse .
 ```
 

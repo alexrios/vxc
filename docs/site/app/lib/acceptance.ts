@@ -4,7 +4,7 @@ import { benchmarksDir } from './bench';
 import { metrics, phases, type Acceptance, type Cell, type Metric, type NotTimed, type ParityPath, type Phase, type Row, type Spread, type Verdict } from './acceptance-model';
 
 /** The folder under docs/benchmarks/acceptance of the run the site publishes. */
-export const acceptanceRun = '2026-12-08';
+export const acceptanceRun = '2026-12-15';
 
 type Stat = { median: number };
 type Side = { wallS: Stat; cpuS: Stat; memMiB: Stat };

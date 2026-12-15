@@ -1,0 +1,1027 @@
+{
+ "run": "49431022517",
+ "summary": "accept/results/2026-12-15-gha/summary.json",
+ "date": "2026-12-15",
+ "vxcCommit": "f8b513090e29fd086af4a6c7bfbf18efdd91f54b",
+ "golangciVersion": "2.15.0",
+ "goVersion": "go1.27.3",
+ "excluded": 5,
+ "headline": [
+  {
+   "path": "vxc-readthrough",
+   "identical": 91,
+   "known": 9,
+   "different": 0,
+   "failed": 0
+  },
+  {
+   "path": "vxc-migrate",
+   "identical": 90,
+   "known": 10,
+   "different": 0,
+   "failed": 0
+  }
+ ],
+ "repos": [
+  {
+   "repo": "prometheus/prometheus",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "prometheus/prometheus",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "rclone/rclone",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "rclone/rclone",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "charmbracelet/bubbletea",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "authelia/authelia",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "authelia/authelia",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-playground/validator",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-playground/validator",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "jesseduffield/lazydocker",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "jesseduffield/lazydocker",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "TheAlgorithms/Go",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "TheAlgorithms/Go",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "robertkrimen/otto",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "99designs/aws-vault",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "99designs/aws-vault",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "segmentio/kafka-go",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "segmentio/kafka-go",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "avelino/awesome-go",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "avelino/awesome-go",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "ollama/ollama",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "ollama/ollama",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "kubernetes/kubernetes",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "kubernetes/kubernetes",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "JuliusBrussee/caveman",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "JuliusBrussee/caveman",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "fatedier/frp",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "fatedier/frp",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "infiniflow/ragflow",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "infiniflow/ragflow",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "syncthing/syncthing",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gohugoio/hugo",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gin-gonic/gin",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "junegunn/fzf",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "junegunn/fzf",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "jesseduffield/lazygit",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "netdata/netdata",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "netdata/netdata",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "caddyserver/caddy",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "nektos/act",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "nektos/act",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "moby/moby",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "moby/moby",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "traefik/traefik",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "traefik/traefik",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "usememos/memos",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "usememos/memos",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "FiloSottile/mkcert",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "FiloSottile/mkcert",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "router-for-me/CLIProxyAPI",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "router-for-me/CLIProxyAPI",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-gitea/gitea",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "multica-ai/multica",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "multica-ai/multica",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "alibaba/open-code-review",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "alibaba/open-code-review",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "wagoodman/dive",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "wagoodman/dive",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "etcd-io/etcd",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "etcd-io/etcd",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "QuantumNous/new-api",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "QuantumNous/new-api",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "ethereum/go-ethereum",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "ethereum/go-ethereum",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "MHSanaei/3x-ui",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "MHSanaei/3x-ui",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "mudler/LocalAI",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "mudler/LocalAI",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "AlistGo/alist",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "AlistGo/alist",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "hashicorp/terraform",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "hashicorp/terraform",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gogs/gogs",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gogs/gogs",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "cli/cli",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "cli/cli",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "v2ray/v2ray-core",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "v2ray/v2ray-core",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "milvus-io/milvus",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "milvus-io/milvus",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "Wei-Shaw/sub2api",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "Wei-Shaw/sub2api",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "juanfont/headscale",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "juanfont/headscale",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "spf13/cobra",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "spf13/cobra",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "danielmiessler/Fabric",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "danielmiessler/Fabric",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "XTLS/Xray-core",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "XTLS/Xray-core",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "schollz/croc",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "schollz/croc",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "yetone/magpie",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "yetone/magpie",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "pingcap/tidb",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "pingcap/tidb",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "photoprism/photoprism",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "photoprism/photoprism",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "gofiber/fiber",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gofiber/fiber",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "SagerNet/sing-box",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "SagerNet/sing-box",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "evanw/esbuild",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "evanw/esbuild",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-gorm/gorm",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "go-gorm/gorm",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "aquasecurity/trivy",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "aquasecurity/trivy",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "The-Vibe-Company/quivr",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "The-Vibe-Company/quivr",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "tailscale/tailscale",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "tailscale/tailscale",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "docker/compose",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "docker/compose",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "harness/harness",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "harness/harness",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "istio/istio",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "istio/istio",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "glanceapp/glance",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "glanceapp/glance",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "Tencent/WeKnora",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "Tencent/WeKnora",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "IceWhaleTech/CasaOS",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "IceWhaleTech/CasaOS",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "1Panel-dev/1Panel",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "restic/restic",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "restic/restic",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "wailsapp/wails",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "wailsapp/wails",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "hashicorp/vault",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "hashicorp/vault",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "seaweedfs/seaweedfs",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "seaweedfs/seaweedfs",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "binwiederhier/ntfy",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "binwiederhier/ntfy",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "derailed/k9s",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "derailed/k9s",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "vxcontrol/pentagi",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "vxcontrol/pentagi",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "v2fly/v2ray-core",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "v2fly/v2ray-core",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "github/github-mcp-server",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "github/github-mcp-server",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "k3s-io/k3s",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "k3s-io/k3s",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "ehang-io/nps",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "ehang-io/nps",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "halfrost/LeetCode-Go",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "halfrost/LeetCode-Go",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "zeromicro/go-zero",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "podman-container-tools/podman",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "podman-container-tools/podman",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "projectdiscovery/nuclei",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "projectdiscovery/nuclei",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "labstack/echo",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "labstack/echo",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "cockroachdb/cockroach",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "cockroachdb/cockroach",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "beego/beego",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "beego/beego",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "grafana/k6",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "grafana/k6",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "kubernetes/minikube",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "kubernetes/minikube",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "iawia002/lux",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "iawia002/lux",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "abiosoft/colima",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "abiosoft/colima",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "gitleaks/gitleaks",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "netbirdio/netbird",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "netbirdio/netbird",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "opentofu/opentofu",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "opentofu/opentofu",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "chubin/wttr.in",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "chubin/wttr.in",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "spf13/viper",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "spf13/viper",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "helm/helm",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "helm/helm",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "XIU2/CloudflareSpeedTest",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "XIU2/CloudflareSpeedTest",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "sipeed/picoclaw",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "sipeed/picoclaw",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  },
+  {
+   "repo": "hashicorp/consul",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "hashicorp/consul",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "micro-editor/micro",
+   "path": "vxc-readthrough",
+   "verdict": "identical"
+  },
+  {
+   "repo": "micro-editor/micro",
+   "path": "vxc-migrate",
+   "verdict": "identical"
+  },
+  {
+   "repo": "goharbor/harbor",
+   "path": "vxc-readthrough",
+   "verdict": "known"
+  },
+  {
+   "repo": "goharbor/harbor",
+   "path": "vxc-migrate",
+   "verdict": "known"
+  }
+ ]
+}

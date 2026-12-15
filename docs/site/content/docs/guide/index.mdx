@@ -16,4 +16,4 @@ vxc migrate   # one vxc.yml from a .golangci.yml
 | [vxlint](/docs/guide/linter) | Syntax rules per file in parallel, typed analyzers with `-typed` |
 | [vxfmt](/docs/guide/formatter) | gofmt, gofumpt, goimports, swaggo, gci and golines in one pass |
 
-vxlint does not replace golangci-lint in full. All 115 golangci-lint linters run natively. Speed: [Benchmarks](/docs/guide/benchmarks). Start: [Getting started](/docs/guide/getting-started).
+vxlint replaces golangci-lint for checking: all 115 golangci-lint linters run natively, and on 100 public repositories no finding of an enabled linter differs ([Parity](/docs/guide/parity)). Not in this release: `--fix` and a language server. Speed: [Benchmarks](/docs/guide/benchmarks). Start: [Getting started](/docs/guide/getting-started).

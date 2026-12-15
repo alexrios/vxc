@@ -14,7 +14,7 @@ type Strings = {
   hero: { lines: [string, string]; mark: string; lead: string; note: string; start: string; numbers: string; github: string; copy: string; copied: string; install: string; tabs: Record<'go' | 'mise' | 'script' | 'brew' | 'agent', string>; coming: string };
   race: { lines: [string, string]; mark: string; lead: string; report: string; method: string; gridLink: string };
   savings: { lines: [string, string]; mark: string; lead: string };
-  acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadFallback: string };
+  acceptance: { lines: [string, string]; fallback: [string, string]; lead: string; leadOneRun: string; leadFallback: string };
   suite: { lines: [string, string]; lead: string; same: string; guide: string; bench: string };
   strip: { lines: [string, string]; lead: string; scenario: Record<'cold' | 'edit' | 'runs', string>; median: string; range: string; faster: string; preview: string; record: string; vs: string; axis: string; all: string };
   parity: { lines: [string, string]; lead: string; tool: string; peer: string; on: string; proof: string; partial: string };
@@ -102,7 +102,7 @@ const en: Strings = {
     copied: 'Copied',
     install: 'Install',
     tabs: { go: 'go install', mise: 'mise', script: 'Install script', brew: 'Homebrew', agent: 'Set up with your agent' },
-    coming: 'Coming with the first release that ships prebuilt binaries, which need no Go at all. Until then, use go install.',
+    coming: 'Coming. Until then, the install script puts the prebuilt binaries of a release on your machine, with no Go at all.',
   },
   race: {
     lines: ['Same work, same findings.', 'A fraction of the time.'],
@@ -113,10 +113,11 @@ const en: Strings = {
     gridLink: 'Benchmark grid',
   },
   acceptance: {
-    lines: ['{total} public Go repositories, their own config.', '{coldMedian}× faster at the median. Slower on none.'],
-    fallback: ['{total} public repositories, their own config.', 'Timed where the findings match.'],
-    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. With empty caches and after a one-file edit, vxlint used less wall and CPU time on all {comparable}, the lowest at {lowest}×; {faster} of them beyond the noise band, the other {unjudged} on a toolchain whose band was not measured. The rerun row and the memory column show where it is not ahead.',
-    leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each on its own config, on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
+    lines: ['{total} public Go repositories, as they are.', '{coldMedian}× faster at the median. Slower on none.'],
+    fallback: ['{total} public repositories, as they are.', 'Timed where the findings match.'],
+    lead: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each as it is (its own config, or the golangci-lint defaults without one), on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. With empty caches and after a one-file edit, vxlint used less wall and CPU time on all {comparable}, the lowest at {lowest}×; {faster} of them beyond the noise band, the other {unjudged} on a toolchain whose band was not measured. The rerun row and the memory column show where it is not ahead.',
+    leadOneRun: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each as it is (its own config, or the golangci-lint defaults without one), on GitHub-hosted runners. A repository is timed only where both report the same findings and both have a record in this run: {comparable} are. This is one run per repository, the first of three planned: with empty caches and after a one-file edit, vxlint used less wall and CPU time on all {comparable}, the lowest at {lowest}×. One run has no noise band, so these ratios are indicative until the other two runs land. The rerun row and the memory column show where it is not ahead.',
+    leadFallback: 'golangci-lint {peer} and vxlint on pinned commits of {total} popular Go repositories, each as it is (its own config, or the golangci-lint defaults without one), on GitHub-hosted runners. A repository is timed only where both report the same findings: {comparable} are. Each cell gives the median ratio and how the repositories split.',
   },
   savings: {
     lines: ['A month of waiting on CI,', 'given back.'],
@@ -188,15 +189,15 @@ const en: Strings = {
       },
       {
         q: 'Is it safe to switch?',
-        a: 'Every speed claim is made only where both tools gave the same result, and each tool runs a conformance matrix against its peers: vxlint against golangci-lint, 189 of 204 scenarios equal and 15 documented divergences; the loader against go list, 135 of 135; the parser against go/parser, 154 of 162 with 8 documented divergences. No scenario fails.',
+        a: 'Every speed claim is made only where both tools gave the same result. On the pinned commits of 100 public Go repositories, vxlint gives the same findings as golangci-lint 2.15.0 on 91; 8 differ only on a package that does not load at that commit, and on 1 both tools fail the same way. No finding of an enabled linter differs. Each run is published with its data, and the command runs it again.',
       },
       {
         q: 'How do I install it?',
-        a: 'go install vxc.versatile.sh/cmd/vxc@latest installs the vxc command; each tool also installs on its own. Installing needs Go {go} or later; the code you check can target any Go version. An install script and Homebrew, with prebuilt binaries, are coming.',
+        a: 'go install vxc.versatile.sh/cmd/vxc@latest installs the vxc command; each tool also installs on its own. Installing needs Go {go} or later; the code you check can target any Go version. curl -fsSL vxc.versatile.sh/install | sh installs the prebuilt binaries of the latest release instead, with no Go; Homebrew is coming.',
       },
       {
         q: 'Does vxlint replace golangci-lint?',
-        a: 'Not yet in full. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; the 160 checks of staticcheck and the go vet passes run with -typed. A fixer and editor integration are not in this release, so golangci-lint still runs those.',
+        a: 'For checking, yes. All 115 golangci-lint linters run natively, each under its golangci-lint name, and all six formatters are in vxfmt; vxlint reads your .golangci.yml as it is: among 62 public repositories that have one, 57 give the same findings, 4 differ only on a package that does not load and 1 fails the same way under both tools. Not in this release: a fixer (--fix), the severity gosec gives each finding and a language server for vxc lint, so keep golangci-lint for those.',
       },
       {
         q: 'Why is it so much faster?',
@@ -380,7 +381,7 @@ const ptBr: Strings = {
     copied: 'Copiado',
     install: 'Instalar',
     tabs: { go: 'go install', mise: 'mise', script: 'Script de instalação', brew: 'Homebrew', agent: 'Configurar com seu agente' },
-    coming: 'Chega com a primeira versão que publicar binários prontos, que não precisam de Go. Até lá, use go install.',
+    coming: 'Em breve. Até lá, o script de instalação coloca os binários prontos de uma versão na sua máquina, sem Go nenhum.',
   },
   race: {
     lines: ['Mesmo trabalho, mesmos achados.', 'Uma fração do tempo.'],
@@ -391,10 +392,11 @@ const ptBr: Strings = {
     method: 'Como é medido',
   },
   acceptance: {
-    lines: ['{total} repositórios Go públicos, com a própria config.', '{coldMedian}× mais rápido na mediana. Mais lento em nenhum.'],
-    fallback: ['{total} repositórios públicos, com a própria config.', 'Medidos onde os achados batem.'],
-    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em todos os {comparable}, o menor ganho em {lowest}×; {faster} deles além da faixa de ruído, os outros {unjudged} num toolchain cuja faixa não foi medida. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
-    leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um com a própria config, em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
+    lines: ['{total} repositórios Go públicos, como estão.', '{coldMedian}× mais rápido na mediana. Mais lento em nenhum.'],
+    fallback: ['{total} repositórios públicos, como estão.', 'Medidos onde os achados batem.'],
+    lead: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um como está (com a própria config, ou o padrão do golangci-lint sem uma), em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em todos os {comparable}, o menor ganho em {lowest}×; {faster} deles além da faixa de ruído, os outros {unjudged} num toolchain cuja faixa não foi medida. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
+    leadOneRun: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um como está (com a própria config, ou o padrão do golangci-lint sem uma), em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados e os dois têm registro nesta rodada: são {comparable}. Esta é uma execução por repositório, a primeira de três planejadas: com caches vazios e depois de editar um arquivo, o vxlint gastou menos tempo de parede e de CPU em todos os {comparable}, o menor ganho em {lowest}×. Uma execução não tem faixa de ruído, então essas razões são indicativas até as outras duas chegarem. A linha da nova execução e a coluna de memória mostram onde ele não fica à frente.',
+    leadFallback: 'golangci-lint {peer} e vxlint em commits fixos de {total} repositórios Go populares, cada um como está (com a própria config, ou o padrão do golangci-lint sem uma), em runners hospedados do GitHub. Um repositório só é cronometrado quando os dois apontam os mesmos achados: são {comparable}. Cada célula traz a razão mediana e como os repositórios se dividem.',
   },
   savings: {
     lines: ['Um mês esperando o CI,', 'de volta para o time.'],
@@ -466,15 +468,15 @@ const ptBr: Strings = {
       },
       {
         q: 'É seguro trocar?',
-        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado, e cada ferramenta roda uma matriz de conformidade contra os pares: vxlint contra golangci-lint, 189 de 204 cenários iguais e 15 divergências documentadas; o carregador contra go list, 135 de 135; o parser contra go/parser, 154 de 162 com 8 divergências documentadas. Nenhum cenário falha.',
+        a: 'Todo ganho de velocidade só é declarado onde as duas ferramentas deram o mesmo resultado. Nos commits fixos de 100 repositórios Go públicos, o vxlint dá os mesmos achados do golangci-lint 2.15.0 em 91; 8 diferem só em um pacote que não carrega naquele commit, e em 1 as duas ferramentas falham do mesmo jeito. Nenhum achado de um linter ativado difere. Cada rodada é publicada com os dados, e o comando a roda de novo.',
       },
       {
         q: 'Como instalo?',
-        a: 'go install vxc.versatile.sh/cmd/vxc@latest instala o comando vxc; cada ferramenta também se instala sozinha. Instalar pede Go {go} ou mais novo; o código que você checa pode mirar qualquer versão do Go. Um script de instalação e o Homebrew, com binários prontos, estão chegando.',
+        a: 'go install vxc.versatile.sh/cmd/vxc@latest instala o comando vxc; cada ferramenta também se instala sozinha. Instalar pede Go {go} ou mais novo; o código que você checa pode mirar qualquer versão do Go. Em vez disso, curl -fsSL vxc.versatile.sh/install | sh instala os binários prontos da versão mais recente, sem Go; o Homebrew está chegando.',
       },
       {
         q: 'O vxlint substitui o golangci-lint?',
-        a: 'Ainda não por completo. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; as 160 verificações do staticcheck e as passadas do go vet rodam com -typed. Correção automática e integração com editores não estão nesta versão, então o golangci-lint continua rodando esses.',
+        a: 'Para checar, sim. Os 115 linters do golangci-lint rodam nativamente, cada um com o nome que tem no golangci-lint, e os seis formatadores estão no vxfmt; o vxlint lê o seu .golangci.yml como está: entre 62 repositórios públicos que têm um, 57 dão os mesmos achados, 4 diferem só em um pacote que não carrega e 1 falha do mesmo jeito nas duas ferramentas. Fora desta versão: correção automática (--fix), a severidade própria do gosec na saída e um servidor de linguagem para o vxc lint, então mantenha o golangci-lint para isso.',
       },
       {
         q: 'Por que é tão mais rápido?',

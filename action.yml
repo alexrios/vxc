@@ -7,7 +7,7 @@ branding:
 
 inputs:
   version:
-    description: The vxc release to install, such as 0.4.0. Empty takes the version of the action's own tag (uses versatile-sh/vxc@v0.4.0 installs 0.4.0); required when the action is pinned by commit.
+    description: The vxc release to install, such as 0.5.0. Empty takes the version of the action's own tag (uses versatile-sh/vxc@v0.5.0 installs 0.5.0); required when the action is pinned by commit.
     default: ""
   working-directory:
     description: The directory vxc lint runs in, relative to the workspace.
@@ -22,7 +22,7 @@ inputs:
     description: true keeps the vxc cache between runs with actions/cache. One cache per job, matrix leg and working-directory; a run restores only a cache saved with the same go.sum and lint config.
     default: "true"
   golangci-lint-version:
-    description: The golangci-lint release installed beside vxc for the linters of a .golangci.yml that vxc lint delegates to golangci-lint, only when the workspace holds a .golangci.yml, .yaml, .toml or .json. 2.15.0 is checked against the SHA-256 the action pins and its release's checksums file; another version against that file alone. Empty installs none. vxc matches golangci-lint 2.15.0 and warns on any other version.
+    description: The golangci-lint release installed beside vxc for what vxc lint delegates to golangci-lint (a linter name vxc does not know, a formatter setting vxfmt does not read), only when the workspace holds a .golangci.yml, .yaml, .toml or .json. 2.15.0 is checked against the SHA-256 the action pins and its release's checksums file; another version against that file alone. Empty installs none. vxc matches golangci-lint 2.15.0 and warns on any other version.
     default: "2.15.0"
   install-only:
     description: true puts vxc on PATH and stops: it installs no golangci-lint, runs no lint and uses no cache. For jobs that run vxc fmt or another command themselves.

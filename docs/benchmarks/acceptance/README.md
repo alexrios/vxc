@@ -5,5 +5,8 @@
 | Run here | Source of the same run | Parity and findings |
 |---|---|---|
 | `2026-12-08` | `accept/results/2026-12-08-gha` | `accept/results/2026-12-08-gha/report.md` |
+| `2026-12-15` | `accept/results/2026-12-15-gha` (parity); benchmark run 49440173350, first wave only | `accept/results/2026-12-15-gha/report.md` |
 
 A new run is committed to `accept/results/<date>/` first. Copy its three site files here only when the site cites it, and add its row to the table above.
+
+The `2026-12-15` speed files hold the first of the three planned waves of benchmark run 49440173350, aggregated with `bench-aggregate.py` at a minimum of one valid run per side (the workflow requires three), so they carry no noise band and `meta.runsRequested` is 1. They are replaced when the full run is aggregated.

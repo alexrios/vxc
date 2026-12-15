@@ -26,6 +26,7 @@ type Copy = {
   reproduce: string;
   vcpu: string;
   runs: string;
+  oneRun: string;
   run: string;
   poke: string;
   preview: string;
@@ -43,6 +44,7 @@ const copy: Record<Lang, Omit<Copy, 'median' | 'range' | 'faster' | 'scenario' |
     reproduce: 'Reproduce',
     vcpu: 'vCPU runner',
     runs: 'median of',
+    oneRun: 'one run, preliminary',
     run: 'run',
     poke: 'Poke the platypus',
   },
@@ -57,6 +59,7 @@ const copy: Record<Lang, Omit<Copy, 'median' | 'range' | 'faster' | 'scenario' |
     reproduce: 'Reproduzir',
     vcpu: 'runner de vCPU',
     runs: 'mediana de',
+    oneRun: 'uma execução, preliminar',
     run: 'execução',
     poke: 'Cutucar o ornitorrinco',
   },
@@ -128,7 +131,7 @@ function Panel({ tab, on, ids, lang, t, s, replay }: { tab: HeroTab; on: boolean
 
 function Setup({ tab, t }: { tab: HeroTab; t: (typeof copy)['en'] }) {
   const { setup } = tab;
-  const parts = [tab.subject, setup.vcpus ? `${setup.vcpus} ${t.vcpu}` : setup.machine, setup.runs ? `${t.runs} ${setup.runs}` : null].filter((part): part is string => Boolean(part));
+  const parts = [tab.subject, setup.vcpus ? `${setup.vcpus} ${t.vcpu}` : setup.machine, setup.runs === 1 ? t.oneRun : setup.runs ? `${t.runs} ${setup.runs}` : null].filter((part): part is string => Boolean(part));
   return (
     <p className="bench-setup">
       {parts.join(' · ')}

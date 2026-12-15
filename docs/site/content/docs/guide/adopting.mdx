@@ -12,7 +12,7 @@ Move a team's Go lint and format steps to vxc in four reversible stages. The com
 
 | Check | How | Go if |
 |---|---|---|
-| Linter coverage | `vxlint migrate .`, then read the Partial and Unsupported lists ([coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)) | Empty, or those linters stay on golangci-lint |
+| Linter coverage | `vxlint migrate .`, then read the Partial and Unsupported lists ([coverage](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)) | Empty, or those settings stay on golangci-lint |
 | Same findings | The diff in [step 2 of the migration guide](/docs/guide/linter/migrate-from-golangci-lint#step-2-prove-the-findings-match-on-your-repository) | Empty, or each line is a [known divergence](/docs/guide/linter/migrate-from-golangci-lint#known-divergences) |
 | Same formatting | `vxfmt -d .` on a formatted tree | Empty |
 
@@ -22,7 +22,7 @@ Move a team's Go lint and format steps to vxc in four reversible stages. The com
 |---|---|---|
 | 1. Local | Run vxlint and vxfmt on one checkout with the existing `.golangci.yml`. Commit nothing | Differences are understood |
 | 2. CI beside the old job | Add a non-blocking vxlint job. Keep golangci-lint as the gate for one to two weeks | No unexplained finding in one tool only |
-| 3. Switch the gate | Require vxlint. Keep golangci-lint only for linters vxc hands back. Use `vxfmt -check`. Switch the pre-commit hook in the same change | Two weeks with no revert |
+| 3. Switch the gate | Require vxlint. Keep golangci-lint only for what vxc delegates and for `--fix`. Use `vxfmt -check`. Switch the pre-commit hook in the same change | Two weeks with no revert |
 | 4. Clean up | Delete the old job and config. Run `vxc migrate -write .`. Remove the `golangci-lint` pin | Done |
 
 Back out with [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback): nothing was edited.
@@ -35,6 +35,6 @@ Checked on every change:
 - vxlint findings equal golangci-lint 2.15.0's for the same config, except [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). An unlisted difference fails the build ([Conformance](/docs/learn/conformance)).
 - `//nolint` follows golangci-lint's semantics.
 
-Not guaranteed: other golangci-lint versions, linters marked `missing`, stable flags before 1.0.0, a service level. Pin an exact version in CI and in the pre-commit hook.
+Not guaranteed: other golangci-lint versions, golangci-lint custom plugins, stable flags before 1.0.0, a service level. Pin an exact version in CI and in the pre-commit hook.
 
 Support is open source under MIT: [GitHub](https://github.com/versatile-sh/vxc/issues), [Discord](https://discord.gg/h92jrzRK2H). Report security issues privately through [versatile.sh/contact](https://versatile.sh/contact). See also [A real CI month](/docs/guide/ci-month) and [Troubleshooting](/docs/guide/troubleshooting).

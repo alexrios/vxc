@@ -239,7 +239,7 @@ function fromRun(acc: Acceptance | null, spec: PairSpec): Measured | null {
     s: ours ? wall.ours : wall.peer,
     cpu: ours ? cpu.ours : cpu.peer,
     runs: acc.run.waves,
-    preliminary: false,
+    preliminary: acc.run.waves < 3,
     legacy: false,
   });
   return { ours: runSide(true), peer: runSide(false), ratio: wall.ratio, commit: row.commit, mode: phaseMode[want.phase], source: { run: acc.run.id, data: acc.run.data } };

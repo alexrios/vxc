@@ -17,17 +17,17 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@main
 
 Mantenha o golangci-lint instalado até o fim.
 
-{/* i18n-section:41706ae03c74 */}
+{/* i18n-section:2bdf18e065e1 */}
 
 ## Passo 1. Rode o vxlint na sua configuração
 
-O vxlint lê o `.golangci.yml` como está e imprime no layout de texto do golangci-lint. Um linter que o vxc não tem é delegado ao golangci-lint (`-delegate`).
+O vxlint lê o `.golangci.yml` como está e imprime no layout de texto do golangci-lint. Todo linter do golangci-lint 2.15.0 roda nativamente; o golangci-lint ainda roda (`-delegate`) só para um nome de linter que o vxlint não conhece, uma configuração de formatador que o vxfmt não lê, algumas configurações do `wsl_v5` e do `exhaustruct_v5`, e um plugin próprio (que pede um golangci-lint compilado com `golangci-lint custom`).
 
 ```sh
 vxlint -explain-config .
 ```
 
-{/* i18n-section:1fe9c1cc7b39 */}
+{/* i18n-section:81eb501565ca */}
 
 ## Passo 2. Prove que os achados batem no seu repositório [#step-2-prove-the-findings-match-on-your-repository]
 
@@ -39,7 +39,7 @@ diff old.txt new.txt && echo identical
 
 | Diferença | Faça |
 |---|---|
-| Só em `old.txt` | Veja a [cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md): `partial` ou `missing` fica no golangci-lint; `native` ou `hosted` é bug, abra uma issue |
+| Só em `old.txt` | Veja a [cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md): todo linter é `native`, então um achado que só o golangci-lint aponta é bug: abra uma issue, a menos que a linha seja um achado de typecheck de um pacote que não carrega |
 | Só em `new.txt` | Veja as [Divergências conhecidas](#known-divergences) |
 | Mesma posição, outro texto | Abra uma issue |
 
@@ -76,11 +76,11 @@ Rode os dois jobs por uma semana e remova o antigo:
 
 Troque o hook `golangci-lint run` por `vxlint -full-parse` com `pass_filenames: false`: [CI](/docs/guide/linter/ci#git-hooks), [Editores](/docs/guide/linter/editors).
 
-{/* i18n-section:6298feb4cfe1 */}
+{/* i18n-section:5259af634d39 */}
 
 ## Passo 6. Remova o golangci-lint
 
-Apague o job, o hook e o `.golangci.yml` antigos. Mantenha o golangci-lint para os linters das listas Partial ou Unsupported.
+Apague o job, o hook e o `.golangci.yml` antigos, a menos que você ainda rode `golangci-lint run --fix`, que o vxlint ainda não tem, ou um plugin próprio: para isso, mantenha o golangci-lint e a config dele.
 
 {/* i18n-section:846d8ee1188d */}
 
@@ -88,7 +88,7 @@ Apague o job, o hook e o `.golangci.yml` antigos. Mantenha o golangci-lint para 
 
 Restaure o job e o hook pelo git e apague `.vxlint.yml`, `.vxfmt.yml` ou `vxc.yml`. O código não muda.
 
-{/* i18n-section:cfdcf2dea661 */}
+{/* i18n-section:f0d7442e9cfb */}
 
 ## Divergências conhecidas [#known-divergences]
 
@@ -96,7 +96,7 @@ Em relação ao golangci-lint 2.15.0, nenhuma em código comum que compila: [`li
 
 | Área | Diferença |
 |---|---|
-| Analisadores hospedados | Precisam de um pacote que passe na checagem de tipos; `revive` e `whitespace` não precisam no golangci-lint |
+| Analisadores tipados | Precisam de um pacote que passe na checagem de tipos; `revive` e `whitespace` não precisam no golangci-lint |
 | `modernize` | `x/tools` v0.53.0, não v0.52.0 |
 | `forbidigo`, `analyze-types` desligado | Casa imports com alias |
 | `misspell --fix` | Sem flag de correção |

@@ -19,6 +19,7 @@ require (
 	github.com/BurntSushi/toml v1.6.0
 	github.com/ClickHouse/clickhouse-go-linter v1.2.1
 	github.com/Djarvur/go-err113 v0.1.1
+	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/MirrexOne/unqueryvet v1.5.4
 	github.com/alecthomas/go-check-sumtype v0.5.1-0.20260828200218-ae6904d28606
 	github.com/alexkohler/nakedret/v2 v2.0.6
@@ -103,10 +104,10 @@ require (
 	github.com/ultraware/whitespace v0.2.0
 	github.com/uudashr/gocognit v1.3.0
 	github.com/uudashr/iface v1.5.3
-	github.com/versatile-sh/vxc/fmt v0.4.0
-	github.com/versatile-sh/vxc/kit v0.4.0
-	github.com/versatile-sh/vxc/parser v0.4.0
-	github.com/versatile-sh/vxc/tools/staticcheck v0.4.0
+	github.com/versatile-sh/vxc/fmt v0.5.0
+	github.com/versatile-sh/vxc/kit v0.5.0
+	github.com/versatile-sh/vxc/parser v0.5.0
+	github.com/versatile-sh/vxc/tools/staticcheck v0.5.0
 	github.com/yagipy/maintidx v1.0.0
 	github.com/yeya24/promlinter v0.3.0
 	gitlab.com/bosi/decorder v0.4.2
@@ -123,11 +124,11 @@ require (
 
 require (
 	dev.gaijin.team/go/golib v0.8.1 // indirect
-	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/alfatraining/structtag v1.0.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.1.2 // indirect
 	github.com/daixiang0/gci v0.14.0 // indirect
+	github.com/dave/dst v0.28.0 // indirect
 	github.com/golang/protobuf v1.5.2 // indirect
 	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/ldez/grignotin v0.10.1 // indirect
