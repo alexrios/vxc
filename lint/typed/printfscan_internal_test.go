@@ -197,12 +197,12 @@ func TestEveryPackageThatExportsAPrintfFactIsACandidateOfThePreScan(t *testing.T
 	g.schedule(t.Context(), 4)
 	wrappers := 0
 	for _, n := range g.nodes {
-		if len(n.records.Heads) == 0 {
+		if !n.hasFacts {
 			continue
 		}
 		wrappers++
 		if !n.mayWrapPrintf() {
-			t.Errorf("%s exports %d printf facts and the pre-scan does not flag it", n.pkg.ID, len(n.records.Heads))
+			t.Errorf("%s exports printf facts and the pre-scan does not flag it", n.pkg.ID)
 		}
 	}
 	t.Logf("%d of %d packages export printf facts", wrappers, len(g.nodes))
@@ -223,12 +223,12 @@ func TestNoPrintfWrapperOfARealModuleGraphIsMissedByThePreScan(t *testing.T) {
 	g.schedule(t.Context(), 4)
 	wrappers := 0
 	for _, n := range g.nodes {
-		if len(n.records.Heads) == 0 {
+		if !n.hasFacts {
 			continue
 		}
 		wrappers++
 		if !n.mayWrapPrintf() {
-			t.Errorf("%s exports %d printf facts and the pre-scan does not flag it", n.pkg.ID, len(n.records.Heads))
+			t.Errorf("%s exports printf facts and the pre-scan does not flag it", n.pkg.ID)
 		}
 	}
 	if wrappers == 0 {

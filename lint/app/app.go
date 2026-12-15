@@ -43,6 +43,7 @@ type Tool struct {
 	Install        string
 	Clock          port.Clock
 	Format         Formatter
+	FormatMany     FormatterMany
 	FormatFix      FormatFixer
 	FormatFixFiles FormatFilesFixer
 	Reproduced     Reproduced
@@ -394,7 +395,7 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 	}
 	formatted := func() ([]port.Finding, error) { return nil, nil }
 	if runFmt {
-		formatted = startFormat(t.Format, rc.deleg, rc.root)
+		formatted = startFormat(t.Format, t.FormatMany, rc.deleg, rc.root)
 	}
 	var res service.Result
 	var fed []string
@@ -403,6 +404,9 @@ func (t Tool) runPass(rc *lintRunCtx, collectFixes, runDeleg, runFmt, skipDroppe
 		var results *cache.Run
 		if resultCache(rc.noCache, rc.cfg) {
 			results = openCache(cacheRun{dir: rc.cacheDir, root: rc.root, modRoot: rc.modRoot, modPath: rc.mod, build: build, shallow: shallow, ignoreNolint: rc.ignoreNolint, judged: judged, golangciNolint: rc.deleg != nil, physical: rc.physical, reportGenerated: rc.generated == "disable", cfg: rc.cfg, chosen: rc.chosen}, errOut)
+			if results != nil && (len(ps.syntaxFiles) > 0 || rc.within.on() || rc.scope.on()) {
+				results.Retain = true
+			}
 		}
 		var clock port.Clock
 		if rc.timings {

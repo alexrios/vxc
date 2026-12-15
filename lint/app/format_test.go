@@ -289,3 +289,39 @@ func TestNativeFormattersRunConcurrentlyWithDeterministicOrder(t *testing.T) {
 		t.Fatalf("first formatter in config order must win even when finishing last, got:\n%s", out.String())
 	}
 }
+
+func TestNativeFormattersBatchThroughCheckMany(t *testing.T) {
+	marker := fakeGolangci(t)
+	t.Setenv("VXFMT_CACHE", "")
+	t.Setenv("VXC_CACHE_DIR", t.TempDir())
+	dir := module(t)
+	write(t, dir, map[string]string{
+		".golangci.yml": "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gci, gofmt, gofumpt, goimports]\n",
+		"m.go":          "package m\n\nconst o = 0755\n",
+	})
+	var singleCalls int
+	tool := app.Tool{
+		Format: func(root, config, name, generated string) ([]port.Finding, error) {
+			singleCalls++
+			return fmtapp.Check(root, config, name, generated)
+		},
+		FormatMany: fmtapp.CheckMany,
+		Reproduced: fmtapp.Reproduced,
+	}
+	for _, pass := range []string{"cold", "warm"} {
+		var out, errOut bytes.Buffer
+		err := tool.Lint([]string{dir}, &out, &errOut)
+		if failed(err) {
+			t.Fatalf("%s: %v: %s", pass, err, errOut.String())
+		}
+		if _, statErr := os.Stat(marker); statErr == nil {
+			t.Fatalf("%s: started a golangci-lint child", pass)
+		}
+		if !strings.Contains(out.String(), "m.go:3:1: File is not properly formatted (gofumpt)") {
+			t.Fatalf("%s: want gofumpt finding on m.go:3:1, got:\n%s", pass, out.String())
+		}
+	}
+	if singleCalls != 0 {
+		t.Fatalf("Format called %d times, want 0 when FormatMany handles multiple formatters", singleCalls)
+	}
+}

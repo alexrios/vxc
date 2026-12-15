@@ -11,7 +11,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
-const defaultGCPercent = 250
+const defaultGCPercent = 175
 
 func main() {
 	stop := debug.Begin(os.Environ(), os.Stderr)
@@ -24,6 +24,6 @@ func main() {
 func tuneGC() {
 	if os.Getenv("GOGC") == "" {
 		rtdebug.SetGCPercent(defaultGCPercent)
-		_ = os.Setenv("GOGC", "250")
+		_ = os.Setenv("GOGC", "175")
 	}
 }

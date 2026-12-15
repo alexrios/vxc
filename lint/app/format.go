@@ -17,6 +17,10 @@ var nativeFormatters = migrate.Formatters
 // config at config and the linters.exclusions.generated mode.
 type Formatter func(root, config, name, generated string) ([]port.Finding, error)
 
+// FormatterMany reports the files each formatter in names would change under root in names order, sharing one walk,
+// with the config at config and the linters.exclusions.generated mode.
+type FormatterMany func(root, config string, names []string, generated string) ([]port.Finding, error)
+
 // FormatFixer applies configured golangci-lint formatters under root, returning changed files and any unified diff.
 type FormatFixer func(root, config string, names []string, generated string, diffOnly bool) (changed []string, diff []byte, err error)
 
@@ -30,7 +34,7 @@ type Reproduced func(root, config string) []string
 
 func (t Tool) reproduced() Reproduced {
 	switch {
-	case t.Format == nil:
+	case t.Format == nil && t.FormatMany == nil:
 		return nil
 	case t.Reproduced != nil:
 		return t.Reproduced
@@ -54,12 +58,17 @@ func splitFormatters(names, native []string) (rest, formatters []string) {
 	return rest, formatters
 }
 
-func startFormat(f Formatter, d *delegation, root string) func() ([]port.Finding, error) {
-	if f == nil || d == nil || len(d.formatters) == 0 {
+func startFormat(f Formatter, many FormatterMany, d *delegation, root string) func() ([]port.Finding, error) {
+	if (f == nil && many == nil) || d == nil || len(d.formatters) == 0 {
 		return func() ([]port.Finding, error) { return nil, nil }
 	}
 	done := make(chan delegated, 1)
 	go func() {
+		if many != nil && (len(d.formatters) > 1 || f == nil) {
+			found, err := many(root, d.config, d.formatters, d.generated)
+			done <- delegated{found: found, err: err}
+			return
+		}
 		if len(d.formatters) == 1 {
 			found, err := f(root, d.config, d.formatters[0], d.generated)
 			done <- delegated{found: found, err: err}

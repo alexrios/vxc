@@ -191,7 +191,9 @@ func runGraph(ctx context.Context, env Env, pkgs []*Package, opts Options, wantM
 		g.universe = u
 		defer u.keep(g.nodes)
 	}
+	g.startSaves()
 	g.schedule(ctx, workers)
+	g.waitSaves()
 	res, hasFixes := g.result(wantMemoFixes)
 	return res, hasFixes, ctx.Err()
 }
@@ -225,6 +227,8 @@ type graph struct {
 	report     map[*analysis.Analyzer]string
 	budget     *budget
 	anSem      chan struct{}
+	saveCh     chan saveTask
+	saveWG     sync.WaitGroup
 	fset       *token.FileSet
 
 	factTypes map[string]reflect.Type
@@ -335,6 +339,9 @@ func newGraph(env Env, pkgs []*Package, opts Options) (*graph, []error) {
 		}
 		slices.SortFunc(n.deps, func(a, b *node) int { return strings.Compare(a.pkg.ID, b.pkg.ID) })
 		n.pending.Store(int64(len(n.deps)))
+	}
+	for _, n := range g.nodes {
+		n.remUsers.Store(int64(len(n.dependents) + 1))
 	}
 	inScope := g.contextcheckScope(pkgs)
 	for _, n := range g.nodes {

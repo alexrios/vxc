@@ -26,6 +26,7 @@ func tool() app.Tool {
 		Host:           typedhost.Host{},
 		ReviveSettings: revive.SettingsFromFile,
 		Format:         fmtapp.Check,
+		FormatMany:     fmtapp.CheckMany,
 		FormatFix:      formatFix,
 		Reproduced:     fmtapp.Reproduced,
 	}

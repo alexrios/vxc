@@ -4,10 +4,13 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"go/types"
+	"runtime"
 	"slices"
 	"strings"
 
 	"github.com/versatile-sh/vxc/kit/cache"
+	"github.com/versatile-sh/vxc/kit/debug"
+	"github.com/versatile-sh/vxc/kit/port"
 )
 
 type entry struct {
@@ -104,41 +107,115 @@ func (n *node) factSet() factSet {
 	return n.records
 }
 
+type saveTask struct {
+	g          *graph
+	store      cache.Store
+	pkgID      string
+	key        cache.Key
+	out        cache.Key
+	export     []byte
+	records    factSet
+	findings   []finding
+	depErrors  bool
+	fixesSaved bool
+	hasFixes   bool
+	fixes      []port.FindingFix
+	pkgNames   map[string]string
+	fileHashes map[string][32]byte
+	spanName   string
+}
+
+func (g *graph) startSaves() {
+	if g.opts.Store == nil && g.opts.DepStore == nil {
+		return
+	}
+	n := max(4, runtime.NumCPU())
+	g.saveCh = make(chan saveTask, n*2)
+	for range n {
+		g.saveWG.Go(func() {
+			for t := range g.saveCh {
+				t.run()
+			}
+		})
+	}
+}
+
+func (g *graph) waitSaves() {
+	if g.saveCh == nil {
+		return
+	}
+	close(g.saveCh)
+	g.saveWG.Wait()
+	g.saveCh = nil
+}
+
 func (n *node) save() {
 	s := n.store()
 	if s == nil || n.g.noSave.Load() || n.uncompiled || n.cut {
 		return
 	}
+	fixesSaved := n.collectFixes()
+	t := saveTask{
+		g:          n.g,
+		store:      s,
+		pkgID:      n.pkg.ID,
+		key:        n.key,
+		out:        n.out,
+		export:     n.export,
+		records:    n.records,
+		findings:   n.findings,
+		depErrors:  n.depErrors,
+		fixesSaved: fixesSaved,
+		hasFixes:   fixesSaved && len(n.fixes) > 0,
+		fixes:      n.fixes,
+		pkgNames:   n.pkgNames,
+		fileHashes: n.fileHashes,
+	}
+	if debug.Enabled() {
+		t.spanName = "typed." + n.class() + "." + n.mode.String() + ".cachesave"
+	}
+	if n.g.saveCh != nil {
+		n.g.saveCh <- t
+		return
+	}
+	t.run()
+}
+
+func (t saveTask) run() {
+	if t.g.noSave.Load() {
+		return
+	}
+	if t.spanName != "" {
+		defer phaseSpan(t.spanName).Start()()
+	}
 	enc := acquireEncoder()
 	defer releaseEncoder(enc)
 	var err error
-	if len(n.export) == 0 {
-		err = s.Put(part(n.key, "export"), n.export)
+	if len(t.export) == 0 {
+		err = t.store.Put(part(t.key, "export"), t.export)
 	}
-	if err == nil && len(n.records.Heads) > 0 {
+	if err == nil && len(t.records.Heads) > 0 {
 		var raw []byte
-		if raw, err = n.records.encodeTo(enc); err == nil {
-			err = s.Put(part(n.key, "facts"), raw)
+		if raw, err = t.records.encodeTo(enc); err == nil {
+			err = t.store.Put(part(t.key, "facts"), raw)
 		}
 		enc.reset()
 	}
-	fixesSaved := n.collectFixes()
-	hasFixes := fixesSaved && len(n.fixes) > 0
-	if err == nil && hasFixes {
+	if err == nil && t.hasFixes {
 		var raw []byte
-		if raw, err = encodeFixes(fixSidecar{Fixes: n.fixes, PkgNames: n.pkgNames, FileHashes: n.fileHashes}); err == nil {
-			err = s.Put(part(n.key, "fixes"), raw)
+		if raw, err = encodeFixes(fixSidecar{Fixes: t.fixes, PkgNames: t.pkgNames, FileHashes: t.fileHashes}); err == nil {
+			err = t.store.Put(part(t.key, "fixes"), raw)
 		}
 	}
 	if err == nil {
 		var raw []byte
-		if raw, err = (entry{Out: n.out, Findings: n.findings, Export: n.export, DepErrors: n.depErrors, Facts: len(n.records.Heads) > 0, FixesSaved: fixesSaved, HasFixes: hasFixes}).encodeTo(enc); err == nil {
-			err = s.Put(n.key, raw)
+		if raw, err = (entry{Out: t.out, Findings: t.findings, Export: t.export, DepErrors: t.depErrors, Facts: len(t.records.Heads) > 0, FixesSaved: t.fixesSaved, HasFixes: t.hasFixes}).encodeTo(enc); err == nil {
+			err = t.store.Put(t.key, raw)
 		}
 	}
 	if err != nil {
-		e := fmt.Errorf("%s: %w", n.pkg.ID, err)
-		n.g.cacheErr.CompareAndSwap(nil, &e)
+		e := fmt.Errorf("%s: %w", t.pkgID, err)
+		t.g.cacheErr.CompareAndSwap(nil, &e)
 	}
 }
 

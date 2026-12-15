@@ -10,7 +10,7 @@ import (
 	"github.com/versatile-sh/vxc/lint/app/typedhost"
 )
 
-const defaultGCPercent = 250
+const defaultGCPercent = 175
 
 func main() {
 	if typedhost.IsUnitcheckerArgs(os.Args[1:]) {
@@ -28,6 +28,6 @@ func main() {
 func tuneGC() {
 	if os.Getenv("GOGC") == "" {
 		rtdebug.SetGCPercent(defaultGCPercent)
-		_ = os.Setenv("GOGC", "250")
+		_ = os.Setenv("GOGC", "175")
 	}
 }

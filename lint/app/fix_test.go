@@ -768,3 +768,66 @@ func TestFixScopedMultiPassMainPackageConverges(t *testing.T) {
 		t.Fatalf("fixed findings on cmd/app/main.go should not remain:\n%s", outStr)
 	}
 }
+
+func TestFixScopedPassRetainsSyntaxCacheForUntouchedFiles(t *testing.T) {
+	dir := t.TempDir()
+	cacheDir := t.TempDir()
+	mainPath := filepath.Join(dir, "cmd/app/main.go")
+	files := map[string]string{
+		"go.mod":          "module example.com/retain\n\ngo 1.24\n",
+		"cmd/app/main.go": "package main\n\nvar x = 1\n\nfunc main() { _ = x }\n",
+		".vxlint.yml":     "rules: {}\n",
+	}
+	for _, name := range []string{"a.go", "b.go", "c.go", "d.go", "e.go"} {
+		files["lib/"+name] = "package lib\n\n// Fn" + strings.ToUpper(name[:1]) + " does nothing.\nfunc Fn" + strings.ToUpper(name[:1]) + "() {}\n"
+	}
+	write(t, dir, files)
+	t.Chdir(dir)
+
+	host := stubFixHost{run: func(req typedapi.Request) (typedapi.Outcome, error) {
+		data, err := os.ReadFile(mainPath)
+		if err != nil {
+			return typedapi.Outcome{}, err
+		}
+		if bytes.Contains(data, []byte("var x = 1")) {
+			idx := bytes.Index(data, []byte("1"))
+			return typedapi.Outcome{
+				Findings: []port.Finding{{
+					Pos:     token.Position{Filename: mainPath, Line: 3, Column: 9},
+					Rule:    "modernize",
+					Message: "replace 1 with 2",
+				}},
+				Fixes: []port.FindingFix{{
+					Finding: 0,
+					Fixes: []port.SuggestedFix{{
+						Message: "1->2",
+						Edits:   []port.TextEdit{{File: mainPath, Start: idx, End: idx + 1, NewText: []byte("2")}},
+					}},
+				}},
+				FileHashes: map[string][32]byte{mainPath: sha256.Sum256(data)},
+			}, nil
+		}
+		return typedapi.Outcome{}, nil
+	}}
+
+	var out, errOut bytes.Buffer
+	code := app.Tool{Host: host}.Main("vxlint", []string{"-cache-dir", cacheDir, "-rules", "doc-comment", "-typed", "modernize", "-fix", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("first -fix run code=%d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+
+	write(t, dir, map[string]string{
+		"cmd/app/main.go": "package main\n\nvar x = 3\n\nfunc main() { _ = x }\n",
+	})
+
+	out.Reset()
+	errOut.Reset()
+	code = app.Tool{Host: host}.Main("vxlint", []string{"-cache-dir", cacheDir, "-rules", "doc-comment", "-typed", "none", "./..."}, &out, &errOut)
+	if code != 0 {
+		t.Fatalf("second run code=%d, want 0; out=%q err=%q", code, out.String(), errOut.String())
+	}
+	summary := errOut.String()
+	if !strings.Contains(summary, "files=6 ") || !strings.Contains(summary, "cached=5\n") {
+		t.Fatalf("expected 5 of 6 files cached after 1-file edit, got stderr:\n%s", summary)
+	}
+}

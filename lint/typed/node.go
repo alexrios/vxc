@@ -46,6 +46,7 @@ type node struct {
 	deps       []*node
 	dependents []*node
 	pending    atomic.Int64
+	remUsers   atomic.Int64
 	prio, seq  int
 
 	key        cache.Key
@@ -489,7 +490,42 @@ func (n *node) process(ctx context.Context) {
 		}
 		return
 	}
-	n.phase(ctx, "cachesave", n.save)
+	n.save()
+}
+
+func (n *node) releaseRef() {
+	if n.remUsers.Add(-1) != 0 {
+		return
+	}
+	stack := []*node{n}
+	for len(stack) > 0 {
+		cur := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		cur.release()
+		for _, dep := range cur.deps {
+			if dep.remUsers.Add(-1) == 0 {
+				stack = append(stack, dep)
+			}
+		}
+	}
+}
+
+func (n *node) release() {
+	n.export = nil
+	n.records = factSet{}
+	n.loaded = factSet{}
+	n.resolved.Clear()
+	n.indexed.Clear()
+	n.rv.fset = nil
+	n.rv.files = nil
+	n.rv.renamed = nil
+	if n.g.universe == nil {
+		n.factsMap = nil
+		if n.types != nil {
+			n.g.byTypes.Delete(n.types)
+			n.types = nil
+		}
+	}
 }
 
 func (n *node) weight(fset *token.FileSet, syntax []*ast.File, skipped int) int64 {
@@ -816,6 +852,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 	typesSizes := types.SizesFor("gc", n.g.env.GOARCH)
 	var index map[*analysis.Analyzer]int
 	var done []chan struct{}
+	var remConsumers []atomic.Int32
 	runOne := func(i int, a *analysis.Analyzer) {
 		if illTyped && !syntaxOnly()[a.Name] {
 			errs[i] = errSkipped
@@ -830,6 +867,9 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 				return
 			}
 			of[r] = results[j]
+			if remConsumers[j].Add(-1) == 0 {
+				results[j] = nil
+			}
 		}
 		if sem := n.g.anSem; sem != nil {
 			sem <- struct{}{}
@@ -895,16 +935,24 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 			errs[i] = &AnalyzerError{Package: n.pkg.ID, Analyzer: a.Name, Err: err}
 			return
 		}
-		results[i] = res
+		if len(remConsumers) > 0 && remConsumers[i].Load() > 0 {
+			results[i] = res
+		}
 	}
 	if len(n.run) == 1 {
 		runOne(0, n.run[0])
 	} else {
 		index = make(map[*analysis.Analyzer]int, len(n.run))
 		done = make([]chan struct{}, len(n.run))
+		remConsumers = make([]atomic.Int32, len(n.run))
 		for i, a := range n.run {
 			index[a] = i
 			done[i] = make(chan struct{})
+		}
+		for _, a := range n.run {
+			for _, r := range a.Requires {
+				remConsumers[index[r]].Add(1)
+			}
 		}
 		var wg sync.WaitGroup
 		for i, a := range n.run {
@@ -915,6 +963,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		}
 		wg.Wait()
 	}
+	results = nil
 	seq := 0
 	for i := range n.run {
 		if errs[i] != nil {
@@ -948,6 +997,7 @@ func (n *node) analyze(ctx context.Context, fset *token.FileSet, syntax []*ast.F
 		return fmt.Errorf("%s: facts: %w", n.pkg.ID, err)
 	}
 	n.records = recs
+	n.hasFacts = len(recs.Heads) > 0
 	return nil
 }
 

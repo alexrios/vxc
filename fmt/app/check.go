@@ -45,6 +45,32 @@ func (e *AnalyzerError) ExitStatus() int { return 3 }
 // Check returns one finding per change the golangci-lint formatter name alone would make to each Go file under root,
 // placed as golangci-lint does, skipping generated files by the linters.exclusions.generated mode generated.
 func Check(root, golangci, name, generated string) ([]port.Finding, error) {
+	return CheckMany(root, golangci, []string{name}, generated)
+}
+
+type checkEntry struct {
+	name     string
+	pipe     *format.Pipeline
+	fumpt    *gofumpt.Options
+	ruleErr  error
+	clean    *cache.Cache
+	probe    bool
+	found    []port.Finding
+	failures map[string]error
+	broken   map[string]bool
+}
+
+type fileCheckOutcome struct {
+	findings []port.Finding
+	err      error
+}
+
+// CheckMany returns the findings of each enabled golangci-lint formatter in names under root, in names order, sharing
+// one config migration, module load, directory walk, build-tag match, stat, and file read across all formatters.
+func CheckMany(root, golangci string, names []string, generated string) ([]port.Finding, error) {
+	if len(names) == 0 {
+		return nil, nil
+	}
 	res, err := migrate.Migrate(golangci)
 	if err != nil {
 		return nil, err
@@ -52,11 +78,17 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	if res.Config == "" {
 		return nil, nil
 	}
-	cfg, err := config.Parse([]byte(res.Config))
+	baseCfg, err := config.Parse([]byte(res.Config))
 	if err != nil {
 		return nil, err
 	}
-	if !cfg.Enabled(name) {
+	enabled := make([]string, 0, len(names))
+	for _, name := range names {
+		if baseCfg.Enabled(name) && !slices.Contains(enabled, name) {
+			enabled = append(enabled, name)
+		}
+	}
+	if len(enabled) == 0 {
 		return nil, nil
 	}
 	absRoot, err := filepath.Abs(root)
@@ -73,109 +105,160 @@ func Check(root, golangci, name, generated string) ([]port.Finding, error) {
 	}
 	cacheDir := checkCacheDir(os.Getenv)
 	base = formatterBase(res.RelativePathMode, base, absRoot, proj)
-	idx := &gomod.Index{Dir: cacheDir}
-	src := &gomod.Source{Project: proj, Index: idx}
-	cfg.Enable = []string{name}
-	if err := golangciLocalModule(cfg, absRoot); err != nil {
-		return nil, err
-	}
-	if name == config.GoFumpt {
-		if cfg.Settings.GoFumpt.LangVersion, _ = langVersion(absRoot, res.RunGo); cfg.Settings.GoFumpt.LangVersion != "" {
-			cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(cfg.Settings.GoFumpt.LangVersion, "go")
-		}
-	}
-	pipe, err := pipeline(cfg, proj, src, false)
-	if gse := (*gciSectionsError)(nil); errors.As(err, &gse) {
-		return nil, &AnalyzerError{Text: `level=error msg="[linter] ` + name + `: create analyzer: ` + gse.err.Error() + `"`}
-	}
+	entries, err := buildCheckEntries(res, absRoot, proj, cacheDir, enabled, generated)
 	if err != nil {
 		return nil, err
 	}
-	ruleErr := rewriteError(pipe)
-	if pipe.Swaggo != nil {
-		pipe.Swaggo.InPlace = true
-	}
-	var fumpt *gofumpt.Options
-	if name == config.GoFumpt {
-		g := cfg.Settings.GoFumpt
-		fumpt = &gofumpt.Options{LangVersion: g.LangVersion, ModulePath: g.ModulePath,
-			Extra: gofumpt.Extra{GroupParams: g.Extra.GroupParams, ClotheReturns: g.Extra.ClotheReturns, BalanceCalls: g.Extra.BalanceCalls}}
-	}
-	var clean *cache.Cache
-	if cacheDir != "" {
-		clean = cache.Open(cacheDir, strings.Join([]string{"check", Version, Pins, runtime.Version(), name, generated, cfg.Hash(), proj.Hash, proj.Env.GOOS, proj.Env.GOARCH}, "\x00"), time.Now)
-	}
 	walked := map[string]bool{}
 	var mu sync.Mutex
-	var found []port.Finding
-	failures := map[string]error{}
-	broken := map[string]bool{}
 	var walkErr error
 	var anyFile atomic.Bool
+	stopEarly := entries[0].ruleErr != nil
 	baseCtxt := buildContext(res.BuildTags)
 	packages := &packageFiles{root: absRoot, modules: map[string]bool{}, cgo: proj.Env.CgoEnabled, ctxt: baseCtxt}
 	type checkWorker struct {
-		checker format.Checker
-		ctxt    build.Context
+		checker  format.Checker
+		ctxt     build.Context
+		pending  []int
+		outcomes []fileCheckOutcome
 	}
 	engine.RunFeed(func(emit func(string)) {
-		walkErr = walk.EachLinked([]string{absRoot}, func(p string) bool {
+		walkErr = walkCheck([]string{absRoot}, func(p string) bool {
 			if res.NoTests && strings.HasSuffix(p, "_test.go") || !packages.inRootModule(p) {
 				return true
 			}
-			return ruleErr != nil && anyFile.Load()
+			return stopEarly && anyFile.Load()
 		}, func(f walk.File) {
 			emit(f.Path)
 		})
-	}, runtime.GOMAXPROCS(0), func() *checkWorker { return &checkWorker{ctxt: baseCtxt} }, func(w *checkWorker, path string) {
+	}, runtime.GOMAXPROCS(0), func() *checkWorker {
+		return &checkWorker{
+			ctxt:     baseCtxt,
+			pending:  make([]int, 0, len(entries)),
+			outcomes: make([]fileCheckOutcome, len(entries)),
+		}
+	}, func(w *checkWorker, path string) {
 		if !packages.matchesFile(&w.ctxt, path) {
 			return
 		}
 		anyFile.Store(true)
-		if ruleErr != nil {
+		if stopEarly {
 			return
 		}
 		rel, err := filepath.Rel(base, path)
-		excluded := err == nil && cfg.Excluded(filepath.ToSlash(rel))
-		fs, err := checkFile(pipe, fumpt, clean, &w.checker, generated, path, name, excluded)
+		excluded := err == nil && baseCfg.Excluded(filepath.ToSlash(rel))
+		src, hasErr := checkFileMany(entries, proj, &w.checker, generated, path, excluded, &w.pending, w.outcomes)
+		var syntaxErr bool
+		if hasErr {
+			if src != nil {
+				_, perr := parser.ParseFile(token.NewFileSet(), path, src, parser.SkipObjectResolution)
+				syntaxErr = perr != nil
+			} else {
+				syntaxErr = isSyntaxError(path, errors.New("check failed"))
+			}
+		}
 		mu.Lock()
 		defer mu.Unlock()
 		walked[path] = true
-		switch {
-		case isSyntaxError(path, err):
-			broken[filepath.Dir(path)] = true
-		case err != nil:
-			failures[path] = err
-		default:
-			found = append(found, fs...)
+		for i, o := range w.outcomes {
+			switch {
+			case o.err != nil && syntaxErr:
+				entries[i].broken[filepath.Dir(path)] = true
+			case o.err != nil:
+				entries[i].failures[path] = o.err
+			case len(o.findings) > 0:
+				entries[i].found = append(entries[i].found, o.findings...)
+			}
 		}
 	})
 	if walkErr != nil {
 		return nil, walkErr
 	}
-	if ruleErr != nil && anyFile.Load() {
-		return nil, runnerError(name, ruleErr)
-	}
-	var first string
-	for path := range failures {
-		if !broken[filepath.Dir(path)] && (first == "" || path < first) {
-			first = path
+	for i := range entries {
+		e := &entries[i]
+		if e.ruleErr != nil && anyFile.Load() {
+			return nil, runnerError(e.name, e.ruleErr)
+		}
+		var first string
+		for path := range e.failures {
+			if !e.broken[filepath.Dir(path)] && (first == "" || path < first) {
+				first = path
+			}
+		}
+		if first != "" {
+			return nil, runnerError(e.name, e.failures[first])
 		}
 	}
-	if first != "" {
-		return nil, runnerError(name, failures[first])
-	}
-	if clean != nil {
-		_ = clean.Save(func(p string) bool { return walked[p] || !strings.HasPrefix(p, absRoot+string(filepath.Separator)) })
-	}
-	found = slices.DeleteFunc(found, func(f port.Finding) bool { return broken[filepath.Dir(f.Pos.Filename)] })
-	slices.SortStableFunc(found, func(a, b port.Finding) int {
-		if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
-			return c
+	keep := func(p string) bool { return walked[p] || !strings.HasPrefix(p, absRoot+string(filepath.Separator)) }
+	var out []port.Finding
+	for i := range entries {
+		e := &entries[i]
+		if e.clean != nil {
+			_ = e.clean.Save(keep)
 		}
-		return a.Pos.Line - b.Pos.Line
-	})
-	return found, nil
+		e.found = slices.DeleteFunc(e.found, func(f port.Finding) bool { return e.broken[filepath.Dir(f.Pos.Filename)] })
+		slices.SortStableFunc(e.found, func(a, b port.Finding) int {
+			if c := strings.Compare(a.Pos.Filename, b.Pos.Filename); c != 0 {
+				return c
+			}
+			return a.Pos.Line - b.Pos.Line
+		})
+		out = append(out, e.found...)
+	}
+	return out, nil
+}
+
+func buildCheckEntries(res *migrate.Result, absRoot string, proj *gomod.Project, cacheDir string, enabled []string, generated string) ([]checkEntry, error) {
+	idx := &gomod.Index{Dir: cacheDir}
+	src := &gomod.Source{Project: proj, Index: idx}
+	entries := make([]checkEntry, 0, len(enabled))
+	for _, name := range enabled {
+		cfg, err := config.Parse([]byte(res.Config))
+		if err != nil {
+			return nil, err
+		}
+		cfg.Enable = []string{name}
+		if err := golangciLocalModule(cfg, absRoot); err != nil {
+			return nil, err
+		}
+		if name == config.GoFumpt {
+			if cfg.Settings.GoFumpt.LangVersion, _ = langVersion(absRoot, res.RunGo); cfg.Settings.GoFumpt.LangVersion != "" {
+				cfg.Settings.GoFumpt.LangVersion = "go" + strings.TrimPrefix(cfg.Settings.GoFumpt.LangVersion, "go")
+			}
+		}
+		pipe, err := pipeline(cfg, proj, src, false)
+		if gse := (*gciSectionsError)(nil); errors.As(err, &gse) {
+			return nil, &AnalyzerError{Text: `level=error msg="[linter] ` + name + `: create analyzer: ` + gse.err.Error() + `"`}
+		}
+		if err != nil {
+			return nil, err
+		}
+		ruleErr := rewriteError(pipe)
+		if pipe.Swaggo != nil {
+			pipe.Swaggo.InPlace = true
+		}
+		var fumpt *gofumpt.Options
+		if name == config.GoFumpt {
+			g := cfg.Settings.GoFumpt
+			fumpt = &gofumpt.Options{LangVersion: g.LangVersion, ModulePath: g.ModulePath,
+				Extra: gofumpt.Extra{GroupParams: g.Extra.GroupParams, ClotheReturns: g.Extra.ClotheReturns, BalanceCalls: g.Extra.BalanceCalls}}
+		}
+		var clean *cache.Cache
+		if cacheDir != "" {
+			clean = cache.Open(cacheDir, strings.Join([]string{"check", Version, Pins, runtime.Version(), name, generated, cfg.Hash(), proj.Hash, proj.Env.GOOS, proj.Env.GOARCH}, "\x00"), checkNow)
+		}
+		entries = append(entries, checkEntry{
+			name:     name,
+			pipe:     pipe,
+			fumpt:    fumpt,
+			ruleErr:  ruleErr,
+			clean:    clean,
+			probe:    name == config.Gci || name == config.Golines,
+			failures: map[string]error{},
+			broken:   map[string]bool{},
+		})
+	}
+	return entries, nil
 }
 
 func checkCacheDir(getenv func(string) string) string {
@@ -310,83 +393,144 @@ func isSyntaxError(path string, err error) bool {
 	return perr != nil
 }
 
-func checkFile(pipe *format.Pipeline, fumpt *gofumpt.Options, clean *cache.Cache, c *format.Checker, generated, path, name string, excluded bool) ([]port.Finding, error) {
-	probe := name == config.Gci || name == config.Golines
-	if excluded && !probe {
-		return nil, nil
+var (
+	walkCheck     = walk.EachLinked
+	readCheckFile = (*format.Checker).ReadFile
+	checkNow      = time.Now
+)
+
+func checkFileMany(entries []checkEntry, proj *gomod.Project, c *format.Checker, generated, path string, excluded bool, pending *[]int, outcomes []fileCheckOutcome) ([]byte, bool) {
+	clear(outcomes)
+	needStat := false
+	for i := range entries {
+		e := &entries[i]
+		if e.ruleErr == nil && (!excluded || e.probe) {
+			needStat = true
+			break
+		}
+	}
+	if !needStat {
+		return nil, false
 	}
 	info, err := os.Stat(path)
 	if err != nil {
-		return nil, err
-	}
-	if clean != nil {
-		switch v, lines := clean.StatLines(path, info, false); v {
-		case cache.Clean:
-			return nil, nil
-		case cache.Unformatted:
-			if !excluded && len(lines) > 0 {
-				return findingsFor(path, name, lines), nil
+		for i := range entries {
+			e := &entries[i]
+			if e.ruleErr == nil && (!excluded || e.probe) {
+				outcomes[i].err = err
 			}
 		}
+		return nil, true
 	}
-	if name == config.Swaggo {
-		c = nil
+	p := (*pending)[:0]
+	for i := range entries {
+		e := &entries[i]
+		if e.ruleErr != nil || (excluded && !e.probe) {
+			continue
+		}
+		if e.clean != nil {
+			switch v, lines := e.clean.StatLines(path, info, false); v {
+			case cache.Clean:
+				continue
+			case cache.Unformatted:
+				if !excluded && len(lines) > 0 {
+					outcomes[i].findings = findingsFor(path, e.name, lines)
+					continue
+				}
+			}
+		}
+		p = append(p, i)
 	}
-	src, err := c.ReadFile(path, info.Size())
+	*pending = p
+	if len(p) == 0 {
+		return nil, false
+	}
+	readChecker := c
+	if len(p) == 1 && entries[p[0]].name == config.Swaggo {
+		readChecker = nil
+	}
+	src, err := readCheckFile(readChecker, path, info.Size())
 	if err != nil {
-		return nil, err
+		for _, idx := range p {
+			outcomes[idx].err = err
+		}
+		return nil, true
 	}
-	var key cache.Key
-	if clean != nil {
-		key = clean.ContentKey(modHash(pipe, path), src)
-		switch v, lines := clean.ContentLines(path, info, key, false); v {
-		case cache.Clean:
-			return nil, nil
-		case cache.Unformatted:
-			if !excluded && len(lines) > 0 {
-				return findingsFor(path, name, lines), nil
+	mHash := modHash(proj, path)
+	var genChecked, isGen bool
+	var hasErr bool
+	for _, idx := range p {
+		e := &entries[idx]
+		var key cache.Key
+		if e.clean != nil {
+			key = e.clean.ContentKey(mHash, src)
+			switch v, lines := e.clean.ContentLines(path, info, key, false); v {
+			case cache.Clean:
+				continue
+			case cache.Unformatted:
+				if !excluded && len(lines) > 0 {
+					outcomes[idx].findings = findingsFor(path, e.name, lines)
+					continue
+				}
 			}
 		}
-	}
-	if excluded || walk.Generated(generated, path, src) {
-		if probe {
-			if _, _, err := formatFile(pipe, fumpt, c, path, src); err != nil {
-				return nil, err
+		checker := c
+		if e.name == config.Swaggo {
+			checker = nil
+		}
+		gen := excluded
+		if !gen {
+			if !genChecked {
+				isGen = walk.Generated(generated, path, src)
+				genChecked = true
+			}
+			gen = isGen
+		}
+		if gen {
+			if e.probe {
+				if _, _, err := formatFile(e.pipe, e.fumpt, checker, path, src); err != nil {
+					outcomes[idx].err = err
+					hasErr = true
+					continue
+				}
+			}
+			if e.clean != nil && !excluded {
+				e.clean.Put(path, info, key, true, cache.Any)
+			}
+			continue
+		}
+		var originalLines int
+		if e.name == config.Swaggo {
+			originalLines = bytes.Count(bytes.TrimSuffix(src, []byte("\n")), []byte("\n")) + 1
+		}
+		after, local, err := formatFile(e.pipe, e.fumpt, checker, path, src)
+		if err != nil {
+			outcomes[idx].err = err
+			hasErr = true
+			continue
+		}
+		if bytes.Equal(src, after) {
+			if e.clean != nil {
+				e.clean.Put(path, info, key, local, cache.Any)
+			}
+			continue
+		}
+		lines := startLines(diff.Diff("a", src, "b", after))
+		if originalLines != 0 {
+			for i, line := range lines {
+				lines[i] = min(line, originalLines)
 			}
 		}
-		if clean != nil && !excluded {
-			clean.Put(path, info, key, true, cache.Any)
+		if e.clean != nil {
+			if len(lines) > 0 {
+				e.clean.PutUnformattedLines(path, info, key, local, cache.Any, lines)
+			} else {
+				e.clean.Forget(path)
+			}
 		}
-		return nil, nil
+		outcomes[idx].findings = findingsFor(path, e.name, lines)
 	}
-	var originalLines int
-	if name == config.Swaggo {
-		originalLines = bytes.Count(bytes.TrimSuffix(src, []byte("\n")), []byte("\n")) + 1
-	}
-	after, local, err := formatFile(pipe, fumpt, c, path, src)
-	if err != nil {
-		return nil, err
-	}
-	if bytes.Equal(src, after) {
-		if clean != nil {
-			clean.Put(path, info, key, local, cache.Any)
-		}
-		return nil, nil
-	}
-	lines := startLines(diff.Diff("a", src, "b", after))
-	if originalLines != 0 {
-		for i, line := range lines {
-			lines[i] = min(line, originalLines)
-		}
-	}
-	if clean != nil {
-		if len(lines) > 0 {
-			clean.PutUnformattedLines(path, info, key, local, cache.Any, lines)
-		} else {
-			clean.Forget(path)
-		}
-	}
-	return findingsFor(path, name, lines), nil
+	return src, hasErr
 }
 
 func findingsFor(path, name string, lines []int) []port.Finding {
@@ -411,8 +555,8 @@ func formatted(pipe *format.Pipeline, fumpt *gofumpt.Options, c *format.Checker,
 	return outputOf(res, src), res.Local, nil
 }
 
-func modHash(pipe *format.Pipeline, path string) string {
-	if gm := pipe.Project.ModFor(filepath.Dir(path)); gm != nil {
+func modHash(proj *gomod.Project, path string) string {
+	if gm := proj.ModFor(filepath.Dir(path)); gm != nil {
 		return gm.Hash
 	}
 	return ""

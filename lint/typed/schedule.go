@@ -128,6 +128,7 @@ func (g *graph) schedule(ctx context.Context, workers int) {
 				if ctx.Err() == nil {
 					n.process(ctx)
 				}
+				n.releaseRef()
 				mu.Lock()
 				remaining--
 				ready := 0
