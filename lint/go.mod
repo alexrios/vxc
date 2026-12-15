@@ -6,7 +6,7 @@ require (
 	4d63.com/gocheckcompilerdirectives v1.4.0
 	4d63.com/gochecknoglobals v0.2.2
 	codeberg.org/chavacava/garif v0.2.1
-	codeberg.org/polyfloyd/go-errorlint v1.9.0
+	codeberg.org/polyfloyd/go-errorlint v1.9.1
 	dev.gaijin.team/go/exhaustruct/v4 v4.0.0
 	dev.gaijin.team/go/exhaustruct/v5 v5.2.0
 	github.com/4meepo/tagalign v1.4.4
@@ -32,7 +32,7 @@ require (
 	github.com/blizzy78/varnamelen v0.8.0
 	github.com/bombsimon/wsl/v4 v4.7.0
 	github.com/breml/bidichk v0.3.4
-	github.com/breml/errchkjson v0.4.1
+	github.com/breml/errchkjson v0.5.0
 	github.com/butuzov/ireturn v0.4.1
 	github.com/butuzov/mirror v1.3.3
 	github.com/catenacyber/perfsprint v0.10.1
@@ -42,7 +42,7 @@ require (
 	github.com/fatih/color v1.19.0
 	github.com/fatih/structtag v1.2.0
 	github.com/fzipp/gocyclo v0.6.0
-	github.com/ghostiam/protogetter v1.0.1
+	github.com/ghostiam/protogetter v1.0.2
 	github.com/go-critic/go-critic v0.15.0
 	github.com/go-toolsmith/astcast v1.1.0
 	github.com/go-toolsmith/astcopy v1.1.0
@@ -51,7 +51,7 @@ require (
 	github.com/go-toolsmith/astp v1.1.0
 	github.com/go-toolsmith/strparse v1.1.0
 	github.com/go-toolsmith/typep v1.1.0
-	github.com/gobwas/glob v0.2.3
+	github.com/gobwas/glob v1.0.0
 	github.com/godoc-lint/godoc-lint v0.11.4
 	github.com/golangci/asciicheck v0.5.0
 	github.com/golangci/canonicalheader v0.0.0-20260928145534-e18e5c5a078f
@@ -73,23 +73,23 @@ require (
 	github.com/kunwardeep/paralleltest v1.0.16
 	github.com/ldez/exptostd v0.4.5
 	github.com/ldez/gomoddirectives v0.10.0
-	github.com/ldez/usetesting v0.5.0
+	github.com/ldez/usetesting v0.5.1
 	github.com/macabu/inamedparam v0.2.0
 	github.com/manuelarte/embeddedstructfieldcheck v0.4.0
-	github.com/manuelarte/funcorder v0.6.0
+	github.com/manuelarte/funcorder v0.6.1
 	github.com/maratori/testableexamples v1.0.1
 	github.com/maratori/testpackage v1.1.2
 	github.com/matoous/godox v1.1.0
 	github.com/mitchellh/mapstructure v1.5.0
 	github.com/nakabonne/nestif v0.3.1
-	github.com/nishanths/exhaustive v0.15.0
-	github.com/nishanths/predeclared v0.3.0
+	github.com/nishanths/exhaustive v0.18.0
+	github.com/nishanths/predeclared v0.4.0
 	github.com/nunnatsa/ginkgolinter v0.24.0
-	github.com/prometheus/client_golang v1.14.0
-	github.com/prometheus/client_model v0.3.0
+	github.com/prometheus/client_golang v1.25.0
+	github.com/prometheus/client_model v0.6.3
 	github.com/quasilyte/go-ruleguard v0.4.5
 	github.com/quasilyte/regex/syntax v0.0.0-20210819130434-b3f0c404a727
-	github.com/raeperd/recvcheck v0.3.1
+	github.com/raeperd/recvcheck v0.3.2
 	github.com/ryancurrah/gomodguard v1.4.1
 	github.com/ryancurrah/gomodguard/v2 v2.1.3
 	github.com/sanposhiho/wastedassign/v2 v2.1.0
@@ -98,7 +98,7 @@ require (
 	github.com/ssgreg/nlreturn/v2 v2.2.1
 	github.com/stbenjam/no-sprintf-host-port v0.3.1
 	github.com/tetafro/godot v1.5.6
-	github.com/timonwong/loggercheck v0.13.0
+	github.com/timonwong/loggercheck v0.13.1
 	github.com/tommy-muehle/go-mnd/v2 v2.5.1
 	github.com/ultraware/funlen v0.2.0
 	github.com/ultraware/whitespace v0.2.0
@@ -126,23 +126,21 @@ require (
 	dev.gaijin.team/go/golib v0.8.1 // indirect
 	github.com/alfatraining/structtag v1.0.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
-	github.com/cespare/xxhash/v2 v2.1.2 // indirect
+	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/daixiang0/gci v0.14.0 // indirect
 	github.com/dave/dst v0.28.0 // indirect
-	github.com/golang/protobuf v1.5.2 // indirect
-	github.com/klauspost/cpuid/v2 v2.2.10 // indirect
 	github.com/ldez/grignotin v0.10.1 // indirect
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.22 // indirect
-	github.com/matttproud/golang_protobuf_extensions v1.0.4 // indirect
-	github.com/prometheus/common v0.39.0 // indirect
-	github.com/prometheus/procfs v0.8.0 // indirect
+	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
+	github.com/prometheus/common v0.72.0 // indirect
+	github.com/prometheus/procfs v0.22.0 // indirect
 	github.com/quasilyte/gogrep v0.5.0 // indirect
 	github.com/quasilyte/stdinfo v0.0.0-20220114132959-f7386bf02567 // indirect
-	github.com/zeebo/xxh3 v1.1.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.41.0 // indirect
-	google.golang.org/protobuf v1.28.1 // indirect
+	github.com/zeebo/xxh3 v1.2.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
+	golang.org/x/text v0.42.0 // indirect
+	google.golang.org/protobuf v1.36.12 // indirect
 	mvdan.cc/gofumpt v0.12.0 // indirect
 )
 
