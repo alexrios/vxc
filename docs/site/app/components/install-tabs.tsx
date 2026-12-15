@@ -14,6 +14,7 @@ type Kind = 'command' | 'agent' | 'coming';
 const commands: Partial<Record<Method, string>> = {
   go: installCommand,
   mise: 'mise use -g go:vxc.versatile.sh/cmd/vxc@latest',
+  script: 'curl -fsSL vxc.versatile.sh/install | sh',
 };
 
 const methods: Method[] = ['go', 'mise', 'script', 'brew', 'agent'];

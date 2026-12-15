@@ -13,18 +13,18 @@ O harness (`accept/`) compara achados, resultados do formatador e códigos de sa
 
 Execução [49431022517](https://github.com/versatile-labs/acceptance/actions/runs/49431022517), 2026-12-15, runners hospedados do GitHub: vxc `f8b51309`, golangci-lint 2.15.0 compilado com go1.27.3. Outros cinco repositórios foram excluídos com um motivo. Os resultados estão em `accept/results/2026-12-15-gha/`.
 
-{/* i18n-section:d670340c3ab4 */}
+{/* i18n-section:d7d133fa5dfd */}
 
 ## Veredito por caminho
 
-Um repositório é idêntico quando todo achado e todo código de saída batem. É conhecido quando cada diferença corresponde a uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Falhou conta um repositório em que uma das ferramentas não terminou; a mesma falha nas duas ferramentas é uma causa conhecida.
+Um repositório é idêntico quando todo achado e todo código de saída batem. É conhecido quando cada diferença corresponde a uma causa documentada (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Falhou: um repositório em que uma das ferramentas não terminou. A mesma falha nas duas ferramentas é uma causa conhecida.
 
 | Caminho do vxc | Idêntico | Conhecido | Diferente | Falhou |
 | --- | ---: | ---: | ---: | ---: |
 | vxc-readthrough | 91 | 9 | 0 | 0 |
 | vxc-migrate | 90 | 10 | 0 | 0 |
 
-Todo repositório conhecido menos um tem a mesma causa: um pacote que não carrega no commit fixado, por um cabeçalho cgo que o runner não tem ou um arquivo gerado que o repositório não guarda. O golangci-lint aponta um achado de typecheck para ele e o vxlint nenhum ou outro. O outro é o mudler/LocalAI, em que as duas ferramentas falham do mesmo jeito (veja Robustez abaixo). O repositório conhecido a mais no caminho do migrate é o sipeed/picoclaw.
+Todo repositório conhecido menos um tem a mesma causa: um pacote que não carrega no commit fixado, por um padrão `//go:embed` de uma saída de build, um pacote gerado que não está no repositório ou um cabeçalho cgo que o runner não tem. As duas ferramentas apontam achados de typecheck diferentes para ele; em 6 dos 8 o vxlint aponta um que o golangci-lint não aponta, e nenhum achado de um linter ativado difere. O outro é o mudler/LocalAI, em que as duas ferramentas falham do mesmo jeito (veja Robustez abaixo). O repositório conhecido a mais no caminho do migrate é o sipeed/picoclaw.
 
 Em relação à execução de 2026-12-08, quando cerca de metade dos linters ainda rodava os analisadores originais dentro do vxc, o Tencent/WeKnora passou a idêntico nos dois caminhos e o sipeed/picoclaw no caminho de leitura direta; o photoprism/photoprism passou a conhecido no caminho de leitura direta por um pacote que precisa de um cabeçalho cgo que o runner não tem.
 

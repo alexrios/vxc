@@ -34,7 +34,13 @@ describe("readAcceptance", () => {
     const named = run.notTimed.flatMap((g) => g.repos);
     expect(named.length).toBe(run.total - run.comparable);
     expect(new Set(named)).toEqual(new Set(summary.notComparableRepos.map((r: { repo: string }) => r.repo)));
-    expect(run.notTimed.map((g) => g.reason)).not.toContain("missing");
+    if (run.run.waves > 1) expect(run.notTimed.map((g) => g.reason)).not.toContain("missing");
+  });
+
+  test("publishes a one-run preview only with the lead that says it has no noise band", () => {
+    if (run.run.waves !== 1) return;
+    expect(ui.en.acceptance.leadOneRun).toContain("One run has no noise band");
+    expect(ui["pt-br"].acceptance.leadOneRun).toContain("Uma execução não tem faixa de ruído");
   });
 
   test("states the parity headline of the same release as the committed parity run", () => {

@@ -5,7 +5,7 @@ description: "Um conjunto de ferramentas Go rápidas em um binário: linter, for
 
 {/* i18n-meta:9f035629c90e */}
 
-{/* i18n-section:2d4b323f2fab */}
+{/* i18n-section:40ff3deb9aa7 */}
 
 O vxc é um conjunto de ferramentas Go em um binário. O linter e o formatador também saem sozinhos como `vxlint` e `vxfmt`.
 
@@ -20,4 +20,4 @@ vxc migrate   # one vxc.yml from a .golangci.yml
 | [vxlint](/docs/guide/linter) | Regras de sintaxe por arquivo em paralelo, analisadores tipados com `-typed` |
 | [vxfmt](/docs/guide/formatter) | gofmt, gofumpt, goimports, swaggo, gci e golines numa só passada |
 
-O vxlint não substitui o golangci-lint por inteiro. Os 115 linters do golangci-lint rodam nativamente. Velocidade: [Benchmarks](/docs/guide/benchmarks). Comece: [Primeiros passos](/docs/guide/getting-started).
+O vxlint substitui o golangci-lint para checar: os 115 linters do golangci-lint rodam nativamente, e em 100 repositórios públicos nenhum achado de um linter ativado difere ([Paridade](/docs/guide/parity)). Fora desta versão: `--fix` e um servidor de linguagem. Velocidade: [Benchmarks](/docs/guide/benchmarks). Comece: [Primeiros passos](/docs/guide/getting-started).

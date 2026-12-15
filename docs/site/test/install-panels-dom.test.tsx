@@ -81,13 +81,15 @@ describe("the install block", () => {
     expect(text()).toContain("go install vxc.versatile.sh/cmd/vxc@latest");
     await choose("mise");
     expect(text()).toContain("mise use -g go:vxc.versatile.sh/cmd/vxc@latest");
-    for (const soon of ["script", "brew"]) {
-      await choose(soon);
-      expect(text()).toBe("Coming soon.");
-      expect(box().getAttribute("data-kind")).toBe("coming");
-      expect(box().querySelector<HTMLButtonElement>("button")!.disabled).toBe(true);
-      expect(box().querySelector("button")!.getAttribute("aria-hidden")).toBe("true");
-    }
+    await choose("script");
+    expect(text()).toContain("curl -fsSL vxc.versatile.sh/install | sh");
+    expect(box().getAttribute("data-kind")).toBe("command");
+    expect(box().querySelector<HTMLButtonElement>("button")!.disabled).toBe(false);
+    await choose("brew");
+    expect(text()).toBe("Coming soon.");
+    expect(box().getAttribute("data-kind")).toBe("coming");
+    expect(box().querySelector<HTMLButtonElement>("button")!.disabled).toBe(true);
+    expect(box().querySelector("button")!.getAttribute("aria-hidden")).toBe("true");
     await choose("agent");
     expect(text()).toBe("Copy a setup prompt for your coding agent");
     expect(box().querySelector(".swap .idle")?.textContent).toBe("Copy");

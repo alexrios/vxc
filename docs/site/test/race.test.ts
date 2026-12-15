@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { copyFileSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { acceptanceRun } from "../app/lib/acceptance";
 import { buildRace, buildSavings, raceSpec, savingSpec } from "../app/lib/race";
 import { defaultTeam, project } from "../app/lib/race-model";
 import { readRecords } from "../../benchmarks/src/records.mjs";
@@ -78,7 +79,15 @@ describe("buildRace", () => {
         expect(p.measured!.ours.tool).toBe("vxlint");
         expect(p.measured!.peer.tool).toBe("golangci-lint");
         expect(p.measured!.ratio).toBeGreaterThan(1);
-        expect(p.measured!.source!.data).toBe("docs/benchmarks/acceptance/2026-12-08/bench-summary.json");
+        expect(p.measured!.source!.data).toBe(`docs/benchmarks/acceptance/${acceptanceRun}/bench-summary.json`);
+      }
+    });
+
+    test("marks both sides preliminary while the run holds fewer than three waves", () => {
+      const waves = JSON.parse(readFileSync(join(dir, "acceptance", acceptanceRun, "bench-summary.json"), "utf8")).meta.runsRequested;
+      for (const p of buildRace(dir, "en", () => false)[0]!.pairs.filter((q) => q.measured?.source)) {
+        expect(p.measured!.ours.preliminary).toBe(waves < 3);
+        expect(p.measured!.peer.preliminary).toBe(waves < 3);
       }
     });
 

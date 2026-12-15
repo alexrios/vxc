@@ -251,7 +251,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <div id="repositories-title">
               <Headline lines={accLines} />
             </div>
-            <p className="lead">{fill(ahead ? t.acceptance.lead : t.acceptance.leadFallback, tokens)}</p>
+            <p className="lead">{fill(ahead ? (acceptance.run.waves === 1 ? t.acceptance.leadOneRun : t.acceptance.lead) : t.acceptance.leadFallback, tokens)}</p>
           </div>
           <SectionBoundary lang={lang}>
             <AcceptanceBoard data={acceptance} lang={lang} method={`${p}/docs/learn/benchmark-methodology#the-100-repository-run-what-it-covers`} />

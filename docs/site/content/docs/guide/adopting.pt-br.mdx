@@ -12,17 +12,17 @@ Mova as etapas de lint e formatação Go de um time para o vxc em quatro etapas 
 
 <ToolBenchmarks tool="vxlint" compact />
 
-{/* i18n-section:327dac7adc8f */}
+{/* i18n-section:71e4e15a6d4c */}
 
 ## Verifique primeiro
 
 | Verificação | Como | Siga se |
 |---|---|---|
-| Cobertura de linters | `vxlint migrate .`, depois leia as listas Parcial e Sem suporte ([cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)) | Vazias, ou esses linters ficam no golangci-lint |
+| Cobertura de linters | `vxlint migrate .`, depois leia as listas Parcial e Sem suporte ([cobertura](https://github.com/versatile-sh/vxc/blob/main/docs/linters-coverage.md)) | Vazias, ou essas configurações ficam no golangci-lint |
 | Mesmos achados | O diff do [passo 2 do guia de migração](/docs/guide/linter/migrate-from-golangci-lint#step-2-prove-the-findings-match-on-your-repository) | Vazio, ou cada linha é uma [divergência conhecida](/docs/guide/linter/migrate-from-golangci-lint#known-divergences) |
 | Mesma formatação | `vxfmt -d .` em uma árvore formatada | Vazio |
 
-{/* i18n-section:fbc17009afec */}
+{/* i18n-section:1c4f99fd9068 */}
 
 ## Implantação
 
@@ -30,12 +30,12 @@ Mova as etapas de lint e formatação Go de um time para o vxc em quatro etapas 
 |---|---|---|
 | 1. Local | Rode vxlint e vxfmt em um checkout com o `.golangci.yml` atual. Não faça commit | As diferenças são entendidas |
 | 2. CI ao lado do job antigo | Adicione um job vxlint que não bloqueia. Mantenha o golangci-lint como porta por uma a duas semanas | Nenhum achado sem explicação em só uma ferramenta |
-| 3. Troque a porta | Exija o vxlint. Mantenha o golangci-lint só para os linters que o vxc devolve. Use `vxfmt -check`. Troque o hook de pre-commit na mesma mudança | Duas semanas sem reverter |
+| 3. Troque a porta | Exija o vxlint. Mantenha o golangci-lint só para o que o vxc delega e para o `--fix`. Use `vxfmt -check`. Troque o hook de pre-commit na mesma mudança | Duas semanas sem reverter |
 | 4. Limpe | Apague o job e a configuração antigos. Rode `vxc migrate -write .`. Remova o pin do `golangci-lint` | Pronto |
 
 Para voltar, use o [Rollback](/docs/guide/linter/migrate-from-golangci-lint#rollback): nada foi editado.
 
-{/* i18n-section:2ecb274dba45 */}
+{/* i18n-section:8e7a194cbd72 */}
 
 ## Garantias
 
@@ -45,6 +45,6 @@ Verificadas a cada mudança:
 - Os achados do vxlint são iguais aos do golangci-lint 2.15.0 para a mesma configuração, exceto [`lint/DIVERGENCES.md`](https://github.com/versatile-sh/vxc/blob/main/lint/DIVERGENCES.md). Uma diferença não listada quebra o build ([Conformidade](/docs/learn/conformance)).
 - `//nolint` segue a semântica do golangci-lint.
 
-Não garantidos: outras versões do golangci-lint, linters marcados `missing`, flags estáveis antes da 1.0.0, um nível de serviço. Fixe uma versão exata no CI e no hook de pre-commit.
+Não garantidos: outras versões do golangci-lint, plugins próprios do golangci-lint, flags estáveis antes da 1.0.0, um nível de serviço. Fixe uma versão exata no CI e no hook de pre-commit.
 
 O suporte é de código aberto sob MIT: [GitHub](https://github.com/versatile-sh/vxc/issues), [Discord](https://discord.gg/h92jrzRK2H). Reporte problemas de segurança em privado por [versatile.sh/contact](https://versatile.sh/contact). Veja também [Um mês real de CI](/docs/guide/ci-month) e [Solução de problemas](/docs/guide/troubleshooting).

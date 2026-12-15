@@ -20,17 +20,17 @@ vxlint -full-parse .
 
 Falhe pelo código de saída. Não analise a linha de totais: `errors=` conta falhas de carga, não achados.
 
-{/* i18n-section:6557c11abc35 */}
+{/* i18n-section:a347ff5e25a2 */}
 
 ## Instalar na CI
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
 ```
 
 Ou use um arquivo de versão: [Primeiros passos](/docs/guide/getting-started#from-a-release-archive). O `vxc lint` aceita as flags do vxlint.
 
-{/* i18n-section:cd986b409d98 */}
+{/* i18n-section:11c9b1b05310 */}
 
 ## GitHub Actions
 
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: versatile-sh/vxc@v0.4.0
+      - uses: versatile-sh/vxc@v0.5.0
         with:
           only-new-issues: true
 ```
@@ -65,7 +65,7 @@ jobs:
 | `args` | `-full-parse` | Flags para o `vxc lint` |
 | `only-new-issues` | `false` | Só achados em linhas adicionadas |
 | `cache` | `true` | Mantém o cache do vxc |
-| `golangci-lint-version` | `2.15.0` | Para o que o vxc lint delega: um plugin próprio ou um nome de linter que o vxc não conhece; vazio não instala nenhum |
+| `golangci-lint-version` | `2.15.0` | Para o que o vxc lint delega: um nome de linter que o vxc não conhece ou uma configuração de formatador que o vxfmt não lê; vazio não instala nenhum |
 | `github-token` | `github.token` | Lê o patch; precisa de `pull-requests: read` |
 
 Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/guide/linter/output-formats).
@@ -85,7 +85,7 @@ Só runners Linux e macOS. Exemplos de anotações: [Formatos de saída](/docs/g
 
 Precisa de `security-events: write`. [Formatos de saída](/docs/guide/linter/output-formats#sarif).
 
-{/* i18n-section:22ef17201929 */}
+{/* i18n-section:c012c8c3dbe5 */}
 
 ## GitLab CI
 
@@ -94,7 +94,7 @@ vxlint:
   stage: test
   image: golang:1.27
   script:
-    - go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
+    - go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
     - vxc lint -full-parse .
 ```
 

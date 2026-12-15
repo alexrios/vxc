@@ -15,7 +15,7 @@ Keep golangci-lint installed until the end.
 
 ## Step 1. Run vxlint on your config
 
-vxlint reads `.golangci.yml` as it is and prints in golangci-lint's text layout. Every golangci-lint 2.15.0 linter runs natively; golangci-lint still runs (`-delegate`) only for a custom plugin, a linter name vxlint does not know and a few `wsl_v5` and `exhaustruct_v5` settings.
+vxlint reads `.golangci.yml` as it is and prints in golangci-lint's text layout. Every golangci-lint 2.15.0 linter runs natively; golangci-lint still runs (`-delegate`) only for a linter name vxlint does not know, a formatter setting vxfmt does not read, a few `wsl_v5` and `exhaustruct_v5` settings, and a custom plugin (which needs a golangci-lint built with `golangci-lint custom`).
 
 ```sh
 vxlint -explain-config .

@@ -6,12 +6,12 @@ status: available
 
 {/* i18n-meta:55b91a4d8b86 */}
 
-{/* i18n-section:15a0befe8079 */}
+{/* i18n-section:b7768ce7a67c */}
 
 O vxc segue o [Semantic Versioning](https://semver.org). Cada versão tem uma entrada nas [notas de versão](/docs/guide/releases) e uma tag anotada `vX.Y.Z` no `main`.
 
 ```sh
-go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.4.0
+go install github.com/versatile-sh/vxc/lint/cmd/vxlint@v0.5.0
 ```
 
 {/* i18n-section:d52a48e33351 */}
@@ -30,14 +30,14 @@ Uma versão menor pode mudar a linha de comando ou a interface das regras; as no
 
 Uma regra nova pode adicionar achados depois de uma atualização. Uma regra que a configuração não lista toma o nível da sua categoria, ou `error`. Para manter a execução nas regras que você escolheu, ponha as outras categorias em `off`.
 
-{/* i18n-section:a68f5f78fc45 */}
+{/* i18n-section:e6f95905056d */}
 
 ## Fixar uma versão
 
 ```sh
-go install vxc.versatile.sh/cmd/vxc@v0.4.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.4.0
+go install vxc.versatile.sh/cmd/vxc@v0.5.0 vxc.versatile.sh/cmd/vxc/vxc-typed@v0.5.0
 ```
 
-No GitHub Actions, a tag da action é a fixação: `uses: versatile-sh/vxc@v0.4.0` ([CI](/docs/guide/linter/ci#github-actions)). Um arquivo de versão leva a versão no nome, `vxc_0.4.0_linux_amd64.tar.gz`.
+No GitHub Actions, a tag da action é a fixação: `uses: versatile-sh/vxc@v0.5.0` ([CI](/docs/guide/linter/ci#github-actions)). Um arquivo de versão leva a versão no nome, `vxc_0.5.0_linux_amd64.tar.gz`.
 
 O módulo do vxlint é `github.com/versatile-sh/vxc/lint`, com a tag `lint/vX.Y.Z` junto da tag do repositório. O `vxc` é o módulo `vxc.versatile.sh/cmd/vxc`. `v0.2.0` e `v0.3.0` foram retraídas: instale a `v0.4.0` ou posterior.

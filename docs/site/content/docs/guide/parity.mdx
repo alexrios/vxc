@@ -11,14 +11,14 @@ Run [49431022517](https://github.com/versatile-labs/acceptance/actions/runs/4943
 
 ## Verdict per path
 
-A repository is identical when every finding and exit code matches. It is known when each difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Failed counts a repository where one tool did not finish; the same failure on both tools is a known cause.
+A repository is identical when every finding and exit code matches. It is known when each difference matches a documented cause (`accept/known-differences.jsonl`, `accept/causes.jsonl`). Failed: a repository where one tool did not finish. The same failure on both tools is a known cause.
 
 | vxc path | Identical | Known | Different | Failed |
 | --- | ---: | ---: | ---: | ---: |
 | vxc-readthrough | 91 | 9 | 0 | 0 |
 | vxc-migrate | 90 | 10 | 0 | 0 |
 
-Every known repository but one has the same cause: a package that does not load at the pinned commit, through a cgo header the runner lacks or a generated file the repository does not hold. golangci-lint reports a typecheck finding for it and vxlint none or another one. The other one is mudler/LocalAI, where both tools fail the same way (see Robustness below). The extra known repository on the migrate path is sipeed/picoclaw.
+Every known repository but one has the same cause: a package that does not load at the pinned commit, through a `//go:embed` pattern of a build output, a generated package that is not committed or a cgo header the runner lacks. The two tools report different typecheck findings for it; on 6 of the 8 vxlint reports one that golangci-lint does not, and no finding of an enabled linter differs. The other one is mudler/LocalAI, where both tools fail the same way (see Robustness below). The extra known repository on the migrate path is sipeed/picoclaw.
 
 Against the 2026-12-08 run, when about half of the linters still ran their upstream analyzers inside vxc, Tencent/WeKnora became identical on both paths and sipeed/picoclaw on the read-through path; photoprism/photoprism became known on the read-through path through a package that needs a cgo header the runner lacks.
 

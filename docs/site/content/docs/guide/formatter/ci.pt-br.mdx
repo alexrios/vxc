@@ -14,7 +14,7 @@ vxfmt -check .
 
 Lista os arquivos não formatados e sai com 1. Um arquivo que não compila sai com 2. `-d` imprime o diff em vez disso.
 
-{/* i18n-section:e4e29e955c9a */}
+{/* i18n-section:d67a00018651 */}
 
 ## GitHub Actions
 
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27.3"
-      - run: go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@v0.4.0
+      - run: go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@v0.5.0
       - uses: actions/cache@v4
         with:
           path: ~/.cache/vxc/fmt

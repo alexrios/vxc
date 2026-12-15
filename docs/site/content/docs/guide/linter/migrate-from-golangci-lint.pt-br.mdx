@@ -17,11 +17,11 @@ go install github.com/versatile-sh/vxc/fmt/cmd/vxfmt@main
 
 Mantenha o golangci-lint instalado até o fim.
 
-{/* i18n-section:92c89b3cfb17 */}
+{/* i18n-section:2bdf18e065e1 */}
 
 ## Passo 1. Rode o vxlint na sua configuração
 
-O vxlint lê o `.golangci.yml` como está e imprime no layout de texto do golangci-lint. Todo linter do golangci-lint 2.15.0 roda nativamente; o golangci-lint ainda roda (`-delegate`) só para um plugin próprio, um nome de linter que o vxlint não conhece e algumas configurações do `wsl_v5` e do `exhaustruct_v5`.
+O vxlint lê o `.golangci.yml` como está e imprime no layout de texto do golangci-lint. Todo linter do golangci-lint 2.15.0 roda nativamente; o golangci-lint ainda roda (`-delegate`) só para um nome de linter que o vxlint não conhece, uma configuração de formatador que o vxfmt não lê, algumas configurações do `wsl_v5` e do `exhaustruct_v5`, e um plugin próprio (que pede um golangci-lint compilado com `golangci-lint custom`).
 
 ```sh
 vxlint -explain-config .

@@ -331,8 +331,8 @@ func TestDocsStateCoverageCounts(t *testing.T) {
 	checks := []struct{ doc, want string }{
 		{"README.md", en},
 		{"README.md", formatterEn},
-		{"docs/site/content/docs/guide/index.mdx", en},
-		{"docs/site/content/docs/guide/index.pt-br.mdx", pt},
+		{"docs/site/content/docs/guide/index.mdx", "for checking: all " + strconv.Itoa(linters) + " golangci-lint linters run natively"},
+		{"docs/site/content/docs/guide/index.pt-br.mdx", "para checar: os " + strconv.Itoa(linters) + " linters do golangci-lint rodam nativamente"},
 		{"docs/site/app/lib/ui.ts", en},
 		{"docs/site/app/lib/ui.ts", pt},
 		{"docs/site/content/docs/guide/linter/index.mdx", "the go vet passes of golangci-lint's `govet`, the " + strconv.Itoa(total) + " checks of staticcheck (" + split + "), the typed linters of golangci-lint under their own names and two Versatile analyzers, with the findings of `go vet`, `staticcheck` and golangci-lint, and a cache per package | [Type-aware linting](/docs/guide/linter/type-aware) |"},
