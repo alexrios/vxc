@@ -60,11 +60,15 @@ func Main(ctx context.Context, args []string, e Env) int {
 	fs := flag.NewFlagSet("vxaccept "+args[0], flag.ContinueOnError)
 	fs.SetOutput(e.Err)
 	root := fs.String("root", ".", "the vxc checkout")
-	reuse := fs.Bool("reuse", false, "reuse side outputs of an earlier run that match the current commits")
-	date := fs.String("date", "", "results folder name (default: today, UTC)")
-	only := fs.String("only", "", "comma-separated repositories to run (default: all)")
-	reuseFailed := fs.Bool("reuse-failed", false, "with -reuse, replay a failed side output of the same inputs instead of running it again")
-	replay := fs.Bool("replay", false, "assemble the run from the side outputs in the cache, as they are; never run a tool, fail on a missing output")
+	var reuse, reuseFailed, replay bool
+	var date, only string
+	if args[0] != "inputs" {
+		fs.BoolVar(&reuse, "reuse", false, "reuse side outputs of an earlier run that match the current commits")
+		fs.StringVar(&date, "date", "", "results folder name (default: today, UTC)")
+		fs.StringVar(&only, "only", "", "comma-separated repositories to run (default: all)")
+		fs.BoolVar(&reuseFailed, "reuse-failed", false, "with -reuse, replay a failed side output of the same inputs instead of running it again")
+		fs.BoolVar(&replay, "replay", false, "assemble the run from the side outputs in the cache, as they are; never run a tool, fail on a missing output")
+	}
 	if err := fs.Parse(args[1:]); err != nil {
 		return 2
 	}
@@ -73,11 +77,11 @@ func Main(ctx context.Context, args []string, e Env) int {
 		fmt.Fprintln(e.Err, "vxaccept:", err)
 		return 2
 	}
-	if *replay && (*reuse || *reuseFailed) {
+	if replay && (reuse || reuseFailed) {
 		fmt.Fprintln(e.Err, "vxaccept: -replay excludes -reuse and -reuse-failed")
 		return 2
 	}
-	h.reuseFailed, h.replay = *reuseFailed, *replay
+	h.reuseFailed, h.replay = reuseFailed, replay
 	out := redactor{h, e.Out}
 	var code int
 	switch args[0] {
@@ -86,13 +90,12 @@ func Main(ctx context.Context, args []string, e Env) int {
 	case "inputs":
 		err = h.cmdInputs(ctx, fs.Args(), e.Out)
 	case "one":
-		code, err = h.cmdOne(ctx, fs.Args(), *reuse, out)
+		code, err = h.cmdOne(ctx, fs.Args(), reuse, out)
 	case "all":
-		d := *date
-		if d == "" {
-			d = e.Now().UTC().Format("2006-01-02")
+		if date == "" {
+			date = e.Now().UTC().Format("2006-01-02")
 		}
-		code, err = h.cmdAll(ctx, d, *only, *reuse, out)
+		code, err = h.cmdAll(ctx, date, only, reuse, out)
 	case "compare":
 		code, err = h.cmdCompare(fs.Args(), out)
 	default:

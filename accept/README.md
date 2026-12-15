@@ -81,6 +81,8 @@ mise run accept:compare -- golangci.json vxc-migrate.json
 
 `vxaccept inputs [-root dir] <owner/name>` prints the JSON `inputs` object that `vxaccept side` would record for `ACCEPT_SIDE`. For example, run `ACCEPT_SIDE=golangci vxaccept inputs prometheus/prometheus` to check a stored golangci-lint result before rerunning it. Planning can clone the repository, build tools and probe the environment. It skips migration, linting and formatting and writes no side output. An empty `digest` rules out reuse.
 
+The `digest` is an HMAC keyed by a per-cache salt, so you can compare digests only within one `ACCEPT_CACHE`. When comparing inputs across caches, omit both `digest` and `harness`, as the acceptance reuse key does.
+
 The cache is `ACCEPT_CACHE`, by default `vxc-accept` under the user cache directory, for example `~/.cache/vxc-accept` on Linux. It holds:
 
 - `repos/<owner>__<name>`: the clones, shallow, at the pinned commit, reused while they are clean;

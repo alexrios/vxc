@@ -237,6 +237,9 @@ func (h *harness) plan(ctx context.Context, name string, r Repo) (sidePlan, erro
 		}
 	}
 	module := filepath.Join(clone, filepath.FromSlash(r.Dir))
+	if err := checkConfig(module, r.Config); err != nil {
+		return sidePlan{}, err
+	}
 	in := Inputs{
 		Policy: inputsPolicy, Harness: h.selfSHA, Timeout: stepTimeout.String(), Repo: r.Repo, Commit: r.Commit, Dir: r.Dir,
 		Config: r.Config, ConfigVersion: r.ConfigV, Mode: name, Tools: tools,

@@ -93,7 +93,7 @@ func (h *harness) prepare(ctx context.Context, s *Side, r Repo) (sideDirs, error
 	if r.Dir != "" {
 		s.Overrides = append(s.Overrides, "dir "+r.Dir+": every step runs in this module directory, and paths are relative to it")
 	}
-	return d, checkConfig(d.tree, r.Config)
+	return d, nil
 }
 
 func (d sideDirs) log(side, step string) string {
