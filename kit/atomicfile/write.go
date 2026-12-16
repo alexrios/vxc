@@ -1,4 +1,4 @@
-// Package atomicfile writes files atomically with backup restoration and optional SHA-256 verification.
+// Package atomicfile writes files in place with gofmt-style backup-and-restore and optional SHA-256 verification.
 package atomicfile
 
 import (
@@ -14,6 +14,9 @@ import (
 	"strconv"
 )
 
+// ErrSymlink reports that a checked write target is a symbolic link.
+var ErrSymlink = errors.New("refusing to write symlink")
+
 // OutFile is the file handle contract used by WriteWith when writing updated bytes in place.
 type OutFile interface {
 	io.Writer
@@ -22,15 +25,25 @@ type OutFile interface {
 	Truncate(size int64) error
 }
 
-// Write replaces filename with updated using a backup of orig so partial writes restore cleanly.
+// Write updates filename in place using a backup of orig so partial writes restore cleanly.
 func Write(filename string, orig, updated []byte, perm fs.FileMode, errOut io.Writer) error {
 	return WriteWith(filename, orig, updated, perm, errOut, defaultOpen)
 }
 
-// WriteChecked verifies filename on disk matches expectedSHA256 before writing updated via Write.
+// WriteChecked verifies filename is not a symlink and matches expectedSHA256 before writing updated in place.
 func WriteChecked(filename string, orig, updated []byte, expectedSHA256 [32]byte, perm fs.FileMode, errOut io.Writer) error {
 	clean := filepath.Clean(filename)
-	disk, err := os.ReadFile(clean)
+	info, err := os.Lstat(clean)
+	if err != nil {
+		return err
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("%w: %s", ErrSymlink, filename)
+	}
+	if perm == 0 {
+		perm = info.Mode().Perm()
+	}
+	disk, err := readNoFollow(clean)
 	if err != nil {
 		return err
 	}
@@ -40,7 +53,7 @@ func WriteChecked(filename string, orig, updated []byte, expectedSHA256 [32]byte
 	if orig == nil {
 		orig = disk
 	}
-	return Write(filename, orig, updated, perm, errOut)
+	return WriteWith(filename, orig, updated, perm, errOut, openWriteNoFollow)
 }
 
 // WriteWith is Write using open to open the destination handle, primarily for fault-injection tests.

@@ -33,12 +33,12 @@ As correções são coletadas depois da filtragem de política e antes dos limit
 4. No modo de escrita (`-fix` sem `-diff`), as correções convergem em até `-max-passes` passagens (padrão `5`, máximo `10`), para que edições conflitantes na passagem 1 possam ser aplicadas sem conflito na passagem 2. O histórico de SHA-256 por arquivo interrompe o laço imediatamente se ocorrer um ciclo de oscilação.
 5. Se linters delegados continuam habilitados (`-delegate=true`), `-fix -diff` avisa que os linters delegados não suportam diffs de dry-run; `-fix` executa o `golangci-lint run --fix` delegado depois que as correções nativas e os formatadores terminam.
 
-{/* i18n-section:ec0bb163a3fe */}
+{/* i18n-section:2a1d7cbab6ca */}
 
 ### Proteções de segurança
 
 - **Escopo:** edições fora dos módulos principais (`GOROOT`, `GOMODCACHE`, `vendor/`), em arquivos gerados e em arquivos pré-processados pelo cgo são ignoradas.
-- **Gravações atômicas:** o SHA-256 de cada arquivo é verificado contra a sua base analisada antes de mesclar e de novo antes de gravar. A gravação cria primeiro um backup ao lado do arquivo, restaura o original em caso de falha parcial e remove o backup em caso de sucesso.
+- **Gravações verificadas com backup e restauração:** tanto as correções nativas quanto as de formatadores rejeitam symlinks e verificam o SHA-256 de cada arquivo contra a sua base antes de gravar. A gravação atualiza o arquivo no lugar com um backup estilo gofmt ao lado, restaura o original em caso de falha parcial e remove o backup em caso de sucesso.
 - **Dry-run:** `-diff` nunca grava em disco e sai com `1` quando produz um diff, `0` quando está limpo.
 
 {/* i18n-section:e5124464b98a */}

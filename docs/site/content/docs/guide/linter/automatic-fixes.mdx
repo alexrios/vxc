@@ -28,7 +28,7 @@ Fixes are collected after policy filtering and before deduplication caps:
 ### Safety guards
 
 - **Scope:** Edits outside main modules (`GOROOT`, `GOMODCACHE`, `vendor/`), generated files, and cgo preprocessed files are skipped.
-- **Atomic writes:** Each file's SHA-256 is verified against its analyzed baseline before merging and again before writing. Writes create a backup beside the file first, restore the original on partial failure, and remove the backup on success.
+- **Checked backup-and-restore writes:** Both native fixes and formatter fixes reject symlinks and verify each file's SHA-256 against its baseline before writing. Writes update the file in place with a gofmt-style backup beside it, restore the original on partial failure, and remove the backup on success.
 - **Dry-run:** `-diff` never writes to disk and exits `1` when a diff is produced, `0` when clean.
 
 ## `vxc fix`

@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"cmp"
+	"crypto/sha256"
 	"errors"
 	"io"
 	"os"
@@ -39,11 +40,14 @@ type formatFixStep struct {
 }
 
 type formatFixChange struct {
-	path string
-	orig []byte
-	out  []byte
-	perm os.FileMode
+	path   string
+	orig   []byte
+	out    []byte
+	sha256 [32]byte
+	perm   os.FileMode
 }
+
+var beforeFormatFixWrite func(path string)
 
 type formatFixFailure struct {
 	name string
@@ -283,10 +287,11 @@ func runFormatFixPlan(plan *formatFixPlan, generated string, diffOnly bool, work
 		}
 		mu.Lock()
 		changes = append(changes, formatFixChange{
-			path: path,
-			orig: bytes.Clone(orig),
-			out:  bytes.Clone(cur),
-			perm: info.Mode().Perm(),
+			path:   path,
+			orig:   bytes.Clone(orig),
+			out:    bytes.Clone(cur),
+			sha256: sha256.Sum256(orig),
+			perm:   info.Mode().Perm(),
 		})
 		mu.Unlock()
 	})
@@ -319,7 +324,10 @@ func runFormatFixPlan(plan *formatFixPlan, generated string, diffOnly bool, work
 		if diffOnly {
 			diffBuf.Write(kitdiff.Unified(ch.path+" (old)", ch.orig, ch.path+" (new)", ch.out))
 		} else {
-			if err := atomicfile.Write(ch.path, ch.orig, ch.out, ch.perm, nil); err != nil {
+			if beforeFormatFixWrite != nil {
+				beforeFormatFixWrite(ch.path)
+			}
+			if err := atomicfile.WriteChecked(ch.path, ch.orig, ch.out, ch.sha256, ch.perm, nil); err != nil {
 				return FormatFixResult{}, err
 			}
 		}
@@ -331,7 +339,7 @@ func runFormatFixPlan(plan *formatFixPlan, generated string, diffOnly bool, work
 	return out, nil
 }
 
-// FormatFix applies enabled golangci-lint formatters in order under root, writing files atomically or returning a diff.
+// FormatFix applies enabled golangci-lint formatters in order under root, writing files in place with backup and restore or returning a diff.
 func FormatFix(root, golangci string, names []string, generated string, diffOnly bool) (FormatFixResult, error) {
 	plan, ok, err := buildGolangciFixPlan(root, golangci, names)
 	if err != nil || !ok {
@@ -353,7 +361,7 @@ func FormatFix(root, golangci string, names []string, generated string, diffOnly
 	})
 }
 
-// FormatFixFiles applies configured formatters only to files under root, writing atomically or returning a diff.
+// FormatFixFiles applies configured formatters only to files under root, writing files in place with backup and restore or returning a diff.
 // It uses golangci-lint formatters when golangci and names are set, else vxc.yml fmt:, .vxfmt.yml, or gofmt.
 func FormatFixFiles(root, golangci string, names, files []string, generated string, diffOnly bool) (FormatFixResult, error) {
 	targets, err := normalizeTargetFiles(files)

@@ -2,10 +2,13 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/versatile-sh/vxc/kit/atomicfile"
 )
 
 func TestFormatFixAppliesFormattersInOrder(t *testing.T) {
@@ -202,6 +205,53 @@ func TestFormatFixFilesNativeConfigsAndGofmtFallback(t *testing.T) {
 			t.Fatalf("diffOnly modified disk file")
 		}
 	})
+}
+
+func TestFormatFixFilesRejectsSymlink(t *testing.T) {
+	outside := t.TempDir()
+	dir := t.TempDir()
+	orig := "package fx\n\nvar x  = 1\n"
+	target := filepath.Join(outside, "target.go")
+	if err := os.WriteFile(target, []byte(orig), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writeFiles(t, dir, map[string]string{
+		"go.mod": "module example.com/fx\n\ngo 1.24\n",
+	})
+	link := filepath.Join(dir, "link.go")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	_, err := FormatFixFiles(dir, "", nil, []string{link}, "strict", false)
+	if !errors.Is(err, atomicfile.ErrSymlink) {
+		t.Fatalf("err = %v, want %v", err, atomicfile.ErrSymlink)
+	}
+	if got, _ := os.ReadFile(target); string(got) != orig {
+		t.Fatalf("symlink target modified: got %q, want %q", got, orig)
+	}
+}
+
+func TestFormatFixAbortsOnConcurrentModification(t *testing.T) {
+	cfg := "version: \"2\"\nlinters:\n  default: none\nformatters:\n  enable: [gofmt]\n"
+	orig := "package fx\n\nvar x  = 1\n"
+	external := "package fx\n\nvar x = 999\n"
+	dir := checkModule(t, cfg, map[string]string{"a.go": orig})
+	pathA := filepath.Join(dir, "a.go")
+
+	beforeFormatFixWrite = func(path string) {
+		if path == pathA {
+			_ = os.WriteFile(path, []byte(external), 0o644)
+		}
+	}
+	t.Cleanup(func() { beforeFormatFixWrite = nil })
+
+	_, err := FormatFix(dir, filepath.Join(dir, ".golangci.yml"), []string{"gofmt"}, "strict", false)
+	if err == nil || !strings.Contains(err.Error(), "sha256 mismatch") {
+		t.Fatalf("err = %v, want sha256 mismatch", err)
+	}
+	if got, _ := os.ReadFile(pathA); string(got) != external {
+		t.Fatalf("external edit overwritten: got %q, want %q", got, external)
+	}
 }
 
 func writeFiles(t *testing.T, dir string, files map[string]string) {

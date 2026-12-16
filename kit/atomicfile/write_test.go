@@ -145,3 +145,48 @@ func TestWriteWithRestoresOriginalOnPartialFailure(t *testing.T) {
 		t.Fatalf("leftovers %d, stderr %q", len(entries), errOut.String())
 	}
 }
+
+func TestWriteCheckedRejectsSymlink(t *testing.T) {
+	outside := t.TempDir()
+	inside := t.TempDir()
+	target := filepath.Join(outside, "target.go")
+	link := filepath.Join(inside, "link.go")
+	orig := []byte("package p\nvar x = 1\n")
+	updated := []byte("package p\nvar x = 2\n")
+	if err := os.WriteFile(target, orig, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	err := atomicfile.WriteChecked(link, orig, updated, sha256.Sum256(orig), 0o644, &bytes.Buffer{})
+	if !errors.Is(err, atomicfile.ErrSymlink) {
+		t.Fatalf("err = %v, want %v", err, atomicfile.ErrSymlink)
+	}
+	got, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, orig) {
+		t.Fatalf("symlink target modified: got %q, want %q", got, orig)
+	}
+	entries, err := os.ReadDir(inside)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 1 {
+		t.Fatalf("leftover files in %s: %d", inside, len(entries))
+	}
+
+	localTarget := filepath.Join(inside, "real.go")
+	localLink := filepath.Join(inside, "same_dir_link.go")
+	if err := os.WriteFile(localTarget, orig, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("real.go", localLink); err != nil {
+		t.Fatal(err)
+	}
+	if err := atomicfile.WriteChecked(localLink, orig, updated, sha256.Sum256(orig), 0, nil); !errors.Is(err, atomicfile.ErrSymlink) {
+		t.Fatalf("same-dir symlink err = %v, want %v", err, atomicfile.ErrSymlink)
+	}
+}

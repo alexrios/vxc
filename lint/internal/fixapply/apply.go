@@ -1,4 +1,4 @@
-// Package fixapply merges and applies validated suggested fixes with import cleanup and atomic writes.
+// Package fixapply merges and applies validated suggested fixes with import cleanup and backup-and-restore writes.
 package fixapply
 
 import (
